@@ -75,7 +75,7 @@ export function ResultsSection() {
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {stats.map((stat, index) => (
                 <motion.div
                   key={stat.label}
@@ -83,12 +83,12 @@ export function ResultsSection() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="p-6 rounded-xl bg-white/[0.02] border border-white/5 text-center"
+                  className="p-3 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 text-center"
                 >
-                  <div className="text-3xl sm:text-4xl font-sans font-extrabold text-red-500 mb-2">
+                  <div className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold text-red-500 mb-1 sm:mb-2 leading-none">
                     <AnimatedNumber value={stat.value} suffix={stat.suffix} inView={isInView} />
                   </div>
-                  <p className="text-sm text-white/50 font-mono">
+                  <p className="text-xs sm:text-sm text-white/50 font-mono leading-tight">
                     {stat.label}
                   </p>
                 </motion.div>

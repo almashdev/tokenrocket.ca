@@ -83,12 +83,12 @@ export function ResultsSection() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="p-3 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 text-center"
+                  className="p-3 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-1 sm:gap-2"
                 >
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold text-red-500 mb-1 sm:mb-2 leading-none">
+                  <div className="text-2xl sm:text-3xl lg:text-4xl font-sans font-extrabold text-red-500 leading-none tabular-nums">
                     <AnimatedNumber value={stat.value} suffix={stat.suffix} inView={isInView} />
                   </div>
-                  <p className="text-xs sm:text-sm text-white/50 font-mono leading-tight">
+                  <p className="text-xs sm:text-sm text-white/50 font-mono leading-tight text-center">
                     {stat.label}
                   </p>
                 </motion.div>

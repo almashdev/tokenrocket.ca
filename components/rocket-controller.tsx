@@ -29,7 +29,6 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
       rightFin: rocket.querySelector("#right-fin"),
       leftFin: rocket.querySelector("#left-fin"),
       engineNozzle: rocket.querySelector("#engine-nozzle"),
-      engineCore: rocket.querySelector("#engine-core"),
       flame: rocket.querySelector("#flame"),
     }
 
@@ -71,13 +70,15 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
     }, 3.08)
     tl.to(parts.flame, { scaleY: 2.6, scaleX: 1.4, duration: 0.5 }, 3.15)
 
-    // ── Section 4 → 5: Engine nozzle + core blaze up and out ────────
+    // ── Section 4 → 5: Engine nozzle + flame blast upward ───────────
     tl.to(parts.engineNozzle, {
       y: -400, opacity: 0,
       duration: 0.8, ease: "power3.in",
     }, 4)
-    tl.to(parts.engineCore, { scale: 3.2, opacity: 0, duration: 0.65 }, 4.1)
-    tl.to(parts.flame, { scaleY: 3.8, scaleX: 2.0, opacity: 0, duration: 0.7 }, 4)
+    tl.to(parts.flame, {
+      y: -500, scaleY: 2.5, scaleX: 1.6, opacity: 0,
+      duration: 0.9, ease: "power3.in",
+    }, 4.05)
 
     // Pad to 5 s
     tl.to({}, { duration: 0.2 }, 5)

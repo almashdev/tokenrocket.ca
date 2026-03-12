@@ -214,15 +214,6 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <rect x="106" y="267" width="6" height="5" rx="0.5" fill="rgba(0,0,0,0.4)" />
         </g>
 
-        {/* ===== ENGINE CORE — id: engine-core ===== */}
-        <g id="engine-core" filter="url(#engineGlow)">
-          <ellipse cx="100" cy="324" rx="30" ry="9" fill="#dc2626" opacity="0.9" />
-          <ellipse cx="100" cy="324" rx="20" ry="6" fill="#f97316" />
-          <ellipse cx="100" cy="324" rx="12" ry="3.5" fill="#fbbf24" />
-          <ellipse cx="100" cy="324" rx="6" ry="2" fill="#fef3c7" />
-          <ellipse cx="100" cy="324" rx="2.5" ry="1" fill="#ffffff" />
-        </g>
-
         {/* ===== FLAME — id: flame ===== */}
         <g id="flame" className="flame" style={{ transformOrigin: "100px 332px" }}>
           {/* Outer plume */}

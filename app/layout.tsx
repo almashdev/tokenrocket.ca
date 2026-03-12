@@ -1,19 +1,19 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Syne, DM_Mono } from "next/font/google"
+import { Space_Grotesk, Space_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 
-const syne = Syne({ 
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-syne"
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-space-grotesk"
 })
 
-const dmMono = DM_Mono({ 
+const spaceMono = Space_Mono({
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-dm-mono"
+  weight: ["400", "700"],
+  variable: "--font-space-mono"
 })
 
 export const metadata: Metadata = {
@@ -46,7 +46,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${syne.variable} ${dmMono.variable} font-mono antialiased`}>
+      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>
         {children}
         <Analytics />
       </body>

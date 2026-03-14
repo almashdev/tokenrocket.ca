@@ -128,13 +128,16 @@
 
 /* Snap scroll container */
 .snap-container {
+  height: 100vh;
   height: 100dvh;
   overflow-y: scroll;
   scroll-snap-type: y proximity;
   scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 .snap-section {
+  min-height: 100vh;
   min-height: 100dvh;
   scroll-snap-align: start;
 }

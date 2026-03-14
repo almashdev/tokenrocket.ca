@@ -54,9 +54,9 @@ export function ProcessSection() {
               <div className="hidden sm:block lg:hidden absolute left-8 top-8 bottom-8 w-px bg-gradient-to-b from-red-600/50 via-red-600/30 to-red-600/50" />
               <div className="hidden lg:block absolute left-0 right-0 h-px bg-gradient-to-r from-red-600/50 via-red-600/30 to-red-600/50" style={{ top: '32px' }} />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+              <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 list-none">
                 {steps.map((step, index) => (
-                  <motion.div
+                  <motion.li
                     key={step.number}
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -65,7 +65,7 @@ export function ProcessSection() {
                     className="relative flex items-start gap-4 sm:block"
                   >
                     {/* Step number */}
-                    <div className="relative z-10 w-12 h-12 sm:w-16 sm:h-16 shrink-0 sm:mb-4 rounded-full bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
+                    <div className="relative z-10 w-12 h-12 sm:w-16 sm:h-16 shrink-0 sm:mb-4 rounded-full bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30" aria-hidden="true">
                       <span className="text-base sm:text-xl font-sans font-bold text-white">
                         {step.number}
                       </span>
@@ -83,13 +83,13 @@ export function ProcessSection() {
 
                     {/* Arrow for non-last items (desktop) */}
                     {index < steps.length - 1 && (
-                      <div className="hidden lg:block absolute top-[26px] -right-3 text-red-600/50">
+                      <div className="hidden lg:block absolute top-[26px] -right-3 text-red-600/50" aria-hidden="true">
                         &rarr;
                       </div>
                     )}
-                  </motion.div>
+                  </motion.li>
                 ))}
-              </div>
+              </ol>
             </div>
           </motion.div>
         </div>

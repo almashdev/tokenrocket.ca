@@ -50,8 +50,8 @@ export default function Home() {
 
       {/* Main scrollable content */}
       <main className="snap-container">
-        {/* Mobile: Rocket integrated into hero */}
-        <div className="lg:hidden fixed top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+        {/* Mobile: Small rocket in top-right corner */}
+        <div className="lg:hidden fixed top-20 right-3 z-10 pointer-events-none">
           <RocketController currentSection={currentSection} isMobile />
         </div>
 

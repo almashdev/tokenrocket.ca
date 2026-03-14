@@ -15,8 +15,8 @@ export function HeroSection() {
   return (
     <section id="hero" className="snap-section relative flex items-center">
       {/* Content positioned on the right for desktop */}
-      <div className="w-full lg:ml-[35%] lg:w-[65%] min-h-screen flex items-center">
-        <div className="w-full max-w-3xl mx-auto px-6 lg:px-12 pt-20 lg:pt-0">
+      <div className="w-full lg:ml-[35%] lg:w-[65%] min-h-[100dvh] flex items-center">
+        <div className="w-full max-w-3xl mx-auto px-6 lg:px-12 pt-24 lg:pt-0 pb-12 lg:pb-0">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -38,7 +38,7 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.8 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-sans font-extrabold text-white leading-tight text-balance"
+              className="text-3xl sm:text-5xl lg:text-6xl font-sans font-extrabold text-white leading-tight text-balance"
             >
               Launch Your Crypto Project{" "}
               <span className="text-red-500">Into Orbit</span>
@@ -49,7 +49,7 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.8 }}
-              className="text-lg sm:text-xl text-white/60 font-mono font-light max-w-xl leading-relaxed"
+              className="text-base sm:text-xl text-white/60 font-mono font-light max-w-xl leading-relaxed"
             >
               Marketing, community growth, and launch strategy for Web3 projects. 
               No fluff. No guesswork.
@@ -65,7 +65,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 onClick={() => scrollToSection("contact")}
-                className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold px-8 py-6 text-lg shadow-lg shadow-red-600/25"
+                className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold px-6 py-4 text-base sm:px-8 sm:py-6 sm:text-lg shadow-lg shadow-red-600/25"
               >
                 Start a Project
               </Button>
@@ -73,7 +73,7 @@ export function HeroSection() {
                 size="lg"
                 variant="outline"
                 onClick={() => scrollToSection("services")}
-                className="border-white/20 text-white hover:bg-white/5 font-sans font-semibold px-8 py-6 text-lg"
+                className="border-white/20 text-white hover:bg-white/5 font-sans font-semibold px-6 py-4 text-base sm:px-8 sm:py-6 sm:text-lg"
               >
                 Explore Services
               </Button>

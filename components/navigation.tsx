@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import Image from "next/image"
@@ -83,28 +84,42 @@ export function Navigation() {
       </nav>
 
       {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
-          <div className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 space-y-2">
-            {navLinks.map((link) => (
-              <button
-                key={link.id}
-                onClick={() => scrollToSection(link.id)}
-                className="block w-full text-left text-gray-700 hover:text-red-600 transition-colors font-sans font-medium py-3 border-b border-gray-100"
-              >
-                {link.label}
-              </button>
-            ))}
-            <Button
-              onClick={() => scrollToSection("contact")}
-              className="w-full bg-red-600 hover:bg-red-700 text-white font-sans mt-4"
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-40 md:hidden"
+          >
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
+            <motion.div
+              initial={{ y: -8, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -8, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 space-y-2"
             >
-              Start a Project
-            </Button>
-          </div>
-        </div>
-      )}
+              {navLinks.map((link) => (
+                <button
+                  key={link.id}
+                  onClick={() => scrollToSection(link.id)}
+                  className="block w-full text-left text-gray-700 hover:text-red-600 transition-colors font-sans font-medium py-3 border-b border-gray-100"
+                >
+                  {link.label}
+                </button>
+              ))}
+              <Button
+                onClick={() => scrollToSection("contact")}
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-sans mt-4"
+              >
+                Start a Project
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

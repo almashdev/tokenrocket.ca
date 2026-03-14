@@ -80,7 +80,7 @@ export function AboutSection() {
               <Button
                 size="lg"
                 onClick={() => scrollToSection("contact")}
-                className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold px-8 py-6 text-lg shadow-lg shadow-red-600/25"
+                className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold px-6 py-4 text-base sm:px-8 sm:py-6 sm:text-lg shadow-lg shadow-red-600/25"
               >
                 Work With Us
               </Button>

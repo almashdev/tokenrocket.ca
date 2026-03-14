@@ -36,6 +36,7 @@ export function Navigation() {
   return (
     <>
       <nav
+        aria-label="Main navigation"
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           isScrolled ? "bg-white/98 backdrop-blur-lg shadow-sm" : "bg-white/95 backdrop-blur-sm"
         } border-b border-gray-200`}
@@ -45,10 +46,10 @@ export function Navigation() {
             <button onClick={() => scrollToSection("hero")} className="flex items-center group">
               <Image
                 src="/images/logo-tr-205.png"
-                alt="TokenRocket"
+                alt="TokenRocket — Web3 Growth Agency"
                 width={200}
                 height={50}
-                className="h-10 w-auto group-hover:opacity-80 transition-opacity"
+                className="h-12 w-auto group-hover:opacity-80 transition-opacity"
               />
             </button>
 
@@ -75,9 +76,11 @@ export function Navigation() {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden text-gray-700 hover:text-red-600 transition-colors"
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              className="md:hidden p-2 -mr-2 text-gray-700 hover:text-red-600 transition-colors"
             >
-              {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {isMobileMenuOpen ? <X className="h-6 w-6" aria-hidden="true" /> : <Menu className="h-6 w-6" aria-hidden="true" />}
             </button>
           </div>
         </div>

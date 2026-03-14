@@ -85,9 +85,10 @@ export function ContactSection() {
                       id="name"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono"
+                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono h-11"
                       placeholder="Your name"
                       required
+                      aria-required="true"
                     />
                   </div>
                   <div className="space-y-2">
@@ -97,9 +98,10 @@ export function ContactSection() {
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono"
+                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono h-11"
                       placeholder="you@project.xyz"
                       required
+                      aria-required="true"
                     />
                   </div>
                 </div>
@@ -110,9 +112,10 @@ export function ContactSection() {
                     id="projectName"
                     value={formData.projectName}
                     onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
-                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono"
+                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono h-11"
                     placeholder="Your project name"
                     required
+                    aria-required="true"
                   />
                 </div>
 
@@ -123,8 +126,9 @@ export function ContactSection() {
                       id="projectStage"
                       value={formData.projectStage}
                       onChange={(e) => setFormData({ ...formData, projectStage: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md bg-white/5 border border-white/10 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                      className="w-full h-11 px-3 rounded-md bg-white/5 border border-white/10 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
                       required
+                      aria-required="true"
                     >
                       <option value="" className="bg-gray-900">Select stage</option>
                       <option value="idea" className="bg-gray-900">Idea</option>
@@ -138,8 +142,9 @@ export function ContactSection() {
                       id="budget"
                       value={formData.budget}
                       onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md bg-white/5 border border-white/10 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                      className="w-full h-11 px-3 rounded-md bg-white/5 border border-white/10 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
                       required
+                      aria-required="true"
                     >
                       <option value="" className="bg-gray-900">Select budget</option>
                       <option value="10k-25k" className="bg-gray-900">$10k - $25k</option>
@@ -156,7 +161,7 @@ export function ContactSection() {
                     id="timeline"
                     value={formData.timeline}
                     onChange={(e) => setFormData({ ...formData, timeline: e.target.value })}
-                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono"
+                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono h-11"
                     placeholder="When do you need to launch?"
                   />
                 </div>

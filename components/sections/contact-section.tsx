@@ -46,7 +46,7 @@ export function ContactSection() {
               </h2>
             </div>
 
-            <div className="grid lg:grid-cols-5 gap-12">
+            <div className="grid lg:grid-cols-5 gap-6 lg:gap-12">
               {/* Left: Contact Info */}
               <div className="lg:col-span-2 space-y-6">
                 <p className="text-white/60 font-mono leading-relaxed">
@@ -176,7 +176,7 @@ export function ContactSection() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-6 text-lg shadow-lg shadow-red-600/25"
+                  className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25"
                 >
                   Start a Project &rarr;
                 </Button>

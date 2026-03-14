@@ -4,10 +4,10 @@ import { motion, useInView } from "framer-motion"
 import { useRef, useEffect, useState } from "react"
 
 const stats = [
-  { value: 100000, suffix: "+", label: "Community Members" },
-  { value: 5000, suffix: "+", label: "Users in 90 Days" },
-  { value: 10, suffix: "+", label: "Launches Executed" },
-  { value: 24, suffix: "/7", label: "Ongoing Support" }
+  { value: 10000000, suffix: "+", label: "Community Members" },
+  { value: 150000, suffix: "+", label: "Users Acquired" },
+  { value: 250, suffix: "+", label: "Launches Executed" },
+  { value: 20, suffix: "+", label: "Team Members" },
 ]
 
 function AnimatedNumber({ value, suffix, inView }: { value: number; suffix: string; inView: boolean }) {
@@ -35,9 +35,8 @@ function AnimatedNumber({ value, suffix, inView }: { value: number; suffix: stri
   }, [inView, value])
 
   const formatNumber = (num: number) => {
-    if (num >= 1000) {
-      return (num / 1000).toFixed(num >= 10000 ? 0 : 1) + "k"
-    }
+    if (num >= 1000000) return (num / 1000000).toFixed(0) + "m"
+    if (num >= 1000) return (num / 1000).toFixed(0) + "k"
     return num.toString()
   }
 

@@ -48,7 +48,7 @@ export function Navigation() {
                 alt="TokenRocket"
                 width={200}
                 height={50}
-                className="h-10 w-auto group-hover:opacity-80 transition-opacity"
+                className="h-12 w-auto group-hover:opacity-80 transition-opacity"
               />
             </button>
 

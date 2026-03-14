@@ -50,10 +50,11 @@ export function ProcessSection() {
 
             {/* Process Steps */}
             <div className="relative">
-              {/* Connecting line */}
-              <div className="hidden sm:block absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-red-600/50 via-red-600/30 to-red-600/50" style={{ top: '60px' }} />
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Connecting line — horizontal on sm+, vertical on mobile */}
+              <div className="hidden sm:block lg:hidden absolute left-8 top-8 bottom-8 w-px bg-gradient-to-b from-red-600/50 via-red-600/30 to-red-600/50" />
+              <div className="hidden lg:block absolute left-0 right-0 h-px bg-gradient-to-r from-red-600/50 via-red-600/30 to-red-600/50" style={{ top: '32px' }} />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
                 {steps.map((step, index) => (
                   <motion.div
                     key={step.number}
@@ -61,26 +62,28 @@ export function ProcessSection() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.15 }}
-                    className="relative text-center sm:text-left"
+                    className="relative flex items-start gap-4 sm:block"
                   >
                     {/* Step number */}
-                    <div className="relative z-10 w-16 h-16 mx-auto sm:mx-0 mb-4 rounded-full bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
-                      <span className="text-xl font-sans font-bold text-white">
+                    <div className="relative z-10 w-12 h-12 sm:w-16 sm:h-16 shrink-0 sm:mb-4 rounded-full bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
+                      <span className="text-base sm:text-xl font-sans font-bold text-white">
                         {step.number}
                       </span>
                     </div>
-                    
+
                     {/* Content */}
-                    <h3 className="text-xl font-sans font-bold text-white mb-2">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-white/50 font-mono">
-                      {step.description}
-                    </p>
+                    <div className="sm:block">
+                      <h3 className="text-lg sm:text-xl font-sans font-bold text-white mb-1 sm:mb-2">
+                        {step.title}
+                      </h3>
+                      <p className="text-sm text-white/50 font-mono">
+                        {step.description}
+                      </p>
+                    </div>
 
                     {/* Arrow for non-last items (desktop) */}
                     {index < steps.length - 1 && (
-                      <div className="hidden lg:block absolute top-[60px] -right-3 text-red-600/50">
+                      <div className="hidden lg:block absolute top-[26px] -right-3 text-red-600/50">
                         &rarr;
                       </div>
                     )}

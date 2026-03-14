@@ -135,19 +135,19 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
   const glowBlur = 22 + currentSection * 7
 
   return (
-    <div className={`relative ${isMobile ? "w-36 h-52" : "w-64 h-[460px]"}`}>
+    <div className={`relative ${isMobile ? "w-20 h-32" : "w-64 h-[460px]"}`}>
       <div
         className="absolute inset-0 rounded-full pointer-events-none transition-all duration-700"
         style={{
           background: `radial-gradient(ellipse at center, rgba(220,38,38,${glowOpacity}) 0%, transparent 68%)`,
-          filter: `blur(${glowBlur}px)`,
+          filter: `blur(${isMobile ? Math.round(glowBlur * 0.5) : glowBlur}px)`,
         }}
       />
       <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
         <RocketSVG
           ref={rocketRef}
           className={`relative z-10 drop-shadow-[0_0_18px_rgba(220,38,38,0.45)] ${
-            isMobile ? "w-28 h-44" : "w-52 h-[400px]"
+            isMobile ? "w-16 h-28" : "w-52 h-[400px]"
           }`}
         />
       </div>

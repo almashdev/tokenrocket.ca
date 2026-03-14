@@ -68,7 +68,7 @@ export function ServicesSection() {
             {/* Services Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {services.map((service, index) => (
-                <motion.div
+                <motion.article
                   key={service.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -76,7 +76,7 @@ export function ServicesSection() {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   className="group p-4 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 hover:border-red-600/30 hover:bg-white/[0.04] transition-all duration-300"
                 >
-                  <service.icon className="w-8 h-8 text-red-500 mb-4 group-hover:scale-110 transition-transform" />
+                  <service.icon aria-hidden="true" className="w-8 h-8 text-red-500 mb-4 group-hover:scale-110 transition-transform" />
                   <h3 className="text-lg font-sans font-bold text-white mb-2">
                     {service.title}
                   </h3>
@@ -86,7 +86,7 @@ export function ServicesSection() {
                   <p className="text-sm text-red-500 font-mono">
                     {service.outcome}
                   </p>
-                </motion.div>
+                </motion.article>
               ))}
             </div>
           </motion.div>

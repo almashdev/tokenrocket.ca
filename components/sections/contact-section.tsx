@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
-import { Globe, Twitter } from "lucide-react"
+import { Globe, Twitter, Phone, MessageCircle } from "lucide-react"
 
 export function ContactSection() {
   const [formData, setFormData] = useState({
@@ -55,23 +55,39 @@ export function ContactSection() {
                 </p>
 
                 <div className="space-y-4 pt-4">
-                  <a 
-                    href="https://tokenrocket.ca" 
-                    target="_blank" 
+                  <a
+                    href="https://tokenrocket.ca"
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
                   >
                     <Globe className="w-5 h-5" />
                     tokenrocket.ca
                   </a>
-                  <a 
-                    href="https://x.com/tokenrocket" 
-                    target="_blank" 
+                  <a
+                    href="https://x.com/tokenrocket"
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
                   >
                     <Twitter className="w-5 h-5" />
                     @tokenrocket
+                  </a>
+                  <a
+                    href="tel:+16475753377"
+                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
+                  >
+                    <Phone className="w-5 h-5" />
+                    +1 (647) 575-3377
+                  </a>
+                  <a
+                    href="https://wa.me/16475753377"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    WhatsApp
                   </a>
                 </div>
               </div>

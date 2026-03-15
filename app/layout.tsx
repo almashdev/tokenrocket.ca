@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tokenrocket.ca"),
-  title: "TokenRocket — Web3 Growth Agency",
+  title: "TokenRocket | Web3 Growth Agency",
   description: "Marketing, community growth, and launch strategy for crypto projects. Token launches, KOL distribution, Zealy campaigns, and post-launch retention. No fluff. No guesswork.",
   keywords: ["web3 marketing", "crypto marketing agency", "token launch", "crypto community growth", "KOL distribution", "Zealy campaigns", "Web3 growth", "token launch strategy", "crypto influencer marketing"],
   authors: [{ name: "TokenRocket", url: "https://tokenrocket.ca" }],
@@ -37,17 +37,17 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://tokenrocket.ca",
-    title: "TokenRocket — Web3 Growth Agency",
+    title: "TokenRocket | Web3 Growth Agency",
     description: "Marketing, community growth, and launch strategy for crypto projects. No fluff. No guesswork.",
     siteName: "TokenRocket",
     locale: "en_CA",
-    images: [{ url: "/images/og-image.png", width: 1200, height: 630, alt: "TokenRocket — Web3 Growth Agency" }],
+    images: [{ url: "/images/og-image.png", width: 1200, height: 630, alt: "TokenRocket Web3 Growth Agency" }],
   },
   twitter: {
     card: "summary_large_image",
     site: "@tokenrocket",
     creator: "@tokenrocket",
-    title: "TokenRocket — Web3 Growth Agency",
+    title: "TokenRocket | Web3 Growth Agency",
     description: "Marketing, community growth, and launch strategy for crypto projects. No fluff. No guesswork.",
     images: ["/images/og-image.png"],
   },

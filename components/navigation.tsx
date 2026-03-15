@@ -46,7 +46,7 @@ export function Navigation() {
             <button onClick={() => scrollToSection("hero")} className="flex items-center group">
               <Image
                 src="/images/logo-tr-205.png"
-                alt="TokenRocket — Web3 Growth Agency"
+                alt="TokenRocket Web3 Growth Agency"
                 width={200}
                 height={50}
                 className="h-12 w-auto group-hover:opacity-80 transition-opacity"

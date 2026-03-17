@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
-import { Globe, Twitter, Phone, MessageCircle } from "lucide-react"
+import { MessageCircle, Send } from "lucide-react"
 
 export function ContactSection() {
   const [formData, setFormData] = useState({
@@ -17,11 +17,21 @@ export function ContactSection() {
     timeline: "",
     message: ""
   })
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Handle form submission
-    console.log("Form submitted:", formData)
+    setStatus("sending")
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      })
+      setStatus(res.ok ? "sent" : "error")
+    } catch {
+      setStatus("error")
+    }
   }
 
   return (
@@ -56,31 +66,6 @@ export function ContactSection() {
 
                 <div className="space-y-4 pt-4">
                   <a
-                    href="https://tokenrocket.ca"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
-                  >
-                    <Globe className="w-5 h-5" />
-                    tokenrocket.ca
-                  </a>
-                  <a
-                    href="https://x.com/tokenrocket"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
-                  >
-                    <Twitter className="w-5 h-5" />
-                    @tokenrocket
-                  </a>
-                  <a
-                    href="tel:+16475753377"
-                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
-                  >
-                    <Phone className="w-5 h-5" />
-                    +1 (647) 575-3377
-                  </a>
-                  <a
                     href="https://wa.me/16475753377"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -88,6 +73,15 @@ export function ContactSection() {
                   >
                     <MessageCircle className="w-5 h-5" />
                     WhatsApp
+                  </a>
+                  <a
+                    href="https://t.me/almashdev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
+                  >
+                    <Send className="w-5 h-5" />
+                    Telegram
                   </a>
                 </div>
               </div>
@@ -197,9 +191,13 @@ export function ContactSection() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25"
+                  disabled={status === "sending" || status === "sent"}
+                  className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25 disabled:opacity-70"
                 >
-                  Start a Project &rarr;
+                  {status === "sending" && "Sending…"}
+                  {status === "sent" && "Sent! We'll be in touch."}
+                  {status === "error" && "Something went wrong — try again"}
+                  {status === "idle" && "Start a Project →"}
                 </Button>
               </form>
             </div>

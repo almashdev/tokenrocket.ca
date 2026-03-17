@@ -45,8 +45,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    site: "@tokenrocket",
-    creator: "@tokenrocket",
     title: "TokenRocket | Web3 Growth Agency",
     description: "Marketing, community growth, and launch strategy for crypto projects. No fluff. No guesswork.",
     images: ["/images/og-image.png"],
@@ -85,7 +83,7 @@ export default function RootLayout({
         url: "https://tokenrocket.ca",
         logo: "https://tokenrocket.ca/images/logo-tr-205.png",
         description: "Web3 growth agency specializing in token launches, community growth, and crypto marketing.",
-        sameAs: ["https://x.com/tokenrocket"],
+        sameAs: ["https://t.me/almashdev"],
       },
       {
         "@type": "WebSite",

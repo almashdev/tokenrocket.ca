@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
-import { MessageCircle, Send } from "lucide-react"
+import { Send } from "lucide-react"
 
 export function ContactSection() {
   const [formData, setFormData] = useState({
@@ -65,15 +65,6 @@ export function ContactSection() {
                 </p>
 
                 <div className="space-y-4 pt-4">
-                  <a
-                    href="https://wa.me/16475753377"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 text-white/60 hover:text-red-500 transition-colors font-mono"
-                  >
-                    <MessageCircle className="w-5 h-5" />
-                    WhatsApp
-                  </a>
                   <a
                     href="https://t.me/almashdev"
                     target="_blank"

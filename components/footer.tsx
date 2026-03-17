@@ -22,14 +22,14 @@ export function Footer() {
             &copy; {new Date().getFullYear()} TokenRocket. All rights reserved.
           </p>
           
-          {/* Domain */}
-          <a 
-            href="https://tokenrocket.ca" 
-            target="_blank" 
+          {/* Telegram */}
+          <a
+            href="https://t.me/almashdev"
+            target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-white/50 hover:text-red-500 transition-colors font-mono"
           >
-            tokenrocket.ca
+            Telegram
           </a>
         </div>
       </div>

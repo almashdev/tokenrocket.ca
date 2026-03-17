@@ -48,7 +48,6 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
       y: -480, rotation: 3, opacity: 0,
       duration: 0.85, ease: "power3.in",
     }, 1)
-    tl.to(parts.engineCore, { scale: 1.5, duration: 0.5 }, 1.1)
     tl.to(parts.flame, { scaleY: 1.7, scaleX: 1.1, duration: 0.5 }, 1.1)
 
     // ── Section 2 → 3: Lower body lifts off ─────────────────────────
@@ -56,7 +55,6 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
       y: -460, rotation: -3, opacity: 0,
       duration: 0.85, ease: "power3.in",
     }, 2)
-    tl.to(parts.engineCore, { scale: 2.0, duration: 0.5 }, 2.1)
     tl.to(parts.flame, { scaleY: 2.1, scaleX: 1.25, duration: 0.5 }, 2.1)
 
     // ── Section 3 → 4: Fins fly up and splay outward ────────────────

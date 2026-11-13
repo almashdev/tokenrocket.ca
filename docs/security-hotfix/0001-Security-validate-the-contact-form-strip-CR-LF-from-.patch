@@ -1,0 +1,157 @@
+From d8dd9f42df7c45067d7267dcaacd4b6597fb249a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 01:39:49 -0500
+Subject: [PATCH 1/2] Security: validate the contact form, strip CR/LF from the
+ subject, rate limit
+
+The contact route sent whatever it was posted: no validation, no length
+limits, visitor text straight into the email subject, and no rate limit.
+
+- Body must be a JSON object under 20 KB; each field is typed, trimmed and
+  capped; email must look like one address; stage must be a known value.
+- Single-line fields (name, email, project name, stage, budget, timeline)
+  have control characters, CR and LF included, replaced with spaces, so
+  the subject and reply-to cannot carry extra header lines.
+- Simple in-memory rate limit: 5 sends per 10 minutes per address and 60
+  per 10 minutes overall (429 when exceeded).
+- Send errors are logged by name only; a missing key returns 500 cleanly.
+
+Relies on the existing RESEND_API_KEY only.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YMhTSmStG6DS7r3LoaZBec
+---
+ app/api/contact/route.ts | 103 +++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 99 insertions(+), 4 deletions(-)
+
+diff --git a/app/api/contact/route.ts b/app/api/contact/route.ts
+index a350748..bde374a 100644
+--- a/app/api/contact/route.ts
++++ b/app/api/contact/route.ts
+@@ -1,13 +1,107 @@
+ import { NextResponse } from "next/server"
+ import { Resend } from "resend"
+ 
++export const dynamic = "force-dynamic"
++
++// Simple per-instance rate limit: 5 sends per 10 minutes per address, and a
++// global cap so the route cannot be used to flood the inbox. Memory only, so
++// it resets when the instance restarts; a bot check at the edge comes with
++// the new platform.
++const WINDOW_MS = 10 * 60 * 1000
++const PER_IP = 5
++const GLOBAL = 60
++const hits = new Map<string, number[]>()
++let globalHits: number[] = []
++
++function limited(ip: string): boolean {
++  const now = Date.now()
++  globalHits = globalHits.filter((t) => now - t < WINDOW_MS)
++  const mine = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
++  if (globalHits.length >= GLOBAL || mine.length >= PER_IP) {
++    hits.set(ip, mine)
++    return true
++  }
++  mine.push(now)
++  globalHits.push(now)
++  hits.set(ip, mine)
++  if (hits.size > 5000) {
++    for (const [k, v] of hits) if (v.every((t) => now - t >= WINDOW_MS)) hits.delete(k)
++  }
++  return false
++}
++
++function clientIp(request: Request): string {
++  const h = request.headers
++  return (
++    h.get("cf-connecting-ip") ||
++    h.get("x-real-ip") ||
++    (h.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
++    "unknown"
++  )
++}
++
++// One line of text: control characters (CR and LF included) become spaces.
++function line(value: unknown, max: number): string {
++  if (typeof value !== "string") return ""
++  return value.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, max)
++}
++
++// Multi-line text: keeps line feeds, drops other control characters.
++function block(value: unknown, max: number): string {
++  if (typeof value !== "string") return ""
++  return value
++    .replace(/\r\n?/g, "\n")
++    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
++    .trim()
++    .slice(0, max)
++}
++
++const EMAIL = /^[^\s@<>(),;:"\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
++const STAGES = ["idea", "pre-launch", "live"]
++
++function bad(error: string, status = 400) {
++  return NextResponse.json({ ok: false, error }, { status })
++}
++
+ export async function POST(request: Request) {
++  if (limited(clientIp(request))) {
++    return bad("Too many requests. Please try again later.", 429)
++  }
++
++  const length = Number(request.headers.get("content-length") ?? "0")
++  if (length > 20_000) return bad("Request too large", 413)
++
++  let body: Record<string, unknown>
++  try {
++    const raw = await request.text()
++    if (raw.length > 20_000) return bad("Request too large", 413)
++    const parsed = JSON.parse(raw)
++    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return bad("Invalid request")
++    body = parsed as Record<string, unknown>
++  } catch {
++    return bad("Invalid request")
++  }
++
++  const name = line(body.name, 100)
++  const email = line(body.email, 200)
++  const projectName = line(body.projectName, 120)
++  const projectStage = line(body.projectStage, 40)
++  const budget = line(body.budget, 40)
++  const timeline = line(body.timeline, 80)
++  const message = block(body.message, 5000)
++
++  if (!name || !projectName) return bad("Name and project name are required")
++  if (!EMAIL.test(email)) return bad("A valid email is required")
++  if (projectStage && !STAGES.includes(projectStage.toLowerCase())) return bad("Invalid project stage")
++
++  if (!process.env.RESEND_API_KEY) {
++    console.error("Contact form: email is not configured")
++    return NextResponse.json({ ok: false, error: "Failed to send" }, { status: 500 })
++  }
+   const resend = new Resend(process.env.RESEND_API_KEY)
+-  const body = await request.json()
+-  const { name, email, projectName, projectStage, budget, timeline, message } = body
+ 
+   try {
+-    await resend.emails.send({
++    const { error } = await resend.emails.send({
+       from: "TokenRocket Contact <noreply@tokenrocket.ca>",
+       to: "owner@tokenrocket.ca",
+       replyTo: email,
+@@ -23,10 +117,11 @@ export async function POST(request: Request) {
+         message,
+       ].join("\n"),
+     })
++    if (error) throw new Error(error.name)
+ 
+     return NextResponse.json({ ok: true })
+   } catch (err) {
+-    console.error("Email send error:", err)
++    console.error("Email send error:", err instanceof Error ? err.message : "unknown")
+     return NextResponse.json({ ok: false, error: "Failed to send" }, { status: 500 })
+   }
+ }
+-- 
+2.43.0
+

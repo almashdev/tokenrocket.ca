@@ -1,48 +1,13 @@
 "use client"
 
 import { motion } from "framer-motion"
+import Link from "next/link"
+import type { Service } from "@/lib/site-types"
 import { Rocket, Users, Megaphone, Trophy, Target, TrendingUp } from "lucide-react"
 
-const services = [
-  {
-    icon: Rocket,
-    title: "Token Launch Strategy",
-    description: "End-to-end launch planning from tokenomics to TGE.",
-    outcome: "Successful launches with strong opening momentum"
-  },
-  {
-    icon: Users,
-    title: "Community Growth",
-    description: "Build engaged Discord & Telegram communities.",
-    outcome: "Organic, loyal holder bases"
-  },
-  {
-    icon: Megaphone,
-    title: "KOL & Influencer Distribution",
-    description: "Strategic partnerships with crypto influencers.",
-    outcome: "Amplified reach across Web3"
-  },
-  {
-    icon: Trophy,
-    title: "Zealy & Galxe Campaigns",
-    description: "Quest-based engagement campaigns that convert.",
-    outcome: "Qualified users and active participants"
-  },
-  {
-    icon: Target,
-    title: "Crypto Marketing Campaigns",
-    description: "Multi-channel marketing across crypto verticals.",
-    outcome: "Sustained awareness and growth"
-  },
-  {
-    icon: TrendingUp,
-    title: "Post-Launch Retention",
-    description: "Keep your community engaged after launch.",
-    outcome: "Long-term holder retention"
-  }
-]
+const ICONS: Record<string, typeof Rocket> = { rocket: Rocket, users: Users, megaphone: Megaphone, trophy: Trophy, target: Target, "trending-up": TrendingUp }
 
-export function ServicesSection() {
+export function ServicesSection({ services }: { services: Pick<Service, "slug" | "title" | "summary" | "outcome" | "icon">[] }) {
   return (
     <section id="services" className="snap-section relative flex items-center">
       <div className="w-full lg:ml-[35%] lg:w-[65%] min-h-screen flex items-center">
@@ -67,27 +32,27 @@ export function ServicesSection() {
 
             {/* Services Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {services.map((service, index) => (
+              {services.map((service, index) => { const Icon = ICONS[service.icon] ?? Rocket; return (
                 <motion.article
-                  key={service.title}
+                  key={service.slug}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="group p-4 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 hover:border-red-600/30 hover:bg-white/[0.04] transition-all duration-300"
+                  className="group relative p-4 sm:p-6 rounded-xl bg-white/[0.02] border border-white/5 hover:border-red-600/30 hover:bg-white/[0.04] transition-all duration-300"
                 >
-                  <service.icon aria-hidden="true" className="w-8 h-8 text-red-500 mb-4 group-hover:scale-110 transition-transform" />
+                  <Icon aria-hidden="true" className="w-8 h-8 text-red-500 mb-4 group-hover:scale-110 transition-transform" />
                   <h3 className="text-lg font-sans font-bold text-white mb-2">
-                    {service.title}
+                    <Link href={`/services/${service.slug}`} className="hover:text-red-500 transition-colors after:absolute after:inset-0">{service.title}</Link>
                   </h3>
                   <p className="text-sm text-white/50 font-mono mb-3">
-                    {service.description}
+                    {service.summary}
                   </p>
                   <p className="text-sm text-red-500 font-mono">
                     {service.outcome}
                   </p>
                 </motion.article>
-              ))}
+              )})}
             </div>
           </motion.div>
         </div>

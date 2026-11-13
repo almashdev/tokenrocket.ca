@@ -1,5 +1,5 @@
 -- TokenRocket site content: settings, services, results stats with proof, legal texts, redirects.
--- New (no CarmaCars row covers the existing-site rows); the settings and legal text pattern follows the platform spec.
+-- New (the existing-site rows of the build plan); the settings and legal text pattern follows the platform spec.
 
 -- Settings: anything an Admin may change (limits, wording, lists). Never constants in code.
 create table app.setting (
@@ -54,7 +54,7 @@ insert into app.setting (key, value, grp, label, is_public) values
   ('intent.warm_at', '30', 'leads', 'Score from which a lead or visitor is warm', false),
   ('seo.search_scope', '"core"', 'seo', 'Search scope: core or full', false),
   ('seo.indexnow_key', '""', 'seo', 'IndexNow key (empty turns pings off)', false),
-  ('careers.feed_url', '"https://almash.ca/api/careers/roles?business=tokenrocket"', 'careers', 'Central role feed for this business', false),
+  ('careers.feed_url', '"https://almash.ca/api/careers/roles?business=tokenrocket"', 'careers', 'Central role feed for this business', true),
   ('careers.apply_url', '"https://almash.ca/careers/apply"', 'careers', 'Central application page', true);
 
 -- Services: the six existing services become pages.

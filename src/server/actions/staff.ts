@@ -1,0 +1,27 @@
+"use server"
+
+import { redirect } from "next/navigation"
+import { revalidatePath } from "next/cache"
+import { safeNext } from "@almash/kit/security"
+import { doorAction } from "../staff-session"
+
+// One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
+// so nothing here decides what a person may do. The answer comes back on the same page in plain words.
+const NAMES = /^[a-z_]{3,40}$/
+export async function act(form: FormData): Promise<void> {
+  const call = form.get("call") === "admin_do" ? "admin_do" : "staff_do"
+  const name = String(form.get("name") ?? "")
+  const back = safeNext(String(form.get("back") ?? ""), "/staff")
+  const params: Record<string, unknown> = {}
+  for (const [k, v] of form.entries()) {
+    if (!k.startsWith("p.") || typeof v !== "string") continue
+    const key = k.slice(2)
+    if (key.endsWith(":json")) { try { params[key.slice(0, -5)] = JSON.parse(v) } catch { redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("That value is not valid. Check the format and try again.")}`) } }
+    else if (key.endsWith(":int")) params[key.slice(0, -4)] = Number.parseInt(v, 10)
+    else params[key] = v
+  }
+  const r = NAMES.test(name) ? await doorAction(call, name, params) : { ok: false as const, message: "That action is not available." }
+  revalidatePath(back.split("?")[0]!)
+  const sep = back.includes("?") ? "&" : "?"
+  redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+}

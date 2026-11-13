@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint src tests emails scripts",
+    "start": "node .next/standalone/server.js",
+    "lint": "eslint --max-warnings=0 src emails scripts",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\" \"emails/*.test.ts\"",
     "db:migrate": "bash scripts/db-migrate.sh",
@@ -19,13 +19,8 @@
     "emails:check": "node --experimental-strip-types --no-warnings emails/check.ts",
     "check:text": "bash packages/kit/bin/check-text.sh",
     "check:migrations": "node packages/kit/bin/check-migrations.mjs",
-    "smoke": "bash scripts/smoke.sh",
-    "check": "bash scripts/check-all.sh",
-    "build:node": "HOSTING_TARGET=node next build",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare deploy",
-    "worker:smoke": "node scripts/worker-smoke.mjs"
+    "smoke": "WEB_PORT=${WEB_PORT:-3000} node --experimental-strip-types --no-warnings scripts/smoke.ts",
+    "check": "bash scripts/check-all.sh"
   },
   "dependencies": {
     "@almash/kit": "file:./packages/kit",
@@ -33,7 +28,7 @@
     "@radix-ui/react-slot": "1.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "framer-motion": "12.23.26",
+    "framer-motion": "12.43.0",
     "gsap": "3.14.2",
     "lucide-react": "^0.454.0",
     "next": "16.4.6",
@@ -54,8 +49,6 @@
     "tailwindcss": "^4.1.9",
     "tw-animate-css": "1.3.3",
     "typescript": "^5",
-    "typescript-eslint": "^8.46.0",
-    "@opennextjs/cloudflare": "1.20.17",
-    "wrangler": "4.161.0"
+    "typescript-eslint": "^8.46.0"
   }
 }

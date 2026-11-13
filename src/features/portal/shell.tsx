@@ -1,0 +1,33 @@
+import Link from "next/link"
+import type { ReactNode } from "react"
+import { door, requireStaff } from "@/server/staff-session"
+import { Live } from "./live"
+
+const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Enquiries", "/staff/enquiries", []], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Calls", "/staff/calls", []], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []]]
+const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"]]
+
+// One portal for every staff role. What a role sees is decided here for the menu and by app.door for the data.
+export async function PortalShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+  const s = await requireStaff(admin)
+  const me = await door<{ name: string; role: string }>("staff_read", "whoami")
+  const alerts = await door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 })
+  const link = "px-3 py-2 rounded-md text-sm font-sans font-semibold text-white/70 hover:text-white hover:bg-white/5 whitespace-nowrap"
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#020408]/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 flex items-center gap-4 h-14">
+          <Link href="/staff" className="font-sans font-bold text-white">Token<span className="text-red-500">Rocket</span> <span className="text-white/40 font-mono text-xs">staff</span></Link>
+          <div className="flex-1" />
+          <Link href="/staff/alerts" className="text-sm font-mono text-white/70 hover:text-white" aria-label={`Alerts, ${alerts.unread} unread`}>Alerts{alerts.unread + alerts.site.length > 0 && <span className="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{alerts.unread + alerts.site.length}</span>}</Link>
+          <span className="hidden sm:inline text-sm font-mono text-white/50">{me.name} ({me.role}{s.local ? ", local" : ""})</span>
+          <form method="post" action="/sso/logout"><button className="text-sm font-mono text-white/70 hover:text-white underline">Sign out</button></form>
+        </div>
+        <nav aria-label="Portal" className="max-w-7xl mx-auto px-2 flex gap-1 overflow-x-auto pb-2">
+          {STAFF_NAV.filter(([, , roles]) => !roles.length || roles.includes(s.role)).map(([label, href]) => <Link key={href} href={href} className={link}>{label}</Link>)}
+          {s.role === "admin" && ADMIN_NAV.map(([label, href]) => <Link key={href} href={href} className={link}>{label}</Link>)}
+        </nav>
+      </header>
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
+      <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity"]} />
+    </div>)
+}

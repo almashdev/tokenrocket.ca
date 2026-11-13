@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
+
+const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; sample: Record<string, unknown> }> };
+const ctx = { appUrl: 'https://tokenrocket.example.test', legalName: 'TokenRocket', mailingAddress: '1 Test Street', deskEmail: 'desk@example.test', complianceNote: 'Not financial advice.' };
+const OTHER_BRANDS = /carma|almash|zillions|cleanguys|piggybank|ejar|adrunners|boook/i;
+
+test('the catalogue and the templates list the same codes', () => {
+  assert.deepEqual(catalogue.emails.map((e) => e.code).sort(), [...EMAIL_CODES].sort());
+});
+for (const e of catalogue.emails) {
+  test(`${e.code} renders in the TokenRocket theme`, () => {
+    const r = renderEmail(e.code, e.sample, ctx)!;
+    assert.ok(r.subject.length > 5 && r.subject.length <= 150 && !/[\r\n]/.test(r.subject));
+    assert.ok(r.html.includes('Token<span') && r.html.includes('#dc2626') && r.html.includes('1 Test Street'));
+    assert.ok(!OTHER_BRANDS.test(r.html + r.text + r.subject), 'no other brand');
+    assert.ok(!new RegExp("[\\u2014\\u2013]").test(r.html + r.text + r.subject), 'no long dashes');
+    assert.ok(!/undefined|\[object/.test(r.html + r.text + r.subject));
+    assert.ok(r.text.length > 20);
+  });
+}
+test('visitor input is escaped and cannot add a header', () => {
+  const r = renderEmail('enquiry_received', { name: '<b>x</b>', number: 'TR-1', project_name: 'P\r\nBcc: a@example.test <script>', token: 'ab' }, ctx)!;
+  assert.ok(!r.html.includes('<script>') && !r.html.includes('<b>x</b>'));
+  const s = renderEmail('staff_enquiry_new', { number: 'TR-1', project_name: 'P\r\nBcc: a@example.test' }, ctx)!;
+  assert.ok(!/[\r\n]/.test(s.subject));
+});
+test('marketing mail carries the unsubscribe link, transactional does not', () => {
+  assert.ok(renderEmail('enquiry_received', { number: 'TR-1' }, { ...ctx, unsubscribeUrl: 'https://tokenrocket.example.test/u' })!.html.includes('Unsubscribe'));
+  assert.ok(!renderEmail('enquiry_received', { number: 'TR-1' }, ctx)!.html.includes('Unsubscribe'));
+});
+test('an unknown code renders nothing', () => { assert.equal(renderEmail('nope', {}, ctx), null); });

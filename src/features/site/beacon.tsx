@@ -1,0 +1,57 @@
+"use client"
+
+import { useEffect } from "react"
+import { usePathname } from "next/navigation"
+import { takeWaitingTracks, type TrackDetail } from "@/lib/track-local/emit"
+
+// The first-party beacon: page views, contact and call-to-action clicks, form starts. Nothing a visitor types is sent.
+// Events are stored only after the visitor accepts analytics; before that only an anonymous visit is counted, with an
+// identifier that lasts for the tab. No third party receives anything.
+type Ev = { k: string; path: string; d?: Record<string, string> }
+const uuid = () => crypto.randomUUID()
+const store = (persist: boolean): Storage => (persist ? window.localStorage : window.sessionStorage)
+function ids(persist: boolean): { sid: string; vid: string } {
+  try {
+    let sid = window.sessionStorage.getItem("tr_sid"); if (!sid) { sid = uuid(); window.sessionStorage.setItem("tr_sid", sid) }
+    let vid = store(persist).getItem("tr_vid"); if (!vid) { vid = uuid(); store(persist).setItem("tr_vid", vid) }
+    return { sid, vid }
+  } catch { return { sid: uuid(), vid: uuid() } }
+}
+export const consentChoice = (): "analytics" | "essential" | null => { try { const c = window.localStorage.getItem("tr_consent"); return c === "analytics" || c === "essential" ? c : null } catch { return null } }
+
+let queue: Ev[] = []
+function flush(end = false) {
+  if (!queue.length && !end) return
+  const consent = consentChoice() === "analytics" ? "analytics" : "essential"
+  const q = new URLSearchParams(window.location.search)
+  const utm: Record<string, string> = {}
+  for (const k of ["source", "medium", "campaign", "term", "content"]) { const v = q.get(`utm_${k}`); if (v) utm[k] = v.slice(0, 120) }
+  let ref = ""; try { ref = document.referrer && new URL(document.referrer).host !== window.location.host ? new URL(document.referrer).host : "" } catch { /* no referrer */ }
+  const body = JSON.stringify({ ...ids(consent === "analytics"), consent, ref, landing: window.location.pathname, utm, events: queue, ...(end ? { end: "1" } : {}) })
+  queue = []
+  try { if (!navigator.sendBeacon?.("/api/t", new Blob([body], { type: "application/json" }))) void fetch("/api/t", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }) } catch { /* never break the page */ }
+}
+const push = (e: TrackDetail) => { queue.push({ k: e.k, path: window.location.pathname, d: e.d }); if (queue.length >= 10) flush() }
+
+export function Beacon() {
+  const pathname = usePathname()
+  useEffect(() => {
+    for (const e of takeWaitingTracks()) push(e)
+    const onTrack = (e: Event) => push((e as CustomEvent<TrackDetail>).detail)
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a,button") as HTMLAnchorElement | null
+      if (!a) return
+      const href = a.getAttribute("href") ?? ""
+      if (/^(mailto:|tel:|sms:)/.test(href) || /^https:\/\/t\.me\//.test(href)) push({ k: "contact_click", d: { via: href.startsWith("https") ? "telegram" : href.split(":")[0]! } })
+      else if (a.dataset.track === "cta") push({ k: "cta_click" })
+    }
+    const onHide = () => { if (document.visibilityState === "hidden") flush() }
+    const onError = (e: ErrorEvent) => { try { void fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ path: window.location.pathname, message: String(e.message).slice(0, 300) }) }) } catch { /* nothing */ } }
+    const timer = window.setInterval(() => flush(), 15000)
+    window.addEventListener("almash:track", onTrack); document.addEventListener("click", onClick); document.addEventListener("visibilitychange", onHide)
+    window.addEventListener("pagehide", () => flush(true)); window.addEventListener("error", onError)
+    return () => { window.clearInterval(timer); window.removeEventListener("almash:track", onTrack); document.removeEventListener("click", onClick); document.removeEventListener("visibilitychange", onHide); window.removeEventListener("error", onError) }
+  }, [])
+  useEffect(() => { push({ k: "page_view" }); const t = window.setTimeout(() => flush(), 1500); return () => window.clearTimeout(t) }, [pathname])
+  return null
+}

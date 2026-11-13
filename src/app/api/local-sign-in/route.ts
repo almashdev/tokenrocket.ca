@@ -1,0 +1,29 @@
+import { checkCode } from '@almash/kit/auth';
+import { seal, setCookieHeader, type StaffSession } from '@almash/kit/sso';
+import { rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { SLUG } from '@/lib/schema-marker';
+import { checkPassword } from '@/server/local-admin';
+import { rateKey } from '@/server/request';
+import { LOCAL_FN } from '@/server/staff-session';
+
+// Break-glass (hub spec 6.6): the local admin signs in with a password and a one-time code, only while it is switched
+// on. Five tries per fifteen minutes per address; every attempt is in the audit log; a one hour session.
+export const dynamic = 'force-dynamic';
+const back = (why: string) => new Response(null, { status: 303, headers: { location: `/sign-in/local?problem=${why}`, 'cache-control': 'no-store' } });
+export async function POST(req: Request): Promise<Response> {
+  const secret = env.sessionSecret;
+  if (!secret) return back('setup');
+  if (!(await rpc<boolean>('rate_check', { p_key: `local:${await rateKey(req.headers)}`, p_max: 5, p_window: '15 minutes' }))) return back('rate');
+  const form = await req.formData().catch(() => null);
+  const password = String(form?.get('password') ?? ''), code = String(form?.get('code') ?? '').replace(/\s/g, '');
+  const la = await rpc<{ enabled: boolean; password_hash: string | null; totp_secret: string | null }>('local_admin_read');
+  if (!la.enabled) return back('off');
+  const sid = `local-${crypto.randomUUID()}`;
+  const ok = checkPassword(password, la.password_hash) && /^\d{6}$/.test(code) && checkCode(la.totp_secret!, code);
+  const id = await rpc<string | null>('local_admin_attempt', { p_ok: ok, p_sid: sid });
+  if (!ok || !id) return back('wrong');
+  const nowS = Math.floor(Date.now() / 1000);
+  const session: StaffSession = { sid, staff_id: id, role: 'admin', functions: [LOCAL_FN], aal: 'aal2', sfa: nowS, mv: 0, checked_at: nowS, exp: nowS + 3600 };
+  return new Response(null, { status: 303, headers: { location: '/staff', 'set-cookie': setCookieHeader(SLUG, await seal(session, secret), 3600), 'cache-control': 'no-store' } });
+}

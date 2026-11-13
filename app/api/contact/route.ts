@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     await resend.emails.send({
       from: "TokenRocket Contact <noreply@tokenrocket.ca>",
-      to: "owner@tokenrocket.ca",
+      to: "CONTACT_INBOX_SETTING",
       replyTo: email,
       subject: `New project inquiry: ${projectName}`,
       text: [

@@ -135,7 +135,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/admin/settings', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -187,10 +187,27 @@ try {
   check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
   check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
 
+  // programmatic pages (R2): nothing exists until a chain is on; the gate needs fresh data and our price
+  const SP = '/services/token-launch-strategy/solana', CP = '/cost/token-launch-strategy/solana';
+  check('a chain page answers 404 while the chain is off', (await get(SP)).status === 404);
+  sql(`select app.door('${STAFF.id}', 'aal2', 'admin_do', 'seo_chain_save', '{"slug":"solana","delivers":"on"}')`);
+  { const r = await get(SP); const b = await r.text(); check('switched on, the page answers people with noindex and no price', r.status === 200 && /<meta name="robots" content="noindex/.test(b) && !b.includes('US$'), String(r.status)); }
+  const cf = await (await get('/api/tick?job=chain_feed', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean };
+  sql(`select app.door('${STAFF.id}', 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","price_from":"15000","weeks_min":"4","weeks_max":"8"}')`);
+  check('the chain feed job stores the fixture figures', cf.ok && Number(sql(`select count(*) from app.seo_chain_fact where chain = 'solana'`)) === 5);
+  { const r = await get(SP); const b = await r.text(); check('with fresh data and our price the page is indexable, cites its sources and has FAQ markup', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Test fixture (not real data)') && b.includes('US$15,000') && b.includes('FAQPage') && b.includes(`href="${CP}"`), String(r.status)); }
+  { const r = await get('/services/token-launch-strategy/sol'); check('a chain synonym redirects to its page in one hop', r.status === 308 && r.headers.get('location') === SP, `${r.status} ${r.headers.get('location')}`); }
+  check('an unknown chain answers 404', (await get('/cost/token-launch-strategy/nochain')).status === 404);
+  { const sm = await (await get('/sitemap.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
+  { const r = await get('/admin/seo/pages', { headers: { cookie: bgCookie ?? '' } }); const b = await r.text(); check('Admin > Search pages shows the pages and why they wait', r.status === 200 && b.includes('Search pages') && b.includes('Our price and timeline for this service are not entered.'), String(r.status)); }
+  // the store app (R2a prep): /app sends a visitor home and staff to the portal; the link files wait for the store ids
+  { const a = await get('/app'); const s2 = await get('/app', { headers: { cookie: bgCookie ?? '' } }); check('/app sends a visitor home and staff to the portal', a.status === 303 && a.headers.get('location') === '/' && s2.headers.get('location') === '/staff', `${a.status} ${a.headers.get('location')} ${s2.headers.get('location')}`); }
+  check('the app link files answer 404 until the store ids are set', (await get('/.well-known/assetlinks.json')).status === 404 && (await get('/.well-known/apple-app-site-association')).status === 404);
+
   // SEO audit, as the CI step runs it
   const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
-  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 12, `${audit.sitemapUrls} urls`);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 14, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
 finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 

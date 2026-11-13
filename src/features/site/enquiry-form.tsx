@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 import Script from "next/script"
-import { emitTrack } from "@/lib/track-local/emit"
+import { emitTrack } from "@almash/kit/track/emit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"

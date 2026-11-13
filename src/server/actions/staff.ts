@@ -18,7 +18,7 @@ export async function act(form: FormData): Promise<void> {
     const key = k.slice(2)
     if (key.endsWith(":json")) { try { params[key.slice(0, -5)] = JSON.parse(v) } catch { redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("That value is not valid. Check the format and try again.")}`) } }
     else if (key.endsWith(":int")) params[key.slice(0, -4)] = Number.parseInt(v, 10)
-    else params[key] = v
+    else params[key] = typeof params[key] === "string" ? `${params[key] as string},${v}` : v   // a group of tick boxes arrives as one comma list
   }
   const r = NAMES.test(name) ? await doorAction(call, name, params) : { ok: false as const, message: "That action is not available." }
   revalidatePath(back.split("?")[0]!)

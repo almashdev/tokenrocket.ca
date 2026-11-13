@@ -1,17 +1,18 @@
 import 'server-only';
-import { sharedRead } from '@almash/kit/db';
-import { setting, site } from '@/lib/site';
-import { parseRoles, type Role } from '@/features/careers/feed';
+import { FEED_TTL_MS, feedUrl, parseRoles, type Role } from '@/features/careers/feed';
+import { env } from '@/lib/env';
 
-/** The central feed, cached five minutes with a last good copy. Unreachable: the page says so and links to the central page. */
-export async function openRoles(): Promise<{ roles: Role[]; reachable: boolean }> {
+// The central feed, kept ten minutes. On any failure the page shows a link to the central careers page; a failure is
+// remembered for one minute so a hub outage is not asked about on every view.
+let kept: { at: number; roles: Role[] | null } | undefined;
+export async function openRoles(now = Date.now()): Promise<{ roles: Role[]; reachable: boolean }> {
+  if (kept && now - kept.at < (kept.roles ? FEED_TTL_MS : 60_000)) return { roles: kept.roles ?? [], reachable: !!kept.roles };
+  let roles: Role[] | null = null;
   try {
-    return await sharedRead('careers_roles', async () => {
-      const url = setting(await site(), 'careers.feed_url');
-      if (!/^https:\/\//.test(url)) return { roles: [], reachable: false };
-      const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000), cache: 'no-store' });
-      if (!r.ok) throw new Error(`feed ${r.status}`);
-      return { roles: parseRoles(await r.json()), reachable: true };
-    });
-  } catch { return { roles: [], reachable: false }; }
+    const url = feedUrl(env.careersFeedUrl);
+    const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000), cache: 'no-store' });
+    if (r.ok) roles = parseRoles(await r.json(), new URL(url).origin);
+  } catch { roles = null; }
+  kept = { at: now, roles };
+  return { roles: roles ?? [], reachable: !!roles };
 }

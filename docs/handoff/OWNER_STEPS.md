@@ -16,6 +16,10 @@ Only what needs the owner. Everything else is done by the deploy. Nothing here n
 | 10 | Careers feed | Nothing to do | The careers page reads the fixed central feed (`https://almash.ca/api/careers/roles?business=tokenrocket`) by itself and links to almash.ca/careers when it cannot be reached. |
 | 11 | Google OAuth client | Before step 3 | In Google Cloud Console (the company project): APIs and Services > Credentials > Create OAuth client (Web application), redirect address `https://tokenrocket.ca/admin/seo/callback`; enable the Search Console API. The id and secret go into the server env (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). |
 | 12 | Shared phone number | When the hub is live | Nothing to type here: the hub sends this site the shared number (hub settings). Call and Text buttons use the device's own phone until it arrives. |
+| 13 | Search pages: chains and prices | When ready to publish them | Admin > Search pages: switch on only the chains we really deliver on, type the number of projects delivered there (or leave it empty), and enter our starting price and weeks for each service. Until then every chain page stays noindex and out of the sitemap. |
+| 14 | Chain data source | With step 13 | Pick the provider of the live chain figures and put its JSON address in Admin > Settings > Seo ("Chain data feed"; shape in `src/integrations/chain-feed/adapter.ts`), or type figures by hand with their source in Admin > Search pages. Figures older than 48 hours turn a chain's pages noindex. |
+| 15 | Cloudflare cache rule for search pages | After the first deploy | One Cache Rule for `/services/*/*` and `/cost/*`: eligible for cache, respect origin headers. |
+| 16 | Store apps | When R2 client accounts ship | Follow `docs/apps/publish.md` (Almash Corp Apple and Google accounts, Firebase project, upload key, GitHub secrets). |
 
 ## Before pushing to GitHub
 

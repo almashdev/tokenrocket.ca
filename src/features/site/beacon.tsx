@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { takeWaitingTracks, type TrackDetail } from "@/lib/track-local/emit"
+import { takeWaitingTracks, type TrackDetail } from "@almash/kit/track/emit"
 
 // The first-party beacon: page views, contact and call-to-action clicks, form starts. Nothing a visitor types is sent.
 // Events are stored only after the visitor accepts analytics; before that only an anonymous visit is counted, with an

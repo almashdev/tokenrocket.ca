@@ -10,6 +10,7 @@ step "lint";              npm run -s lint
 step "types";             npm run -s typecheck
 step "migration guard";   node packages/kit/bin/check-migrations.mjs
 step "unit tests";        npm test 2>&1 | grep -E '^(not ok|# (tests|pass|fail))' ; test "${PIPESTATUS[0]}" = 0
+step "store app check";   node apps/tokenrocket/scripts/check-app.mjs
 step "database suite";    bash scripts/db-test.sh
 step "generated types";   npm run -s db:types && git diff --exit-code src/lib/db/types.ts
 step "build";             NEXT_TELEMETRY_DISABLED=1 npx next build > ${TMPDIR:-/tmp}/tokenrocket-build.log 2>&1 || { tail -40 ${TMPDIR:-/tmp}/tokenrocket-build.log; exit 1; }

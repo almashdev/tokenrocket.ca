@@ -37,6 +37,11 @@ export interface RpcFunctions {
   outbox_due: ['p_limit'];
   outbox_result: ['p'];
   rate_check: ['p_key', 'p_max', 'p_window'];
+  seo_feed_begin: [];
+  seo_feed_save: ['p'];
+  seo_page: ['p_family', 'p_service', 'p_chain'];
+  seo_sitemap: [];
+  seo_spokes: ['p_service'];
   session_ok: ['p_sid', 'p_staff'];
   session_revoke: ['p_sid', 'p_reason'];
   site_alert_emails: [];

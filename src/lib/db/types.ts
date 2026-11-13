@@ -22,6 +22,7 @@ export interface RpcFunctions {
   int_orders: ['p_limit', 'p_offset'];
   int_staff: ['p_limit', 'p_offset'];
   int_todos: ['p_status', 'p_limit', 'p_offset'];
+  job_report: ['p_name', 'p_ok', 'p_error'];
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
@@ -32,6 +33,7 @@ export interface RpcFunctions {
   rate_check: ['p_key', 'p_max', 'p_window'];
   session_ok: ['p_sid', 'p_staff'];
   session_revoke: ['p_sid', 'p_reason'];
+  site_alert_emails: [];
   site_public: [];
   sso_jti_remember: ['p_jti', 'p_expires'];
   staff_sign_in: ['p_id', 'p_email', 'p_name', 'p_role', 'p_owner', 'p_sid', 'p_via'];

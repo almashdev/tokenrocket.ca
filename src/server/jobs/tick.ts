@@ -3,6 +3,7 @@ import { tick, type Job, type TickResult } from '@almash/kit/platform';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
+import { chainFeedJob } from './chain-feed';
 import { gscJob } from './gsc';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
@@ -23,7 +24,8 @@ export const JOBS: Job[] = [
   { name: 'email_send', every: 1, run: () => sendDue() },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
-  { name: 'search_console', every: 10, run: gscJob }
+  { name: 'search_console', every: 10, run: gscJob },
+  { name: 'chain_feed', every: 60, run: chainFeedJob }
 ];
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {

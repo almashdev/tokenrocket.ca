@@ -1,0 +1,303 @@
+From 5d9ea493a4f405c44a1d9bfc3ed4fb62a8f9104b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 02:21:50 -0500
+Subject: [PATCH 2/2] Hosting: build as a standalone Node server for the
+ company server; remove Vercel pieces
+
+The site leaves Vercel for a container on the company server (Next
+standalone output behind the reverse proxy).
+
+- next.config: output "standalone".
+- infra/Dockerfile: copy of the shared app image (runs .next/standalone).
+- /healthz (container health) and /api/health (deploy check: ok, biz,
+  version; no secrets, no database call).
+- Removed the @vercel/* packages and their components from the layout;
+  lockfile refreshed.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YMhTSmStG6DS7r3LoaZBec
+---
+ app/api/health/route.ts |  15 +++++
+ app/healthz/route.ts    |   6 ++
+ app/layout.tsx          |   4 --
+ infra/Dockerfile        |  19 ++++++
+ next.config.mjs         |   3 +
+ package-lock.json       | 131 ++++++++++++++++++++--------------------
+ package.json            |   2 -
+ 7 files changed, 107 insertions(+), 73 deletions(-)
+ create mode 100644 app/api/health/route.ts
+ create mode 100644 app/healthz/route.ts
+ create mode 100644 infra/Dockerfile
+
+diff --git a/app/api/health/route.ts b/app/api/health/route.ts
+new file mode 100644
+index 0000000..991b3ba
+--- /dev/null
++++ b/app/api/health/route.ts
+@@ -0,0 +1,15 @@
++// Deploy check: which build is answering. No secrets, no database call.
++export const dynamic = 'force-dynamic'
++
++export function GET() {
++  return Response.json(
++    {
++      ok: true,
++      biz: process.env.ALMASH_BIZ ?? 'tokenrocket',
++      version: process.env.APP_VERSION ?? 'dev',
++      schema: null,
++      db_schema: null,
++    },
++    { headers: { 'Cache-Control': 'no-store' } }
++  )
++}
+diff --git a/app/healthz/route.ts b/app/healthz/route.ts
+new file mode 100644
+index 0000000..d7be2bd
+--- /dev/null
++++ b/app/healthz/route.ts
+@@ -0,0 +1,6 @@
++// Container health check (infra/Dockerfile, the server's compose file).
++export const dynamic = 'force-dynamic'
++
++export function GET() {
++  return new Response('ok', { status: 200, headers: { 'Cache-Control': 'no-store' } })
++}
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 3169fc2..c06c1e6 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,8 +1,6 @@
+ import type React from "react"
+ import type { Metadata, Viewport } from "next"
+ import { Space_Grotesk, Space_Mono } from "next/font/google"
+-import { Analytics } from "@vercel/analytics/next"
+-import { SpeedInsights } from "@vercel/speed-insights/next"
+ import "./globals.css"
+ 
+ const spaceGrotesk = Space_Grotesk({
+@@ -117,8 +115,6 @@ export default function RootLayout({
+       </head>
+       <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>
+         {children}
+-        <Analytics />
+-        <SpeedInsights />
+       </body>
+     </html>
+   )
+diff --git a/infra/Dockerfile b/infra/Dockerfile
+new file mode 100644
+index 0000000..697ccf3
+--- /dev/null
++++ b/infra/Dockerfile
+@@ -0,0 +1,19 @@
++# The image of this site: a copy of the shared app image (infra/docker/app.Dockerfile in the platform repository).
++# Built on GitHub's runner from the check job's `next build` (output: 'standalone'); nothing is built here but the
++# final layer, and nothing is ever built on the server.
++#
++#   docker build -f infra/Dockerfile -t almash/<slug>-web:<commit> --build-arg VERSION=<commit> .
++#
++# The app answers GET /healthz (container health) and GET /api/health ({ok, biz, version, schema, db_schema}).
++FROM node:22-bookworm-slim
++ARG VERSION=dev
++ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1 APP_VERSION=${VERSION}
++WORKDIR /app
++# the standalone server, its static files and public/ (the Node entry, if any, is part of the standalone folder)
++COPY --chown=node:node .next/standalone ./
++COPY --chown=node:node .next/static ./.next/static
++COPY --chown=node:node public ./public
++RUN install -d -o node -g node /data/copies
++USER node
++EXPOSE 3000
++CMD ["node", "server.js"]
+diff --git a/next.config.mjs b/next.config.mjs
+index 5501ef9..499d4b6 100644
+--- a/next.config.mjs
++++ b/next.config.mjs
+@@ -1,5 +1,8 @@
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
++  // Self-contained Node server (.next/standalone) for the container on the
++  // company server (infra/Dockerfile). Not Vercel.
++  output: 'standalone',
+   typescript: {
+     ignoreBuildErrors: true,
+   },
+diff --git a/package-lock.json b/package-lock.json
+index f62a542..498e8d7 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -37,8 +37,6 @@
+         "@radix-ui/react-toggle": "1.1.1",
+         "@radix-ui/react-toggle-group": "1.1.1",
+         "@radix-ui/react-tooltip": "1.1.6",
+-        "@vercel/analytics": "1.3.1",
+-        "@vercel/speed-insights": "^2.0.0",
+         "autoprefixer": "^10.4.20",
+         "class-variance-authority": "^0.7.1",
+         "clsx": "^2.1.1",
+@@ -2379,6 +2377,70 @@
+         "node": ">=14.0.0"
+       }
+     },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core": {
++      "version": "1.8.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "@emnapi/wasi-threads": "1.1.0",
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime": {
++      "version": "1.8.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads": {
++      "version": "1.1.0",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime": {
++      "version": "1.1.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "@emnapi/core": "^1.7.1",
++        "@emnapi/runtime": "^1.7.1",
++        "@tybys/wasm-util": "^0.10.1"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/Brooooooklyn"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util": {
++      "version": "0.10.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib": {
++      "version": "2.8.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "0BSD",
++      "optional": true
++    },
+     "node_modules/@tailwindcss/oxide-win32-arm64-msvc": {
+       "version": "4.2.1",
+       "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-arm64-msvc/-/oxide-win32-arm64-msvc-4.2.1.tgz",
+@@ -2520,65 +2582,6 @@
+         "@types/react": "^19.2.0"
+       }
+     },
+-    "node_modules/@vercel/analytics": {
+-      "version": "1.3.1",
+-      "resolved": "https://registry.npmjs.org/@vercel/analytics/-/analytics-1.3.1.tgz",
+-      "integrity": "sha512-xhSlYgAuJ6Q4WQGkzYTLmXwhYl39sWjoMA3nHxfkvG+WdBT25c563a7QhwwKivEOZtPJXifYHR1m2ihoisbWyA==",
+-      "license": "MPL-2.0",
+-      "dependencies": {
+-        "server-only": "^0.0.1"
+-      },
+-      "peerDependencies": {
+-        "next": ">= 13",
+-        "react": "^18 || ^19"
+-      },
+-      "peerDependenciesMeta": {
+-        "next": {
+-          "optional": true
+-        },
+-        "react": {
+-          "optional": true
+-        }
+-      }
+-    },
+-    "node_modules/@vercel/speed-insights": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@vercel/speed-insights/-/speed-insights-2.0.0.tgz",
+-      "integrity": "sha512-jwkNcrTeafWxjmWq4AHBaptSqZiJkYU5adLC9QBSqeim0GcqDMgN5Ievh8OG1rJ6W3A4l1oiP7qr9CWxGuzu3w==",
+-      "license": "Apache-2.0",
+-      "peerDependencies": {
+-        "@sveltejs/kit": "^1 || ^2",
+-        "next": ">= 13",
+-        "nuxt": ">= 3",
+-        "react": "^18 || ^19 || ^19.0.0-rc",
+-        "svelte": ">= 4",
+-        "vue": "^3",
+-        "vue-router": "^4"
+-      },
+-      "peerDependenciesMeta": {
+-        "@sveltejs/kit": {
+-          "optional": true
+-        },
+-        "next": {
+-          "optional": true
+-        },
+-        "nuxt": {
+-          "optional": true
+-        },
+-        "react": {
+-          "optional": true
+-        },
+-        "svelte": {
+-          "optional": true
+-        },
+-        "vue": {
+-          "optional": true
+-        },
+-        "vue-router": {
+-          "optional": true
+-        }
+-      }
+-    },
+     "node_modules/aria-hidden": {
+       "version": "1.2.6",
+       "resolved": "https://registry.npmjs.org/aria-hidden/-/aria-hidden-1.2.6.tgz",
+@@ -3830,12 +3833,6 @@
+         "node": ">=10"
+       }
+     },
+-    "node_modules/server-only": {
+-      "version": "0.0.1",
+-      "resolved": "https://registry.npmjs.org/server-only/-/server-only-0.0.1.tgz",
+-      "integrity": "sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==",
+-      "license": "MIT"
+-    },
+     "node_modules/sharp": {
+       "version": "0.34.5",
+       "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.34.5.tgz",
+diff --git a/package.json b/package.json
+index 30bfab1..f19fd36 100644
+--- a/package.json
++++ b/package.json
+@@ -38,8 +38,6 @@
+     "@radix-ui/react-toggle": "1.1.1",
+     "@radix-ui/react-toggle-group": "1.1.1",
+     "@radix-ui/react-tooltip": "1.1.6",
+-    "@vercel/analytics": "1.3.1",
+-    "@vercel/speed-insights": "^2.0.0",
+     "autoprefixer": "^10.4.20",
+     "class-variance-authority": "^0.7.1",
+     "clsx": "^2.1.1",
+-- 
+2.43.0
+

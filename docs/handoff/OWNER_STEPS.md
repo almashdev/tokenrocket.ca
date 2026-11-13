@@ -1,4 +1,4 @@
-# TokenRocket: owner steps for R1
+# TokenRocket: owner steps
 
 Only what needs the owner. Everything else is done by the deploy. Nothing here needs a laptop left on; each step is a few minutes in a browser.
 
@@ -6,18 +6,20 @@ Only what needs the owner. Everything else is done by the deploy. Nothing here n
 |---|---|---|---|
 | 1 | Domain on Cloudflare | Before the first deploy | If `tokenrocket.ca` is not on the owner's Cloudflare yet: at the registrar, change the nameservers to the two Cloudflare names. Nothing to do if it is already there. |
 | 2 | GitHub repository | Before the first deploy | Create (or confirm) the private repository for this site in the company GitHub organisation and approve the deploy key. The local history must be cleaned first: see "Before pushing to GitHub" below. |
-| 3 | Search Console | Deploy day | Sign in to Google once; click Allow on Admin > Site health > Search Console when the connect button ships (see "Left in R1"). |
+| 3 | Search Console | Deploy day | Admin > SEO > Connect Search Console, sign in with the Google account that owns the property for the domain, leave Search Console ticked, click Allow. Needs the Google OAuth client first (step 11). |
 | 4 | Resend account | Before the first email | If the brand has no Resend account: sign up and accept the terms. The API key goes into the server env file (`RESEND_API_KEY`). |
 | 5 | Mailing address and legal name | Before any marketing email | Admin > Settings > Brand: type the legal entity name and the mailing address. Marketing email stays off until the address is set (the database refuses it). |
 | 6 | Sanctions list review | Before launch | Admin > Settings > Compliance: the refused country codes default to CU, IR, KP, SY. Confirm or change the list with counsel. |
 | 7 | Results stats proof | When ready | Admin > Results stats: each of the four numbers stays hidden until a source note is typed (where the number comes from and when it was counted). |
 | 8 | Break-glass sign-in | Once, after the first deploy | On the server: `node --experimental-strip-types scripts/local-admin.ts on`, store the password and authenticator secret it shows in the password manager, and run the SQL line it prints. |
 | 9 | Legal texts | Before launch | Read `/privacy` and `/terms`. They are plain drafts written for this site and should be reviewed by counsel. |
-| 10 | Careers feed | When the central careers page is live | Confirm the role feed address in Admin > Settings > Careers (default `https://almash.ca/api/careers/roles?business=tokenrocket`). |
+| 10 | Careers feed | Nothing to do | The careers page reads the fixed central feed (`https://almash.ca/api/careers/roles?business=tokenrocket`) by itself and links to almash.ca/careers when it cannot be reached. |
+| 11 | Google OAuth client | Before step 3 | In Google Cloud Console (the company project): APIs and Services > Credentials > Create OAuth client (Web application), redirect address `https://tokenrocket.ca/admin/seo/callback`; enable the Search Console API. The id and secret go into the server env (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). |
+| 12 | Shared phone number | When the hub is live | Nothing to type here: the hub sends this site the shared number (hub settings). Call and Text buttons use the device's own phone until it arrives. |
 
 ## Before pushing to GitHub
 
-The first commit of this repository (the import of the old site) contains the old contact route with a personal mailbox written in the code. The route is gone from the code, but the address is still in the history. Before the repository is pushed anywhere, rewrite that first commit (or start the remote from a squashed commit) so the address never reaches GitHub.
+Done 2026-11-13: the history was rewritten so the personal mailbox that sat in the old contact route is in no commit (the import commit now carries a placeholder). Anyone holding an older clone of the local repository must clone again, not push.
 
 ## Done without the owner (for the record)
 

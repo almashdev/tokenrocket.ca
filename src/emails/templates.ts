@@ -1,3 +1,4 @@
+import { defineTemplates } from '@almash/kit/email';
 import { button, esc, layout, para, rows, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 
 // Every email TokenRocket sends, by catalogue code (emails/catalogue.json). Data comes from the database job; anything
@@ -18,6 +19,20 @@ const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
         + para('A member of our team reads every enquiry and replies by email. You can see what you sent and where it stands at any time:')
         + button('View my request', url) + para('If anything changes, reply to this email and we will update your request.') }),
       text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
+    };
+  },
+  enquiry_continue(d, c) {
+    const url = `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`;
+    const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
+    const title = 'Your saved enquiry';
+    const what = s(d.project_name) ? `your enquiry about <strong>${esc(d.project_name)}</strong>` : 'your enquiry';
+    const days = s(d.days) || '14';
+    return {
+      subject: subjectLine('Pick up your TokenRocket enquiry where you left off'),
+      html: layout({ title, preview: `Your answers are saved for ${days} days.`, ctx: c, body:
+        para(esc(hello)) + para(`You asked us to save ${what}. Your answers are waiting: open the form, finish it and send it when you are ready.`)
+        + button('Continue my enquiry', url) + para(`The link works for ${esc(days)} days. Nothing has been sent to our team yet.`) }),
+      text: [hello, '', `You asked us to save your enquiry${s(d.project_name) ? ` about ${s(d.project_name)}` : ''}. Your answers are waiting.`, `Continue my enquiry: ${url}`, `The link works for ${days} days. Nothing has been sent to our team yet.`, textFooter(c)].join('\n')
     };
   },
   staff_enquiry_new(d, c) {
@@ -47,6 +62,16 @@ const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   }
 };
 
+// Every template names its category: the category picks the provider (kit 0.1.2). Transactional and staff mail leave
+// through Amazon SES; marketing leaves through Resend only. A code without a category here fails the build.
+export const CATALOGUE = defineTemplates({
+  enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },
+  enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
+  staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
+  staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },
+  staff_site_alert: { category: 'staff', subject: 'Site alert' },
+  staff_site_recovered: { category: 'staff', subject: 'Recovered' }
+});
 export const EMAIL_CODES = Object.keys(TEMPLATES);
 export function renderEmail(code: string, data: Data, ctx: EmailContext): Rendered | null {
   const t = TEMPLATES[code];

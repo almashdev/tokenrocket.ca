@@ -18,7 +18,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         {q.ended && <p role="status" className="text-sm font-mono text-amber-300">Your session has ended. Sign in again.</p>}
         {q.problem && <p role="alert" className="text-sm font-mono text-red-300">{PROBLEM[q.problem] ?? "Sign-in did not work. Start again."}</p>}
         <a href={`/sso/start${q.next ? `?next=${encodeURIComponent(q.next)}` : ""}`} className="flex items-center justify-center min-h-11 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Sign in with the Almash hub</a>
-        <p className="text-xs font-mono text-white/40"><Link href="/" className="underline">Back to the site</Link></p>
+        <p className="text-xs font-mono text-white/60"><Link href="/" className="underline">Back to the site</Link></p>
       </div>
     </main>)
 }

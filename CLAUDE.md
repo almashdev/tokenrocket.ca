@@ -1,3 +1,5 @@
+> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+
 # TokenRocket (tokenrocket.ca, OPEN_QUESTIONS 1)
 
 Web3 launch and growth services. A public marketing site that turns visitors into project enquiries, proposals the client accepts, signs and pays, and a client portal to follow the project. Customers are companies and project teams, worldwide.

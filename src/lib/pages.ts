@@ -1,0 +1,22 @@
+import type { SiteData } from './site-types';
+
+// Every indexable page with its own title and description: the sitemap, llms.txt and the meta unit test read this list.
+export interface PageInfo { path: string; title: string; description: string; lastmod?: string | null; label: string }
+
+export const FIXED_PAGES: PageInfo[] = [
+  { path: '/', label: 'Home', title: 'TokenRocket | Web3 Growth Agency', description: 'Marketing, community growth and launch strategy for crypto projects. Token launches, KOL distribution, quest campaigns and post-launch retention.' },
+  { path: '/services', label: 'Services', title: 'Web3 Marketing and Launch Services', description: 'Six services for Web3 teams: token launch strategy, community growth, KOL distribution, quest campaigns, crypto marketing and retention.' },
+  { path: '/contact', label: 'Start a project', title: 'Start a Web3 Project With Us', description: 'Tell us about your project, stage, budget range and timeline. We reply to every enquiry and send a proposal that fits your launch.' },
+  { path: '/careers', label: 'Careers', title: 'Careers at TokenRocket', description: 'Open roles at TokenRocket. Every application goes through the central Almash careers page, with the role already selected for you.' },
+  { path: '/privacy', label: 'Privacy Policy', title: 'TokenRocket Privacy Policy', description: 'What TokenRocket collects through this website, why we collect it, who sees it, how long we keep it and the choices you have.' },
+  { path: '/terms', label: 'Terms of Use', title: 'TokenRocket Terms of Use', description: 'The terms for using the TokenRocket website, including our notice that nothing here is financial, investment or legal advice.' }
+];
+
+export function allPages(s: SiteData): PageInfo[] {
+  const at = s.content_at;
+  return [
+    ...FIXED_PAGES.map((p) => ({ ...p, lastmod: p.path === '/privacy' || p.path === '/terms' ? s.legal.find((l) => `/${l.code}` === p.path)?.published_at ?? at : at })),
+    ...s.services.map((v) => ({ path: `/services/${v.slug}`, label: v.title, title: v.seo_title, description: v.seo_description, lastmod: v.updated_at }))
+  ];
+}
+export const pageInfo = (path: string): PageInfo => FIXED_PAGES.find((p) => p.path === path)!;

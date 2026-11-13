@@ -1,30 +1,19 @@
 # TokenRocket
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+The tokenrocket.ca site and staff portal: a public marketing site that takes project enquiries, and one portal for staff. Next.js (standalone) with Postgres, hosted in a container on the Almash server behind Caddy.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/info-90588248s-projects/v0-token-rocket-landing-page)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/oUhwl9Ljyy0)
+Start with `CLAUDE.md` (standing rules) and `docs/KNOWLEDGE_BASE.md` (what exists, what is next).
 
-## Overview
+## Run the checks
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+```
+export DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres   # a throwaway database: it is reset
+npm ci
+WEB_PORT=3000 bash scripts/check-all.sh
+```
 
-## Deployment
+`scripts/check-all.sh` runs the text check, lint, types, the migration guard, unit tests, the database suite, the generated types check, the build, the smoke run (pages, enquiry flow, emails, staff sign-in against the kit's fake hub, the hub contract and the SEO audit) and `npm audit`.
 
-Your project is live at:
+## Layout
 
-**[https://vercel.com/info-90588248s-projects/v0-token-rocket-landing-page](https://vercel.com/info-90588248s-projects/v0-token-rocket-landing-page)**
-
-## Build your app
-
-Continue building your app on:
-
-**[https://v0.app/chat/oUhwl9Ljyy0](https://v0.app/chat/oUhwl9Ljyy0)**
-
-## How It Works
-
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+`src/app` pages and routes, `src/features` UI by area, `src/server` server-only modules, `src/lib` shared code (`src/lib/db/repo.ts` is the only database driver import), `db/migrations` numbered migrations, `db/tests` database tests, `emails/` catalogue and checks, `packages/kit` the vendored `@almash/kit` (see `packages/kit/VENDORED_FROM`), `infra/` container and Caddy files, `docs/` knowledge base, releases, owner steps.

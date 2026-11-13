@@ -1,37 +1,24 @@
 import Image from "next/image"
+import Link from "next/link"
 
-export function Footer() {
+export function Footer({ telegram, note, legalName }: { telegram: string | null; note: string; legalName: string }) {
   return (
     <footer className="relative z-20 border-t border-red-600/20 bg-[#020408]">
-      {/* Glow line */}
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-600/50 to-transparent" />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          {/* Logo */}
-          <Image 
-            src="/images/logo-tr-205.png" 
-            alt="TokenRocket" 
-            width={140} 
-            height={36}
-            className="h-8 w-auto brightness-0 invert"
-          />
-          
-          {/* Copyright */}
-          <p className="text-sm text-white/50 font-mono">
-            &copy; {new Date().getFullYear()} TokenRocket. All rights reserved.
-          </p>
-          
-          {/* Telegram */}
-          <a
-            href="https://t.me/almashdev"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-white/50 hover:text-red-500 transition-colors font-mono"
-          >
-            Telegram
-          </a>
+          <Image src="/images/logo-tr-205.png" alt="TokenRocket" width={140} height={36} className="h-8 w-auto brightness-0 invert" />
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-mono text-white/60">
+            <Link href="/services" className="hover:text-red-500 transition-colors">Services</Link>
+            <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>
+            <Link href="/careers" className="hover:text-red-500 transition-colors">Careers</Link>
+            <Link href="/privacy" className="hover:text-red-500 transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-red-500 transition-colors">Terms of Use</Link>
+            {telegram && <a href={telegram} target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">Telegram</a>}
+          </nav>
         </div>
+        {note && <p className="text-xs text-white/40 font-mono leading-relaxed max-w-4xl">{note}</p>}
+        <p className="text-sm text-white/50 font-mono">&copy; {new Date().getFullYear()} {legalName || "TokenRocket"}. All rights reserved.</p>
       </div>
     </footer>
   )

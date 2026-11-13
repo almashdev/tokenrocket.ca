@@ -18,11 +18,12 @@ export function Navigation() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  const scrollToSection = (id: string) => {
+  const go = (id: string) => (e: React.MouseEvent) => {
     const element = document.getElementById(id)
+    setIsMobileMenuOpen(false)
     if (element) {
+      e.preventDefault()
       element.scrollIntoView({ behavior: "smooth", block: "start" })
-      setIsMobileMenuOpen(false)
     }
   }
 
@@ -43,7 +44,7 @@ export function Navigation() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <button onClick={() => scrollToSection("hero")} className="flex items-center group">
+            <a href="/" onClick={go("hero")} className="flex items-center group">
               <Image
                 src="/images/logo-tr-205.png"
                 alt="TokenRocket Web3 Growth Agency"
@@ -51,25 +52,22 @@ export function Navigation() {
                 height={50}
                 className="h-12 w-auto group-hover:opacity-80 transition-opacity"
               />
-            </button>
+            </a>
 
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
-                <button
+                <a
                   key={link.id}
-                  onClick={() => scrollToSection(link.id)}
+                  href={`/#${link.id}`}
+                  onClick={go(link.id)}
                   className="text-sm text-gray-600 hover:text-red-600 transition-colors font-sans font-semibold tracking-wide"
                 >
                   {link.label}
-                </button>
+                </a>
               ))}
-              <Button
-                onClick={() => scrollToSection("contact")}
-                size="sm"
-                className="bg-red-600 hover:bg-red-700 text-white font-sans font-semibold"
-              >
-                Start a Project
+              <Button asChild size="sm" className="bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">
+                <a href="/contact" onClick={go("contact")} data-track="cta">Start a Project</a>
               </Button>
             </div>
 
@@ -105,19 +103,17 @@ export function Navigation() {
               className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 space-y-2"
             >
               {navLinks.map((link) => (
-                <button
+                <a
                   key={link.id}
-                  onClick={() => scrollToSection(link.id)}
+                  href={`/#${link.id}`}
+                  onClick={go(link.id)}
                   className="block w-full text-left text-gray-700 hover:text-red-600 transition-colors font-sans font-medium py-3 border-b border-gray-100"
                 >
                   {link.label}
-                </button>
+                </a>
               ))}
-              <Button
-                onClick={() => scrollToSection("contact")}
-                className="w-full bg-red-600 hover:bg-red-700 text-white font-sans mt-4"
-              >
-                Start a Project
+              <Button asChild className="w-full bg-red-600 hover:bg-red-700 text-white font-sans mt-4">
+                <a href="/contact" onClick={go("contact")} data-track="cta">Start a Project</a>
               </Button>
             </motion.div>
           </motion.div>

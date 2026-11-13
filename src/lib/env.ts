@@ -1,0 +1,33 @@
+// Server settings from the environment. Names only live in .env.example; values never enter the repo.
+const v = (k: string): string | undefined => { const x = process.env[k]; return x && x.trim() ? x.trim() : undefined; };
+
+export const env = {
+  get appUrl() { return (v('APP_URL') ?? 'https://tokenrocket.ca').replace(/\/$/, ''); },
+  get appEnv() { return v('APP_ENV') ?? 'development'; },
+  get isProd() { return this.appEnv === 'production'; },
+  get staging() { return this.appEnv === 'staging'; },
+  get databaseUrl() { return v('DATABASE_URL'); },
+  get hubInternalUrl() { return v('HUB_INTERNAL_URL'); },
+  get hubPublicUrl() { return v('HUB_PUBLIC_URL') ?? 'https://hub.almash.ca'; },
+  get hubIssuer() { return v('HUB_ISSUER') ?? 'https://hub.almash.ca'; },
+  get sessionSecret() { return v('SESSION_SECRET'); },
+  /** hub_to_biz keys this app accepts on /internal/v1 (two during a rotation). */
+  get internalKeys(): Record<string, string | undefined> {
+    const out: Record<string, string | undefined> = {};
+    const a = v('INTERNAL_KEY_ID'), b = v('INTERNAL_KEY_ID_NEXT');
+    if (a) out[a] = v('INTERNAL_KEY_SECRET');
+    if (b) out[b] = v('INTERNAL_KEY_SECRET_NEXT');
+    return out;
+  },
+  /** biz_to_hub key for the calls this app makes to the hub (SSO exchange and check, texts). */
+  get hubKey() { const id = v('HUB_KEY_ID'), secret = v('HUB_KEY_SECRET'); return id && secret ? { id, secret } : null; },
+  get tickSecret() { return v('TICK_SECRET'); },
+  get rateSalt() { return v('RATE_SALT') ?? 'dev-only-salt'; },
+  get turnstileSecret() { return v('TURNSTILE_SECRET'); },
+  get unsubscribeSecret() { return v('UNSUBSCRIBE_SECRET') ?? v('SESSION_SECRET'); },
+  get resendKey() { return v('RESEND_API_KEY'); },
+  get snsTopicArn() { return v('SES_SNS_TOPIC_ARN'); },
+  /** `fake` records mail in memory and marks it sent (local and CI). */
+  get emailMode() { return v('EMAIL_MODE') ?? (this.isProd ? 'live' : 'fake'); },
+  raw: v
+};

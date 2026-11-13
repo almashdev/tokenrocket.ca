@@ -1,0 +1,17 @@
+import Link from "next/link"
+import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import type { Q } from "@/features/portal/types"
+import { door } from "@/server/staff-session"
+
+interface Enq { id: string; number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; chain: string | null; services: string[]; created_at: string; lead_id: string; assignee_name: string | null }
+const STATUSES = ["new", "reviewing", "proposal", "won", "lost", "cancelled"]
+export default async function Enquiries({ searchParams }: { searchParams: Q }) {
+  const r = await door<{ rows: Enq[] }>("staff_read", "enquiries", { limit: 100 })
+  return (<>
+    <h1 className="text-2xl font-sans font-extrabold text-white">Enquiries</h1>
+    <Notice q={await searchParams} />
+    <Card>{r.rows.length ? <Table head={["Number", "Project", "Stage", "Budget", "Chain", "Received", "Owner", "Status"]} rows={r.rows.map((e) => [
+      <Link key="n" href={`/staff/leads/${e.lead_id}`} className="underline text-white">{e.number}</Link>, e.project_name, e.stage, e.budget_band, e.chain, when(e.created_at), e.assignee_name ?? "Open pool",
+      <Do key="s" name="enquiry_status" back="/staff/enquiries" params={{ id: e.id }} className="flex gap-2 items-center"><Badge tone={e.status === "won" ? "ok" : "muted"}>{e.status}</Badge><select name="p.status" aria-label={`Status of ${e.number}`} defaultValue={e.status} className={`${INPUT} w-36`}>{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select><button className={BTN_QUIET}>Save</button></Do>])} /> : <Empty>No enquiries yet. They appear here the moment a visitor sends the form.</Empty>}</Card>
+  </>)
+}

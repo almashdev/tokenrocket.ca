@@ -91,7 +91,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           </radialGradient>
         </defs>
 
-        {/* ===== NOSE CONE — id: nose-cone ===== */}
+        {/* ===== NOSE CONE - id: nose-cone ===== */}
         <g id="nose-cone">
           <path
             d="M100 8 C90 30 82 55 80 80 L120 80 C118 55 110 30 100 8 Z"
@@ -114,7 +114,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <rect x="80" y="76" width="40" height="5" rx="1" fill="#7f1d1d" />
         </g>
 
-        {/* ===== BODY UPPER — id: body-upper ===== */}
+        {/* ===== BODY UPPER - id: body-upper ===== */}
         <g id="body-upper">
           <rect x="80" y="80" width="40" height="85" fill="url(#bodyGradient)" stroke="#991b1b" strokeWidth="1.5" />
 
@@ -138,7 +138,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <rect x="80" y="161" width="40" height="5" fill="#374151" />
         </g>
 
-        {/* ===== BODY LOWER — id: body-lower ===== */}
+        {/* ===== BODY LOWER - id: body-lower ===== */}
         <g id="body-lower">
           <rect x="80" y="165" width="40" height="100" fill="url(#bodyGradient)" stroke="#991b1b" strokeWidth="1.5" />
 
@@ -163,7 +163,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <rect x="80" y="257" width="40" height="6" fill="#374151" />
         </g>
 
-        {/* ===== LEFT FIN — id: left-fin ===== */}
+        {/* ===== LEFT FIN - id: left-fin ===== */}
         <g id="left-fin">
           <path
             d="M80 215 L38 318 L55 318 L80 258 Z"
@@ -179,7 +179,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <path d="M80 215 L38 318" stroke="rgba(239,68,68,0.45)" strokeWidth="2" fill="none" />
         </g>
 
-        {/* ===== RIGHT FIN — id: right-fin ===== */}
+        {/* ===== RIGHT FIN - id: right-fin ===== */}
         <g id="right-fin">
           <path
             d="M120 215 L162 318 L145 318 L120 258 Z"
@@ -195,7 +195,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <path d="M120 215 L162 318" stroke="rgba(239,68,68,0.45)" strokeWidth="2" fill="none" />
         </g>
 
-        {/* ===== ENGINE NOZZLE — id: engine-nozzle ===== */}
+        {/* ===== ENGINE NOZZLE - id: engine-nozzle ===== */}
         <g id="engine-nozzle">
           {/* Nozzle bell */}
           <path d="M82 263 L62 332 L138 332 L118 263 Z" fill="url(#nozzleGradient)" stroke="#4b5563" strokeWidth="1.5" />
@@ -214,7 +214,7 @@ export const RocketSVG = forwardRef<SVGSVGElement, RocketSVGProps>(
           <rect x="106" y="267" width="6" height="5" rx="0.5" fill="rgba(0,0,0,0.4)" />
         </g>
 
-        {/* ===== FLAME — id: flame ===== */}
+        {/* ===== FLAME - id: flame ===== */}
         <g id="flame" className="flame" style={{ transformOrigin: "100px 332px" }}>
           {/* Outer plume */}
           <path

@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { gsap } from "gsap"
+import { useEffect, useRef, useState } from "react"
+import type { gsap as Gsap } from "gsap"
 import { RocketSVG } from "./rocket-svg"
 
 interface RocketControllerProps {
@@ -14,12 +14,22 @@ const SECTION_TIMES = [0, 1, 2, 3, 4, 5]
 
 export function RocketController({ currentSection, isMobile = false }: RocketControllerProps) {
   const rocketRef = useRef<SVGSVGElement>(null)
-  const masterTlRef = useRef<gsap.core.Timeline | null>(null)
-  const idleTweensRef = useRef<gsap.core.Tween[]>([])
+  const masterTlRef = useRef<ReturnType<typeof Gsap.timeline> | null>(null)
+  const idleTweensRef = useRef<Array<ReturnType<typeof Gsap.to>>>([])
+  const gsapRef = useRef<typeof Gsap | null>(null)
+  // GSAP loads after first paint; with reduced motion the rocket stays whole and still
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let live = true
+    import("gsap").then((m) => { if (live) { gsapRef.current = m.gsap; setReady(true) } }).catch(() => {})
+    return () => { live = false }
+  }, [])
 
   // Build the master disassembly timeline once on mount
   useEffect(() => {
-    if (!rocketRef.current) return
+    const gsap = gsapRef.current
+    if (!rocketRef.current || !gsap) return
 
     const rocket = rocketRef.current
     const parts = {
@@ -84,12 +94,13 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
     masterTlRef.current = tl
 
     return () => { tl.kill() }
-  }, [])
+  }, [ready])
 
   // Scrub master timeline on section change
   useEffect(() => {
     const tl = masterTlRef.current
-    if (!tl) return
+    const gsap = gsapRef.current
+    if (!tl || !gsap) return
 
     const targetTime = SECTION_TIMES[Math.min(currentSection, SECTION_TIMES.length - 1)]
 
@@ -99,11 +110,12 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
       ease: "power2.inOut",
       overwrite: "auto",
     })
-  }, [currentSection])
+  }, [currentSection, ready])
 
   // Idle float + flame flicker on section 0
   useEffect(() => {
-    if (!rocketRef.current) return
+    const gsap = gsapRef.current
+    if (!rocketRef.current || !gsap) return
 
     const rocket = rocketRef.current
     const flame = rocket.querySelector("#flame")
@@ -127,7 +139,7 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
     }
 
     return () => { idleTweensRef.current.forEach((t) => t.kill()) }
-  }, [currentSection])
+  }, [currentSection, ready])
 
   const glowOpacity = 0.08 + currentSection * 0.07
   const glowBlur = 22 + currentSection * 7

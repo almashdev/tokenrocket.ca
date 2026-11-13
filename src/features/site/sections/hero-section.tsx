@@ -91,6 +91,7 @@ export function HeroSection() {
       >
         <motion.button
           onClick={() => scrollToSection("services")}
+          aria-label="Scroll to services"
           animate={{ y: [0, 8, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
           className="text-white/40 hover:text-white/60 transition-colors"

@@ -1,0 +1,160 @@
+// The local stand-in for the CI smoke, contract, SEO and sign-in steps: a fresh database from the migrations, the
+// built standalone server on WEB_PORT, the kit's fake hub, then every check below. Exit code 1 on any failure.
+//   DATABASE_URL=postgres://... WEB_PORT=3105 node --experimental-strip-types scripts/smoke.ts
+import { execFileSync, spawn } from 'node:child_process';
+import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
+import { runConformance } from '../packages/kit/src/internal/conformance.ts';
+import { runAudit } from '../packages/kit/src/seo/audit.ts';
+import { codeAt, newSecret } from '../packages/kit/src/auth/totp.ts';
+import { hashPassword } from '../src/server/local-admin.ts';
+import { unsubscribeUrl } from '../src/server/unsubscribe-token.ts';
+
+const ADMIN_DB = process.env.DATABASE_URL!;
+const PORT = process.env.WEB_PORT ?? '3105';
+const BASE = `http://localhost:${PORT}`;
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+const SECRET = 'smoke-session-secret-0123456789abcdef-0123456789';
+const sql = (q: string): string => execFileSync('psql', [ADMIN_DB, '-v', 'ON_ERROR_STOP=1', '-tAc', q], { encoding: 'utf8' }).trim();
+const results: Array<[boolean, string, string?]> = [];
+const check = (name: string, ok: boolean, detail?: string) => { results.push([ok, name, ok ? undefined : detail]); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
+const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init, headers: { 'user-agent': UA, ...(init.headers as Record<string, string> | undefined) } });
+const cookieOf = (r: Response, name: string) => r.headers.getSetCookie().map((c) => c.split(';')[0]!).find((c) => c.startsWith(`${name}=`) && c.length > name.length + 1);
+
+execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
+sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
+const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = '';
+execFileSync('bash', ['scripts/prepare-standalone.sh']);
+
+const hub = await FakeHub.create();
+const STAFF = { id: '00000000-0000-4000-8000-0000000000b1', email: 'avery@example.test', name: 'Avery Admin', role: 'admin', owner: true };
+const hubServer = await hub.listen({ staff: STAFF, redirects: { tokenrocket: `${BASE}/sso/callback` } });
+const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
+  DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: SECRET, INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
+  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', RATE_SALT: 'smoke' } });
+let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
+
+try {
+  let up = false;
+  for (let i = 0; i < 60 && !up; i++) { await new Promise((r) => setTimeout(r, 500)); up = await get('/api/health').then((r) => r.ok, () => false); }
+  check('server starts and /api/health answers', up, log.slice(-400));
+  if (!up) throw new Error('no server');
+
+  // health and headers
+  const h = await (await get('/api/health')).json() as { ok: boolean; biz: string; schema: string; db_schema: string };
+  check('health: schema equals db_schema', h.ok && h.biz === 'tokenrocket' && h.schema === h.db_schema, JSON.stringify(h));
+  const home = await get('/'); const html = await home.text();
+  const csp = home.headers.get('content-security-policy') ?? '';
+  check('home answers 200', home.status === 200, String(home.status));
+  check('nonce CSP, frame-ancestors none, HSTS, nosniff', /script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/.test(csp) && csp.includes("frame-ancestors 'none'") && !!home.headers.get('strict-transport-security') && home.headers.get('x-content-type-options') === 'nosniff', csp);
+  check('every response carries x-almash-schema', home.headers.get('x-almash-schema') === h.schema);
+  check('home has exactly one h1 and the five anchors', (html.match(/<h1[\s>]/g) ?? []).length === 1 && ['services', 'process', 'results', 'about', 'contact'].every((id) => html.includes(`id="${id}"`)));
+  check('home service cards link to their pages', html.includes('href="/services/token-launch-strategy"') && html.includes('href="/services/post-launch-retention"'));
+  check('unproven stats are hidden', !/Launches Executed|Community Members/.test(html));
+  const hosts = new Set([...html.matchAll(/(?:src|href)="https?:\/\/([^/"]+)/g)].map((m) => m[1]!));
+  check('nothing third-party is loaded on the home page', [...hosts].every((x) => x === `localhost:${PORT}` || x === 't.me'), [...hosts].join(','));
+  check('compliance note in the footer', html.includes('does not sell tokens'));
+
+  // pages
+  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
+    const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
+  }
+  for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
+  check('/_next/image is closed', (await get('/_next/image?url=x')).status === 404);
+  check('a crawler is refused on the portal', (await get('/staff', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })).status === 403);
+  check('private pages are noindex', ((await get('/sign-in')).headers.get('x-robots-tag') ?? '').includes('noindex'));
+
+  // capture
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...headers } });
+  const good = { name: 'Ada Example', email: 'ada@example.test', project_name: 'Orbit', stage: 'pre-launch', budget_band: '50k-100k', services: ['community-growth'], consent_marketing: true };
+  const c1 = await post('/api/capture', { ...good, form: 'contact' }); const j1 = await c1.json() as { ok: boolean; number: string; token?: string };
+  check('contact form: one enquiry, token not returned to the browser', c1.status === 200 && j1.ok && /^TR-\d+$/.test(j1.number) && j1.token === undefined, JSON.stringify(j1));
+  const c2 = await post('/api/capture', { ...good, email: 'ben@example.test', project_name: 'Comet', form: 'service', service_slug: 'token-launch-strategy' });
+  check('service page form: one enquiry', c2.status === 200);
+  check('one lead and one enquiry each', sql('select count(*) from app.lead') === '2' && sql('select count(*) from app.enquiry') === '2');
+  const bad = await post('/api/capture', { email: 'x@example.test' }); const jb = await bad.json() as { message: string };
+  check('a short form says what is missing', bad.status === 422 && jb.message.startsWith('Still needed:'), jb.message);
+  check('a write from another site is refused', (await post('/api/capture', good, { origin: 'https://evil.example.test' })).status === 403);
+  check('the honeypot swallows bots without a lead', (await post('/api/capture', { ...good, email: 'bot@example.test', website: 'http://spam.example.test' })).status === 200 && sql(`select count(*) from app.lead where email = 'bot@example.test'`) === '0');
+  check('a sanctioned country is refused', (await post('/api/capture', { ...good, email: 'kp@example.test' }, { 'cf-ipcountry': 'KP' })).status === 403);
+
+  // tick and email
+  check('tick without the secret is refused', (await get('/api/tick', { method: 'POST' })).status === 401);
+  const t = await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } }); const tj = await t.json() as { ok: boolean; jobs: Array<{ name: string; ok: boolean }> };
+  check('tick runs every job', t.status === 200 && tj.ok && tj.jobs.length >= 3, JSON.stringify(tj));
+  await new Promise((r) => setTimeout(r, 500));
+  check('the visitor got enquiry_received and staff got staff_enquiry_new', sql(`select count(*) from app.notification_outbox where status = 'sent' and code = 'enquiry_received'`) === '2' && sql(`select count(*) from app.notification_outbox where status = 'sent' and code = 'staff_enquiry_new'`) === '2', sql(`select string_agg(code || ':' || status, ',') from app.notification_outbox`));
+  check('emails are in the TokenRocket theme with no personal data in staff mail', sql(`select bool_and(html like '%Token<span%') from app.notification_outbox`) === 't' && sql(`select count(*) from app.notification_outbox where code = 'staff_enquiry_new' and html like '%ada@example.test%'`) === '0');
+  const link = /\/my-request\/[0-9a-f]{64}/.exec(sql(`select html from app.notification_outbox where code = 'enquiry_received' order by created_at limit 1`))?.[0];
+  const mine = link ? await get(link) : null; const mineHtml = mine ? await mine.text() : '';
+  check('the emailed link opens My request', !!mine && mine.status === 200 && mineHtml.includes(j1.number) && (mine.headers.get('x-robots-tag') ?? '').includes('noindex'));
+  sql(`update app.lead set created_at = now() - interval '11 minutes'`);
+  await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } });
+  check('an unclaimed lead raises the unassigned alert after the setting\'s minutes', Number(sql(`select count(*) from app.todo where kind = 'lead_unassigned'`)) === 2);
+
+  // beacon, unsubscribe
+  const beacon = await post('/api/t', { sid: '11111111-1111-4111-8111-111111111111', vid: '21111111-1111-4111-8111-111111111111', consent: 'analytics', landing: '/', utm: { source: 'smoke' }, events: [{ k: 'page_view', path: '/' }, { k: 'contact_click', path: '/contact' }] });
+  check('the beacon stores the visit with its source', beacon.status === 204 && sql(`select utm ->> 'source' from app.visitor_session`) === 'smoke');
+  const u = new URL(unsubscribeUrl(BASE, 'ada@example.test', SECRET));
+  const un = await get(u.pathname + u.search, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  check('one-click unsubscribe records TokenRocket-only withdrawal', un.status === 200 && sql(`select status || '/' || brand_id from app.contact_consent where email = 'ada@example.test' order by id desc limit 1`) === 'withdrawn/tokenrocket');
+  check('a forged unsubscribe link is refused', (await get('/api/unsubscribe?e=x&t=y', { method: 'POST' })).status === 400);
+
+  // staff sign-in through the (fake) hub
+  const anon = await get('/staff');
+  check('the portal sends a visitor to sign-in', anon.status === 307 && (anon.headers.get('location') ?? '').includes('/sign-in'), `${anon.status} ${anon.headers.get('location')}`);
+  const start = await get('/sso/start'); const flowCookie = cookieOf(start, '__Host-tokenrocket_sso');
+  const authz = await fetch(start.headers.get('location')!, { redirect: 'manual' });
+  const cbUrl = new URL(authz.headers.get('location')!);
+  const cb = await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } });
+  const session = cookieOf(cb, '__Host-tokenrocket_staff');
+  check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
+  check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/admin/settings', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+    const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
+    check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
+  }
+  const leadId = sql(`select id from app.lead where email = 'ada@example.test'`);
+  const leadPage = await (await get(`/staff/leads/${leadId}`, { headers: { cookie: session ?? '' } })).text();
+  check('the lead page shows the enquiry', leadPage.includes('Orbit') && leadPage.includes(j1.number));
+  check('live versions need a session', (await get('/api/live')).status === 401 && (await get('/api/live', { headers: { cookie: session ?? '' } })).status === 200);
+  const forged = `${session!.split('.')[0]}.AAAA`;
+  check('a forged session cookie is refused', (await get('/staff', { headers: { cookie: forged } })).status === 307);
+
+  // contract
+  const money = await hub.actor({ aud: 'tokenrocket', staffId: STAFF.id, role: 'finance' }), noMoney = await hub.actor({ aud: 'tokenrocket', staffId: STAFF.id, role: 'sales' });
+  const conf = await runConformance({ base: BASE, key: { id: 'ci', secret: 'ci-secret' }, otherKey: { id: 'other-biz', secret: 'other-secret' }, actors: { money, noMoney } });
+  for (const c of conf) check(`contract: ${c.name}`, c.ok, c.detail);
+  const { signRequest } = await import('../packages/kit/src/internal/sign.ts');
+  const signed = (method: string, path: string, body = '') => fetch(BASE + path, { method, body: body || undefined, headers: { 'content-type': 'application/json', ...signRequest({ keyId: 'ci', secret: 'ci-secret', method, pathAndQuery: path, body }) } });
+  const lk = await (await signed('GET', '/internal/v1/customers/lookup?email=ada%40example.test')).json() as { data: { found: boolean; customers: Array<{ open_items: unknown[] }> } };
+  check('customers lookup finds the lead with its open enquiry', lk.data.found && lk.data.customers[0]!.open_items.length === 1);
+  const mc = await signed('POST', '/internal/v1/calls/missed', JSON.stringify({ phone: '+15550100009' }));
+  check('a missed call from an unknown number creates a call-back to-do', mc.status === 200 && sql(`select count(*) from app.todo where kind = 'call_back' and done_at is null`) === '1');
+  const lp = await (await signed('GET', '/internal/v1/customers/lookup?phone=%2B15550100009')).json() as { data: { found: boolean } };
+  check('customers lookup by phone finds the caller', lp.data.found);
+
+  // suspended member loses access within one request
+  const sid = (JSON.parse(Buffer.from(session!.split('=')[1]!.split('.')[0]!, 'base64url').toString()) as { sid: string }).sid;
+  await signed('POST', '/internal/v1/staff/revoke', JSON.stringify({ sid }));
+  check('a revoked session loses access on the next request', (await get('/staff', { headers: { cookie: session ?? '' } })).status === 307);
+
+  // break-glass
+  const totp = newSecret();
+  sql(`select app.local_admin_set('${hashPassword('smoke-break-glass-pass')}', '${totp}', true)`);
+  const form = (password: string, code: string) => get('/api/local-sign-in', { method: 'POST', body: new URLSearchParams({ password, code }), headers: { origin: BASE } });
+  check('break-glass refuses a wrong password', ((await form('wrong', codeAt(totp))).headers.get('location') ?? '').includes('problem=wrong'));
+  const bg = await form('smoke-break-glass-pass', codeAt(totp)); const bgCookie = cookieOf(bg, '__Host-tokenrocket_staff');
+  check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
+  check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
+
+  // SEO audit, as the CI step runs it
+  const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
+  for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 12, `${audit.sitemapUrls} urls`);
+} catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
+finally { server.kill('SIGTERM'); await hubServer.close(); }
+
+const failed = results.filter(([ok]) => !ok).length;
+console.log(`\nsmoke: ${results.length - failed} passed, ${failed} failed`);
+if (failed) console.log(log.split('\n').filter((l) => /error/i.test(l)).slice(-10).join('\n'));
+process.exit(failed ? 1 : 0);

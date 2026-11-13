@@ -4,7 +4,7 @@ import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
 
 const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Enquiries", "/staff/enquiries", []], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Calls", "/staff/calls", []], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []]]
-const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["SEO", "/admin/seo"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"]]
+const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"]]
 
 // One portal for every staff role. What a role sees is decided here for the menu and by app.door for the data.
 export async function PortalShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {

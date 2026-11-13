@@ -5,7 +5,8 @@ Seed for every new session. Updated at the end of each release.
 ## Where things stand
 
 - **R1 is built**: everything that needs no live server passes every local check (see `docs/releases/r1.md`). Nothing is deployed: the server, GitHub and DNS are not connected yet.
-- Next after R1: R2 (proposals, statements of work, e-sign, Stripe, invoices, client portal, and the first programmatic SEO families TR1 and TR4 per `docs/handoff/SEO_PAGES.md`), then R2a (apps), R3, R4.
+- **R2 first cut is built** (`docs/releases/r2.md`): programmatic search pages TR1 and TR4 behind the quality gate, Admin > Search pages, the chain data feed job, the store app shell (R2a prep), kit 0.1.3.
+- Next: the R2 core (proposals, statements of work, e-sign, Stripe, invoices, client portal), then R2a proper (native bridge, push, camera, App lock, in-app deletion), R3 (prize games first: owner rule), R4.
 - Hosting: the Almash server, Next standalone in a container behind Caddy (`docs/hosting/README.md`). Owner rule: no Vercel, no Cloudflare Workers.
 
 ## What existed before (the imported site)
@@ -23,11 +24,11 @@ Seed for every new session. Updated at the end of each release.
 
 ## Routes
 
-Public: `/`, `/services`, `/services/<slug>` (six), `/contact`, `/careers`, `/privacy`, `/terms`, `/my-request/<token>` (noindex), `/unsubscribe` (noindex), `/robots.txt`, `/sitemap.xml`, `/indexnow.txt`, `/og`, `/llms.txt`, `/llms-full.txt`, 404 page.
+Public: `/`, `/services`, `/services/<slug>` (six), `/services/<slug>/<chain>` and `/cost/<slug>/<chain>` (programmatic, 404 unless the chain is switched on), `/app` (store app start), `/contact`, `/careers`, `/privacy`, `/terms`, `/my-request/<token>` (noindex), `/unsubscribe` (noindex), `/robots.txt`, `/sitemap.xml`, `/indexnow.txt`, `/og`, `/llms.txt`, `/llms-full.txt`, 404 page.
 
-Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts` (with My quiet hours), `/staff/activity`; Admin only: `/admin/settings`, `/admin/seo` (+ `/admin/seo/connect`, `/admin/seo/callback`), `/admin/redirects`, `/admin/alerts`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
+Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts` (with My quiet hours), `/staff/activity`; Admin only: `/admin/settings`, `/admin/seo` (+ `/admin/seo/connect`, `/admin/seo/callback`), `/admin/seo/pages` (Search pages), `/admin/redirects`, `/admin/alerts`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
 
-API: `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`.
+API: `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`, `/api/app-links/{apple,android}` (served as `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, 404 until the store ids are set).
 
 Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `phone`, `email` or `id`), customers/<id>, staff/sync, staff/revoke, actions, `POST /calls/missed` and `POST /comms/line` (local additions, see "For the platform repo").
 
@@ -37,7 +38,7 @@ One enquiry form (`src/features/site/enquiry-form.tsx`) on the home page, `/cont
 
 ## Database
 
-Migrations `0001` to `0015` (schema marker `0015`):
+Migrations `0001` to `0016` (schema marker `0016`):
 
 | File | Holds |
 |---|---|
@@ -50,11 +51,12 @@ Migrations `0001` to `0015` (schema marker `0015`):
 | `0012_alert_emails` | Site alert emails (raised, recovered), job failure alerts from the tick, public IndexNow key. |
 | `0013_upgrade_grants` | Kit 0.1.1 grants upgrade, then this repo's stricter rule again (no table grant for the server role). |
 | `0015_email_routing` | Kit 0.1.2 email routing by category; `email.transactional_fallback` setting. |
+| `0016_seo_pages` | Programmatic pages: chains (all off), chain figures with source and date, our prices (never seeded), synonyms, page state, the quality gate, the page read, sitemap list, chain feed save, Admin > Search pages. |
 | `0014_r1_finish` | Redirect admin, alert rules and quiet hours, enquiry drafts, phone notes, shared number from the hub, visitor map, Search Console sync and SEO admin read. |
 
 Rules that matter: the server role may call only the functions pinned in `db/tests/02_security.sql`; staff functions are reachable only through `app.door`; every table has row-level security and no browser grants; the app never runs free SQL (`rpc()` calls one function by name). A new door name is a new migration that patches `app.door_route` with `patch_fn` (see `0014`).
 
-Tests: `db/tests/01_rls.sql` to `09_email_routing.sql` (212 assertions).
+Tests: `db/tests/01_rls.sql` to `10_seo_pages.sql` (260 assertions).
 
 ## Email
 
@@ -66,9 +68,9 @@ Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo. T
 
 ## Integrations and env var names
 
-Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. Search Console: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`. Careers: `CAREERS_FEED_URL` (host override). Fixtures: `DATA_MODE=fake` (local and CI only). App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
+Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. Search Console: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`. Careers: `CAREERS_FEED_URL` (host override). Fixtures: `DATA_MODE=fake` (local and CI only; Search Console and the chain feed). Store app: `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, later `FCM_SERVICE_ACCOUNT`. App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
 
-Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes, Search Console (asks every ten minutes whether the day's sync is due). `POST /api/tick?job=<name>` with the secret runs one job now. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
+Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes, Search Console (asks every ten minutes whether the day's sync is due), the chain data feed (hourly; the address is the setting `seo.chain_feed_url`, fixtures with `DATA_MODE=fake`). The database tick recomputes the search pages every 15 minutes. `POST /api/tick?job=<name>` with the secret runs one job now. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
 
 ## R1 rows
 
@@ -93,11 +95,11 @@ Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs,
 3. Real keys: SES, Resend, the Google OAuth client for Search Console (owner step 11), the IndexNow key.
 4. Not built on purpose: web push (R3), sample case studies (need the owner's real content).
 
-Queued from the owner rules for later releases: programmatic SEO launch set with the quality gate (R2 here: it needs the live chain data feed and real prices), lead-capture prize games (R3), iOS and Android apps (R2a).
+Queued from the owner rules for later releases: lead-capture prize games (R3, copy CarmaCars' `f/games`, `api/games` and mig `0069` onward), the rest of the iOS and Android apps (R2a). The programmatic pages are built (R2 first cut) and wait for real data: a chain switched on, a feed address or typed figures, and our prices.
 
 ## For the platform repo (SHARED_TODO candidates)
 
-- The kit's package exports do not expose `track/emit.ts` or `db/postgres.ts`; this repo carries `src/lib/track-local/emit.ts` and its own driver adapter in `src/lib/db/repo.ts`.
+- The kit's package exports do not expose `db/postgres.ts`; this repo carries its own driver adapter in `src/lib/db/repo.ts` (`track/emit` is exported since kit 0.1.3 and used from the kit).
 - Kit `jsonld.service()` points its provider at `#business`, which an online business without LocalBusiness markup does not have; this repo builds its own Service node.
 - The hub contract has no route for a missed call; this repo answers `POST /internal/v1/calls/missed {phone, call_id}`.
 - The hub contract has no route by which a business learns the shared line's number; this repo answers `POST /internal/v1/comms/line {e164}` and stores it as `phone.shared_number`.
@@ -107,3 +109,11 @@ Queued from the owner rules for later releases: programmatic SEO launch set with
 ## Open owner steps
 
 `docs/handoff/OWNER_STEPS.md`.
+
+## Store app (R2a prep)
+
+`apps/tokenrocket` (Capacitor, `ca.tokenrocket.app`, opens `https://tokenrocket.ca/app`), `.github/workflows/apps.yml` (manual), `apps/tokenrocket/scripts/check-app.mjs` (in CI and `scripts/check-all.sh`), `src/lib/native/shell.ts`, owner steps `docs/apps/publish.md`, listing `docs/apps/store-listing.md`. Icons are drawn from `public/icon.svg` by `scripts/gen-assets.mjs`.
+
+## Last checks (2026-11-13, R2 first cut)
+
+Text check, lint (zero warnings), typecheck, migration guard, unit tests, store app check, database suite (260 assertions), generated types, `next build`, smoke (pages, enquiry flow, emails, staff sign-in, Search Console fixtures, search pages, `/app`, contract, SEO audit over 14 sitemap pages), end to end at 375 and 1440 with axe and the crawl as every role, `npm audit --omit=dev`: all passed.

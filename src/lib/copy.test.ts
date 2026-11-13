@@ -20,7 +20,7 @@ test('copy rules hold across pages, emails and seed content', () => {
   const hits: string[] = [];
   for (const f of files) {
     const lines = readFileSync(f, 'utf8').split('\n');
-    lines.forEach((line, i) => { if (/^\s*-- ported from carmacars/.test(line)) return; for (const [re, why] of BANNED) if (re.test(line)) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
+    lines.forEach((line, i) => { if (/^\s*(--|\/\/) ported from carmacars /.test(line)) return; for (const [re, why] of BANNED) if (re.test(line)) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
   }
   assert.deepEqual(hits, []);
 });

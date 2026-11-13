@@ -7,6 +7,7 @@ import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { options, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
+import { seoSpokes } from "@/server/seo-pages"
 
 type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -25,6 +26,7 @@ export default async function ServicePage({ params }: Props) {
   const trail = [["Home", "/"], ["Services", "/services"], [v.title]] as const
   const others = s.services.filter((x) => x.slug !== v.slug)
   const bands = options(s, "form.budget_bands")
+  const spokes = await seoSpokes(v.slug).catch(() => [])
   return (
     <InnerPage title={v.title} kicker="Service" crumbs={[["Home", "/"], ["Services", "/services"], [v.title]]}>
       <JsonLd json={pageGraph({ path, trail, nodes: [serviceNode({ name: v.title, path, description: v.seo_description }), faq(v.faq.map((f) => ({ question: f.q, answer: f.a })))] })} />
@@ -51,6 +53,11 @@ export default async function ServicePage({ params }: Props) {
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal for {v.title.toLowerCase()}</h2>
         <div className="grid"><EnquiryForm {...formProps(s, "service", v.slug)} /></div>
       </section>
+      {spokes.length > 0 && (
+        <section aria-labelledby="chains" className="space-y-3">
+          <h2 id="chains" className="text-2xl font-sans font-bold text-white">{v.title} by chain</h2>
+          <ul className="flex flex-wrap gap-3">{spokes.map((o) => <li key={o.path}><Link href={o.path} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{o.label}</Link></li>)}</ul>
+        </section>)}
       <section aria-labelledby="related" className="space-y-3">
         <h2 id="related" className="text-2xl font-sans font-bold text-white">Related services</h2>
         <ul className="flex flex-wrap gap-3">{others.map((o) => <li key={o.slug}><Link href={`/services/${o.slug}`} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{o.title}</Link></li>)}</ul>

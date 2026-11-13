@@ -20,7 +20,7 @@ select test.throws('an unknown action is refused', $$select app.int_action('idem
 select test.throws('Sales cannot assign a lead to a colleague', format($$select app.int_action('idem-4', '00000000-0000-4000-8000-0000000000a2', 'lead.assign', '{"id":"%s"}', '{"staff_id":"00000000-0000-4000-8000-0000000000a3"}')$$, (select id from app.lead limit 1)), '%Only an Admin%');
 select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none"}]}')), 1);
 select test.ok('and access ends at once', not app.session_ok('any', '00000000-0000-4000-8000-0000000000a3'));
-select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 11);
+select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 12);
 select test.ok('scripts never name the business in a greeting', not exists (select 1 from app.call_script where body::text ~* 'thank you for calling tokenrocket|this is tokenrocket'));
 update app.service set updated_at = now() where slug = 'community-growth';
 select test.eq('a service change queues IndexNow', (select count(*) from app.indexnow_queue where sent_at is null), 3::bigint);

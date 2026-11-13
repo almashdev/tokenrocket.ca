@@ -44,10 +44,6 @@ const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   staff_site_recovered(d, c) {
     const title = `Recovered: ${s(d.title)}`;
     return { subject: subjectLine(title), html: layout({ title, preview: 'The alert has cleared.', ctx: c, body: para('This alert has cleared. Nothing more to do.') }), text: [title, '', 'This alert has cleared.', textFooter(c)].join('\n') };
-  },
-  staff_job_failed(d, c) {
-    const title = `A scheduled job failed: ${s(d.job)}`;
-    return { subject: subjectLine(title), html: layout({ title, preview: 'It will run again on the next tick.', ctx: c, body: para(`The job <strong>${esc(d.job)}</strong> failed with ${esc(d.error) || 'an error'}. It runs again on the next tick.`) + button('Open site health', `${c.appUrl}/admin/health`) }), text: [title, '', `Error: ${s(d.error)}`, textFooter(c)].join('\n') };
   }
 };
 

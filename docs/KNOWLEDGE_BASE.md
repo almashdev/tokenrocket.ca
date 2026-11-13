@@ -23,7 +23,7 @@ Seed for every new session. Updated at the end of each release.
 
 ## Routes
 
-Public: `/`, `/services`, `/services/<slug>` (six), `/contact`, `/careers`, `/privacy`, `/terms`, `/my-request/<token>` (noindex), `/unsubscribe` (noindex), `/robots.txt`, `/sitemap.xml`, `/og`, `/llms.txt`, `/llms-full.txt`, 404 page.
+Public: `/`, `/services`, `/services/<slug>` (six), `/contact`, `/careers`, `/privacy`, `/terms`, `/my-request/<token>` (noindex), `/unsubscribe` (noindex), `/robots.txt`, `/sitemap.xml`, `/indexnow.txt`, `/og`, `/llms.txt`, `/llms-full.txt`, 404 page.
 
 Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts`, `/staff/activity`; Admin only: `/admin/settings`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
 
@@ -37,7 +37,7 @@ One enquiry form (`src/features/site/enquiry-form.tsx`) on the home page, `/cont
 
 ## Database
 
-Migrations `0001` to `0011` (schema marker `0011`):
+Migrations `0001` to `0012` (schema marker `0012`):
 
 | File | Holds |
 |---|---|
@@ -47,14 +47,15 @@ Migrations `0001` to `0011` (schema marker `0011`):
 | `0009_email` | Email jobs to outbox, results, suppression, unsubscribe, the stale outbox alert. |
 | `0010_staff_portal` | Sign-in records, break-glass, every staff read and write, the door's allow-list (`app.door_route`), call scripts. |
 | `0011_internal_api` | Hub read models and actions, phone lookup, missed calls, the minute tick, IndexNow queue, the pinned grants. |
+| `0012_alert_emails` | Site alert emails (raised, recovered), job failure alerts from the tick, public IndexNow key. |
 
 Rules that matter: the server role may call only the functions pinned in `db/tests/02_security.sql`; staff functions are reachable only through `app.door`; every table has row-level security and no browser grants; the app never runs free SQL (`rpc()` calls one function by name). A new door name is a new migration that replaces `app.door_route`.
 
-Tests: `db/tests/01_rls.sql` to `06_internal.sql` (118 assertions).
+Tests: `db/tests/01_rls.sql` to `07_alert_emails.sql` (127 assertions).
 
 ## Email
 
-Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting` (staff). Written but not wired yet: `staff_site_alert`, `staff_site_recovered`, `staff_job_failed`. Staff emails carry no contact details; they link to the portal.
+Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting`, `staff_site_alert`, `staff_site_recovered` (staff). A failed tick job raises a site alert, so it is emailed as `staff_site_alert`. Staff emails carry no contact details; they link to the portal.
 
 ## Settings
 
@@ -64,7 +65,7 @@ Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo, c
 
 Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
 
-Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, email render, email send, IndexNow every five minutes.
+Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
 
 ## R1 rows
 
@@ -84,11 +85,11 @@ Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs,
 ## Left in R1
 
 1. End to end tests at 375 and 1440 with axe, the Lighthouse budget and the crawl as every role (no browser on the build machine). The home page look was not screenshot-compared for the same reason.
-2. Search Console: the connect flow, the daily sync job and the SEO admin page (tables are migrated). IndexNow key file route and the first ping.
-3. Site alert and job failure emails (templates exist); the per-person alert rules and quiet hours screen; push.
+2. Search Console: the connect flow, the daily sync job and the SEO admin page (tables are migrated). IndexNow is ready (`/indexnow.txt`, queue, tick job) and starts when the key is typed into Admin > Settings > Seo.
+3. The per-person alert rules and quiet hours screen; push.
 4. `enquiry_continue` email (needs saved drafts of a half-filled form).
 5. Call and Text buttons with `from=` the shared number, texts through the hub, phone notes box (tables exist), number tagging.
-6. The `app.redirect` table is not applied by the proxy yet (no URL has moved).
+6. A screen to add redirects (the `app.redirect` table is applied to unknown addresses; rows are added by migration for now).
 7. Sample case studies ("Sample items") and the live map.
 8. gitleaks, and the deploy with its live verification, once GitHub and the server are connected.
 

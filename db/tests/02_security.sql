@@ -1,0 +1,43 @@
+-- Function grants are pinned: adding a callable function is a visible decision in this file.
+select test.suite('security');
+select test.eq('every SECURITY DEFINER function sets search_path',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
+select test.eq('no app function is callable by anon, authenticated or PUBLIC',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app'
+    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
+select test.eq('the service_role callable list is exactly the pinned list',
+  (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and has_function_privilege('service_role', p.oid, 'execute')),
+  'capture_enquiry,client_error_add,door,email_enqueue,email_job_skip,email_jobs_pending,email_suppress,health,indexnow_done,indexnow_take,int_action,int_activity,int_alerts,int_changes,int_customer,int_customer_changes,int_customer_lookup,int_leads,int_orders,int_staff,int_todos,live_versions,local_admin_attempt,local_admin_read,missed_call,my_request,outbox_due,outbox_result,rate_check,session_ok,session_revoke,site_public,sso_jti_remember,staff_sign_in,staff_sync,tick_minute,track,unsubscribe'::text);
+select test.ok('service_role cannot read a table directly', not has_table_privilege('service_role', 'app.lead', 'select'));
+
+-- the door
+insert into app.staff (id, email, name, role, owner) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin@example.test', 'Avery Admin', 'admin', true),
+  ('00000000-0000-4000-8000-0000000000a2', 'sales@example.test', 'Sam Sales', 'sales', false),
+  ('00000000-0000-4000-8000-0000000000a3', 'sales2@example.test', 'Sky Sales', 'sales', false),
+  ('00000000-0000-4000-8000-0000000000a4', 'gone@example.test', 'Gone Staff', 'sales', false);
+update app.staff set active = false where id = '00000000-0000-4000-8000-0000000000a4';
+select test.throws('door refuses without the second step', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal1', 'staff_read', 'today', '{}')$$, '%second step%');
+select test.throws('door refuses a suspended member', $$select app.door('00000000-0000-4000-8000-0000000000a4', 'aal2', 'staff_read', 'today', '{}')$$, '%do not have access%');
+select test.throws('door refuses an unknown person', $$select app.door('00000000-0000-4000-8000-0000000000ff', 'aal2', 'staff_read', 'today', '{}')$$, '%do not have access%');
+select test.throws('sales cannot call an admin read', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'admin_read', 'settings', '{}')$$, '%administrators%');
+select test.throws('an unlisted name is refused', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'drop_everything', '{}')$$, '%not available%');
+select test.throws('an unknown call tier is refused', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'ops_do', 'whoami', '{}')$$, '%not available%');
+select test.lives('admin reads settings', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_read', 'settings', '{}')$$);
+select test.throws('a setting keeps its kind', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'setting_set', '{"key":"leads.claim_minutes","value":"soon"}')$$, '%wrong kind%');
+select test.lives('admin changes a setting', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'setting_set', '{"key":"leads.claim_minutes","value":45}')$$);
+select test.eq('the change is audited with old and new', (select detail ->> 'old' from app.audit_log where action = 'setting_set' order by id desc limit 1), '60');
+select test.throws('the audit log cannot be edited', $$update app.audit_log set action = 'x'$$, '%cannot be changed%');
+select test.throws('staff role list is fixed', $$insert into app.staff (id, email, name, role) values (gen_random_uuid(), 'x@example.test', 'X', 'owner')$$);
+
+-- sessions and break-glass
+select app.session_revoke('sid-revoked', 'test');
+select test.ok('a revoked session is refused', not app.session_ok('sid-revoked', '00000000-0000-4000-8000-0000000000a2'));
+select test.ok('a suspended member is refused at once', not app.session_ok('sid-live', '00000000-0000-4000-8000-0000000000a4'));
+select test.ok('a live session passes', app.session_ok('sid-live', '00000000-0000-4000-8000-0000000000a2'));
+select test.ok('break-glass is off until set', not (app.local_admin_read() ->> 'enabled')::boolean);
+select test.ok('a refused break-glass attempt returns nobody', app.local_admin_attempt(false, 's1') is null);
+select test.ok('a break-glass sign-in returns the local admin', app.local_admin_attempt(true, 's2') is not null);
+select test.ok('a break-glass sign-in is audited', exists (select 1 from app.audit_log where action = 'break_glass_sign_in'));
+select test.ok('and raises a critical site alert', exists (select 1 from app.site_alert where code = 'break_glass_used' and severity = 'critical'));
+select test.ok('a jti is accepted once', app.sso_jti_remember('j1', now() + interval '10 minutes') and not app.sso_jti_remember('j1', now() + interval '10 minutes'));

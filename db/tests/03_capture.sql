@@ -1,0 +1,35 @@
+select test.suite('capture');
+create temp table t_cap as select app.capture_enquiry('{"name":"Ada Test","email":"Ada@Example.test","project_name":"Orbit\r\nBcc: x@example.test","stage":"pre-launch","budget_band":"50k-100k","services":["community-growth","nope"],"service_slug":"token-launch-strategy","consent_marketing":true,"form":"service","chain":"Solana","heard_from":"Search"}', 'k-ada', 'CA') as r;
+select test.ok('a good enquiry is accepted', (select (r ->> 'ok')::boolean from t_cap));
+select test.eq('one lead', (select count(*) from app.lead where email = 'ada@example.test'), 1::bigint);
+select test.eq('one enquiry with a number', (select count(*) from app.enquiry where number ~ '^TR-[0-9]+$'), 1::bigint);
+select test.ok('line breaks never reach the project name', (select project_name !~ '[\r\n]' from app.enquiry limit 1));
+select test.eq('unknown services are dropped, the page service is added', (select array_length(services, 1) from app.enquiry limit 1), 2);
+select test.eq('the visitor gets enquiry_received', (select count(*) from app.email_job where code = 'enquiry_received' and to_address = 'ada@example.test'), 1::bigint);
+select test.eq('staff get staff_enquiry_new', (select count(*) from app.email_job where code = 'staff_enquiry_new'), 1::bigint);
+select test.eq('express consent is recorded for TokenRocket only', (select basis || '/' || brand_id from app.contact_consent where email = 'ada@example.test'), 'express/tokenrocket');
+select test.eq('a reply to-do opens for Sales', (select role from app.todo where kind = 'lead_reply' and done_at is null), 'sales');
+select test.ok('the token opens only its own request', (select app.my_request(r ->> 'token') ->> 'number' = r ->> 'number' from t_cap) and app.my_request(repeat('0', 64)) is null and app.my_request('x') is null);
+select test.ok('the token is stored hashed', (select not exists (select 1 from app.enquiry e, t_cap where e.token_hash = r ->> 'token')));
+select test.ok('the same person, project and day is one lead', (select (app.capture_enquiry('{"name":"Ada Test","email":"ada@example.test","project_name":"Orbit Bcc: x@example.test","stage":"pre-launch","budget_band":"50k-100k"}', 'k-ada', 'CA') ->> 'duplicate')::boolean) and (select count(*) from app.lead where email = 'ada@example.test') = 1);
+select test.eq('missing fields are listed in plain words', app.capture_enquiry('{"email":"b@example.test"}', 'k-b') ->> 'code', 'missing');
+select test.eq('a bad email is named', app.capture_enquiry('{"name":"B","email":"not-an-email","project_name":"P","stage":"idea","budget_band":"10k-25k"}', 'k-b') ->> 'code', 'email');
+select test.eq('a sanctioned country is refused politely', app.capture_enquiry('{"name":"B","email":"b@example.test","project_name":"P","stage":"idea","budget_band":"10k-25k"}', 'k-c', 'kp') ->> 'code', 'region');
+select test.eq('nothing is stored for a refused region', (select count(*) from app.lead where email = 'b@example.test'), 0::bigint);
+select test.eq('no rate key is refused', app.capture_enquiry('{}', null) ->> 'code', 'rate');
+do $$ begin for i in 1..10 loop perform app.capture_enquiry('{}', 'k-flood'); end loop; end $$;
+select test.eq('the eleventh try in an hour is rate limited', app.capture_enquiry('{"name":"B","email":"f@example.test","project_name":"P","stage":"idea","budget_band":"10k-25k"}', 'k-flood') ->> 'code', 'rate');
+-- intent rules
+select test.eq('budget band points', app.lead_intent('100k+', null, '{}', null), 40);
+select test.eq('near launch and services add points', app.lead_intent('100k+', current_date + 30, array['a', 'b'], null), 70);
+select test.eq('a far launch adds none', app.lead_intent('10k-25k', current_date + 400, '{}', null), 10);
+select test.eq('levels follow the settings', app.intent_level(70) || app.intent_level(30) || app.intent_level(5), 'hotwarmcold');
+-- beacon
+select test.ok('a beacon batch is stored', (app.track('{"sid":"11111111-1111-4111-8111-111111111111","vid":"21111111-1111-4111-8111-111111111111","consent":"analytics","landing":"/","utm":{"source":"x"},"events":[{"k":"page_view","path":"/services?x=1"},{"k":"contact_click","path":"/contact"},{"k":"form_started","path":"/contact"},{"k":"form_started","path":"/contact"}]}', 'k-v', 'ca') ->> 'ok')::boolean);
+select test.eq('paths lose their query string', (select path from app.visitor_signal where kind = 'page_view' limit 1), '/services');
+select test.eq('the session has a source and a score', (select utm ->> 'source' || '/' || score from app.visitor_session limit 1), 'x/56');
+select test.eq('essential-only consent stores no events', (select count(*) from app.visitor_signal where sid = '31111111-1111-4111-8111-111111111111') + (select (app.track('{"sid":"31111111-1111-4111-8111-111111111111","vid":"41111111-1111-4111-8111-111111111111","consent":"essential","events":[{"k":"page_view","path":"/"}]}', 'k-v2') ->> 'ok')::boolean::int) + (select count(*) from app.visitor_signal where sid = '31111111-1111-4111-8111-111111111111'), 1::bigint);
+select test.eq('stats without a source are hidden', jsonb_array_length(app.site_public() -> 'stats'), 0);
+update app.site_stat set source_note = 'Counted from the delivery log, November 2026' where code = 'team_members';
+select test.eq('a stat with a source shows', jsonb_array_length(app.site_public() -> 'stats'), 1);
+select test.ok('private settings stay private', not (app.site_public() -> 'settings') ? 'email.staff_notify' and (app.site_public() -> 'settings') ? 'form.stages');

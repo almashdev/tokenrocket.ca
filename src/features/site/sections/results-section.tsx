@@ -2,13 +2,7 @@
 
 import { motion, useInView } from "framer-motion"
 import { useRef, useEffect, useState } from "react"
-
-const stats = [
-  { value: 10000000, suffix: "+", label: "Community Members" },
-  { value: 150000, suffix: "+", label: "Users Acquired" },
-  { value: 250, suffix: "+", label: "Launches Executed" },
-  { value: 20, suffix: "+", label: "Team Members" },
-]
+import type { Stat } from "@/lib/site-types"
 
 function AnimatedNumber({ value, suffix, inView }: { value: number; suffix: string; inView: boolean }) {
   const [displayValue, setDisplayValue] = useState(0)
@@ -47,7 +41,9 @@ function AnimatedNumber({ value, suffix, inView }: { value: number; suffix: stri
   )
 }
 
-export function ResultsSection() {
+const REPORTED = ["Real members and real activity, never inflated counts", "Actions people took: joins, sign-ups and quest completions", "What ran on each channel and what we change next"]
+
+export function ResultsSection({ stats }: { stats: Stat[] }) {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
@@ -73,11 +69,12 @@ export function ResultsSection() {
               </h2>
             </div>
 
+            {stats.length > 0 ? (<>
             {/* Stats Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {stats.map((stat, index) => (
                 <motion.div
-                  key={stat.label}
+                  key={stat.code}
                   initial={{ opacity: 0, scale: 0.9 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
@@ -93,6 +90,13 @@ export function ResultsSection() {
                 </motion.div>
               ))}
             </div>
+            </>) : (
+              <ul className="space-y-3">
+                {REPORTED.map((line) => (
+                  <li key={line} className="p-4 rounded-xl bg-white/[0.02] border border-white/5 text-sm sm:text-base text-white/70 font-mono">{line}</li>
+                ))}
+              </ul>
+            )}
           </motion.div>
         </div>
       </div>

@@ -13,5 +13,6 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }]
     }
   },
+  { files: ['src/lib/db/repo.ts', 'scripts/**'], rules: { 'no-restricted-imports': 'off' } },
   { files: ['scripts/**', 'emails/check.ts', 'tests/**'], rules: { 'no-console': 'off' } }
 );

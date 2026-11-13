@@ -1,0 +1,90 @@
+import 'server-only';
+import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, LEAD_STATUSES_NOTE, type Route, type RouteContext } from './internal-kit';
+import { rpc, DbError } from '@/lib/db/repo';
+import type { RpcName } from '@/lib/db/types';
+import { APP_VERSION, SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
+import { env } from '@/lib/env';
+import { hubKeys } from './hub';
+
+// The hub contract (internal API v1). Every route reads one SQL function; lists page by an opaque cursor.
+const offsetOf = (c: RouteContext) => { const o = decodeCursor<{ o: number }>(c.cursor); return o && Number.isInteger(o.o) && o.o >= 0 ? o.o : 0; };
+function listRoute(fn: RpcName, args: (c: RouteContext) => Record<string, unknown> = () => ({}), extra: Partial<Route> = {}): Route {
+  return { ...extra, async handle(c) {
+    const off = offsetOf(c);
+    const rows = await rpc<unknown[]>(fn, { ...args(c), p_limit: c.limit + 1, p_offset: off });
+    const p = page(rows, c.limit, () => ({ o: off + c.limit }));
+    return { data: p.rows, next_cursor: p.next };
+  } };
+}
+const ZERO = { currency: 'USD', gross_cents: 0, refunds_cents: 0, fees_cents: 0, net_cents: 0, payouts_cents: 0, outstanding_cents: 0, orders_count: 0, average_order_cents: 0, by_method: {} };
+const dayOk = (d: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const body = (c: RouteContext): Record<string, unknown> => (c.body && typeof c.body === 'object' && !Array.isArray(c.body) ? (c.body as Record<string, unknown>) : {});
+const refuse = (e: unknown): never => { if (e instanceof DbError) throw new ApiFailure(422, 'refused', e.message); throw e; };
+
+const routes: Record<string, Route> = {
+  'GET /health': { async handle() {
+    const h = await rpc<{ db_schema: number }>('health');
+    return { data: healthPayload({ slug: SLUG, version: APP_VERSION, schema: SCHEMA_MARKER, dbSchema: String(h.db_schema).padStart(4, '0') }) };
+  } },
+  'GET /meta': { async handle() {
+    return { data: { biz: SLUG, name: 'TokenRocket', roles: ['admin', 'sales', 'delivery', 'finance'], order_kinds: ['enquiry'], lead_statuses: LEAD_STATUSES_NOTE,
+      order_statuses: ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'], actions: [...REQUIRED_ACTIONS], metrics: ['new_leads', 'unassigned_leads', 'open_orders', 'open_todos'] } };
+  } },
+  'GET /changes': { async handle() { return { data: await rpc('int_changes') }; } },
+  'GET /todos': listRoute('int_todos', (c) => ({ p_status: c.url.searchParams.get('status') === 'closed' ? 'closed' : c.url.searchParams.get('status') === 'all' ? 'all' : 'open' })),
+  'GET /alerts': listRoute('int_alerts', (c) => ({ p_open: c.url.searchParams.get('open') === '1' })),
+  'GET /activity': listRoute('int_activity'),
+  'GET /leads': listRoute('int_leads', (c) => ({ p_status: (LEAD_STATUSES_NOTE as readonly string[]).includes(c.url.searchParams.get('status') ?? '') ? c.url.searchParams.get('status') : null })),
+  'GET /orders': listRoute('int_orders'),
+  'GET /staff': listRoute('int_staff'),
+  'GET /money/summary': { actor: true, roles: ['admin', 'finance'], async handle(c) {
+    if (!dayOk(c.url.searchParams.get('from')) || !dayOk(c.url.searchParams.get('to'))) throw new ApiFailure(400, 'bad_request', 'from and to must be dates.');
+    return { data: ZERO };   // enquiries carry no money until proposals and invoices arrive (R2)
+  } },
+  'GET /money/days': { async handle(c) {
+    if (!dayOk(c.url.searchParams.get('from')) || !dayOk(c.url.searchParams.get('to'))) throw new ApiFailure(400, 'bad_request', 'from and to must be dates.');
+    return { data: [] };
+  } },
+  'GET /customers/changes': listRoute('int_customer_changes', (c) => { const s = c.url.searchParams.get('since'); return { p_since: s && !Number.isNaN(Date.parse(s)) ? new Date(s).toISOString() : null }; }),
+  'GET /customers/lookup': { async handle(c) {
+    const phone = c.url.searchParams.get('phone'), email = c.url.searchParams.get('email'), id = c.url.searchParams.get('id');
+    if (id) { if (!/^[0-9a-f-]{36}$/.test(id)) throw new ApiFailure(400, 'bad_request', 'The id is not valid.'); const one = await rpc('int_customer', { p_id: id }); return { data: { found: !!one, biz: SLUG, customers: one ? [one] : [] } }; }
+    if (phone && !/^\+[0-9]{8,15}$/.test(phone)) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
+    if (!phone && !email) throw new ApiFailure(400, 'bad_request', 'Give a phone, an email or an id.');
+    return { data: await rpc('int_customer_lookup', { p_phone: phone, p_email: email ? email.slice(0, 254) : null }) };
+  } },
+  'GET /customers/:id': { actor: true, async handle(c) {
+    if (!/^[0-9a-f-]{36}$/.test(c.params.id ?? '')) throw new ApiFailure(404, 'not_found', 'Not found.');
+    const one = await rpc('int_customer', { p_id: c.params.id });
+    if (!one) throw new ApiFailure(404, 'not_found', 'Not found.');
+    return { data: one };
+  } },
+  'POST /staff/sync': { async handle(c) { return { data: { synced: await rpc<number>('staff_sync', { p: body(c) }) } }; } },
+  'POST /staff/revoke': { async handle(c) {
+    const sid = body(c).sid;
+    if (typeof sid !== 'string' || !sid || sid.length > 128) throw new ApiFailure(400, 'bad_request', 'sid is required.');
+    await rpc('session_revoke', { p_sid: sid, p_reason: 'hub' });
+    return { data: { revoked: true } };
+  } },
+  'POST /calls/missed': { async handle(c) {
+    const phone = body(c).phone;
+    if (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone)) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
+    return { data: await rpc('missed_call', { p_phone: phone, p_call_id: typeof body(c).call_id === 'string' ? body(c).call_id : null }) };
+  } },
+  'POST /actions': { async handle(c) {
+    if (!c.idempotencyKey || c.idempotencyKey.length > 200) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    if (!c.actor) throw new ApiFailure(401, 'actor_required', 'This call needs an actor.');
+    const b = body(c);
+    if (typeof b.action !== 'string' || !(REQUIRED_ACTIONS as readonly string[]).includes(b.action)) throw new ApiFailure(400, 'bad_request', 'That action is not available.');
+    try {
+      return { data: await rpc('int_action', { p_key: `${c.keyId}:${c.idempotencyKey}`, p_staff: c.actor.staff_id, p_action: b.action,
+        p_target: b.target && typeof b.target === 'object' ? b.target : {}, p_params: b.params && typeof b.params === 'object' ? b.params : {} }) };
+    } catch (e) { return refuse(e); }
+  } }
+};
+
+let handler: ((req: Request) => Promise<Response>) | undefined;
+export function internalHandler(): (req: Request) => Promise<Response> {
+  handler ??= createInternalHandler({ slug: SLUG, schemaMarker: SCHEMA_MARKER, keys: env.internalKeys, hubKeys: hubKeys(), routes });
+  return handler;
+}

@@ -1,0 +1,26 @@
+import 'server-only';
+import { tick, type Job, type TickResult } from '@almash/kit/platform';
+import { rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { renderJobs, sendDue } from '../email-pipeline';
+
+// The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
+// stops the next; errors are named, not detailed.
+async function indexNow(): Promise<void> {
+  const q = await rpc<{ key: string | null; paths: string[] }>('indexnow_take', { p_limit: 100 });
+  if (!q.key || !/^[a-f0-9-]{8,128}$/i.test(q.key) || !q.paths.length || !env.isProd) return;
+  const host = new URL(env.appUrl).host;
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ host, key: q.key, keyLocation: `${env.appUrl}/${q.key}.txt`, urlList: q.paths.map((p) => env.appUrl + (p === '/' ? '/' : p)) }) });
+  await rpc('indexnow_done', { p_paths: q.paths, p_status: r.status });
+}
+
+export const JOBS: Job[] = [
+  { name: 'database', every: 1, run: () => rpc('tick_minute') },
+  { name: 'email_render', every: 1, run: () => renderJobs(50) },
+  { name: 'email_send', every: 1, run: () => sendDue() },
+  { name: 'indexnow', every: 5, run: indexNow }
+];
+export async function runTick(now = new Date()): Promise<TickResult[]> {
+  return tick(JOBS, now);
+}

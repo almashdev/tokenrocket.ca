@@ -1,0 +1,18 @@
+import Link from "next/link"
+import { Badge, Card, Empty, Table, when } from "@/features/portal/ui"
+import { door } from "@/server/staff-session"
+
+interface V { sid: string; first_at: string; last_at: string; landing: string | null; last_path: string | null; referrer: string | null; utm: Record<string, string>; device: string | null; country: string | null; pages: number; score: number; level: string; lead_id: string | null; live: boolean }
+// Live visitors with their source and intent. First-party data only; no names until a visitor sends a form.
+export default async function Visitors() {
+  const r = await door<{ rows: V[] }>("staff_read", "visitors", { limit: 100 })
+  const live = r.rows.filter((v) => v.live)
+  const row = (v: V) => [v.live ? <Badge key="l" tone="ok">live</Badge> : when(v.last_at), v.utm?.source ?? v.referrer ?? "direct", v.landing, v.last_path, v.pages, [v.device, v.country].filter(Boolean).join(" "),
+    <Badge key="i" tone={v.level === "hot" ? "hot" : v.level === "warm" ? "warm" : "muted"}>{v.level} {v.score}</Badge>, v.lead_id ? <Link key="x" href={`/staff/leads/${v.lead_id}`} className="underline">Lead</Link> : ""]
+  const head = ["Seen", "Source", "Landed on", "Last page", "Pages", "Device", "Intent", ""]
+  return (<>
+    <h1 className="text-2xl font-sans font-extrabold text-white">Visitors</h1>
+    <Card title={`On the site now (${live.length})`}>{live.length ? <Table head={head} rows={live.map(row)} /> : <Empty>Nobody is on the site right now.</Empty>}</Card>
+    <Card title="Recent visits">{r.rows.length ? <Table head={head} rows={r.rows.filter((v) => !v.live).map(row)} /> : <Empty>No visits recorded yet.</Empty>}</Card>
+  </>)
+}

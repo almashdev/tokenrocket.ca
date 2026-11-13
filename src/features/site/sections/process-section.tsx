@@ -50,7 +50,7 @@ export function ProcessSection() {
 
             {/* Process Steps */}
             <div className="relative">
-              {/* Connecting line — horizontal on sm+, vertical on mobile */}
+              {/* Connecting line - horizontal on sm+, vertical on mobile */}
               <div className="hidden sm:block lg:hidden absolute left-8 top-8 bottom-8 w-px bg-gradient-to-b from-red-600/50 via-red-600/30 to-red-600/50" />
               <div className="hidden lg:block absolute left-0 right-0 h-px bg-gradient-to-r from-red-600/50 via-red-600/30 to-red-600/50" style={{ top: '32px' }} />
 

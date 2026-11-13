@@ -1,0 +1,17 @@
+import type { EntityFacts } from "@almash/kit/seo"
+import { FIXED_PAGES } from "./pages"
+import { ORG_DESCRIPTION, SITE } from "./site-seo"
+import { options, setting, type SiteData } from "./site-types"
+
+export function facts(s: SiteData): EntityFacts {
+  return {
+    name: "TokenRocket", url: SITE.origin, summary: `${ORG_DESCRIPTION} ${setting(s, "compliance.footer_note")}`, email: setting(s, "contact.desk_email") || null,
+    serviceArea: "Worldwide, except regions on the sanctions lists we follow", updated: s.content_at?.slice(0, 10) ?? null,
+    sections: [
+      { title: "Services", links: s.services.map((v) => ({ name: v.title, path: `/services/${v.slug}`, note: v.summary })) },
+      { title: "Pages", links: FIXED_PAGES.filter((p) => p.path !== "/").map((p) => ({ name: p.label, path: p.path })) }
+    ],
+    facts: [["Budget ranges on the enquiry form (USD)", options(s, "form.budget_bands").map((b) => b.label).join(", ")], ["Reply time", setting(s, "contact.reply_promise")], ["What we do not do", "We do not sell tokens and we make no statement about token prices, listings or returns."]],
+    faq: s.services.flatMap((v) => v.faq.slice(0, 2).map((f) => ({ question: f.q, answer: f.a })))
+  }
+}

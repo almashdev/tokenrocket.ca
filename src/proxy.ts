@@ -1,0 +1,67 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { applySecurity, createShield, crossSiteRefusal, crossSiteWriteRefused, DEFAULT_PORTAL_SEGMENTS, newNonce, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
+import { CHECK_EVERY_S, applyCheck, clearCookieHeader, cookieName, open, seal, setCookieHeader, type CheckReply } from '@almash/kit/sso';
+import { signRequest } from '@almash/kit/internal';
+import { mustNotIndex } from '@almash/kit/seo';
+import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
+
+// Every request passes here first: framework paths we do not use, writes from other sites, crawlers on portal pages,
+// the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe'], queryViewPattern: /^\/(services|contact|careers)(\/|$)/ });
+const PRIVATE = [/^\/(my-request|unsubscribe)(\/|$)/];
+const COOKIE = cookieName(SLUG);
+const LOCAL_FN = 'break_glass';
+
+async function hubCheck(sid: string): Promise<CheckReply | null> {
+  const base = process.env.HUB_INTERNAL_URL, id = process.env.HUB_KEY_ID, secret = process.env.HUB_KEY_SECRET;
+  if (!base || !id || !secret) return null;
+  const path = '/internal/v1/sso/check', body = JSON.stringify({ sid });
+  try {
+    const r = await fetch(base.replace(/\/$/, '') + path, { method: 'POST', body, signal: AbortSignal.timeout(3000), cache: 'no-store',
+      headers: { 'content-type': 'application/json', ...signRequest({ keyId: id, secret, method: 'POST', pathAndQuery: path, body }) } });
+    return r.ok ? ((await r.json()) as CheckReply) : null;
+  } catch { return null; }
+}
+
+export async function proxy(req: NextRequest): Promise<Response> {
+  const url = req.nextUrl;
+  const path = url.pathname;
+  const base = { 'x-almash-schema': SCHEMA_MARKER };
+  if (unusedFrameworkPath(path)) return new Response('Not found', { status: 404, headers: base });
+  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/api/webhooks/', '/api/tick', '/api/unsubscribe', '/internal/'])) return crossSiteRefusal(base);
+  const s = shield(req.method, req.url, req.headers.get('user-agent'));
+  if (s.kind !== 'pass') return shieldResponse(s, base);
+
+  // staff session: ask the hub every five minutes; an inactive answer ends the session at once
+  let setCookie: string | null = null;
+  const secret = process.env.SESSION_SECRET;
+  if ((path === '/staff' || path.startsWith('/staff/') || path === '/admin' || path.startsWith('/admin/')) && secret) {
+    const session = await open(req.cookies.get(COOKIE)?.value, secret);
+    const nowS = Math.floor(Date.now() / 1000);
+    if (session && !session.functions.includes(LOCAL_FN) && nowS - session.checked_at >= CHECK_EVERY_S) {
+      const reply = await hubCheck(session.sid);
+      if (reply) {
+        const next = applyCheck(session, reply, nowS);
+        if (!next) { const out = NextResponse.redirect(new URL('/sign-in?ended=1', req.url)); out.headers.append('set-cookie', clearCookieHeader(SLUG)); return out; }
+        setCookie = setCookieHeader(SLUG, await seal(next, secret), Math.max(1, next.exp - nowS));
+      }
+    }
+  }
+
+  const nonce = newNonce();
+  const headers = new Headers(req.headers);
+  const https = url.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
+  const csp = new Headers();
+  applySecurity(csp, { nonce, turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: https });
+  headers.set('x-nonce', nonce);
+  headers.set('content-security-policy', csp.get('Content-Security-Policy')!);
+  headers.set('x-pathname', path);
+  const res = NextResponse.next({ request: { headers } });
+  csp.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
+  res.headers.set('x-almash-schema', SCHEMA_MARKER);
+  if (mustNotIndex(path, PRIVATE) || process.env.APP_ENV === 'staging') res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (setCookie) res.headers.append('set-cookie', setCookie);
+  return res;
+}
+
+export const config = { matcher: ['/((?!_next/static|images/|icon.svg|apple-icon.png|icon-).*)'] };

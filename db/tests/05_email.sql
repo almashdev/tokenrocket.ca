@@ -1,0 +1,27 @@
+select test.suite('email');
+create temp table t_j as select id, code from app.email_job where code = 'enquiry_received' limit 1;
+select test.throws('a subject with a line break is refused', format($$select app.email_enqueue('%s', E'Hi\nBcc: x', '<p>x</p>', 'x')$$, (select id from t_j)), '%not valid%');
+select test.ok('a job moves to the outbox once', (select (app.email_enqueue(id, 'We have your enquiry', '<p>x</p>', 'x') ->> 'ok')::boolean from t_j) and (select not (app.email_enqueue(id, 'again', '<p>x</p>', 'x') ->> 'ok')::boolean from t_j));
+select test.eq('one outbox row', (select count(*) from app.notification_outbox where code = 'enquiry_received'), 1::bigint);
+select test.eq('it is due', jsonb_array_length(app.outbox_due() -> 'rows'), 1);
+select app.outbox_result(jsonb_build_array(jsonb_build_object('id', (select id from app.notification_outbox limit 1), 'status', 'sent', 'provider', 'ses', 'messageId', 'm1')));
+select test.eq('a send is written back and counted for the daily cap', (app.outbox_due() ->> 'ses_used')::int, 1);
+-- marketing needs an address on file and consent
+insert into app.email_job (code, to_address, category) values ('news', 'ada@example.test', 'marketing');
+select test.eq('marketing is skipped without a mailing address', app.email_enqueue((select id from app.email_job where code = 'news'), 'News', '<p>n</p>', 'n', 'https://tokenrocket.example.test/u') ->> 'reason', 'no_consent');
+update app.setting set value = '"1 Test Street, Toronto"' where key = 'brand.mailing_address';
+insert into app.email_job (code, to_address, category) values ('news2', 'ada@example.test', 'marketing'), ('news3', 'stranger@example.test', 'marketing'), ('news4', 'ada@example.test', 'marketing');
+select test.ok('with consent and an address it queues', (app.email_enqueue((select id from app.email_job where code = 'news2'), 'News', '<p>n</p>', 'n', 'https://tokenrocket.example.test/u') ->> 'ok')::boolean);
+select test.eq('no consent, no marketing', app.email_enqueue((select id from app.email_job where code = 'news3'), 'News', '<p>n</p>', 'n', 'https://tokenrocket.example.test/u') ->> 'reason', 'no_consent');
+select app.unsubscribe('Ada@example.test');
+select test.eq('one click withdraws TokenRocket consent', (select status from app.contact_consent where email = 'ada@example.test' order by at desc, id desc limit 1), 'withdrawn');
+select test.eq('after unsubscribe marketing stops', app.email_enqueue((select id from app.email_job where code = 'news4'), 'News', '<p>n</p>', 'n', 'https://tokenrocket.example.test/u') ->> 'reason', 'no_consent');
+select app.email_suppress('Bounce@example.test', 'bounce');
+select test.eq('a hard bounce suppresses the address', (select reason from app.email_suppression where address = 'bounce@example.test'), 'bounce');
+insert into app.notification_outbox (to_address, subject, html, body_text, category, created_at) values ('slow@example.test', 's', 'h', 't', 'transactional', now() - interval '40 minutes');
+select app.outbox_watch();
+select test.ok('a stale queue raises a site alert', exists (select 1 from app.site_alert where code = 'outbox_stale' and cleared_at is null));
+update app.notification_outbox set status = 'sent' where to_address = 'slow@example.test';
+update app.notification_outbox set status = 'sent' where status = 'queued';
+select app.outbox_watch();
+select test.ok('and clears itself', not exists (select 1 from app.site_alert where code = 'outbox_stale' and cleared_at is null));

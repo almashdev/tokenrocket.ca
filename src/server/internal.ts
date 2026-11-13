@@ -71,9 +71,17 @@ const routes: Record<string, Route> = {
     if (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone)) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
     return { data: await rpc('missed_call', { p_phone: phone, p_call_id: typeof body(c).call_id === 'string' ? body(c).call_id : null }) };
   } },
-  'POST /actions': { async handle(c) {
-    if (!c.idempotencyKey || c.idempotencyKey.length > 200) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+  // The hub tells this site the shared line's number (hub settings own it); Call and Text buttons use it as from=.
+  'POST /comms/line': { async handle(c) {
+    const e164 = body(c).e164;
+    if (e164 !== null && e164 !== '' && (typeof e164 !== 'string' || !/^\+[0-9]{8,15}$/.test(e164))) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
+    await rpc('comms_line_set', { p_e164: e164 || null });
+    return { data: { saved: true } };
+  } },
+  // the actor is checked before the route runs (401 actor_required), then the idempotency key (400)
+  'POST /actions': { actor: true, async handle(c) {
     if (!c.actor) throw new ApiFailure(401, 'actor_required', 'This call needs an actor.');
+    if (!c.idempotencyKey || c.idempotencyKey.length > 200) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
     const b = body(c);
     if (typeof b.action !== 'string' || !(REQUIRED_ACTIONS as readonly string[]).includes(b.action)) throw new ApiFailure(400, 'bad_request', 'That action is not available.');
     try {

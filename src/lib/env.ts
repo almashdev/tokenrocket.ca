@@ -21,6 +21,12 @@ export const env = {
   },
   /** biz_to_hub key for the calls this app makes to the hub (SSO exchange and check, texts). */
   get hubKey() { const id = v('HUB_KEY_ID'), secret = v('HUB_KEY_SECRET'); return id && secret ? { id, secret } : null; },
+  /** Overrides the host of the central careers feed (tests, staging). */
+  get careersFeedUrl() { return v('CAREERS_FEED_URL'); },
+  /** Google OAuth client for Search Console (Admin > SEO). */
+  get googleKeys() { const id = v('GOOGLE_OAUTH_CLIENT_ID'), secret = v('GOOGLE_OAUTH_CLIENT_SECRET'); return id && secret ? { id, secret } : null; },
+  /** `fake` answers Search Console and the chain feed from fixtures (local and CI only; refused in production). */
+  get dataMode() { const m = v('DATA_MODE'); return m === 'fake' && !this.isProd ? 'fake' : 'live'; },
   get tickSecret() { return v('TICK_SECRET'); },
   get rateSalt() { return v('RATE_SALT') ?? 'dev-only-salt'; },
   get turnstileSecret() { return v('TURNSTILE_SECRET'); },

@@ -3,6 +3,7 @@ import { tick, type Job, type TickResult } from '@almash/kit/platform';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
+import { gscJob } from './gsc';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
 // stops the next; errors are named, not detailed.
@@ -20,10 +21,13 @@ export const JOBS: Job[] = [
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   { name: 'email_send', every: 1, run: () => sendDue() },
-  { name: 'indexnow', every: 5, run: indexNow }
+  { name: 'indexnow', every: 5, run: indexNow },
+  // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
+  { name: 'search_console', every: 10, run: gscJob }
 ];
-export async function runTick(now = new Date()): Promise<TickResult[]> {
-  const results = await tick(JOBS, now);
+/** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
+export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {
+  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tick(JOBS, now);
   // a failure raises one site alert per job (emailed to the desk); the next success clears it
   for (const r of results) await rpc('job_report', { p_name: r.name, p_ok: r.ok, p_error: r.error ?? null }).catch(() => {});
   return results;

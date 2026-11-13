@@ -1,14 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
+import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
 
-const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; sample: Record<string, unknown> }> };
+const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
 const ctx = { appUrl: 'https://tokenrocket.example.test', legalName: 'TokenRocket', mailingAddress: '1 Test Street', deskEmail: 'desk@example.test', complianceNote: 'Not financial advice.' };
 const OTHER_BRANDS = /carma|almash|zillions|cleanguys|piggybank|ejar|adrunners|boook/i;
 
 test('the catalogue and the templates list the same codes', () => {
   assert.deepEqual(catalogue.emails.map((e) => e.code).sort(), [...EMAIL_CODES].sort());
+});
+test('every template names its category, and the category picks the provider', () => {
+  assert.deepEqual(Object.keys(CATALOGUE).sort(), [...EMAIL_CODES].sort());
+  for (const e of catalogue.emails) {
+    const t = (CATALOGUE as Record<string, { category: string; provider: string }>)[e.code]!;
+    assert.equal(t.category, e.category, e.code);
+    assert.equal(t.provider, e.category === 'marketing' ? 'resend' : 'ses', e.code);
+  }
 });
 for (const e of catalogue.emails) {
   test(`${e.code} renders in the TokenRocket theme`, () => {

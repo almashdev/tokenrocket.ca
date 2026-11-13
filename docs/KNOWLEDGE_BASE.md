@@ -4,7 +4,7 @@ Seed for every new session. Updated at the end of each release.
 
 ## Where things stand
 
-- **R1 is in progress**: the core is built and passes every local check (see `docs/releases/r1.md`). The items under "Left in R1" must ship before R1 is called done. Nothing is deployed: the server, GitHub and DNS are not connected yet.
+- **R1 is built**: everything that needs no live server passes every local check (see `docs/releases/r1.md`). Nothing is deployed: the server, GitHub and DNS are not connected yet.
 - Next after R1: R2 (proposals, statements of work, e-sign, Stripe, invoices, client portal, and the first programmatic SEO families TR1 and TR4 per `docs/handoff/SEO_PAGES.md`), then R2a (apps), R3, R4.
 - Hosting: the Almash server, Next standalone in a container behind Caddy (`docs/hosting/README.md`). Owner rule: no Vercel, no Cloudflare Workers.
 
@@ -25,11 +25,11 @@ Seed for every new session. Updated at the end of each release.
 
 Public: `/`, `/services`, `/services/<slug>` (six), `/contact`, `/careers`, `/privacy`, `/terms`, `/my-request/<token>` (noindex), `/unsubscribe` (noindex), `/robots.txt`, `/sitemap.xml`, `/indexnow.txt`, `/og`, `/llms.txt`, `/llms-full.txt`, 404 page.
 
-Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts`, `/staff/activity`; Admin only: `/admin/settings`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
+Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts` (with My quiet hours), `/staff/activity`; Admin only: `/admin/settings`, `/admin/seo` (+ `/admin/seo/connect`, `/admin/seo/callback`), `/admin/redirects`, `/admin/alerts`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
 
-API: `/api/capture`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`.
+API: `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`.
 
-Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `phone`, `email` or `id`), customers/<id>, staff/sync, staff/revoke, actions, and `POST /calls/missed` (local addition, see "For the platform repo").
+Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `phone`, `email` or `id`), customers/<id>, staff/sync, staff/revoke, actions, `POST /calls/missed` and `POST /comms/line` (local additions, see "For the platform repo").
 
 ## Forms
 
@@ -37,7 +37,7 @@ One enquiry form (`src/features/site/enquiry-form.tsx`) on the home page, `/cont
 
 ## Database
 
-Migrations `0001` to `0012` (schema marker `0012`):
+Migrations `0001` to `0015` (schema marker `0015`):
 
 | File | Holds |
 |---|---|
@@ -48,24 +48,27 @@ Migrations `0001` to `0012` (schema marker `0012`):
 | `0010_staff_portal` | Sign-in records, break-glass, every staff read and write, the door's allow-list (`app.door_route`), call scripts. |
 | `0011_internal_api` | Hub read models and actions, phone lookup, missed calls, the minute tick, IndexNow queue, the pinned grants. |
 | `0012_alert_emails` | Site alert emails (raised, recovered), job failure alerts from the tick, public IndexNow key. |
+| `0013_upgrade_grants` | Kit 0.1.1 grants upgrade, then this repo's stricter rule again (no table grant for the server role). |
+| `0015_email_routing` | Kit 0.1.2 email routing by category; `email.transactional_fallback` setting. |
+| `0014_r1_finish` | Redirect admin, alert rules and quiet hours, enquiry drafts, phone notes, shared number from the hub, visitor map, Search Console sync and SEO admin read. |
 
-Rules that matter: the server role may call only the functions pinned in `db/tests/02_security.sql`; staff functions are reachable only through `app.door`; every table has row-level security and no browser grants; the app never runs free SQL (`rpc()` calls one function by name). A new door name is a new migration that replaces `app.door_route`.
+Rules that matter: the server role may call only the functions pinned in `db/tests/02_security.sql`; staff functions are reachable only through `app.door`; every table has row-level security and no browser grants; the app never runs free SQL (`rpc()` calls one function by name). A new door name is a new migration that patches `app.door_route` with `patch_fn` (see `0014`).
 
-Tests: `db/tests/01_rls.sql` to `07_alert_emails.sql` (127 assertions).
+Tests: `db/tests/01_rls.sql` to `09_email_routing.sql` (212 assertions).
 
 ## Email
 
-Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting`, `staff_site_alert`, `staff_site_recovered` (staff). A failed tick job raises a site alert, so it is emailed as `staff_site_alert`. Staff emails carry no contact details; they link to the portal.
+Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received`, `enquiry_continue` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting`, `staff_site_alert`, `staff_site_recovered` (staff). A failed tick job raises a site alert, so it is emailed as `staff_site_alert`. Staff emails carry no contact details; they link to the portal.
 
 ## Settings
 
-Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo, careers. Notable defaults: unassigned alert after 10 minutes, a claim holds 60 minutes without a first reply, first reply target 60 minutes, refused countries CU, IR, KP, SY, search scope core.
+Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo. The shared phone number is set by the hub, not typed. Notable defaults: unassigned alert after 10 minutes, a claim holds 60 minutes without a first reply, first reply target 60 minutes, refused countries CU, IR, KP, SY, search scope core.
 
 ## Integrations and env var names
 
-Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
+Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. Search Console: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`. Careers: `CAREERS_FEED_URL` (host override). Fixtures: `DATA_MODE=fake` (local and CI only). App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
 
-Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
+Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes, Search Console (asks every ten minutes whether the day's sync is due). `POST /api/tick?job=<name>` with the secret runs one job now. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
 
 ## R1 rows
 
@@ -80,29 +83,26 @@ Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs,
 | Outbox, catalogue, branded templates, SES then fallback, daily caps, bounces and complaints, dedupe, quiet hours for marketing | New, built; real sending waits for the keys. |
 | Phone: customer lookup by phone, missed-call lead and call-back to-do, call helper scripts tab | New, built. |
 | SEO foundation, per-service search copy, sitemap, robots, OG image, llms.txt, IndexNow queue, SEO audit | New, built; the audit passes. |
-| Careers page from the central feed | New, built; the feed address is a setting. |
+| Careers page from the central feed | New, built on the fixed contract (`src/features/careers/feed.ts`). |
+| Search Console, alert rules and quiet hours, Save and finish later, Call and Text, phone notes, redirects admin, live map | New, built (second cut). |
 
-## Left in R1
+## Waiting for the server, GitHub or a browser (R1)
 
-1. End to end tests at 375 and 1440 with axe, the Lighthouse budget and the crawl as every role (no browser on the build machine). The home page look was not screenshot-compared for the same reason.
-2. Search Console: the connect flow, the daily sync job and the SEO admin page (tables are migrated). IndexNow is ready (`/indexnow.txt`, queue, tick job) and starts when the key is typed into Admin > Settings > Seo.
-3. The per-person alert rules and quiet hours screen; push.
-4. `enquiry_continue` email (needs saved drafts of a half-filled form).
-5. Call and Text buttons with `from=` the shared number, texts through the hub, phone notes box (tables exist), number tagging.
-6. A screen to add redirects (the `app.redirect` table is applied to unknown addresses; rows are added by migration for now).
-7. Sample case studies ("Sample items") and the live map.
-8. gitleaks, and the deploy with its live verification, once GitHub and the server are connected.
+1. The Lighthouse budget and the home page screenshot pair (the end to end specs in `tests/e2e` run and pass locally).
+2. gitleaks, the deploy and its live verification.
+3. Real keys: SES, Resend, the Google OAuth client for Search Console (owner step 11), the IndexNow key.
+4. Not built on purpose: web push (R3), sample case studies (need the owner's real content).
 
 Queued from the owner rules for later releases: programmatic SEO launch set with the quality gate (R2 here: it needs the live chain data feed and real prices), lead-capture prize games (R3), iOS and Android apps (R2a).
 
 ## For the platform repo (SHARED_TODO candidates)
 
 - The kit's package exports do not expose `track/emit.ts` or `db/postgres.ts`; this repo carries `src/lib/track-local/emit.ts` and its own driver adapter in `src/lib/db/repo.ts`.
-- The kit's `callSql` passes objects as JSON text with a `::jsonb` cast; with the `postgres` driver and unprepared statements that value is encoded twice. This repo uses `$n::text::jsonb` (`src/lib/db/call.ts`).
 - Kit `jsonld.service()` points its provider at `#business`, which an online business without LocalBusiness markup does not have; this repo builds its own Service node.
 - The hub contract has no route for a missed call; this repo answers `POST /internal/v1/calls/missed {phone, call_id}`.
-- The central careers role feed has no written shape yet; this repo reads `{roles: [{id, title, business, location, type, summary, open}]}` and tolerates others.
-- Kit outbox never sends marketing through Resend; the owner rule (marketing on Resend) is met here by running marketing rows with Resend as the only sender.
+- The hub contract has no route by which a business learns the shared line's number; this repo answers `POST /internal/v1/comms/line {e164}` and stores it as `phone.shared_number`.
+- `comms/text` takes `from_number_id`; this repo sends the shared number's E.164 there until the hub names its ids.
+- The kit's `upgrade-grants.sql.tmpl` grants tables to the server role; this repo takes those back (`0013`) because its server calls functions only.
 
 ## Open owner steps
 

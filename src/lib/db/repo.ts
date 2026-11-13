@@ -1,8 +1,7 @@
 import 'server-only';
 import postgres from 'postgres';
-import { DbError, friendlyDbError } from '@almash/kit/db';
+import { DbError, callSql, friendlyDbError, jsonb } from '@almash/kit/db';
 import { env } from '../env';
-import { callSql } from './call';
 import type { RpcArgs, RpcName } from './types';
 
 // The one module that talks to the database driver. Everything else calls rpc(): one SQL function in the app schema,
@@ -19,7 +18,8 @@ function client(): postgres.Sql {
 }
 
 export async function rpc<T = unknown, F extends RpcName = RpcName>(fn: F, args: RpcArgs<F> = {}): Promise<T> {
-  const { text, params } = callSql('app', fn, args);
+  // every list this app passes is a jsonb argument (kit 0.1.2: objects go as JSON text, a list is wrapped in jsonb())
+  const { text, params } = callSql('app', fn, Object.fromEntries(Object.entries(args).map(([k, v]) => [k, Array.isArray(v) ? jsonb(v) : v])));
   try {
     const rows = await client().unsafe(text, params as never[]);
     return (rows[0] as { r: T } | undefined)?.r as T;

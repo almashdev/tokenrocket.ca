@@ -17,7 +17,7 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
             {telegram && <a href={telegram} target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">Telegram</a>}
           </nav>
         </div>
-        {note && <p className="text-xs text-white/40 font-mono leading-relaxed max-w-4xl">{note}</p>}
+        {note && <p className="text-xs text-white/60 font-mono leading-relaxed max-w-4xl">{note}</p>}
         <p className="text-sm text-white/50 font-mono">&copy; {new Date().getFullYear()} {legalName || "TokenRocket"}. All rights reserved.</p>
       </div>
     </footer>

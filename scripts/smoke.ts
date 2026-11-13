@@ -2,6 +2,7 @@
 // built standalone server on WEB_PORT, the kit's fake hub, then every check below. Exit code 1 on any failure.
 //   DATABASE_URL=postgres://... WEB_PORT=3105 node --experimental-strip-types scripts/smoke.ts
 import { execFileSync, spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
 import { runConformance } from '../packages/kit/src/internal/conformance.ts';
 import { runAudit } from '../packages/kit/src/seo/audit.ts';
@@ -29,9 +30,18 @@ execFileSync('bash', ['scripts/prepare-standalone.sh']);
 const hub = await FakeHub.create();
 const STAFF = { id: '00000000-0000-4000-8000-0000000000b1', email: 'avery@example.test', name: 'Avery Admin', role: 'admin', owner: true };
 const hubServer = await hub.listen({ staff: STAFF, redirects: { tokenrocket: `${BASE}/sso/callback` } });
+// the central careers feed, in the contract's shape (one role for this business, one for another)
+const feed = createServer((req, res) => {
+  res.writeHead(req.url === '/api/careers/roles?business=tokenrocket' ? 200 : 404, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ updated_at: new Date().toISOString(), roles: [
+    { id: 'community-manager', title: 'Community Manager', business: 'tokenrocket', type: 'Full time', location: 'Remote', summary: 'Run daily community channels.', apply_url: 'https://almash.ca/careers/apply/community-manager' },
+    { id: 'other-role', title: 'Somebody Else', business: 'another', type: 'Full time', location: 'Remote', summary: 'Not ours.', apply_url: 'https://almash.ca/careers/apply/other-role' }] }));
+});
+await new Promise<void>((r) => feed.listen(0, '127.0.0.1', () => r()));
+const FEED = `http://127.0.0.1:${(feed.address() as { port: number }).port}`;
 const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: SECRET, INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
-  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', RATE_SALT: 'smoke' } });
+  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke' } });
 let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 
 try {
@@ -61,6 +71,8 @@ try {
   }
   for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
   { const r = await get('/old-services'); check('a moved address redirects in one hop', r.status === 308 && r.headers.get('location') === '/services', `${r.status} ${r.headers.get('location')}`); }
+  { const c = await (await get('/careers')).text();
+    check('careers lists this business\'s roles from the feed and applies on the hub', c.includes('Community Manager') && c.includes('href="https://almash.ca/careers/apply/community-manager"') && !c.includes('Somebody Else')); }
   check('/indexnow.txt is 404 until a key is set', (await get('/indexnow.txt')).status === 404);
   check('/_next/image is closed', (await get('/_next/image?url=x')).status === 404);
   check('a crawler is refused on the portal', (await get('/staff', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })).status === 403);
@@ -94,6 +106,17 @@ try {
   await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } });
   check('an unclaimed lead raises the unassigned alert after the setting\'s minutes', Number(sql(`select count(*) from app.todo where kind = 'lead_unassigned'`)) === 2);
 
+  // save and finish later
+  const d0 = await post('/api/draft', { name: 'Cy Example', project_name: 'Nova' }); const d0j = await d0.json() as { message: string };
+  check('a draft needs an email address', d0.status === 422 && d0j.message.includes('email address'), d0j.message);
+  const d1 = await post('/api/draft', { name: 'Cy Example', email: 'cy@example.test', project_name: 'Nova', stage: 'idea' });
+  await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } });
+  const cont = /\/contact\?continue=[0-9a-f]{64}/.exec(sql(`select html from app.notification_outbox where code = 'enquiry_continue' and status = 'sent' limit 1`))?.[0];
+  const contHtml = cont ? await (await get(cont)).text() : '';
+  check('Save and finish later emails a link that reopens the form with the answers', d1.status === 200 && !!cont && contHtml.includes('Welcome back') && contHtml.includes('value="Nova"'), `${d1.status} ${!!cont}`);
+  check('the draft made no lead', sql(`select count(*) from app.lead where email = 'cy@example.test'`) === '0');
+  check('an unknown continue link says it has expired', (await (await get(`/contact?continue=${'0'.repeat(64)}`)).text()).includes('That link has expired'));
+
   // beacon, unsubscribe
   const beacon = await post('/api/t', { sid: '11111111-1111-4111-8111-111111111111', vid: '21111111-1111-4111-8111-111111111111', consent: 'analytics', landing: '/', utm: { source: 'smoke' }, events: [{ k: 'page_view', path: '/' }, { k: 'contact_click', path: '/contact' }] });
   check('the beacon stores the visit with its source', beacon.status === 204 && sql(`select utm ->> 'source' from app.visitor_session`) === 'smoke');
@@ -112,10 +135,21 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/admin/settings', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/admin/settings', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
+  // Search Console with the fixtures: connect, then the job syncs
+  const conn = await get('/admin/seo/connect', { method: 'POST', headers: { cookie: session ?? '', origin: BASE } });
+  const gscCookie = cookieOf(conn, '__Host-tokenrocket_gsc'); const cbLoc = new URL(conn.headers.get('location') ?? BASE);
+  const gcb = await get(cbLoc.pathname + cbLoc.search, { headers: { cookie: `${session}; ${gscCookie}` } });
+  check('an Admin connects Search Console', conn.status === 303 && gcb.status === 303 && gcb.headers.get('location') === '/admin/seo?done=1' && sql('select status from app.gsc_link') === 'connected', `${conn.status} ${gcb.status} ${gcb.headers.get('location')}`);
+  check('a callback with another state is refused', ((await get(`/admin/seo/callback?code=x&state=nope`, { headers: { cookie: `${session}; ${gscCookie}` } })).headers.get('location') ?? '').includes('error='));
+  const gt = await (await get('/api/tick?job=search_console', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean; jobs: Array<{ name: string }> };
+  check('the Search Console job syncs: totals, coverage, sitemap, rewrite queue', gt.ok && gt.jobs.length === 1 && sql('select clicks from app.gsc_link') === '47' && Number(sql('select count(*) from app.gsc_url_inspection')) === 8 && sql('select sitemap_at is not null from app.gsc_link') === 't' && Number(sql('select count(*) from app.gsc_rewrite_queue')) >= 1,
+    sql(`select coalesce(last_error, 'no error') || ' / ' || clicks from app.gsc_link`));
+  { const seo = await (await get('/admin/seo', { headers: { cookie: session ?? '' } })).text(); check('the SEO screen shows the figures and says they are fixtures', seo.includes('web3 growth agency') && seo.includes('test fixtures')); }
+  { const v = await (await get('/staff/visitors', { headers: { cookie: session ?? '' } })).text(); check('the visitors page has the map', v.includes('Live map')); }
   const leadId = sql(`select id from app.lead where email = 'ada@example.test'`);
   const leadPage = await (await get(`/staff/leads/${leadId}`, { headers: { cookie: session ?? '' } })).text();
   check('the lead page shows the enquiry', leadPage.includes('Orbit') && leadPage.includes(j1.number));
@@ -133,6 +167,9 @@ try {
   check('customers lookup finds the lead with its open enquiry', lk.data.found && lk.data.customers[0]!.open_items.length === 1);
   const mc = await signed('POST', '/internal/v1/calls/missed', JSON.stringify({ phone: '+15550100009' }));
   check('a missed call from an unknown number creates a call-back to-do', mc.status === 200 && sql(`select count(*) from app.todo where kind = 'call_back' and done_at is null`) === '1');
+  const line = await signed('POST', '/internal/v1/comms/line', JSON.stringify({ e164: '+15550100000' }));
+  check('the hub sets the shared number', line.status === 200 && sql(`select value #>> '{}' from app.setting where key = 'phone.shared_number'`) === '+15550100000');
+  check('a bad shared number is refused', (await signed('POST', '/internal/v1/comms/line', JSON.stringify({ e164: '555' }))).status === 400);
   const lp = await (await signed('GET', '/internal/v1/customers/lookup?phone=%2B15550100009')).json() as { data: { found: boolean } };
   check('customers lookup by phone finds the caller', lp.data.found);
 
@@ -155,7 +192,7 @@ try {
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 12, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
-finally { server.kill('SIGTERM'); await hubServer.close(); }
+finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 
 const failed = results.filter(([ok]) => !ok).length;
 console.log(`\nsmoke: ${results.length - failed} passed, ${failed} failed`);

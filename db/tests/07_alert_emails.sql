@@ -1,0 +1,15 @@
+select test.suite('alert emails');
+update app.site_alert set cleared_at = now(), notified_at = now(), recovered_notified_at = now();
+delete from app.email_job where code like 'staff_site_%';
+select app.job_report('email_send', false, 'TypeError: secret=abc');
+select test.eq('a failed job raises one open alert', (select count(*) from app.site_alert where code = 'job_failed:email_send' and cleared_at is null), 1::bigint);
+select test.ok('the alert names the error kind only', (select detail like '%TypeError %' and detail not like '%secret%' from app.site_alert where code = 'job_failed:email_send'));
+select app.job_report('email_send', false, 'again');
+select test.eq('a repeat failure does not stack alerts', (select count(*) from app.site_alert where code = 'job_failed:email_send'), 1::bigint);
+select test.eq('the desk is emailed once', app.site_alert_emails() + app.site_alert_emails(), 1);
+select test.eq('staff_site_alert is queued', (select count(*) from app.email_job where code = 'staff_site_alert'), 1::bigint);
+select app.job_report('email_send', true);
+select test.eq('a success clears it and the desk hears it recovered', app.site_alert_emails(), 1);
+select test.eq('staff_site_recovered is queued', (select count(*) from app.email_job where code = 'staff_site_recovered'), 1::bigint);
+select test.throws('a job name is a plain word', $$select app.job_report('x; drop', false)$$, '%Bad job name%');
+select test.ok('the IndexNow key setting is public', (select is_public from app.setting where key = 'seo.indexnow_key'));

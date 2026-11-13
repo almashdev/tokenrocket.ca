@@ -22,6 +22,7 @@ const cookieOf = (r: Response, name: string) => r.headers.getSetCookie().map((c)
 
 execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
 sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
+sql(`insert into app.redirect (from_path, to_path) values ('/old-services', '/services')`);
 const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = '';
 execFileSync('bash', ['scripts/prepare-standalone.sh']);
 
@@ -59,6 +60,8 @@ try {
     const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
   }
   for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
+  { const r = await get('/old-services'); check('a moved address redirects in one hop', r.status === 308 && r.headers.get('location') === '/services', `${r.status} ${r.headers.get('location')}`); }
+  check('/indexnow.txt is 404 until a key is set', (await get('/indexnow.txt')).status === 404);
   check('/_next/image is closed', (await get('/_next/image?url=x')).status === 404);
   check('a crawler is refused on the portal', (await get('/staff', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } })).status === 403);
   check('private pages are noindex', ((await get('/sign-in')).headers.get('x-robots-tag') ?? '').includes('noindex'));
@@ -80,7 +83,7 @@ try {
   // tick and email
   check('tick without the secret is refused', (await get('/api/tick', { method: 'POST' })).status === 401);
   const t = await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } }); const tj = await t.json() as { ok: boolean; jobs: Array<{ name: string; ok: boolean }> };
-  check('tick runs every job', t.status === 200 && tj.ok && tj.jobs.length >= 3, JSON.stringify(tj));
+  check('tick runs every job', t.status === 200 && tj.ok && tj.jobs.length >= 4, JSON.stringify(tj));
   await new Promise((r) => setTimeout(r, 500));
   check('the visitor got enquiry_received and staff got staff_enquiry_new', sql(`select count(*) from app.notification_outbox where status = 'sent' and code = 'enquiry_received'`) === '2' && sql(`select count(*) from app.notification_outbox where status = 'sent' and code = 'staff_enquiry_new'`) === '2', sql(`select string_agg(code || ':' || status, ',') from app.notification_outbox`));
   check('emails are in the TokenRocket theme with no personal data in staff mail', sql(`select bool_and(html like '%Token<span%') from app.notification_outbox`) === 't' && sql(`select count(*) from app.notification_outbox where code = 'staff_enquiry_new' and html like '%ada@example.test%'`) === '0');

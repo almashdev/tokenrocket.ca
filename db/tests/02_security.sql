@@ -7,7 +7,7 @@ select test.eq('no app function is callable by anon, authenticated or PUBLIC',
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
 select test.eq('the service_role callable list is exactly the pinned list',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and has_function_privilege('service_role', p.oid, 'execute')),
-  'capture_enquiry,client_error_add,door,email_enqueue,email_job_skip,email_jobs_pending,email_suppress,health,indexnow_done,indexnow_take,int_action,int_activity,int_alerts,int_changes,int_customer,int_customer_changes,int_customer_lookup,int_leads,int_orders,int_staff,int_todos,live_versions,local_admin_attempt,local_admin_read,missed_call,my_request,outbox_due,outbox_result,rate_check,session_ok,session_revoke,site_public,sso_jti_remember,staff_sign_in,staff_sync,tick_minute,track,unsubscribe'::text);
+  'capture_enquiry,client_error_add,door,email_enqueue,email_job_skip,email_jobs_pending,email_suppress,health,indexnow_done,indexnow_take,int_action,int_activity,int_alerts,int_changes,int_customer,int_customer_changes,int_customer_lookup,int_leads,int_orders,int_staff,int_todos,job_report,live_versions,local_admin_attempt,local_admin_read,missed_call,my_request,outbox_due,outbox_result,rate_check,session_ok,session_revoke,site_alert_emails,site_public,sso_jti_remember,staff_sign_in,staff_sync,tick_minute,track,unsubscribe'::text);
 select test.ok('service_role cannot read a table directly', not has_table_privilege('service_role', 'app.lead', 'select'));
 
 -- the door

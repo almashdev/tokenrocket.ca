@@ -94,7 +94,7 @@ export function HeroSection() {
           aria-label="Scroll to services"
           animate={{ y: [0, 8, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="text-white/40 hover:text-white/60 transition-colors"
+          className="text-white/60 hover:text-white/60 transition-colors"
         >
           <ChevronDown size={32} />
         </motion.button>

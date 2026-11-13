@@ -13,6 +13,8 @@ export interface EnquiryFormProps {
   services: Array<{ slug: string; title: string }>
   form: "home" | "contact" | "service"; serviceSlug?: string
   note: string; turnstileKey?: string; nonce?: string
+  /** A saved draft opened from the continue email. */
+  initial?: Record<string, unknown>
 }
 type Status = "idle" | "sending" | "sent" | "error"
 const FIELD = "bg-white/5 border-white/10 text-white placeholder:text-white/30 font-mono h-11"
@@ -23,8 +25,10 @@ const read = (k: string): string | undefined => { try { return window.localStora
 // The enquiry form: the existing "Start a Project" fields and copy, plus chain, services, Telegram and consent. It
 // posts to /api/capture. When it cannot send it says what is missing beside the button and keeps what was typed.
 export function EnquiryForm(p: EnquiryFormProps) {
-  const [f, setF] = useState({ name: "", email: "", project_name: "", stage: "", budget_band: "", timeline: "", launch_date: "", chain: "", telegram: "", heard_from: "", message: "", website: "" })
-  const [services, setServices] = useState<string[]>(p.serviceSlug ? [p.serviceSlug] : [])
+  const init = (k: string): string => { const v = p.initial?.[k]; return typeof v === "string" ? v : "" }
+  const [f, setF] = useState({ name: init("name"), email: init("email"), project_name: init("project_name"), stage: init("stage"), budget_band: init("budget_band"), timeline: init("timeline"), launch_date: init("launch_date"), chain: init("chain"), telegram: init("telegram"), heard_from: init("heard_from"), message: init("message"), website: "" })
+  const [services, setServices] = useState<string[]>(Array.isArray(p.initial?.services) ? (p.initial.services as unknown[]).filter((x): x is string => typeof x === "string") : p.serviceSlug ? [p.serviceSlug] : [])
+  const [saved, setSaved] = useState<"" | "saving" | "sent">("")
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>("idle")
   const [problem, setProblem] = useState<string>("")
@@ -46,6 +50,17 @@ export function EnquiryForm(p: EnquiryFormProps) {
       if (res.ok && j.ok) { setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } }) }
       else { setProblem(j.message ?? "Something went wrong. Your answers are still here: try again."); setStatus("error") }
     } catch { setProblem("We could not reach the server. Your answers are still here: check your connection and try again."); setStatus("error") }
+  }
+
+  // Save and finish later: keeps the answers so far and emails a link to the address typed above.
+  async function saveForLater() {
+    if (!f.email.trim()) { setProblem("Add your email address first, so we know where to send the link."); setStatus("error"); return }
+    setSaved("saving"); setProblem("")
+    try {
+      const res = await fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, services, service_slug: p.serviceSlug }) })
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string }
+      if (res.ok && j.ok) { setSaved("sent"); setStatus("idle") } else { setSaved(""); setProblem(j.message ?? "We could not save your answers. They are still here: try again."); setStatus("error") }
+    } catch { setSaved(""); setProblem("We could not reach the server. Your answers are still here: check your connection and try again."); setStatus("error") }
   }
 
   if (status === "sent") {
@@ -117,8 +132,12 @@ export function EnquiryForm(p: EnquiryFormProps) {
       <Button type="submit" size="lg" disabled={status === "sending"} className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25 disabled:opacity-70">
         {status === "sending" ? "Sending..." : "Start a Project"}
       </Button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button type="button" onClick={saveForLater} disabled={saved === "saving"} className="min-h-11 text-sm font-mono text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-60">{saved === "saving" ? "Saving..." : "Save and finish later"}</button>
+        {saved === "sent" && <span role="status" className="text-sm font-mono text-emerald-300">Saved. We emailed you a link to pick this up again.</span>}
+      </div>
       <p id="enquiry-problem" role="alert" className={problem ? "text-sm text-red-400 font-mono" : "sr-only"}>{problem}</p>
-      <p className="text-xs text-white/40 font-mono">{p.note} See our <a href="/privacy" className="underline hover:text-white/70">Privacy Policy</a>.</p>
+      <p className="text-xs text-white/60 font-mono">{p.note} See our <a href="/privacy" className="underline hover:text-white/70">Privacy Policy</a>.</p>
     </form>
   )
 }

@@ -29,3 +29,5 @@ next-env.d.ts
 # local only
 /tmp/
 *.log
+test-results/
+playwright-report/

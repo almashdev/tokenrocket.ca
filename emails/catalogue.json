@@ -2,6 +2,7 @@
   "brand": "TokenRocket",
   "emails": [
     { "code": "enquiry_received", "to": "visitor", "category": "transactional", "when": "A visitor sends the enquiry form", "sample": { "name": "Ada Example", "number": "TR-1001", "project_name": "Orbit", "token": "0000000000000000000000000000000000000000000000000000000000000000" } },
+    { "code": "enquiry_continue", "to": "visitor", "category": "transactional", "when": "A visitor presses Save and finish later on the enquiry form", "sample": { "name": "Ada Example", "project_name": "Orbit", "token": "0000000000000000000000000000000000000000000000000000000000000000", "days": 14 } },
     { "code": "staff_enquiry_new", "to": "staff", "category": "staff", "when": "A new enquiry arrives", "sample": { "number": "TR-1001", "project_name": "Orbit", "stage": "pre-launch", "budget_band": "50k-100k", "chain": "Solana", "services": ["community-growth"], "intent_level": "warm", "lead_id": "00000000-0000-4000-8000-000000000001" } },
     { "code": "staff_enquiry_waiting", "to": "staff", "category": "staff", "when": "A lead has no owner after the setting's minutes", "sample": { "number": "TR-1001", "lead_id": "00000000-0000-4000-8000-000000000001", "minutes": 10 } },
     { "code": "staff_site_alert", "to": "staff", "category": "staff", "when": "A site alert is raised", "sample": { "title": "Emails are waiting to be sent", "detail": "One or more emails have waited over 30 minutes.", "url": "/admin/emails" } },

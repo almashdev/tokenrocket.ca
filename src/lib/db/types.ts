@@ -3,11 +3,17 @@
 export interface RpcFunctions {
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
+  comms_line_set: ['p_e164'];
   door: ['p_staff', 'p_aal', 'p_call', 'p_name', 'p'];
+  draft_read: ['p_token'];
+  draft_save: ['p', 'p_rate_key', 'p_country'];
   email_enqueue: ['p_job', 'p_subject', 'p_html', 'p_text', 'p_unsubscribe_url', 'p_reply_to'];
   email_job_skip: ['p_job'];
   email_jobs_pending: ['p_limit'];
   email_suppress: ['p_address', 'p_reason'];
+  gsc_begin: [];
+  gsc_connect: ['p_staff', 'p_email', 'p_token'];
+  gsc_finish: ['p'];
   health: [];
   indexnow_done: ['p_paths', 'p_status'];
   indexnow_take: ['p_limit'];

@@ -19,7 +19,7 @@ export const Tile = ({ label, value, href }: { label: string; value: ReactNode; 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm font-mono text-white/50 py-4">{children}</p>
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto -mx-4 sm:mx-0"><table className="min-w-full text-sm font-mono">
+    <div className="overflow-x-auto -mx-4 sm:mx-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500" tabIndex={0} role="group" aria-label={`Table: ${head.filter(Boolean).join(", ")}`}><table className="min-w-full text-sm font-mono">
       <thead><tr>{head.map((h) => <th key={h} scope="col" className="text-left font-semibold text-white/50 px-4 py-2 whitespace-nowrap">{h}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-white/5">{r.map((c, j) => <td key={j} className="px-4 py-2 align-top text-white/80">{c}</td>)}</tr>)}</tbody>
     </table></div>)

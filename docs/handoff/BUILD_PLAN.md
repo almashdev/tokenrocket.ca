@@ -10,6 +10,27 @@ Four releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deploya
 | R3 | Content and programmatic SEO, reviews, chat and AI answers, campaigns, social, referral partners, games | L |
 | R4 | Crypto payments, KYC and compliance gate, investor portal (off), assistant, guides, KPIs, audits | M |
 
+## Release status (kept current; newest first)
+
+| Release | State | Notes |
+|---|---|---|
+| R1 | Built, all local checks pass (2026-11-13) | Every R1 row that needs no live server is built: see the table below. Waiting for the server, GitHub or a browser: deploy and live verification, gitleaks, Lighthouse, real email and Search Console keys. |
+
+R1 rows finished in the second cut:
+
+| Row | State |
+|---|---|
+| Search Console API (13), Index coverage tracking (13), SEO admin page (13) | Built with a real and a fake adapter (`src/integrations/gsc`); connect flow, daily sync in the tick, Admin > SEO. Real connection waits for the Google OAuth client. |
+| Quiet hours (9), staff alert rules (mig `0462`) | Built: Admin > Alert rules, Staff > Alerts > My quiet hours, `app.alert_raise`. Web push is R3. |
+| `enquiry_continue` email, Forms drafts (request part) | Built: Save and finish later, 14 day link. |
+| Call and Text buttons via Quo (10), Notes box (10), number tagging | Built: lead page; `from=` the shared number sent by the hub (`POST /internal/v1/comms/line`); texts through `comms/text`. |
+| Redirects (13) | Built: Admin > Redirects with chain, loop and live page refusals. |
+| Live map (12) | Built in R1 (moved up from R3): Staff > Visitors, counts by country, Admin and Sales. |
+| Careers page | Built on the fixed feed contract of 2026-11-13. |
+| End to end at 375 and 1440 with axe, crawl as every role | Built and passing locally (`tests/e2e`). |
+| Sample items (21) | Not built: needs real case study content from the owner (nothing is invented). |
+| Web push | Not built: R3 (service worker). |
+
 ## How to read this plan
 
 - Every feature is named by its row in the Almash repo's `docs/spec/carmacars-inventory.md` as "Row name (section)". The full list at the end walks the whole inventory column for this business: every row not marked N is placed in a release, given to the hub or infra, or skipped with a reason.

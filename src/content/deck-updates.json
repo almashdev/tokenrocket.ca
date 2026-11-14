@@ -1,0 +1,30 @@
+[
+  {
+    "id": "r2",
+    "title": "R2 release notes (first cut: search pages, store app prep, kit 0.1.3)",
+    "date": "2026-11-13",
+    "summary": "This cut ships the part of R2 that SEO_PAGES.md moved up (the first programmatic families, TR1 and TR4) and the R2a store app shell, so both are ready the day the server is. The R2 core (proposals, statements of work, e-sign, Stripe, invoices, client portal) is the next cut: nothing of it is built yet.",
+    "points": [
+      "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on",
+      "Nothing is invented. A figure with no value has no sentence. No page says anything about token prices, listings or",
+      "Synonyms (BSC, SOL, ETH, \"token launch\", \"KOL campaigns\" and others) redirect in one hop; the page lists them as",
+      "A service page lists its chain pages that pass the gate.",
+      "Admin > Search pages (Admin only): switch on the chains we deliver on and the number of projects delivered there,",
+      "Settings > Seo: the gate, fewest facts, data age limit, a switch per family, the currency of the shown prices and"
+    ]
+  },
+  {
+    "id": "r1",
+    "title": "R1 release notes",
+    "date": "2026-11-13",
+    "summary": "R1 turns the one-page site into a platform that takes project enquiries. Everything that needs no live server is built and passes every check that can run without a browser, a server or GitHub. What waits for those is under \"Waiting for the server, GitHub or a browser\".",
+    "points": [
+      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. The site is a Next.js standalone server in its own container on the Almash server behind Caddy; Cloudflare is DNS and proxy only. Vercel...",
+      "Email: every email is in the TokenRocket theme; SES for transactional and staff mail, Resend for marketing.",
+      "Careers: /careers reads the central role feed and sends applicants to the central application. No applicant data or pay figures here.",
+      "Shared phone line: no number, key or greeting with the business name in this repo; the hub looks callers up through customers/lookup.",
+      "The home page keeps its look, copy and anchors. It is now rendered on the server, loads no third-party script, and its fonts are served from the site.",
+      "Each of the six services has its own page with what is included, how it runs, questions and answers, and the enquiry form."
+    ]
+  }
+]

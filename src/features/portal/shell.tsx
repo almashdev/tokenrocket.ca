@@ -1,14 +1,21 @@
 import Link from "next/link"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { gateAllows } from "@almash/kit/learn"
+import { learn, LEARN } from "@/features/learn/server"
 import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
 
-const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Enquiries", "/staff/enquiries", []], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Calls", "/staff/calls", []], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []]]
-const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"]]
+const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Enquiries", "/staff/enquiries", []], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Calls", "/staff/calls", []], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]]
+const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"], ["Academy setup", "/admin/academy"], ["Investor deck", "/admin/deck"]]
 
 // One portal for every staff role. What a role sees is decided here for the menu and by app.door for the data.
 export async function PortalShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const s = await requireStaff(admin)
+  // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
+  const path = (await headers()).get("x-pathname") ?? "/staff"
+  if (!gateAllows(path, LEARN) && (await learn.gate(s.id).catch(() => null))?.blocked) redirect(LEARN.academy)
   const me = await door<{ name: string; role: string }>("staff_read", "whoami")
   const alerts = await door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 })
   const link = "px-3 py-2 rounded-md text-sm font-sans font-semibold text-white/70 hover:text-white hover:bg-white/5 whitespace-nowrap"

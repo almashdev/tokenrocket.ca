@@ -1,0 +1,78 @@
+{
+  "slug": "tr-admin-search",
+  "title": "Search pages and SEO",
+  "blurb": "Real data only.",
+  "lessons": [
+    {
+      "title": "The gate",
+      "scenes": [
+        {
+          "caption": "A page is indexed only with its chain switched on, fresh figures, our price entered and enough facts of its own."
+        }
+      ]
+    },
+    {
+      "title": "Your part",
+      "scenes": [
+        {
+          "caption": "Switch on the chains we deliver on, enter our prices with Save price, correct a figure with its source and Save figure."
+        },
+        {
+          "caption": "Connect Search Console on SEO, and keep redirects on Redirects."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A new database shows no indexable pages. Why?",
+      "options": [
+        "The site is broken",
+        "No chain is on and no price is entered yet",
+        "Google blocked it"
+      ],
+      "answer": 1,
+      "explain": "Nothing is indexed until real data exists."
+    },
+    {
+      "prompt": "How old may chain figures be for a page to stay indexed?",
+      "options": [
+        "Under a year",
+        "Under 48 hours",
+        "Any age"
+      ],
+      "answer": 1,
+      "explain": "Stale figures turn pages noindex."
+    },
+    {
+      "prompt": "Can you enter a chain figure without a source?",
+      "options": [
+        "Yes",
+        "No",
+        "Only for big chains"
+      ],
+      "answer": 1,
+      "explain": "Every figure names its source."
+    },
+    {
+      "prompt": "Where do you connect Search Console?",
+      "options": [
+        "Settings",
+        "Team",
+        "SEO"
+      ],
+      "answer": 2,
+      "explain": "Connect Search Console with the owner account."
+    },
+    {
+      "prompt": "How do you send an old address to a new page?",
+      "options": [
+        "Rename the page",
+        "Email the developer",
+        "Save redirect on Redirects"
+      ],
+      "answer": 2,
+      "explain": "Redirects answer in one hop."
+    }
+  ]
+}

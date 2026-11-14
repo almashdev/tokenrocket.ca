@@ -1,7 +1,7 @@
 {
   "portal": "client",
   "title": "Client guide",
-  "blurb": "Start a project and follow its progress.",
+  "blurb": "Start a project with TokenRocket and pick up a saved request.",
   "audience": [
     "public"
   ],
@@ -11,9 +11,25 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "Tell us about your project.",
+      "body_md": "1. Open the contact section and fill the form: your name, email, project name, project stage and budget range.\n2. Add the chain, the services you want, your launch date and a message if you know them.\n3. Press **Start a Project**. We email you a confirmation with your reference.\n\n> Tip: not ready to send? Press **Save and finish later** and we email you a link to pick it up again.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the contact section and fill the form: your name, email, project name, project stage and budget range.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Add the chain, the services you want, your launch date and a message if you know them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Start a Project</b>. We email you a confirmation with your reference.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>not ready to send? Press <b class=\"gd-ui\">Save and finish later</b> and we email you a link to pick it up again.</div></aside>"
+    },
+    {
+      "slug": "next",
+      "kind": "chapter",
+      "title": "What happens next",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": ":::flow\nDiscovery | We read your brief and reply.\nStrategy | We agree the plan and the price with you.\nExecution | We do the work we agreed.\nScale | We keep what works going after launch.\n:::\n\n1. A person from our team replies by the channel you chose.\n2. Your request page shows what you sent. Open it from the link in your email.\n3. Need to change something? Reply to your confirmation email.\n\n> Important: we never promise token prices, exchange listings or returns. We are not financial advisers.",
+      "html": "<ol class=\"gd-flow\"><li><b>1</b><span>Discovery</span><em>We read your brief and reply.</em></li><li><b>2</b><span>Strategy</span><em>We agree the plan and the price with you.</em></li><li><b>3</b><span>Execution</span><em>We do the work we agreed.</em></li><li><b>4</b><span>Scale</span><em>We keep what works going after launch.</em></li></ol><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">A person from our team replies by the channel you chose.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Your request page shows what you sent. Open it from the link in your email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Need to change something? Reply to your confirmation email.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>we never promise token prices, exchange listings or returns. We are not financial advisers.</div></aside>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| The form will not send | It lists what is missing beside the button. Fill those fields and press **Start a Project** again. |\n| The link says it has no request | The link is old or mistyped. Reply to your confirmation email. |\n| You did not get a confirmation | Check your spam folder, then send the form again. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>The form will not send</td><td>It lists what is missing beside the button. Fill those fields and press <b class=\"gd-ui\">Start a Project</b> again.</td></tr><tr><td>The link says it has no request</td><td>The link is old or mistyped. Reply to your confirmation email.</td></tr><tr><td>You did not get a confirmation</td><td>Check your spam folder, then send the form again.</td></tr></tbody></table></div>"
     }
   ]
 }

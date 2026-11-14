@@ -1,3 +1,4 @@
+import { StaleBuildListener } from "@/lib/client-error/Recover"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-CA" className="dark">
-      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}</body>
+      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}<StaleBuildListener /></body>
     </html>
   )
 }

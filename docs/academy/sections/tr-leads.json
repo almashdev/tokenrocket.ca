@@ -1,0 +1,91 @@
+{
+  "slug": "tr-leads",
+  "title": "Working leads",
+  "blurb": "Claim, reply, note, set the status.",
+  "lessons": [
+    {
+      "title": "Claim and reply",
+      "scenes": [
+        {
+          "caption": "Press Claim in the list or Claim this lead on the lead. The full contact shows only on your leads."
+        },
+        {
+          "caption": "Reply by the channel the person chose. Call in the browser (shared line) places the call."
+        }
+      ]
+    },
+    {
+      "title": "Notes and status",
+      "scenes": [
+        {
+          "caption": "After a call press Add phone note; for anything else Add note."
+        },
+        {
+          "caption": "Set the status and next step and press Save status. Release to the pool if you cannot work it."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A lead shows a masked email and phone. Why?",
+      "options": [
+        "You do not hold it",
+        "The person gave none",
+        "It is spam"
+      ],
+      "answer": 0,
+      "explain": "Contact shows in full only to the holder and Admins."
+    },
+    {
+      "prompt": "You need the number of a pool lead without claiming it. What do you press?",
+      "options": [
+        "Claim this lead",
+        "Ask an Admin to show the number",
+        "Send text"
+      ],
+      "answer": 1,
+      "explain": "An Admin gets a to-do and you get an alert when it is shown."
+    },
+    {
+      "prompt": "How do you phone a lead?",
+      "options": [
+        "From your own phone",
+        "Call in the browser (shared line)",
+        "By email"
+      ],
+      "answer": 1,
+      "explain": "Calls go through the shared line."
+    },
+    {
+      "prompt": "You finished a call. What do you press?",
+      "options": [
+        "Release to the pool",
+        "Add phone note",
+        "Claim"
+      ],
+      "answer": 1,
+      "explain": "Phone notes keep the call history together."
+    },
+    {
+      "prompt": "You cannot work a lead you claimed. What do you do?",
+      "options": [
+        "Leave it",
+        "Release to the pool",
+        "Delete it"
+      ],
+      "answer": 1,
+      "explain": "A colleague picks it up."
+    },
+    {
+      "prompt": "Where do you set the next step?",
+      "options": [
+        "Under Update status, then Save status",
+        "In a text",
+        "On Settings"
+      ],
+      "answer": 0,
+      "explain": "Status and next step are saved together."
+    }
+  ]
+}

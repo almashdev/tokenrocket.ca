@@ -1,7 +1,7 @@
 {
   "portal": "admin",
   "title": "TokenRocket admin guide",
-  "blurb": "Settings, search, emails and the team.",
+  "blurb": "Settings, search pages, emails, the team and site health.",
   "audience": [
     "admin"
   ],
@@ -11,9 +11,65 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "The Admin pages beside the staff menu.",
+      "body_md": "As an Admin you see every staff page and the Admin pages in the same menu. Everything in the staff guide applies to you too.\n\n| Admin page | What it is for |\n| --- | --- |\n| **Settings** | Wording, limits and switches, without a deploy |\n| **SEO** | Search Console, top searches, index coverage, IndexNow |\n| **Search pages** | The chains we deliver on, our prices and the chain figures |\n| **Redirects** | Old addresses sent to new ones |\n| **Alert rules** | Which events alert which staff |\n| **Results stats** | The home page numbers, each with its source |\n| **Emails** | The outbox |\n| **Team** | Who is on staff and their role |\n| **Audit** | Every sensitive change, by person |\n| **Site health** | Schema, emails, browser errors and problem reports |\n| **Academy setup** | Pass mark, the gate, lessons and progress |\n| **Investor deck** | The deck and the investor updates |",
+      "html": "<p class=\"gd-p\">As an Admin you see every staff page and the Admin pages in the same menu. Everything in the staff guide applies to you too.</p><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Admin page</th><th scope=\"col\">What it is for</th></tr></thead><tbody><tr><td><b class=\"gd-ui\">Settings</b></td><td>Wording, limits and switches, without a deploy</td></tr><tr><td><b class=\"gd-ui\">SEO</b></td><td>Search Console, top searches, index coverage, IndexNow</td></tr><tr><td><b class=\"gd-ui\">Search pages</b></td><td>The chains we deliver on, our prices and the chain figures</td></tr><tr><td><b class=\"gd-ui\">Redirects</b></td><td>Old addresses sent to new ones</td></tr><tr><td><b class=\"gd-ui\">Alert rules</b></td><td>Which events alert which staff</td></tr><tr><td><b class=\"gd-ui\">Results stats</b></td><td>The home page numbers, each with its source</td></tr><tr><td><b class=\"gd-ui\">Emails</b></td><td>The outbox</td></tr><tr><td><b class=\"gd-ui\">Team</b></td><td>Who is on staff and their role</td></tr><tr><td><b class=\"gd-ui\">Audit</b></td><td>Every sensitive change, by person</td></tr><tr><td><b class=\"gd-ui\">Site health</b></td><td>Schema, emails, browser errors and problem reports</td></tr><tr><td><b class=\"gd-ui\">Academy setup</b></td><td>Pass mark, the gate, lessons and progress</td></tr><tr><td><b class=\"gd-ui\">Investor deck</b></td><td>The deck and the investor updates</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Change a setting",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "1. Open **Settings**. Change a value and press **Save** on its row.\n2. The change is in the **Audit** log with the old and the new value.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Change a value and press <b class=\"gd-ui\">Save</b> on its row.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The change is in the <b class=\"gd-ui\">Audit</b> log with the old and the new value.</div></li></ol></div>"
+    },
+    {
+      "slug": "search-pages",
+      "kind": "chapter",
+      "title": "Search pages",
+      "blurb": "Nothing is indexed until real data exists.",
+      "body_md": "1. Open **Search pages**. The Quality gate box says how many pages are indexable and why the others are not.\n2. Under Chains, switch on a chain we deliver on.\n3. Enter our price for each service and press **Save price**.\n4. Chain figures come from the chain data feed. To correct one, enter it with its source and press **Save figure**.\n\n> Important: a page is indexed only when its chain is switched on, its figures are under 48 hours old, our price is entered and it has enough facts of its own. Never enter a figure without a source.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Search pages</b>. The Quality gate box says how many pages are indexable and why the others are not.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under Chains, switch on a chain we deliver on.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Enter our price for each service and press <b class=\"gd-ui\">Save price</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Chain figures come from the chain data feed. To correct one, enter it with its source and press <b class=\"gd-ui\">Save figure</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>a page is indexed only when its chain is switched on, its figures are under 48 hours old, our price is entered and it has enough facts of its own. Never enter a figure without a source.</div></aside>"
+    },
+    {
+      "slug": "stats",
+      "kind": "chapter",
+      "title": "Results stats",
+      "blurb": "",
+      "body_md": "1. Open **Results stats**. Each number has a source line.\n2. Enter the number and its source and press **Save**. A number with no source stays hidden on the site.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Results stats</b>. Each number has a source line.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Enter the number and its source and press <b class=\"gd-ui\">Save</b>. A number with no source stays hidden on the site.</div></li></ol></div>"
+    },
+    {
+      "slug": "seo",
+      "kind": "chapter",
+      "title": "Search Console and redirects",
+      "blurb": "",
+      "body_md": "1. Open **SEO** and press **Connect Search Console** with the Google account that owns the property.\n2. **Sync on the next tick** pulls fresh numbers. **Disconnect** removes the link.\n3. Open **Redirects**, fill the form and press **Save redirect**. **Remove** deletes one.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">SEO</b> and press <b class=\"gd-ui\">Connect Search Console</b> with the Google account that owns the property.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Sync on the next tick</b> pulls fresh numbers. <b class=\"gd-ui\">Disconnect</b> removes the link.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Redirects</b>, fill the form and press <b class=\"gd-ui\">Save redirect</b>. <b class=\"gd-ui\">Remove</b> deletes one.</div></li></ol></div>"
+    },
+    {
+      "slug": "phone",
+      "kind": "chapter",
+      "title": "Show a lead's phone to a salesperson",
+      "blurb": "One lead, one person, audited.",
+      "body_md": "Sales see a lead's contact in full only on a lead they hold. When they press **Ask an Admin to show the number**, you get a to-do.\n\n1. Open the lead. Under Who sees the phone, each Sales person has a button that says Show the phone to and their name.\n2. Press it for that person. They get an alert and their ask is done.\n3. Press **Hide it again** to take it back. When the lead goes to someone else, the view is hidden by itself.",
+      "html": "<p class=\"gd-p\">Sales see a lead&#39;s contact in full only on a lead they hold. When they press <b class=\"gd-ui\">Ask an Admin to show the number</b>, you get a to-do.</p><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the lead. Under Who sees the phone, each Sales person has a button that says Show the phone to and their name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press it for that person. They get an alert and their ask is done.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Hide it again</b> to take it back. When the lead goes to someone else, the view is hidden by itself.</div></li></ol></div>"
+    },
+    {
+      "slug": "health",
+      "kind": "chapter",
+      "title": "Site health",
+      "blurb": "",
+      "body_md": "1. Open **Site health**. The schema line must show the same number for the site and the database.\n2. Emails failed and Emails queued say whether the outbox is moving.\n3. Browser errors and Problem reports list what people met. Press **Done** when one is handled.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Site health</b>. The schema line must show the same number for the site and the database.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Emails failed and Emails queued say whether the outbox is moving.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Browser errors and Problem reports list what people met. Press <b class=\"gd-ui\">Done</b> when one is handled.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| No search pages are indexable | Expected on a new database. Switch on a chain, enter prices and check the feed is fresh. |\n| A chain's pages went noindex | Its figures are older than 48 hours. Check the chain data feed on **Search pages**. |\n| A results number vanished from the home page | It has no source. Add one on **Results stats**. |\n| Emails queued keeps growing | Check the email settings and **Site health**. |\n| The schema numbers differ on **Site health** | The site and the database are on different releases. Tell the developer. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>No search pages are indexable</td><td>Expected on a new database. Switch on a chain, enter prices and check the feed is fresh.</td></tr><tr><td>A chain&#39;s pages went noindex</td><td>Its figures are older than 48 hours. Check the chain data feed on <b class=\"gd-ui\">Search pages</b>.</td></tr><tr><td>A results number vanished from the home page</td><td>It has no source. Add one on <b class=\"gd-ui\">Results stats</b>.</td></tr><tr><td>Emails queued keeps growing</td><td>Check the email settings and <b class=\"gd-ui\">Site health</b>.</td></tr><tr><td>The schema numbers differ on <b class=\"gd-ui\">Site health</b></td><td>The site and the database are on different releases. Tell the developer.</td></tr></tbody></table></div>"
     }
   ]
 }

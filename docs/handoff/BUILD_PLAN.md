@@ -51,6 +51,20 @@ R1 rows finished in the second cut:
 
 The TokenRocket brand repo already has working pages. List every existing page, form, table and integration in `docs/KNOWLEDGE_BASE.md`, then mark each R1 row below as "exists, upgrade", "exists, replace with port" or "new". Keep existing public pages and their URLs (301 any that move). Existing data on the old shared project moves by the hub spec section 12 cutovers (A: app to the server, B: data), with `db/migrations/0001_baseline.sql` as the exported schema if there is data to keep; otherwise start at `0001_platform.sql`.
 
+
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+| Piece | From | TokenRocket change | Status |
+|---|---|---|---|
+| Calls in the browser on the shared line | `2790_r44_browser_calls` | The hub places every call (kit 0.1.4); Call in the browser on a claimed lead; no own-phone fallback | Built (R2 second cut, 0017) |
+| Sales reads only their own leads | `2790` | Claimed leads plus the open pool; hub list the same | Built (0017) |
+| Payment capture asks the processor first | `s/portal/payment.ts` | Kit `captureChecked` when Stripe invoices and deposits arrive | R2 core |
+| Booking totals follow every line change; a hand-set total | `2810` | Proposal and statement of work lines | R2 core |
+| AI auto-reply waits when staff reply | `2814`, r43 | With chat and AI answers | R3 |
+| Phone menu stays closable | `GroupNav.tsx` | Check the staff nav on phones when the portal grows a drawer | Not needed now |
+| Hiring defaults, welcome, staff terms by country | `2791`, `2820` | Central in the hub | Not here (hub) |
+| Statements, rental history, availability, check-in lists, insurer documents, listing photos | r44 | No owners, rentals or listings | Not needed |
+
 ## R1: MVP that takes enquiries (L)
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.

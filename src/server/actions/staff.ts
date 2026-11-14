@@ -3,7 +3,10 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { safeNext } from "@almash/kit/security"
-import { doorAction } from "../staff-session"
+import { door, doorAction, requireStaff } from "../staff-session"
+import { requestHubCall } from "@almash/kit/comms"
+import { env } from "@/lib/env"
+import { DbError } from "@/lib/db/repo"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
 // so nothing here decides what a person may do. The answer comes back on the same page in plain words.
@@ -24,4 +27,20 @@ export async function act(form: FormData): Promise<void> {
   revalidatePath(back.split("?")[0]!)
   const sep = back.includes("?") ? "&" : "?"
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+}
+
+/** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the Almash hub's browser phone from the shared
+ *  number, never the staff member's own. The number is read on the server (Sales: only a lead they claimed). */
+export async function callLead(form: FormData): Promise<void> {
+  const id = String(form.get("id") ?? "")
+  const back = safeNext(String(form.get("back") ?? ""), "/staff/leads")
+  const sep = back.includes("?") ? "&" : "?"
+  const s = await requireStaff()
+  let t: { phone: string; name: string | null; about: { kind: string; id: string } }
+  try { t = await door("staff_read", "lead_call", { id }) }
+  catch (e) { redirect(`${back}${sep}error=${encodeURIComponent(e instanceof DbError ? e.message : "That did not work. Try again.")}`) }
+  const k = env.hubKey
+  const r = await requestHubCall(env.hubInternalUrl && k ? { base: env.hubInternalUrl, keyId: k.id, secret: k.secret } : null, { to: t.phone, staffId: s.id, about: t.about, name: t.name })
+  if (!r.ok) redirect(`${back}${sep}error=${encodeURIComponent(r.message)}`)
+  redirect(r.url)
 }

@@ -7,6 +7,7 @@ import type { LeadRow, Q } from "@/features/portal/types"
 import { setting, site } from "@/lib/site"
 import { sendLeadText } from "@/server/actions/text"
 import { door } from "@/server/staff-session"
+import { callLead } from "@/server/actions/staff"
 
 interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
   enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
@@ -33,6 +34,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     <Card title="Details"><dl className="grid sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2 text-sm font-mono">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-white/50">{k}</dt><dd className="text-white/85 break-words">{v}</dd></div>)}</dl>
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
     {number && <Card title="Phone">
+      {l.mine && <form action={callLead}><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={BTN} data-testid="call-shared-line">Call in the browser (shared line)</button></form>}
       <PhoneButtons number={number} from={shared} />
       <p className="text-xs font-mono text-white/50">Calls and texts run on the shared line. Greet with your own name only; texts are signed with your first name.</p>
       <form action={sendLeadText} className="space-y-2 border-t border-white/10 pt-3"><input type="hidden" name="id" value={id} /><label className="sr-only" htmlFor="text-body">Text message</label><textarea id="text-body" name="body" rows={2} maxLength={600} required className={INPUT} placeholder="Text this lead from the shared line" /><button className={BTN_QUIET}>Send text</button></form>

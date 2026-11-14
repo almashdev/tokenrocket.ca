@@ -1,0 +1,82 @@
+{
+  "slug": "tr-no-promises",
+  "title": "What we never promise",
+  "blurb": "No price, listing or return promises. No invented numbers.",
+  "lessons": [
+    {
+      "title": "The rule",
+      "scenes": [
+        {
+          "caption": "TokenRocket never promises token prices, exchange listings or returns, in any channel.",
+          "points": [
+            "Not financial advice",
+            "We sell services, not tokens"
+          ]
+        },
+        {
+          "caption": "Results numbers show on the site only with a source on file."
+        }
+      ]
+    },
+    {
+      "title": "What to say instead",
+      "scenes": [
+        {
+          "caption": "Talk about the work we deliver: strategy, community, campaigns, timelines and our own prices."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A client asks if their token will list on a big exchange. What do you say?",
+      "options": [
+        "Yes, we guarantee it",
+        "Probably",
+        "We never promise listings; here is what we deliver"
+      ],
+      "answer": 2,
+      "explain": "Listing promises are never made."
+    },
+    {
+      "prompt": "A client asks what their token will be worth after launch. What do you say?",
+      "options": [
+        "It will double",
+        "Ask the community",
+        "We never predict prices or returns"
+      ],
+      "answer": 2,
+      "explain": "No price predictions, ever."
+    },
+    {
+      "prompt": "When may a results number show on the site?",
+      "options": [
+        "When it sounds good",
+        "When it has a source on file",
+        "Always"
+      ],
+      "answer": 1,
+      "explain": "Numbers without a source stay hidden."
+    },
+    {
+      "prompt": "Can you write \"guaranteed growth\" in a proposal email?",
+      "options": [
+        "Yes",
+        "No",
+        "Only to big clients"
+      ],
+      "answer": 1,
+      "explain": "It is a promise we cannot keep."
+    },
+    {
+      "prompt": "What do search pages say about token prices?",
+      "options": [
+        "The expected price",
+        "Nothing: a promise check runs on every sentence",
+        "Last week price"
+      ],
+      "answer": 1,
+      "explain": "Pages state chain facts and our own prices only."
+    }
+  ]
+}

@@ -3,7 +3,7 @@
     "id": "r2",
     "title": "R2 release notes (first cut: search pages, store app prep, kit 0.1.3)",
     "date": "2026-11-13",
-    "summary": "This cut ships the part of R2 that SEO_PAGES.md moved up (the first programmatic families, TR1 and TR4) and the R2a store app shell, so both are ready the day the server is. The R2 core (proposals, statements of work, e-sign, Stripe, invoices, client portal) is the next cut: nothing of it is built yet.",
+    "summary": "Search pages and the staff portal are ready for the server; every staff role now has a written guide and a training path, and a lead's number can be shown to one salesperson on request.",
     "points": [
       "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on",
       "Nothing is invented. A figure with no value has no sentence. No page says anything about token prices, listings or",

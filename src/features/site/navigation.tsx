@@ -100,7 +100,7 @@ export function Navigation() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -8, opacity: 0 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 space-y-2"
+              data-testid="mobile-menu" className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] space-y-2 max-h-[calc(100dvh-4rem)] overflow-y-auto [overflow-wrap:anywhere]"
             >
               {navLinks.map((link) => (
                 <a

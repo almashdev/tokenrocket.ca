@@ -1,0 +1,78 @@
+{
+  "slug": "tr-enquiries",
+  "title": "Project enquiries",
+  "blurb": "Numbers, stages and status.",
+  "lessons": [
+    {
+      "title": "The list",
+      "scenes": [
+        {
+          "caption": "Enquiries lists each project with its number, stage, budget band, chain, date and holder."
+        },
+        {
+          "caption": "Open the number to see the lead behind it."
+        }
+      ]
+    },
+    {
+      "title": "Status",
+      "scenes": [
+        {
+          "caption": "Move an enquiry through new, reviewing, proposal, won, lost or cancelled, then press Save on its row."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you see every project enquiry?",
+      "options": [
+        "On Visitors",
+        "On Calls",
+        "On Enquiries"
+      ],
+      "answer": 2,
+      "explain": "Each has a number and a status."
+    },
+    {
+      "prompt": "How do you open the person behind an enquiry?",
+      "options": [
+        "Search the hub",
+        "Open its number",
+        "Email them"
+      ],
+      "answer": 1,
+      "explain": "The number links to the lead."
+    },
+    {
+      "prompt": "A proposal is being written. Which status fits?",
+      "options": [
+        "won",
+        "proposal",
+        "new"
+      ],
+      "answer": 1,
+      "explain": "Keep the status true to where it is."
+    },
+    {
+      "prompt": "A client said no. Which status fits?",
+      "options": [
+        "cancelled",
+        "reviewing",
+        "lost"
+      ],
+      "answer": 2,
+      "explain": "Lost is a no from the client."
+    },
+    {
+      "prompt": "After changing a status, what do you press?",
+      "options": [
+        "Mark all read",
+        "Done",
+        "Save on that row"
+      ],
+      "answer": 2,
+      "explain": "Each row saves on its own."
+    }
+  ]
+}

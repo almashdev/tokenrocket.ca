@@ -1,7 +1,7 @@
 {
   "portal": "staff",
   "title": "TokenRocket staff guide",
-  "blurb": "How to do each task in the staff portal.",
+  "blurb": "Your menu, the lead queue, enquiries and the shared line.",
   "audience": [
     "staff"
   ],
@@ -11,9 +11,49 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
-      "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "blurb": "Sign in and find your pages.",
+      "body_md": "You sign in through the Almash hub with your own account. The top row shows your name and role, **Alerts** and **Sign out**. The menu under it shows the pages your role uses.\n\n1. Sign in at the hub when the portal asks. You land on **Today**.\n2. **Today** shows the open pool, your leads, open enquiries, unanswered enquiries and your to-dos.\n3. Press **Done** on a to-do when it is finished, or **Tomorrow** to move it.\n4. Read this guide, then pass your sections in the **Academy**.\n\n| Menu item | Who uses it | What it is for |\n| --- | --- | --- |\n| **Today** | Everyone | What needs you now |\n| **Leads** | Sales | People who asked about a project |\n| **Enquiries** | Everyone | Each project enquiry and its status |\n| **Visitors** | Sales | Who is on the site now and the live map |\n| **Calls** | Everyone | The shared line, situations and quick answers |\n| **Alerts** | Everyone | Your alerts, your quiet hours and problem reports |\n| **Activity** | Everyone | What happened recently |\n\n> Good to know: TokenRocket never promises token prices, listings or returns. Not in a call, a text or an email.",
+      "html": "<p class=\"gd-p\">You sign in through the Almash hub with your own account. The top row shows your name and role, <b class=\"gd-ui\">Alerts</b> and <b class=\"gd-ui\">Sign out</b>. The menu under it shows the pages your role uses.</p><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in at the hub when the portal asks. You land on <b class=\"gd-ui\">Today</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Today</b> shows the open pool, your leads, open enquiries, unanswered enquiries and your to-dos.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Done</b> on a to-do when it is finished, or <b class=\"gd-ui\">Tomorrow</b> to move it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Read this guide, then pass your sections in the <b class=\"gd-ui\">Academy</b>.</div></li></ol></div><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Menu item</th><th scope=\"col\">Who uses it</th><th scope=\"col\">What it is for</th></tr></thead><tbody><tr><td><b class=\"gd-ui\">Today</b></td><td>Everyone</td><td>What needs you now</td></tr><tr><td><b class=\"gd-ui\">Leads</b></td><td>Sales</td><td>People who asked about a project</td></tr><tr><td><b class=\"gd-ui\">Enquiries</b></td><td>Everyone</td><td>Each project enquiry and its status</td></tr><tr><td><b class=\"gd-ui\">Visitors</b></td><td>Sales</td><td>Who is on the site now and the live map</td></tr><tr><td><b class=\"gd-ui\">Calls</b></td><td>Everyone</td><td>The shared line, situations and quick answers</td></tr><tr><td><b class=\"gd-ui\">Alerts</b></td><td>Everyone</td><td>Your alerts, your quiet hours and problem reports</td></tr><tr><td><b class=\"gd-ui\">Activity</b></td><td>Everyone</td><td>What happened recently</td></tr></tbody></table></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>TokenRocket never promises token prices, listings or returns. Not in a call, a text or an email.</div></aside>"
+    },
+    {
+      "slug": "leads",
+      "kind": "chapter",
+      "title": "Work a lead",
+      "blurb": "For Sales: claim, contact, note, status.",
+      "body_md": "1. Open **Leads**. New leads in the open pool show **Claim**.\n2. Press **Claim** in the list, or open the lead and press **Claim this lead**. It is yours, and the full email and phone show.\n3. Reply first by the channel the person chose. To phone, press **Call in the browser (shared line)**.\n4. After a call, write what was said and press **Add phone note**. For anything else press **Add note**.\n5. To text, write the message and press **Send text**. Texts are signed with your first name.\n6. Set the status and next step under Update status and press **Save status**.\n7. If you cannot work it, press **Release to the pool**.\n\n> Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Leads</b>. New leads in the open pool show <b class=\"gd-ui\">Claim</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Claim</b> in the list, or open the lead and press <b class=\"gd-ui\">Claim this lead</b>. It is yours, and the full email and phone show.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Reply first by the channel the person chose. To phone, press <b class=\"gd-ui\">Call in the browser (shared line)</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">After a call, write what was said and press <b class=\"gd-ui\">Add phone note</b>. For anything else press <b class=\"gd-ui\">Add note</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">To text, write the message and press <b class=\"gd-ui\">Send text</b>. Texts are signed with your first name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">6</span><div class=\"gd-t\">Set the status and next step under Update status and press <b class=\"gd-ui\">Save status</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">7</span><div class=\"gd-t\">If you cannot work it, press <b class=\"gd-ui\">Release to the pool</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>on a lead you do not hold, the email and phone are masked. Press <b class=\"gd-ui\">Ask an Admin to show the number</b> if you need the number without claiming it. You get an alert when it is shown to you.</div></aside>"
+    },
+    {
+      "slug": "enquiries",
+      "kind": "chapter",
+      "title": "Follow an enquiry",
+      "blurb": "Every project enquiry has a number and a status.",
+      "body_md": "1. Open **Enquiries**. Each row shows the number, project, stage, budget band, chain, when it came and who holds it.\n2. Open the number to see the lead behind it.\n3. Change the status (new, reviewing, proposal, won, lost, cancelled) and press **Save** on that row.\n\n:::flow\nNew | The enquiry came in from the Start a Project form.\nReviewing | Someone is reading the brief.\nProposal | A proposal is being written or was sent.\nWon or lost | The client said yes or no.\n:::",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Enquiries</b>. Each row shows the number, project, stage, budget band, chain, when it came and who holds it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open the number to see the lead behind it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Change the status (new, reviewing, proposal, won, lost, cancelled) and press <b class=\"gd-ui\">Save</b> on that row.</div></li></ol></div><ol class=\"gd-flow\"><li><b>1</b><span>New</span><em>The enquiry came in from the Start a Project form.</em></li><li><b>2</b><span>Reviewing</span><em>Someone is reading the brief.</em></li><li><b>3</b><span>Proposal</span><em>A proposal is being written or was sent.</em></li><li><b>4</b><span>Won or lost</span><em>The client said yes or no.</em></li></ol>"
+    },
+    {
+      "slug": "calls",
+      "kind": "chapter",
+      "title": "The shared line",
+      "blurb": "One number for every Almash business.",
+      "body_md": "1. The line rings everyone. Answer with your own name.\n2. Open **Calls** for the situations and quick answers. Use them, do not read them out word for word.\n3. A caller already in TokenRocket opens their record. A new caller is untagged until a lead is made.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">The line rings everyone. Answer with your own name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Calls</b> for the situations and quick answers. Use them, do not read them out word for word.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A caller already in TokenRocket opens their record. A new caller is untagged until a lead is made.</div></li></ol></div>"
+    },
+    {
+      "slug": "alerts",
+      "kind": "chapter",
+      "title": "Alerts and quiet hours",
+      "blurb": "Know what changed, rest when you are off.",
+      "body_md": "1. Open **Alerts**. **Mark all read** clears the list.\n2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.\n3. Something broken? Write it under Report a problem and press **Send report**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Alerts</b>. <b class=\"gd-ui\">Mark all read</b> clears the list.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Set your quiet hours under My quiet hours and press <b class=\"gd-ui\">Save</b>. Only urgent alerts reach you then.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Something broken? Write it under Report a problem and press <b class=\"gd-ui\">Send report</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "Common problems and what to do.",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| The email and phone show dots | You do not hold the lead. Press **Claim this lead**, or **Ask an Admin to show the number**. |\n| **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |\n| A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |\n| A text did not send | Check the number on the lead and the status on **Activity**, then try again. |\n| A page shows an error | Reload the page once. If it stays, use **Send report** on **Alerts**. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>The email and phone show dots</td><td>You do not hold the lead. Press <b class=\"gd-ui\">Claim this lead</b>, or <b class=\"gd-ui\">Ask an Admin to show the number</b>.</td></tr><tr><td><b class=\"gd-ui\">Claim this lead</b> is refused</td><td>Someone claimed it first. Pick another lead from the pool.</td></tr><tr><td>A client asks what their token will be worth</td><td>Say we never predict prices, listings or returns, and talk about the work we deliver.</td></tr><tr><td>A text did not send</td><td>Check the number on the lead and the status on <b class=\"gd-ui\">Activity</b>, then try again.</td></tr><tr><td>A page shows an error</td><td>Reload the page once. If it stays, use <b class=\"gd-ui\">Send report</b> on <b class=\"gd-ui\">Alerts</b>.</td></tr></tbody></table></div>"
     }
   ]
 }

@@ -34,12 +34,23 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     <Card title="Details"><dl className="grid sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2 text-sm font-mono">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-white/50">{k}</dt><dd className="text-white/85 break-words">{v}</dd></div>)}</dl>
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
     {number && <Card title="Phone">
-      {l.mine && <form action={callLead}><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={BTN} data-testid="call-shared-line">Call in the browser (shared line)</button></form>}
+      {(l.mine || l.phone_unlocked || l.phone_people) && <form action={callLead}><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={BTN} data-testid="call-shared-line">Call in the browser (shared line)</button></form>}
       <PhoneButtons number={number} from={shared} />
       <p className="text-xs font-mono text-white/50">Calls and texts run on the shared line. Greet with your own name only; texts are signed with your first name.</p>
       <form action={sendLeadText} className="space-y-2 border-t border-white/10 pt-3"><input type="hidden" name="id" value={id} /><label className="sr-only" htmlFor="text-body">Text message</label><textarea id="text-body" name="body" rows={2} maxLength={600} required className={INPUT} placeholder="Text this lead from the shared line" /><button className={BTN_QUIET}>Send text</button></form>
       <Do name="phone_note" back={back} params={{ id }} className="space-y-2 border-t border-white/10 pt-3"><label className="sr-only" htmlFor="phone-note">Phone note</label><textarea id="phone-note" name="p.body" rows={2} maxLength={4000} required className={INPUT} placeholder="Phone note: what was said on the call" /><button className={BTN_QUIET}>Add phone note</button></Do>
       {pn.rows.length ? <ul className="space-y-2">{pn.rows.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}{n.from_call ? " (from a call)" : ""}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No phone notes for this number yet.</Empty>}
+    </Card>}
+    {!number && l.phone && !l.phone_people && <Card title="Phone">
+      {l.phone_ask_open ? <p className="text-sm font-mono text-white/70">You asked an Admin to show the number.</p>
+        : <Do name="lead_phone_ask" back={back} params={{ id }}><button className={BTN_QUIET}>Ask an Admin to show the number</button></Do>}
+    </Card>}
+    {l.phone && l.phone_people && <Card title="Who sees the phone">
+      <p className="text-sm font-mono text-white/70">Sales see a lead&apos;s contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else.</p>
+      {(l.phone_unlocks ?? []).map((u) => <Do key={u.staff_id} name="lead_phone_hide" admin back={back} params={{ id, to: u.staff_id }} className="flex flex-wrap items-center gap-2 text-sm font-mono text-white/80">
+        <span>Shown to {u.name} since {when(u.since)}{u.by ? ` by ${u.by}` : ""}{u.reason ? `: ${u.reason}` : ""}</span><button className={BTN_QUIET}>Hide it again</button></Do>)}
+      {l.phone_people.filter((p) => !(l.phone_unlocks ?? []).some((u) => u.staff_id === p.id)).map((p) => <Do key={p.id} name="lead_phone_unlock" admin back={back} params={{ id, to: p.id }} className="flex flex-col sm:flex-row gap-2">
+        <label className="sr-only" htmlFor={`why-${p.id}`}>Reason (optional)</label><input id={`why-${p.id}`} name="p.reason" maxLength={300} placeholder="Reason (optional)" className={INPUT} /><button className={BTN}>{`Show the phone to ${p.name}`}</button></Do>)}
     </Card>}
     <Card title="Update status">
       <Do name="lead_status" back={back} params={{ id }} className="flex flex-col sm:flex-row gap-2">

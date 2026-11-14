@@ -1,0 +1,19 @@
+{
+  "portal": "admin",
+  "title": "TokenRocket admin guide",
+  "blurb": "Settings, search, emails and the team.",
+  "audience": [
+    "admin"
+  ],
+  "sort": 2,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "",
+      "body_md": "This guide is being written. Its chapters will show here.",
+      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+    }
+  ]
+}

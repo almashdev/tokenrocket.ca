@@ -1,0 +1,81 @@
+{
+  "slug": "tr-portal-basics",
+  "title": "The portal in five minutes",
+  "blurb": "Sign in, Today, to-dos and alerts.",
+  "lessons": [
+    {
+      "title": "Signing in and Today",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub with your own account. Today shows the open pool, your leads, enquiries and to-dos."
+        },
+        {
+          "caption": "Press Done when a to-do is finished, Tomorrow to move it."
+        }
+      ]
+    },
+    {
+      "title": "Alerts and problems",
+      "scenes": [
+        {
+          "caption": "Alerts lists what changed. Set your quiet hours there so only urgent alerts reach you when you are off."
+        },
+        {
+          "caption": "Report a problem on the Alerts page with what you pressed and what you saw."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you sign in to the staff portal?",
+      "options": [
+        "With a shared password",
+        "On the public site",
+        "Through the Almash hub"
+      ],
+      "answer": 2,
+      "explain": "Each person signs in with their own hub account."
+    },
+    {
+      "prompt": "What do quiet hours do?",
+      "options": [
+        "Every alert is deleted",
+        "The site closes",
+        "Only urgent alerts reach you then"
+      ],
+      "answer": 2,
+      "explain": "Set them on Alerts under My quiet hours."
+    },
+    {
+      "prompt": "A to-do cannot be done today. What do you press?",
+      "options": [
+        "Done",
+        "Nothing",
+        "Tomorrow"
+      ],
+      "answer": 2,
+      "explain": "Tomorrow keeps your list honest."
+    },
+    {
+      "prompt": "Where do you report a problem with the portal?",
+      "options": [
+        "By email to a client",
+        "On Alerts, with Send report",
+        "Nowhere"
+      ],
+      "answer": 1,
+      "explain": "Problem reports reach the Admins on Site health."
+    },
+    {
+      "prompt": "A page shows an error once. What do you try first?",
+      "options": [
+        "Sign out of the hub",
+        "Reload the page once",
+        "Clear your settings"
+      ],
+      "answer": 1,
+      "explain": "A reload fixes a page left open across an update."
+    }
+  ]
+}

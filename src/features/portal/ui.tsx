@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { shortWhen } from "@/lib/dates"
 import type { ReactNode } from "react"
 import { act } from "@/server/actions/staff"
 
@@ -26,7 +27,7 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 export const Badge = ({ tone, children }: { tone?: "hot" | "warm" | "ok" | "muted"; children: ReactNode }) => (
   <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
-export const when = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "")
+export const when = (iso: string | null | undefined): string => shortWhen(iso)
 
 /** A form that calls one door action and returns to `back`. */
 export function Do({ name, back, admin, params, children, className }: { name: string; back: string; admin?: boolean; params?: Record<string, string>; children: ReactNode; className?: string }) {

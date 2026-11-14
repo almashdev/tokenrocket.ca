@@ -1,0 +1,75 @@
+{
+  "slug": "tr-admin-settings",
+  "title": "Settings, team and audit",
+  "blurb": "Run the business without a deploy.",
+  "lessons": [
+    {
+      "title": "Settings and audit",
+      "scenes": [
+        {
+          "caption": "Change a setting and press Save on its row. Audit lists the old and new value and who changed it."
+        }
+      ]
+    },
+    {
+      "title": "Results stats and alert rules",
+      "scenes": [
+        {
+          "caption": "Results stats need a number and its source. Alert rules decide who hears about what."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you see who changed a setting?",
+      "options": [
+        "Emails",
+        "Visitors",
+        "Audit"
+      ],
+      "answer": 2,
+      "explain": "Every sensitive change is audited."
+    },
+    {
+      "prompt": "A results number has no source. What happens on the site?",
+      "options": [
+        "It shows with a star",
+        "It stays hidden",
+        "It shows anyway"
+      ],
+      "answer": 1,
+      "explain": "No source, no number."
+    },
+    {
+      "prompt": "Where do you decide which staff hear about an event?",
+      "options": [
+        "Settings only",
+        "Alert rules",
+        "Team"
+      ],
+      "answer": 1,
+      "explain": "Alert rules route events to roles."
+    },
+    {
+      "prompt": "Where do you check the outbox?",
+      "options": [
+        "SEO",
+        "Emails",
+        "Redirects"
+      ],
+      "answer": 1,
+      "explain": "Emails lists what was queued and sent."
+    },
+    {
+      "prompt": "A salesperson asks to see a pool lead number. What do you do?",
+      "options": [
+        "Send it by text",
+        "Open the lead and show it to that person",
+        "Ignore it"
+      ],
+      "answer": 1,
+      "explain": "Showing it is audited and hidden again on reassignment."
+    }
+  ]
+}

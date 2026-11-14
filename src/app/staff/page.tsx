@@ -2,12 +2,16 @@ import Link from "next/link"
 import { Badge, BTN_QUIET, Card, Do, Empty, Notice, Table, Tile, when } from "@/features/portal/ui"
 import type { AlertRow, LeadRow, Q, SiteAlert, Todo } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
+import { settled } from "@/lib/settle"
 
 interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; unanswered: LeadRow[]; todos: Todo[]; alerts: { rows: AlertRow[]; site: SiteAlert[]; unread: number } }
 export default async function TodayPage({ searchParams }: { searchParams: Q }) {
-  const t = await door<Today>("staff_read", "today")
+  // one failed read leaves a note, not a broken page (release 46 port: per-section fallbacks)
+  const r = await settled(door<Today>("staff_read", "today"), "today")
+  const t: Today = r.value ?? { new_leads: 0, pool: 0, my_leads: 0, open_enquiries: 0, live_visitors: 0, unanswered: [], todos: [], alerts: { rows: [], site: [], unread: 0 } }
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Today</h1>
+    {!r.ok && <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100">The counts could not load just now. Reload the page in a moment; the rest of the portal works.</p>}
     <Notice q={await searchParams} />
     {t.alerts.site.map((a) => <p key={a.id} role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100"><strong>{a.title}.</strong> {a.detail} {a.url && <Link href={a.url} className="underline">Open</Link>}</p>)}
     <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">

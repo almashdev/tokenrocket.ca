@@ -25,6 +25,7 @@ export interface RpcFunctions {
   int_customer_changes: ['p_limit', 'p_offset', 'p_since'];
   int_customer_lookup: ['p_phone', 'p_email'];
   int_leads: ['p_limit', 'p_offset', 'p_status'];
+  int_leads_for: ['p_limit', 'p_offset', 'p_status', 'p_only_owner'];
   int_orders: ['p_limit', 'p_offset'];
   int_staff: ['p_limit', 'p_offset'];
   int_todos: ['p_status', 'p_limit', 'p_offset'];

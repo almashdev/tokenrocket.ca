@@ -34,7 +34,8 @@ const routes: Record<string, Route> = {
   'GET /todos': listRoute('int_todos', (c) => ({ p_status: c.url.searchParams.get('status') === 'closed' ? 'closed' : c.url.searchParams.get('status') === 'all' ? 'all' : 'open' })),
   'GET /alerts': listRoute('int_alerts', (c) => ({ p_open: c.url.searchParams.get('open') === '1' })),
   'GET /activity': listRoute('int_activity'),
-  'GET /leads': listRoute('int_leads', (c) => ({ p_status: (LEAD_STATUSES_NOTE as readonly string[]).includes(c.url.searchParams.get('status') ?? '') ? c.url.searchParams.get('status') : null })),
+  // r44 port (0017): a Sales actor reads the leads they claimed and the open pool, never a colleague's
+  'GET /leads': listRoute('int_leads_for', (c) => ({ p_status: (LEAD_STATUSES_NOTE as readonly string[]).includes(c.url.searchParams.get('status') ?? '') ? c.url.searchParams.get('status') : null, p_only_owner: c.actor?.role === 'sales' ? c.actor.staff_id : null })),
   'GET /orders': listRoute('int_orders'),
   'GET /staff': listRoute('int_staff'),
   'GET /money/summary': { actor: true, roles: ['admin', 'finance'], async handle(c) {

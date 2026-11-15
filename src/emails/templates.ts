@@ -1,5 +1,6 @@
 import { defineTemplates } from '@almash/kit/email';
 import { button, esc, layout, para, rows, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
+import { R2_CATEGORIES, R2_TEMPLATES } from './r2-templates.ts';
 
 // Every email TokenRocket sends, by catalogue code (emails/catalogue.json). Data comes from the database job; anything
 // a visitor typed is escaped in the HTML and stripped of line breaks in the subject.
@@ -7,7 +8,7 @@ type Data = Record<string, unknown>;
 const s = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const firstName = (v: unknown): string => s(v).split(/\s+/)[0] ?? '';
 
-const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
+const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   enquiry_received(d, c) {
     const url = `${c.appUrl}/my-request/${encodeURIComponent(s(d.token))}`;
     const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
@@ -70,8 +71,10 @@ export const CATALOGUE = defineTemplates({
   staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },
   staff_site_alert: { category: 'staff', subject: 'Site alert' },
-  staff_site_recovered: { category: 'staff', subject: 'Recovered' }
+  staff_site_recovered: { category: 'staff', subject: 'Recovered' },
+  ...Object.fromEntries(Object.entries(R2_CATEGORIES).map(([k, category]) => [k, { category, subject: k }]))
 });
+const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = { ...R1_TEMPLATES, ...R2_TEMPLATES };
 export const EMAIL_CODES = Object.keys(TEMPLATES);
 export function renderEmail(code: string, data: Data, ctx: EmailContext): Rendered | null {
   const t = TEMPLATES[code];

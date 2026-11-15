@@ -14,6 +14,16 @@
     ]
   },
   {
+    "id": "r2-1",
+    "title": "Release 2.1: About, FAQ and client guide pages, kit 0.1.7",
+    "date": "2026-11-15",
+    "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r2-1-pages.md.",
+    "points": [
+      "About, FAQ (general questions plus every service's own, with FAQPage structured data) and the client guide (the written client chapters, public at /guide), in the footer, the sitemap and llms.txt.",
+      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
+    ]
+  },
+  {
     "id": "r1",
     "title": "R1 release notes",
     "date": "2026-11-13",

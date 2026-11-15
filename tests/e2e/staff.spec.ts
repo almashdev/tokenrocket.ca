@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN_PAGES, SALES_PAGES, STAFF_PAGES, checkPage, signIn } from './helpers.ts';
+import { ADMIN_PAGES, MONEY_PAGES, SALES_PAGES, STAFF_PAGES, checkPage, signIn } from './helpers.ts';
 
 // The crawl as every role: each role opens every page its menu offers; pages outside its menu send it away.
 const ROLES = ['admin', 'sales', 'delivery', 'finance'] as const;
 for (const role of ROLES) {
   test(`crawl as ${role}`, async ({ page }) => {
     await signIn(page, role);
-    const mine = [...STAFF_PAGES, ...(role === 'admin' || role === 'sales' ? SALES_PAGES : []), ...(role === 'admin' ? ADMIN_PAGES : [])];
+    const mine = [...STAFF_PAGES, ...(role === 'admin' || role === 'sales' ? SALES_PAGES : []), ...(role === 'admin' || role === 'finance' ? MONEY_PAGES : []), ...(role === 'admin' ? ADMIN_PAGES : [])];
     for (const path of mine) await checkPage(page, path);
     if (role !== 'admin') { await page.goto('/admin/settings'); await expect(page).toHaveURL(/\/staff$/); }
     const menu = await page.locator('nav[aria-label="Portal"] a').allTextContents();

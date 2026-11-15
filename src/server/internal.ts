@@ -40,11 +40,11 @@ const routes: Record<string, Route> = {
   'GET /staff': listRoute('int_staff'),
   'GET /money/summary': { actor: true, roles: ['admin', 'finance'], async handle(c) {
     if (!dayOk(c.url.searchParams.get('from')) || !dayOk(c.url.searchParams.get('to'))) throw new ApiFailure(400, 'bad_request', 'from and to must be dates.');
-    return { data: ZERO };   // enquiries carry no money until proposals and invoices arrive (R2)
+    return { data: { ...ZERO, ...(await rpc<Record<string, unknown>>('int_money', { p_from: c.url.searchParams.get('from'), p_to: c.url.searchParams.get('to') })) } };
   } },
   'GET /money/days': { async handle(c) {
     if (!dayOk(c.url.searchParams.get('from')) || !dayOk(c.url.searchParams.get('to'))) throw new ApiFailure(400, 'bad_request', 'from and to must be dates.');
-    return { data: [] };
+    return { data: await rpc('int_money_days', { p_from: c.url.searchParams.get('from'), p_to: c.url.searchParams.get('to') }) };
   } },
   'GET /customers/changes': listRoute('int_customer_changes', (c) => { const s = c.url.searchParams.get('since'); return { p_since: s && !Number.isNaN(Date.parse(s)) ? new Date(s).toISOString() : null }; }),
   'GET /customers/lookup': { async handle(c) {

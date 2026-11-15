@@ -1,0 +1,59 @@
+'use server';
+
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { linkTokenHash, newLinkToken } from '@almash/kit/payments';
+import { safeNext } from '@almash/kit/security';
+import { DbError, rpc } from '@/lib/db/repo';
+import { kickEmail } from '../email-pipeline';
+import { currentClient, endClientSession, startClientSession } from '../client-session';
+import { rateKey } from '../request';
+
+// The client portal's writes. The database checks that the project is the client's own and rate-limits every write.
+export interface ClientState { ok: boolean; message: string }
+
+/** Ask for a sign-in link. The answer is the same whether or not the address has an account. */
+export async function requestLink(_p: ClientState, f: FormData): Promise<ClientState> {
+  const email = String(f.get('email') ?? '').trim().toLowerCase().slice(0, 254);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: 'Enter the email address your proposal was sent to.' };
+  const token = newLinkToken();
+  try {
+    await rpc('client_link_begin', { p_email: email, p_token: token, p_token_sha256: await linkTokenHash(token), p_rate_key: await rateKey(await headers()) });
+    await kickEmail();
+  } catch (e) { return { ok: false, message: e instanceof DbError ? e.message : 'That did not work. Try again in a moment.' }; }
+  return { ok: true, message: 'If that address has a client account, a sign-in link is on its way. It works once, for 20 minutes.' };
+}
+
+/** The button on the link's page (a button, so a mail scanner opening the link does not use it up). */
+export async function signInWithLink(f: FormData): Promise<void> {
+  const t = String(f.get('t') ?? '');
+  const id = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? await rpc<string | null>('client_link_use', { p_token_sha256: await linkTokenHash(t) }).catch(() => null) : null;
+  if (!id) redirect('/account/sign-in?expired=1');
+  await startClientSession(id);
+  redirect('/account');
+}
+
+export async function signOut(): Promise<void> {
+  await endClientSession();
+  redirect('/account/sign-in?out=1');
+}
+
+const KINDS = new Set(['message', 'change', 'change_answer', 'milestone_answer', 'terms', 'profile', 'delete']);
+/** One form shape for every client write: kind plus the fields it needs. Returns to `back` with the result. */
+export async function clientAct(f: FormData): Promise<void> {
+  const back = safeNext(String(f.get('back') ?? ''), '/account');
+  const sep = back.includes('?') ? '&' : '?';
+  const c = await currentClient();
+  if (!c) redirect(`/account/sign-in?next=${encodeURIComponent(back)}`);
+  const kind = String(f.get('kind') ?? '');
+  const p: Record<string, unknown> = { kind };
+  for (const k of ['project_id', 'id', 'body', 'company', 'second_name', 'second_email']) { const v = f.get(k); if (typeof v === 'string') p[k] = v.slice(0, 4000); }
+  if (f.has('accept')) p.accept = f.get('accept') === 'true';
+  if (f.has('approve')) p.approve = f.get('approve') === 'true';
+  let error: string | null = null;
+  if (!KINDS.has(kind)) error = 'That action is not available.';
+  else { try { await rpc('client_post', { p_client: c.id, p }); } catch (e) { error = e instanceof DbError ? e.message : 'That did not save. Try again in a moment.'; } }
+  revalidatePath(back.split('?')[0]!);
+  redirect(error ? `${back}${sep}error=${encodeURIComponent(error)}` : `${back}${sep}done=${encodeURIComponent(kind)}`);
+}

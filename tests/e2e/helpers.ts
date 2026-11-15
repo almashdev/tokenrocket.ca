@@ -2,10 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
 
-export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide'];
-export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/calls', '/staff/alerts', '/staff/activity'];
+export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in'];
+export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/projects', '/staff/calls', '/staff/alerts', '/staff/activity'];
+export const MONEY_PAGES = ['/staff/payments', '/staff/approvals'];
 export const SALES_PAGES = ['/staff/leads', '/staff/visitors'];
-export const ADMIN_PAGES = ['/admin/settings', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health'];
+export const ADMIN_PAGES = ['/admin/settings', '/admin/prices', '/admin/sow', '/admin/clients', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health'];
 
 /** One h1, nothing wider than the screen, no serious accessibility problem, no request to another host. */
 export async function checkPage(page: Page, path: string, o: { thirdParty?: boolean } = {}): Promise<void> {

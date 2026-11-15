@@ -12,8 +12,10 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
             <Link href="/services" className="hover:text-red-500 transition-colors">Services</Link>
             <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>
             <Link href="/about" className="hover:text-red-500 transition-colors">About</Link>
+            <Link href="/how-we-work" className="hover:text-red-500 transition-colors">How we work</Link>
             <Link href="/faq" className="hover:text-red-500 transition-colors">FAQ</Link>
             <Link href="/guide" className="hover:text-red-500 transition-colors">Client guide</Link>
+            <Link href="/account" className="hover:text-red-500 transition-colors">Client sign-in</Link>
             <Link href="/careers" className="hover:text-red-500 transition-colors">Careers</Link>
             <Link href="/privacy" className="hover:text-red-500 transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-red-500 transition-colors">Terms of Use</Link>

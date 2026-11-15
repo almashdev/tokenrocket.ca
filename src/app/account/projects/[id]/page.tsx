@@ -1,0 +1,89 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, STATUS, Said } from "@/features/account/ui"
+import { PayButton } from "@/features/pay/PayButton"
+import { rpc } from "@/lib/db/repo"
+import { longDate, money } from "@/lib/money"
+import { requireClient } from "@/server/client-session"
+
+interface P {
+  id: string; number: string; project_name: string; status: string; currency: string; starts_on: string | null; signed_at: string | null; lead: string | null
+  proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null }
+  milestones: Array<{ id: string; title: string; due_on: string | null; status: string; note: string | null; needs_approval: boolean; done_at: string | null }>
+  invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; issued_at: string }>
+  changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; asked_by: string; created_at: string }>
+  messages: Array<{ author: string; from: string | null; body: string; at: string }>
+  documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
+}
+const MS: Record<string, string> = { open: "Planned", review: "Waiting for your approval", done: "Done" }
+
+// One project in the client's account: where it stands, milestones to approve, invoices to pay, documents, changes and
+// messages with the team.
+export default async function ClientProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; done?: string }> }) {
+  const [{ id }, q] = await Promise.all([params, searchParams])
+  const c = await requireClient(`/account/projects/${id}`)
+  const p = /^[0-9a-f-]{36}$/.test(id) ? await rpc<P | null>("client_project", { p_client: c.id, p_project: id }) : null
+  if (!p) notFound()
+  const back = `/account/projects/${p.id}`
+  const open = !["closed", "cancelled"].includes(p.status)
+  return (<>
+    <p className="font-mono text-sm text-white/60"><Link href="/account" className="underline">Projects</Link> / {p.number}</p>
+    <h1 className={H1}>{p.project_name}</h1>
+    <p className="font-mono text-white/80">{p.number} . {STATUS[p.status] ?? p.status}{p.lead ? ` . Your lead: ${p.lead}` : ""}{p.starts_on ? ` . Started ${longDate(p.starts_on)}` : ""}</p>
+    <Said q={q} />
+    {p.proposal.token && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">Next: <Link href={`/proposal/${p.proposal.token}`} className="underline">sign the statement of work and pay the deposit</Link>.</p>}
+
+    <section className={BOX} aria-labelledby="ms"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="ms" className={H2}>Milestones</h2>
+      <a href={`/account/projects/${p.id}/calendar`} className="underline text-red-400 font-mono text-sm">Add the dates to my calendar</a></div>
+      {p.milestones.length ? <ol className="space-y-3">{p.milestones.map((m) => (
+        <li key={m.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
+          <p className="text-white">{m.title} <span className="text-white/60">. {MS[m.status]}{m.due_on ? ` . ${longDate(m.due_on)}` : ""}</span></p>
+          {m.note && <p className="text-white/70 whitespace-pre-line">{m.note}</p>}
+          {m.status === "review" && <div className="flex flex-wrap gap-3 items-start">
+            <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "true" }}><button className={BTN}>Approve</button></Act>
+            <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "false" }} className="flex-1 min-w-60 space-y-2">
+              <label className="block text-white/80" htmlFor={`chg-${m.id}`}>What should we change?</label><textarea id={`chg-${m.id}`} name="body" rows={2} className={INPUT} />
+              <button className={BTN_QUIET}>Ask for changes</button></Act></div>}
+        </li>))}</ol> : <p className="font-mono text-sm text-white/60">Your lead adds the milestones and their dates here.</p>}
+    </section>
+
+    <section className={BOX} aria-labelledby="inv"><h2 id="inv" className={H2}>Invoices</h2>
+      {p.invoices.length ? <ul className="space-y-3">{p.invoices.map((i) => (
+        <li key={i.id} className="space-y-2 font-mono text-sm"><p className="text-white">{i.number} {i.label}: {money(i.total_cents, p.currency)} . {i.status === "paid" ? "Paid" : `Due ${longDate(i.due_on)}`} . <a href={`/account/invoices/${i.id}`} className="underline text-red-400">PDF</a></p>
+          {i.status === "open" && !(i.kind === "deposit" && p.proposal.token) && <PayButton invoiceId={i.id} label={`Pay ${money(i.total_cents - i.paid_cents, p.currency)}`} />}</li>))}</ul>
+        : <p className="font-mono text-sm text-white/60">No invoices yet.</p>}
+    </section>
+
+    <section className={BOX} aria-labelledby="docs"><h2 id="docs" className={H2}>Documents</h2>
+      {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{d.kind === "signed_sow" ? "Signed statement of work (certified copy)" : d.filename ?? "Document"}</a> <span className="text-white/50">{longDate(d.created_at)}</span></li>)}</ul>
+        : <p className="font-mono text-sm text-white/60">{p.signed_at ? "Your certified copy is being made. It appears here in a minute." : "Your signed statement of work appears here once you sign it."}</p>}
+    </section>
+
+    <section className={BOX} aria-labelledby="chg"><h2 id="chg" className={H2}>Changes to the scope</h2>
+      {p.changes.map((s) => (<div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
+        <p className="text-white whitespace-pre-line">{s.body}</p>
+        <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${s.amount_cents ? `${money(s.amount_cents, p.currency)} before tax` : "no charge"}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.` : s.status === "accepted" ? "Accepted." : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
+        {s.answer && <p className="text-white/80">{s.answer}</p>}
+        {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true" }}><button className={BTN}>Accept the change</button></Act>
+          <Act kind="change_answer" back={back} fields={{ id: s.id, accept: "false" }}><button className={BTN_QUIET}>Decline</button></Act></div>}
+      </div>))}
+      {open && <Act kind="change" back={back} fields={{ project_id: p.id }} className="space-y-2">
+        <label htmlFor="change" className="block font-mono text-sm text-white/80">Ask for a change: what should we add, drop or move?</label>
+        <textarea id="change" name="body" rows={3} required className={INPUT} /><button className={BTN_QUIET}>Send the change</button></Act>}
+    </section>
+
+    <section className={BOX} aria-labelledby="msg"><h2 id="msg" className={H2}>Messages</h2>
+      <Act kind="message" back={back} fields={{ project_id: p.id }} className="space-y-2">
+        <label htmlFor="message" className="block font-mono text-sm text-white/80">Write to the team</label>
+        <textarea id="message" name="body" rows={3} required className={INPUT} /><button className={BTN}>Send message</button></Act>
+      <ol className="space-y-2 font-mono text-sm">{p.messages.map((m, i) => <li key={i} className={`rounded-lg p-3 ${m.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}>
+        <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line">{m.body}</p></li>)}</ol>
+    </section>
+
+    <section className={BOX} aria-labelledby="scope"><h2 id="scope" className={H2}>What we agreed</h2>
+      {p.proposal.summary && <p className="font-mono text-sm text-white/80 whitespace-pre-line">{p.proposal.summary}</p>}
+      <ul className="space-y-1 font-mono text-sm text-white/80">{p.proposal.lines.map((l, i) => <li key={i}>{l.name}{l.qty > 1 ? ` x ${l.qty}` : ""}: {money(l.amount_cents, p.currency)}</li>)}</ul>
+      <p className="font-mono text-sm text-white">Total {money(p.proposal.total_cents, p.currency)}{p.proposal.tax_cents > 0 ? " with HST" : ""}</p>
+    </section>
+  </>)
+}

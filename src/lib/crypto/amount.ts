@@ -1,0 +1,64 @@
+// Coin amounts as integers of the coin's smallest unit (bigint, never floating point), and the price of an invoice in a
+// coin at a held rate. The database adds the unique tag in the last shown digits and checks the result again.
+
+/** A decimal string as an integer scaled by 10^decimals ('1.5', 2 gives 150n). Refuses anything else, and more digits than the scale. */
+export function parseUnits(text: string, decimals: number): bigint {
+  const t = text.trim();
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(t);
+  if (!m) throw new Error(`not a plain decimal: ${t.slice(0, 40)}`);
+  const frac = m[2] ?? '';
+  if (frac.length > decimals) throw new Error('more decimals than the coin has');
+  return BigInt(m[1]! + frac.padEnd(decimals, '0'));
+}
+
+/** An integer amount as the coin's decimal, trailing zeros dropped ('1.5'), or kept to `keep` decimals. */
+export function formatUnits(units: bigint, decimals: number, keep = 0): string {
+  const neg = units < 0n, s = (neg ? -units : units).toString().padStart(decimals + 1, '0');
+  let frac = decimals ? s.slice(-decimals) : '';
+  const whole = decimals ? s.slice(0, -decimals) : s;
+  frac = frac.replace(/0+$/, '');
+  if (frac.length < keep) frac = frac.padEnd(keep, '0');
+  return (neg ? '-' : '') + whole + (frac ? '.' + frac : '');
+}
+
+const pow10 = (n: number) => 10n ** BigInt(n);
+const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+
+/** A price from a provider (a number in JSON) as an exact decimal string, at most 10 decimals, above zero. */
+export function rateText(v: unknown): string | null {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > 1e12) return null;
+  const s = v.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+  return s === '0' ? null : s;
+}
+
+/**
+ * The coin amount for an invoice amount at a rate (invoice currency per one whole coin), rounded UP to the coin's shown
+ * precision (tagDecimals), so the client never sends less than is due. The tag is added in that last digit later.
+ */
+export function quoteUnits(dueCents: number | bigint, rate: string, decimals: number, tagDecimals: number): bigint {
+  if (tagDecimals > decimals) throw new Error('tag precision beyond the coin');
+  const r = /^(\d+)(?:\.(\d+))?$/.exec(rate);
+  if (!r) throw new Error('rate is not a plain decimal');
+  const scale = (r[2] ?? '').length, rateScaled = BigInt(r[1]! + (r[2] ?? ''));
+  if (rateScaled <= 0n) throw new Error('rate must be above zero');
+  const due = BigInt(dueCents);
+  if (due <= 0n) throw new Error('nothing is due');
+  // units = due/100 * 10^decimals / rate, with rate = rateScaled / 10^scale
+  const units = ceilDiv(due * pow10(decimals) * pow10(scale), rateScaled * 100n);
+  const step = pow10(decimals - tagDecimals);
+  return ceilDiv(units, step) * step;
+}
+
+/** What one quote is worth back in the invoice currency, in cents, rounded down (for display and checks). */
+export function unitsToCents(units: bigint, rate: string, decimals: number): bigint {
+  const r = /^(\d+)(?:\.(\d+))?$/.exec(rate);
+  if (!r) throw new Error('rate is not a plain decimal');
+  const scale = (r[2] ?? '').length, rateScaled = BigInt(r[1]! + (r[2] ?? ''));
+  return (units * rateScaled * 100n) / (pow10(decimals) * pow10(scale));
+}
+
+/** A payment link a wallet app understands: Bitcoin with the amount (BIP21); every other coin as the bare address,
+ *  because wallets read token links differently and a wrong one could send the wrong coin. */
+export function walletUri(chain: string, address: string, units: bigint, decimals: number): string {
+  return chain === 'bitcoin' ? `bitcoin:${address}?amount=${formatUnits(units, decimals)}` : address;
+}

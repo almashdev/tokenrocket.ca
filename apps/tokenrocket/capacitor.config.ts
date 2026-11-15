@@ -27,9 +27,9 @@ const config: CapacitorConfig = {
   server: {
     // the live site; /app routes to the right portal
     url: `${SITE}/app`,
-    // pages the app keeps inside itself: the site and Stripe's payment pages (card checks, 3-D Secure). Every other
-    // link (Telegram, explorers, social pages, crypto invoices) opens in the phone's browser.
-    allowNavigation: ['tokenrocket.ca', 'www.tokenrocket.ca', '*.stripe.com', '*.stripe.network', 'challenges.cloudflare.com'],
+    // pages the app keeps inside itself: the site and the form check. Every other link (Telegram, explorers, social
+    // pages) opens in the phone's browser; the crypto payment page sends the client to the browser too.
+    allowNavigation: ['tokenrocket.ca', 'www.tokenrocket.ca', 'challenges.cloudflare.com'],
     // no connection, or the site did not answer: the bundled screen with Try again
     errorPath: 'offline.html',
     cleartext: false,

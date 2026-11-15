@@ -12,14 +12,14 @@ const STEPS: Array<[string, string]> = [
   ["Tell us about your project", "Send the enquiry form with your stage, budget range and timeline. A person from our team reads it and replies."],
   ["Get your proposal", "We send one proposal for your enquiry: what we will do, in what order, the milestones and the price, line by line. It stays open for a set number of days."],
   ["Accept and sign online", "Open the proposal from its email. Read the statement of work, type your name to sign it and accept. No paper, no printing."],
-  ["Pay the deposit", "On the same page, pay the deposit by card through our payment provider, or ask for bank transfer details. Work starts once it is paid."],
+  ["Pay the deposit", "From the same page, pay the deposit in crypto: pick the coin and network, and send the exact amount to the address shown. Work starts once the transfer is confirmed on the network."],
   ["Follow the work", "Your client account shows each milestone and its date, deliverables to approve, messages with the team and your signed documents."],
   ["Change what you need", "Ask for a change in your account. We price it there, and it starts only when you accept it."],
-  ["Delivery and the balance", "When every milestone is done, the balance is invoiced. Pay it from your account; the receipt and the invoice PDF stay there."]
+  ["Delivery and the balance", "When every milestone is done, the balance is invoiced. Pay it in crypto from your account; the receipt with its transaction and the invoice PDF stay there."]
 ]
 const FAQ: Array<[string, string]> = [
   ["Do you promise results?", "We commit to the work in the statement of work and report what it achieved. Nobody honest can promise a token price, a listing or a return, and no part of our price depends on one."],
-  ["What if I cancel?", "Before work starts, we refund the part of the deposit your statement of work shows. After work starts, you pay for the milestones already delivered."],
+  ["What if I cancel?", "Before work starts, we refund the part of the deposit your statement of work shows, in crypto to an address you give us. After work starts, you pay for the milestones already delivered."],
   ["Who sees my documents?", "You and our team. Your signed statement of work is kept as a certified copy in your account, with the record of your signature."]
 ]
 

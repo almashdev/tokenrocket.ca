@@ -1,3 +1,4 @@
+import { chainName } from '../lib/crypto/chains.ts';
 import { longDate, money } from '../lib/money.ts';
 import { button, esc, layout, para, rows, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 
@@ -8,6 +9,8 @@ type Data = Record<string, unknown>;
 const s = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const first = (v: unknown): string => s(v).split(/\s+/)[0] ?? '';
 export { money, longDate };
+const timeOf = (v: unknown) => { const d = new Date(s(v)); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-CA', { hour: 'numeric', minute: '2-digit', month: 'long', day: 'numeric', timeZone: 'America/Toronto', timeZoneName: 'short' }); };
+const paidLines = (d: Data): Array<[string, unknown]> => (Array.isArray(d.paid) ? d.paid : []).map((x: Record<string, unknown>) => ['Sent', `${s(x.amount)}, transaction ${s(x.tx_hash)}`]);
 const projectUrl = (d: Data, c: EmailContext) => `${c.appUrl}/account/projects/${encodeURIComponent(s(d.project_id))}`;
 const staffUrl = (d: Data, c: EmailContext) => `${c.appUrl}/staff/projects/${encodeURIComponent(s(d.project_id))}`;
 const proposalUrl = (d: Data, c: EmailContext) => `${c.appUrl}/proposal/${encodeURIComponent(s(d.token))}`;
@@ -26,7 +29,7 @@ const num = (d: Data) => s(d.number), name = (d: Data) => s(d.project_name) || '
 export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   // ---- the client: proposals
   proposal_ready: (d, c) => mail(d, c, { subject: `Your TokenRocket proposal for ${name(d)}`, title: 'Your proposal is ready', preview: `Open it, sign it and pay the deposit on one page.`,
-    lines: [`Here is our proposal for ${name(d)}: what we will do, in what order, and the price.`, 'Read it, then accept, sign the statement of work and pay the deposit on the same page. It takes a few minutes.'],
+    lines: [`Here is our proposal for ${name(d)}: what we will do, in what order, and the price.`, 'Read it, then accept, sign the statement of work and pay the deposit in crypto from the same page. It takes a few minutes.'],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)], ['Deposit to start', money(d.deposit_cents, d.currency)], ['Open until', longDate(d.expires_at)]],
     cta: ['Open my proposal', proposalUrl(d, c)], after: ['Questions about any line? Reply to this email and the person who wrote it answers.'] }),
   proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${name(d)} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'One reminder before it expires.',
@@ -47,19 +50,34 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   // ---- the client: money
   invoice_ready: (d, c) => mail(d, c, { subject: `Invoice ${s(d.invoice)} for ${name(d)}`, title: 'A new invoice', preview: `${money(d.amount_cents, d.currency)} due.`,
     lines: [`There is a new invoice on ${name(d)}.`], facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Amount', money(d.amount_cents, d.currency)]],
-    cta: ['View and pay', projectUrl(d, c)], after: ['You can pay by card in your account. To pay by bank transfer, reply to this email and we send the details.'] }),
+    cta: ['View and pay', projectUrl(d, c)], after: ['Pay in crypto from your account: pick the coin and network, and send the exact amount shown to the address shown.'] }),
   payment_receipt: (d, c) => mail(d, c, { subject: `Receipt: ${money(d.amount_cents, d.currency)} for ${num(d)}`, title: 'Payment received', preview: 'Thank you. Your receipt is below.',
-    lines: [d.kind === 'deposit' ? `Thank you. We have your deposit for ${name(d)}, so the work starts now. Your milestone dates count from today.` : `Thank you. We have your payment for ${name(d)}.`],
-    facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Paid', money(d.amount_cents, d.currency)]], cta: ['Open my project', projectUrl(d, c)],
+    lines: [d.kind === 'deposit' ? `Thank you. Your deposit for ${name(d)} is confirmed on the network, so the work starts now. Your milestone dates count from today.` : `Thank you. Your payment for ${name(d)} is confirmed on the network.`],
+    facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Paid', money(d.amount_cents, d.currency)], ...paidLines(d)], cta: ['Open my project', projectUrl(d, c)],
     after: ['A PDF of the invoice is in your account any time you need it.'] }),
-  payment_failed: (d, c) => mail(d, c, { subject: `Your payment for ${num(d)} did not go through`, title: 'The payment did not go through', preview: 'Nothing was charged. Try again in your account.',
-    lines: [`Your card payment for ${name(d)} did not go through, so nothing was charged.`, ...(s(d.error) ? [`What the bank said: ${s(d.error)}`] : []), 'Try again with the same card or another one. Your place in the plan is held meanwhile.'],
-    facts: [['Invoice', s(d.invoice)], ['Amount', money(d.amount_cents, d.currency)]], cta: ['Try again', projectUrl(d, c)] }),
-  refund_issued: (d, c) => mail(d, c, { subject: `Refund on ${num(d)}: ${money(d.amount_cents, d.currency)}`, title: 'Refund sent', preview: 'It reaches your account in a few business days.',
-    lines: ['We have sent a refund for the amount below. A card refund usually shows on your statement within 5 to 10 business days.'],
-    facts: [['Invoice', s(d.invoice)], ['Refund', money(d.amount_cents, d.currency)], ['Card', s(d.card) ? `ending ${s(d.card)}` : '']], cta: ['Open my project', projectUrl(d, c)] }),
+  crypto_awaiting: (d, c) => mail(d, c, { subject: `How to pay ${s(d.invoice)}: ${s(d.amount)} ${s(d.coin)}`, title: 'Your payment details', preview: `Send ${s(d.amount)} ${s(d.coin)} on ${chainName(d.chain)}.`,
+    lines: [`To pay invoice ${s(d.invoice)} for ${name(d)}, send exactly the amount below to the address below, on the network shown.`, `The amount is held until ${timeOf(d.expires_at)}. After that, open the invoice again for a fresh amount.`],
+    facts: [['Amount', `${s(d.amount)} ${s(d.coin)}`], ['Network', chainName(d.chain)], ['Address', s(d.address)], ['Invoice', s(d.invoice)], ['Invoice amount', money(d.amount_cents, d.currency)]],
+    cta: ['Open the payment page', projectUrl(d, c)], after: ['Only send this coin on this network: a transfer on another network can be lost. Check the address in the payment page before you send.', 'We email you as soon as we see the transfer, and again when it is confirmed.'] }),
+  crypto_seen: (d, c) => mail(d, c, { subject: `We see your transfer for ${s(d.invoice)}`, title: 'Transfer on its way', preview: 'It is confirming on the network.',
+    lines: [`We see your transfer of ${s(d.received)} ${s(d.coin)} on ${chainName(d.chain)} for invoice ${s(d.invoice)}.`, `It counts as paid after ${s(d.confirmations)} network confirmations. You do not need to do anything: we email your receipt then.`],
+    facts: [['Transaction', s(d.tx_hash)]], cta: ['Follow it', projectUrl(d, c)] }),
+  crypto_underpaid: (d, c) => mail(d, c, { subject: `Part of ${s(d.invoice)} is still due`, title: 'We received less than the amount asked', preview: `${money(d.amount_cents, d.currency)} is still due.`,
+    lines: [`We received ${s(d.received)} ${s(d.coin)} for invoice ${s(d.invoice)}, less than the ${s(d.expected)} asked. A wallet or exchange may have taken its fee from the amount.`,
+      'We credited what arrived. Open the invoice and pick a coin for a fresh amount for the rest.'],
+    facts: [['Credited', money(d.credited_cents, d.currency)], ['Still due', money(d.amount_cents, d.currency)], ['Transaction', s(d.tx_hash)]], cta: ['Pay the rest', projectUrl(d, c)] }),
+  crypto_overpaid: (d, c) => mail(d, c, { subject: `You sent more than asked for ${s(d.invoice)}`, title: 'We received more than the amount asked', preview: 'We will be in touch about the extra.',
+    lines: [`We received ${s(d.received)} ${s(d.coin)} for invoice ${s(d.invoice)}, more than the ${s(d.expected)} asked. Thank you: the invoice is covered.`,
+      'Our finance team will write to you about the extra: we send it back to an address you give us, or keep it toward your next invoice if you prefer.'],
+    facts: [['Transaction', s(d.tx_hash)]], cta: ['Open my project', projectUrl(d, c)] }),
+  crypto_quote_expired: (d, c) => mail(d, c, { subject: `The amount for ${s(d.invoice)} has expired`, title: 'Your held amount expired', preview: 'Open the invoice for a fresh amount.',
+    lines: [`The amount we held for invoice ${s(d.invoice)} (${s(d.amount)} ${s(d.coin)}) has expired before we saw a transfer.`, 'If you already sent it, it still reaches us and we email you when we see it. If not, open the invoice for a fresh amount at today\'s rate.'],
+    facts: [['Invoice amount', money(d.amount_cents, d.currency)]], cta: ['Get a fresh amount', projectUrl(d, c)] }),
+  refund_issued: (d, c) => mail(d, c, { subject: `Refund on ${num(d)}: ${money(d.amount_cents, d.currency)}`, title: 'Refund sent', preview: 'It is on the network now.',
+    lines: [`We have sent a refund of ${money(d.amount_cents, d.currency)}${s(d.amount) ? ` (${s(d.amount)} ${s(d.coin)})` : ` in ${s(d.coin)}`} on ${chainName(d.chain)} to the address you gave us.`, 'It usually arrives within minutes. The transaction is below so you can follow it.'],
+    facts: [['Invoice', s(d.invoice)], ['To', s(d.to_address)], ['Transaction', s(d.tx_hash)]], cta: ['Open my project', projectUrl(d, c)] }),
   balance_overdue: (d, c) => mail(d, c, { subject: `Invoice ${s(d.invoice)} is past its due date`, title: 'An invoice is overdue', preview: `${money(d.amount_cents, d.currency)} was due on ${longDate(d.due_on)}.`,
-    lines: [`Invoice ${s(d.invoice)} for ${name(d)} was due on ${longDate(d.due_on)} and is still open.`, 'If it is already on its way, thank you and ignore this email. If something is wrong with it, reply and we sort it out.'],
+    lines: [`Invoice ${s(d.invoice)} for ${name(d)} was due on ${longDate(d.due_on)} and is still open.`, 'If your transfer is already on its way, thank you and ignore this email. If something is wrong with it, reply and we sort it out.'],
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Still due', money(d.amount_cents, d.currency)]], cta: ['Pay now', projectUrl(d, c)] }),
   // ---- the client: the project's moments
   scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${name(d)} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
@@ -91,13 +109,8 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     facts: [['Project', name(d)], ['Total', money(d.total_cents, d.currency)]], cta: ['Open the project', staffUrl(d, c)] }),
   staff_payment_received: (d, c) => mail(d, c, { hello: false, subject: `Paid: ${s(d.invoice)} ${money(d.amount_cents, d.currency)}`, title: 'Payment received', preview: `${s(d.invoice)} is paid.`,
     lines: [`Invoice ${s(d.invoice)} on ${num(d)} is paid in full.`], facts: [['For', s(d.label)], ['Amount', money(d.amount_cents, d.currency)]], cta: ['Open the project', staffUrl(d, c)] }),
-  staff_payment_failed: (d, c) => mail(d, c, { hello: false, subject: `Card declined: ${s(d.invoice)}`, title: 'A card payment did not go through', preview: 'The client was told how to try again.',
-    lines: [`A card payment on ${num(d)} did not go through. The client was emailed a way to try again (and texted when allowed).`], facts: [['Amount', money(d.amount_cents, d.currency)]], cta: ['Open the project', staffUrl(d, c)] }),
-  staff_dispute_opened: (d, c) => mail(d, c, { hello: false, subject: `Dispute opened on ${s(d.invoice)}`, title: 'A card payment is disputed', preview: 'Answer it before the evidence date.',
-    lines: [`The client's bank opened a dispute on a payment for ${num(d)}. Answer it in the payment provider before the evidence date, with the signed statement of work and the delivery record.`],
-    facts: [['Amount', money(d.amount_cents, d.currency)], ['Reason', s(d.reason)], ['Evidence due', longDate(d.evidence_due_at)]], cta: ['Open the project', staffUrl(d, c)] }),
   staff_approval_needed: (d, c) => mail(d, c, { hello: false, subject: `Refund waits for approval: ${s(d.invoice)}`, title: 'A refund needs an Admin', preview: 'It is above the Finance limit.',
-    lines: ['A refund above the Finance limit waits for an Admin other than the person who asked.'], facts: [['Project', num(d)], ['Amount', money(d.amount_cents, d.currency)], ['Reason', s(d.reason)]],
+    lines: ['A refund above the Finance limit waits for an Admin other than the person who asked. Once approved, it is sent from the wallet by hand and its hash recorded.'], facts: [['Project', num(d)], ['Amount', money(d.amount_cents, d.currency)], ['In', `${s(d.coin)} on ${chainName(d.chain)}`], ['Reason', s(d.reason)]],
     cta: ['Open approvals', `${c.appUrl}/staff/approvals`] }),
   staff_client_message: (d, c) => mail(d, c, { hello: false, subject: `Client message on ${num(d)}`, title: `The client wrote on ${num(d)}`, preview: s(d.message).slice(0, 90),
     lines: [s(d.message)], cta: ['Answer in the portal', staffUrl(d, c)] }),
@@ -121,9 +134,3 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
 };
 
 export const R2_CATEGORIES: Record<string, 'transactional' | 'staff'> = Object.fromEntries(Object.keys(R2_TEMPLATES).map((k) => [k, k.startsWith('staff_') ? 'staff' : 'transactional']));
-
-/** The text that goes with an urgent notice (the shared line: signed with a person's name, never a business name). */
-export const URGENT_TEXT: Record<string, (d: Data, appUrl: string) => string> = {
-  payment_failed: (d, u) => `Hi ${first(d.name) || 'there'}, your card payment for ${num(d)} did not go through and nothing was charged. You can try again here: ${u}/account/projects/${s(d.project_id)}`,
-  balance_overdue: (d, u) => `Hi ${first(d.name) || 'there'}, invoice ${s(d.invoice)} for ${num(d)} is past its due date (${money(d.amount_cents, d.currency)}). Pay or reply here: ${u}/account/projects/${s(d.project_id)}`
-};

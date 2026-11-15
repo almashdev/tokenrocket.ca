@@ -31,13 +31,6 @@ export function quoDial(n: string, from?: string | null): string {
   if (from) q.set('from', from);
   return `openphone://dial?${q.toString()}`;
 }
-/** Quo's phone app: the composer to the number. */
-export function quoMessage(n: string, from?: string | null, text?: string): string {
-  const q = new URLSearchParams({ number: n });
-  if (from) q.set('from', from);
-  if (text) q.set('text', text);
-  return `openphone://message?${q.toString()}`;
-}
 
 /** A phone or tablet (where Quo's app links work), from the browser's user agent. */
 export function isHandheld(ua: string): boolean {

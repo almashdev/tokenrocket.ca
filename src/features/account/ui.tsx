@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { clientAct } from "@/server/actions/client"
+import { chainName } from "@/lib/crypto/chains"
 
 // The client portal's building blocks, in the site's look.
 export const BOX = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-3"
@@ -36,8 +37,12 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   sow_signed: () => "The statement of work is signed. Your certified copy is under Documents.",
   invoice_ready: (v) => `New invoice ${String(v.invoice ?? "")}: ${String(v.label ?? "")}.`,
   payment_receipt: (v) => `Payment received for ${String(v.invoice ?? "")}. Thank you.`,
-  payment_failed: (v) => `A card payment for ${String(v.invoice ?? "")} did not go through. Nothing was charged.`,
-  refund_issued: (v) => `A refund was sent for ${String(v.invoice ?? "")}.`,
+  crypto_awaiting: (v) => `Send ${String(v.amount ?? "")} ${String(v.coin ?? "")} on ${chainName(v.chain)} to pay ${String(v.invoice ?? "")}.`,
+  crypto_seen: (v) => `We see your ${String(v.coin ?? "")} transfer for ${String(v.invoice ?? "")}. It is confirming on the network.`,
+  crypto_underpaid: (v) => `We received ${String(v.received ?? "")} ${String(v.coin ?? "")} for ${String(v.invoice ?? "")}, less than the amount asked. The rest is still due.`,
+  crypto_overpaid: (v) => `We received more than asked for ${String(v.invoice ?? "")}. We will be in touch about the extra.`,
+  crypto_quote_expired: (v) => `The amount held for ${String(v.invoice ?? "")} has expired. Open the invoice for a fresh one.`,
+  refund_issued: (v) => `A refund was sent for ${String(v.invoice ?? "")}${v.tx_hash ? `, transaction ${String(v.tx_hash).slice(0, 12)}...` : ""}.`,
   balance_overdue: (v) => `Invoice ${String(v.invoice ?? "")} is past its due date.`,
   scope_change_quoted: () => "A change is priced and waits for your answer.",
   milestone_done: (v) => `Done: ${String(v.milestone ?? "a milestone")}.`,

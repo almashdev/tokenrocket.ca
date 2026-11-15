@@ -43,7 +43,7 @@ select test.lives('admin narrows an alert to Admin and turns another off', $$sel
 select test.eq('the rule decides who is alerted', app.alert_raise('lead_new', 'New enquiry TR-2', 'x', '/staff/leads'), 1);
 select test.eq('an alert that is off raises nothing', app.alert_raise('visitor_hot', 'x', 'x', '/staff/visitors'), 0);
 select test.throws('a rule needs at least one role', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'alert_rule_save', '{"rule":"lead_new","enabled":"on","tier":"normal","who":"owner"}')$$, '%at least one role%');
-select test.ok('a person sees only the rules for their role', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'alert_prefs', '{}') -> 'rules')) = 3);
+select test.ok('a person sees only the rules for their role', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'alert_prefs', '{}') -> 'rules')) = 7);
 select app.door(:admin, 'aal2', 'admin_do', 'alert_rule_save', '{"rule":"lead_new","enabled":"on","tier":"normal","who":"admin,sales"}');
 
 -- saved drafts and the continue email

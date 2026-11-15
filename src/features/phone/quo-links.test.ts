@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUO_WEB, callPlan, e164, isHandheld, prettyNumber, quoDial, quoMessage } from './quo-links.ts';
+import { QUO_WEB, callPlan, e164, isHandheld, prettyNumber, quoDial } from './quo-links.ts';
 
 // Call and Text through Quo (Quo's documented app links; the web app; tel: and sms: when Quo is off)
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148';
@@ -15,10 +15,9 @@ test('numbers typed any way become +1...; anything else is not callable', () => 
   assert.equal(e164(null), null);
 });
 
-test('Quo\'s app links: the dialer and the composer, from the shared number', () => {
+test('Quo\'s app link: the dialer, from the shared number (no texts)', () => {
   assert.equal(quoDial('+14165550177', '+12895550100'), 'openphone://dial?number=%2B14165550177&from=%2B12895550100');
   assert.equal(quoDial('+14165550177'), 'openphone://dial?number=%2B14165550177');
-  assert.equal(quoMessage('+14165550177', null, 'Hi there'), 'openphone://message?number=%2B14165550177&text=Hi+there');
 });
 
 test('what Call does: the phone app when Quo is off, the Quo app on a phone, the web app or the desktop app on a computer', () => {

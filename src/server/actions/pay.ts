@@ -3,16 +3,22 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { completeSignature, createSignRequest, signatureCheck } from '@almash/kit/esign';
-import { ensureCustomer, isLinkToken, linkTokenHash, newLinkToken, payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
 import { DbError, rpc } from '@/lib/db/repo';
-import { payDb, payments } from '@/integrations/payments';
+import { fakeChainControls } from '@/integrations/crypto-chain/adapter';
+import { pickRates } from '@/integrations/rates/adapter';
+import { quoteUnits } from '@/lib/crypto/amount';
+import { receiveAddress } from '@/lib/crypto/xpub';
+import { env } from '@/lib/env';
+import { isLinkToken, linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { cryptoWatchJob } from '../jobs/crypto';
 import { currentClient, startClientSession } from '../client-session';
 import { esign } from '../files';
 import { clientIp, rateKey } from '../request';
 
 // The client's money and signature steps: accept the proposal and sign the statement of work (one step, on the
-// proposal page, the emailed link is the key), pay an invoice (the deposit on the proposal page, the rest from the
-// account). The card goes to the payment provider's own frame, never to this server.
+// proposal page, the emailed link is the key), then pay an invoice in crypto on its payment page: the client picks a
+// coin, the server prices it at a held rate and the database gives it a unique amount (or, on Bitcoin with an xpub, an
+// address of the invoice's own). Funds go straight to our own wallet; this server never holds a key.
 export interface PayState { ok: boolean; message: string; go?: string }
 const said = (e: unknown, fallback: string) => (e instanceof DbError && e.code === 'friendly' ? e.message : e instanceof DbError ? e.message : fallback);
 async function busy(scope: string, max: number): Promise<boolean> {
@@ -47,15 +53,9 @@ export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState
   } catch (e) { return { ok: false, message: said(e, 'That did not save. Nothing was signed: try again in a moment.') }; }
 }
 
-interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; party: { id: string; email: string; name: string }; customer_id: string | null }
 async function begin(invoiceId: string, who: { client_id?: string; proposal_token_sha256?: string }): Promise<string> {
-  const { adapter } = payments();
   const link = newLinkToken();
-  const b = await rpc<Begin>('invoice_pay_begin', { p: { invoice_id: invoiceId, ...who, token_sha256: await linkTokenHash(link) } });
-  const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
-  const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: `TokenRocket invoice ${b.reference}`,
-    metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}` });
-  await rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
+  await rpc('crypto_pay_begin', { p: { invoice_id: invoiceId, ...who, token_sha256: await linkTokenHash(link) } });
   return link;
 }
 
@@ -64,8 +64,8 @@ export async function payDeposit(_p: PayState, f: FormData): Promise<PayState> {
   const token = String(f.get('token') ?? ''), invoice = String(f.get('invoice_id') ?? '');
   if (!isLinkToken(token) || !/^[0-9a-f-]{36}$/.test(invoice)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
-  try { return { ok: true, message: '', go: `/proposal/${token}?pay=${await begin(invoice, { proposal_token_sha256: await linkTokenHash(token) })}#pay` }; }
-  catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to your proposal email.') }; }
+  try { return { ok: true, message: '', go: `/pay/${await begin(invoice, { proposal_token_sha256: await linkTokenHash(token) })}` }; }
+  catch (e) { return { ok: false, message: said(e, 'The payment page could not open just now. Try again in a moment, or reply to your proposal email.') }; }
 }
 
 /** Any open invoice, from the client's account. */
@@ -76,31 +76,49 @@ export async function payInvoice(_p: PayState, f: FormData): Promise<PayState> {
   if (!/^[0-9a-f-]{36}$/.test(invoice)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
   try { return { ok: true, message: '', go: `/pay/${await begin(invoice, { client_id: c.id })}` }; }
-  catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or write to us.') }; }
+  catch (e) { return { ok: false, message: said(e, 'The payment page could not open just now. Try again in a moment, or write to us.') }; }
 }
 
-/** After the card was confirmed in the provider's frame (and on return from the bank's check): read it again and record it. */
-export async function settlePayment(link: string): Promise<PayState> {
-  if (await busy('pay-settle', 60)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
+interface Prepared { asset: { code: string; chain: string; symbol: string; decimals: number; tag_decimals: number; stable: string | null; rate_id: string }; currency: string; due_cents: number
+  wallet_id: string; xpub: string | null; derived: { index: number; address: string } | null; next_index: number | null }
+
+/** The client picks a coin: price what is due at the market rate (a stablecoin in its own currency is one to one),
+ *  give a Bitcoin invoice its own address when the wallet has an xpub, and hold the amount for the window. */
+export async function chooseCoin(_p: PayState, f: FormData): Promise<PayState> {
+  const link = String(f.get('link') ?? ''), asset = String(f.get('asset') ?? '');
+  if (!isLinkToken(link) || !/^[a-z0-9]{2,10}-[a-z]{3,10}$/.test(asset)) return { ok: false, message: 'Pick a coin from the list.' };
+  if (await busy('quote', 40)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
   try {
-    const f = await payLinkFacts(payDb, link);
-    if (!f) return { ok: false, message: 'This payment link is not valid.' };
-    if (f.status === 'paid') return { ok: true, message: '' };
-    if (f.status !== 'open') return { ok: false, message: 'This payment link has expired. Start again from your invoice.' };
-    const r = await settlePayLink(payments().adapter, payDb, f);
-    return r.ok ? { ok: true, message: '' } : { ok: false, message: r.message };
-  } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice: try again.') }; }
+    const hash = await linkTokenHash(link);
+    const pr = await rpc<Prepared>('crypto_quote_prepare', { p_token_sha256: hash, p_asset: asset });
+    let rate = '1', source = 'peg';
+    if (pr.asset.stable !== pr.currency) { const r = await pickRates(); rate = await r.rate(pr.asset.rate_id, pr.currency); source = r.source; }
+    const base = quoteUnits(pr.due_cents, rate, pr.asset.decimals, pr.asset.tag_decimals);
+    const own = pr.xpub && !pr.derived && pr.next_index !== null ? { index: pr.next_index, address: receiveAddress(pr.xpub, pr.next_index) } : {};
+    await rpc('crypto_quote_make', { p_token_sha256: hash, p: { asset_code: pr.asset.code, wallet_id: pr.wallet_id, rate, rate_source: source, base_units: base.toString(), ...own } });
+  } catch (e) { return { ok: false, message: said(e, 'We could not get a price for that coin just now. Try again in a moment or pick another coin.') }; }
+  revalidatePath(`/pay/${link}`);
+  return { ok: true, message: '' };
 }
 
-/** Tests and local work only: the fake provider plays the card frame with Stripe's test cards. Refused otherwise. */
-export async function payWithTestCard(_p: PayState, f: FormData): Promise<PayState> {
-  const { adapter, mode } = payments();
-  if (mode !== 'fake') return { ok: false, message: 'That action is not available.' };
+interface QuoteView { quote: { asset_code: string; chain: string; address: string; amount_units: string } | null }
+const fakeHash = (chain: string) => {
+  const hex = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return chain === 'ethereum' || chain === 'base' ? `0x${hex}` : chain === 'solana' ? hex.replace(/[0OIl]/g, 'a').padEnd(88, 'b').slice(0, 88) : hex;
+};
+/** Local runs and CI only: plays the client's wallet. `step` send puts the exact amount on the fake chain; confirm
+ *  gives it every confirmation. Then the watcher runs at once. Refused outside fake data mode. */
+export async function payTest(_p: PayState, f: FormData): Promise<PayState> {
+  if (env.dataMode !== 'fake') return { ok: false, message: 'That action is not available.' };
+  const { fakeSend, fakeConfirmAll } = await fakeChainControls();
   const link = String(f.get('link') ?? '');
-  const facts = await payLinkFacts(payDb, link);
-  if (!facts?.intent_id || facts.status !== 'open') return { ok: false, message: 'This payment link is not open.' };
-  try { await (adapter as FakePayments).confirm(facts.intent_id, { number: String(f.get('card') ?? '4242424242424242') }); } catch { /* a declined test card: the settle below records it */ }
-  const r = await settlePayment(link);
+  if (!isLinkToken(link)) return { ok: false, message: 'This payment link is not valid.' };
+  const v = await rpc<QuoteView | null>('crypto_pay_view', { p_token_sha256: await linkTokenHash(link) });
+  const q = v?.quote;
+  if (!q) return { ok: false, message: 'Pick a coin first.' };
+  if (f.get('step') === 'confirm') fakeConfirmAll(q.asset_code, q.address);
+  else fakeSend({ asset_code: q.asset_code, tx_hash: fakeHash(q.chain), idx: 0, to: q.address, from: null, units: q.amount_units, block: null, confirmations: 0, at: new Date().toISOString() });
+  await cryptoWatchJob();
   revalidatePath('/', 'layout');
-  return r.ok ? { ok: true, message: 'Paid. Thank you.' } : r;
+  return { ok: true, message: '' };
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { QUO_DESKTOP_KEY, callPlan, prettyNumber, quoMessage, isHandheld, type CallPlan } from "./quo-links"
+import { QUO_DESKTOP_KEY, callPlan, prettyNumber, isHandheld, type CallPlan } from "./quo-links"
 
 // Call and Text for a lead's number, through Quo on the shared line. On a phone the Quo app opens with the number and
 // from= the shared number. On a computer the Quo web app opens and the number is copied, ready to paste in its dialer
@@ -26,15 +26,13 @@ export function PhoneButtons({ number, from }: { number: string; from: string | 
     try { if (v) window.localStorage.setItem(QUO_DESKTOP_KEY, v); else window.localStorage.removeItem(QUO_DESKTOP_KEY) } catch { /* this computer keeps the default */ }
     setDesktop(v || null); setPlan(callPlan(number, { quo: !!from, from, ua: navigator.userAgent, desktop: v || null }))
   }
-  const textHref = from && handheld ? quoMessage(number, from) : null
   // r44 port: never this device's own number. Until the shared number arrives from the hub, calls go through the hub's
-  // browser phone (the Call in the browser button) and texts through the Send text box.
-  if (!from) return <p className="text-xs font-mono text-white/50">The shared number has not arrived from the Almash hub yet: use Call in the browser and Send text.</p>
+  // browser phone (the Call in the browser button). TokenRocket sends no texts.
+  if (!from) return <p className="text-xs font-mono text-white/50">The shared number has not arrived from the Almash hub yet: use Call in the browser.</p>
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <a className={BTN} href={plan?.href ?? `tel:${number}`} target={plan?.kind === "quo-web" ? "_blank" : undefined} rel={plan?.kind === "quo-web" ? "noopener noreferrer" : undefined} onClick={plan?.kind === "quo-web" ? copy : undefined}>Call {prettyNumber(number)}</a>
-        {textHref && <a className={BTN} href={textHref}>Text</a>}
       </div>
       {from && !handheld && (
         <label className="flex items-center gap-2 text-xs font-mono text-white/50">

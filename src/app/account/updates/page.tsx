@@ -3,7 +3,7 @@ import { rpc } from "@/lib/db/repo"
 import { longDate } from "@/lib/money"
 import { requireClient } from "@/server/client-session"
 
-// Every update we sent about the client's projects, newest first: the same moments as the emails (and texts).
+// Every update we sent about the client's projects, newest first: the same moments as the emails.
 export default async function Updates() {
   const c = await requireClient("/account/updates")
   const h = await rpc<{ updates: Array<{ code: string; at: string; vars: Record<string, unknown> }> }>("client_home", { p_client: c.id })

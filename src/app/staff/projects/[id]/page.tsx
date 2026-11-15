@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
-import { refundAct } from "@/server/actions/projects"
+import { chainName, txUrl } from "@/lib/crypto/chains"
 import { door, requireStaff } from "@/server/staff-session"
 
 interface Pj {
@@ -12,13 +12,15 @@ interface Pj {
   proposal: { summary: string | null; deposit_pct: number; lines: Array<{ name: string; qty: number; amount_cents: number }> }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
-  payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; currency: string; card_last4: string | null; created_at: string; disputed: boolean; error: string | null; recorded_by: string | null }>
-  refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; created_at: string; error: string | null }>
+  payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null }>
+  quotes: Array<{ id: string; invoice: string; symbol: string; chain: string; amount: string; received: string; status: string; late: boolean; created_at: string; expires_at: string }>
+  assets: Array<{ code: string; symbol: string; chain: string }>
+  refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; created_at: string; asset_code: string; to_address: string; tx_hash: string | null }>
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; asked_by: string; created_at: string }>
   messages: Array<{ id: string; author: string; staff_name: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
-  notices: Array<{ code: string; at: string; audience: string; text_state: string }>
+  notices: Array<{ code: string; at: string; audience: string }>
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number
 }
 const MONEY_ROLES = ["admin", "finance"]
@@ -53,7 +55,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
         </div>}
         {me.role === "admin" && !closed && p.status !== "delivered" && <Do name="project_status" back={back} params={{ id, status: "cancelled" }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Why it is cancelled (the client sees it)<input name="p.reason" className={INPUT} /></label><button className={BTN_QUIET}>Cancel the project</button>
-          <p className="text-xs font-mono text-white/50 w-full">Open invoices are voided. Before work starts the statement of work refunds {p.cancel_refund_pct} percent of the deposit: ask for it under Payments.</p></Do>}
+          <p className="text-xs font-mono text-white/50 w-full">Open invoices are voided. Before work starts the statement of work refunds {p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.</p></Do>}
         {p.cancel_reason && <p className="text-sm font-mono text-white/70">Cancelled: {p.cancel_reason}</p>}
       </Card>
     </div>
@@ -71,19 +73,27 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" href={`/staff/invoices/${i.id}`} className="underline">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
         money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
-          <Do name="invoice_record_payment" back={back} params={{ invoice_id: i.id }} className="flex flex-wrap gap-2"><input name="p.amount" aria-label={`Amount received on ${i.number}`} placeholder="Amount received" inputMode="decimal" className={`${INPUT} w-32`} />
-            <select name="p.method" aria-label="How it was paid" className={`${INPUT} w-36`}><option value="bank" className="bg-gray-900">Wire</option><option value="etransfer" className="bg-gray-900">e-Transfer</option><option value="cheque" className="bg-gray-900">Cheque</option><option value="other" className="bg-gray-900">Other</option></select>
-            <input name="p.note" aria-label="Payment note" placeholder="Reference" className={`${INPUT} w-32`} /><button className={BTN_QUIET}>Record</button></Do>
+          <Do name="invoice_record_payment" back={back} params={{ invoice_id: i.id }} className="flex flex-wrap gap-2"><input name="p.amount" aria-label={`Amount credited on ${i.number}`} placeholder={`Credit (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
+            <select name="p.asset_code" aria-label="Coin it was paid in" className={`${INPUT} w-40`}>{p.assets.map((a) => <option key={a.code} value={a.code} className="bg-gray-900">{a.symbol} on {chainName(a.chain)}</option>)}</select>
+            <input name="p.tx_hash" aria-label="Transaction hash" placeholder="Transaction hash" className={`${INPUT} w-40`} /><input name="p.units" aria-label="Coin amount" placeholder="Coin amount" inputMode="decimal" className={`${INPUT} w-28`} /><button className={BTN_QUIET}>Record by hand</button></Do>
           {i.paid_cents === 0 && <Do name="invoice_void" back={back} params={{ id: i.id }} className="flex gap-2"><input name="p.reason" aria-label={`Why ${i.number} is voided`} placeholder="Why void it" className={INPUT} /><button className={BTN_QUIET}>Void</button></Do>}
         </div> : null])} />
       {money_ && !closed && <Do name="invoice_other" back={back} params={{ project_id: id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Another invoice: what for<input name="p.label" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Amount before tax<input name="p.amount" inputMode="decimal" className={INPUT} /></label><button className={BTN_QUIET}>Issue invoice</button></Do>}
-      {p.payments.length > 0 && <Table head={["When", "Invoice", "Kind", "Amount", "Refunded", "Status", "Card", money_ ? "Refund" : ""]} rows={p.payments.map((y) => [when(y.created_at), y.reference, y.kind === "manual" ? `${y.method}, recorded by ${y.recorded_by ?? ""}` : y.kind,
-        m(y.kind === "charge" ? y.captured_cents || y.amount_cents : y.amount_cents), m(y.refunded_cents), <span key="s">{y.status}{y.disputed ? " (disputed)" : ""}{y.error ? `: ${y.error}` : ""}</span>, y.card_last4 ?? "",
-        money_ && y.status === "succeeded" && y.kind !== "refund" ? <form key="r" action={refundAct} className="flex flex-wrap gap-2"><input type="hidden" name="payment_id" value={y.id} /><input type="hidden" name="back" value={back} />
-          <input name="amount" aria-label="Refund amount" placeholder="Amount" inputMode="decimal" className={`${INPUT} w-28`} /><input name="reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-36`} /><button className={BTN_QUIET}>Refund</button></form> : null])} />}
-      {money_ && <p className="text-xs font-mono text-white/50">Refunds up to {m(p.refund_limit_cents)} go at once; above it an Admin who did not ask approves them in Approvals.</p>}
-      {p.refunds.length > 0 && <Table head={["Asked", "Amount", "Reason", "By", "Status", "Decided by"]} rows={p.refunds.map((a) => [when(a.created_at), m(a.amount_cents), a.reason, a.asked_by, a.error ? `${a.status}: ${a.error}` : a.status, a.decided_by ?? ""])} />}
+      {p.payments.length > 0 && <Table head={["When", "Invoice", "Kind", "Credited", "Coin", "Transaction", "Refunded", money_ ? "Refund (to the client's address)" : ""]} rows={p.payments.map((y) => {
+        const u = txUrl(y.chain, y.tx_hash)
+        return [when(y.created_at), y.reference, y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? `refund sent, ${y.recorded_by ?? ""}` : y.recorded_by ? `linked by ${y.recorded_by}` : "crypto",
+          m(y.amount_cents), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, u ? <a key="t" href={u} target="_blank" rel="noopener noreferrer" className="underline">{y.tx_hash.slice(0, 12)}...</a> : y.tx_hash.slice(0, 12), y.refunded_cents ? m(y.refunded_cents) : "",
+          money_ && y.kind !== "refund" && y.refunded_cents < y.amount_cents ? <Do key="r" name="refund_ask" back={back} params={{ payment_id: y.id, asset_code: y.asset_code }} className="flex flex-wrap gap-2 min-w-72">
+            <input name="p.amount" aria-label="Refund amount" placeholder={`Amount (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
+            <input name="p.to_address" aria-label={`The client's ${chainName(y.chain)} address`} placeholder={`Client's ${chainName(y.chain)} address`} className={`${INPUT} w-48`} />
+            <input name="p.reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-32`} /><button className={BTN_QUIET}>Ask for refund</button></Do> : null]
+      })} />}
+      {p.quotes.length > 0 && <Table head={["Quoted", "Invoice", "Asked", "Received", "Status", "Held until"]} rows={p.quotes.map((x) => [when(x.created_at), x.invoice, `${x.amount} ${x.symbol} on ${chainName(x.chain)}`, `${x.received} ${x.symbol}`,
+        <Badge key="s" tone={x.status === "paid" ? "ok" : ["underpaid", "overpaid", "seen"].includes(x.status) ? "hot" : "muted"}>{x.status}{x.late ? ", late" : ""}</Badge>, when(x.expires_at)])} />}
+      {money_ && <p className="text-xs font-mono text-white/50">Refunds up to {m(p.refund_limit_cents)} are approved at once; above it an Admin who did not ask approves them. Then send the coin from our wallet and record the hash in Approvals. Nothing here sends funds.</p>}
+      {p.refunds.length > 0 && <Table head={["Asked", "Amount", "To", "Reason", "By", "Status", "Decided by"]} rows={p.refunds.map((a) => [when(a.created_at), m(a.amount_cents), <span key="t" className="break-all">{a.to_address}</span>, a.reason, a.asked_by,
+        a.status === "done" ? "sent" : a.status === "approved" ? "approved, to send" : a.status, a.decided_by ?? ""])} />}
     </Card>
 
     <Card title="Changes to the scope">
@@ -107,6 +117,6 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/40">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
       <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}</Card>
     </div>
-    <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To", "Text"]} rows={p.notices.map((n) => [when(n.at), n.code.replace(/_/g, " "), n.audience, n.text_state === "none" ? "" : n.text_state])} /> : <Empty>Nothing sent yet.</Empty>}</Card>
+    <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To"]} rows={p.notices.map((n) => [when(n.at), n.code.replace(/_/g, " "), n.audience])} /> : <Empty>Nothing sent yet.</Empty>}</Card>
   </>)
 }

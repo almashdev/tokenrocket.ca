@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { linkTokenHash, newLinkToken } from '@almash/kit/payments';
+import { linkTokenHash, newLinkToken } from "@/lib/link-token";
 import { safeNext } from '@almash/kit/security';
 import { DbError, rpc } from '@/lib/db/repo';
 import { kickEmail } from '../email-pipeline';

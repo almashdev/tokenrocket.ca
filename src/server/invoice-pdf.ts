@@ -15,7 +15,7 @@ export function invoiceBlocks(d: InvoiceDoc): Block[] {
   b.push({ t: 'li', text: `Total: ${money(d.total_cents, d.currency)}` });
   if (d.paid_cents > 0) b.push({ t: 'li', text: `Paid: ${money(d.paid_cents, d.currency)}${d.paid_at ? ` on ${longDate(d.paid_at)}` : ''}` });
   b.push({ t: 'li', text: `Still due: ${money(Math.max(d.total_cents - d.paid_cents, 0), d.currency)}` });
-  b.push({ t: 'p', text: d.status === 'paid' ? 'Paid in full. Thank you.' : 'Pay by card in your client account at tokenrocket.ca/account, or by bank transfer with the details we send on request. Quote the invoice number.' });
+  b.push({ t: 'p', text: d.status === 'paid' ? 'Paid in full. Thank you.' : 'Pay in crypto from your client account at tokenrocket.ca/account: pick the coin and network, and send the exact amount shown to the address shown.' });
   if (d.tax_cents === 0) b.push({ t: 'p', text: 'No Canadian sales tax is charged on services to clients outside Canada.' });
   return b;
 }

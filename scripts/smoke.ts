@@ -221,7 +221,7 @@ try {
     const wal = sql(`select id from app.crypto_wallet where chain = 'base' and active`);
     sql(`select app.crypto_quote_make('${plh}', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', '${wal}', 'rate', '1', 'rate_source', 'peg', 'base_units', '4500000000'))`);
     const units = sql(`select amount_units from app.crypto_quote where invoice_id = '${dep}' and status = 'open'`);
-    { const r = await get(`/pay/${pl}`); const b = await r.text(); check('the quote shows the exact amount, the address and its QR code', r.status === 200 && b.includes('0x52908400098527886E0F7030069857D2E4169EE7') && /4500\.\d\d USDC/.test(b) && b.includes('<svg'), String(r.status)); }
+    { const r = await get(`/pay/${pl}`); const b = await r.text(); check('the quote shows the exact amount, the address and its QR code', r.status === 200 && b.includes('0x52908400098527886E0F7030069857D2E4169EE7') && /4500\.\d\d/.test(b) && b.includes('USDC on Base') && b.includes('<svg'), String(r.status)); }
     const tick = await (await get('/api/tick?job=crypto_watch', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean };
     check('the watcher job runs', tick.ok);
     sql(`select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x${'ab'.repeat(32)}', 'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', '${units}', 'confirmations', 40))))`);

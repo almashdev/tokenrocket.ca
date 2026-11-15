@@ -1,12 +1,8 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
-import { PhoneButtons } from "@/features/phone/buttons"
-import { e164 } from "@/features/phone/quo-links"
 import type { LeadRow, Q } from "@/features/portal/types"
-import { setting, site } from "@/lib/site"
 import { door } from "@/server/staff-session"
-import { callLead } from "@/server/actions/staff"
 
 interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
   enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
@@ -17,9 +13,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const l = await door<Lead | null>("staff_read", "lead", { id })
   if (!l) notFound()
   const back = `/staff/leads/${id}`
-  // the number is callable only when it shows in full (the lead is yours, or you are an Admin)
-  const number = e164(l.phone)
-  const [shared, pn] = number ? await Promise.all([site().then((x) => e164(setting(x, "phone.shared_number"))), door<{ rows: Array<{ id: string; body: string; at: string; author: string | null; from_call: boolean }> }>("staff_read", "phone_notes", { id })]) : [null, { rows: [] }]
+  // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
+  const number = /^\+[0-9]{8,15}$/.test(l.phone ?? "")
   const facts: Array<[string, string | null | undefined]> = [["Name", l.name], ["Email", l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
     ["Services", l.services.join(", ")], ["Links", l.links], ["Heard from", l.heard_from], ["Country", l.country], ["Form", l.form], ["Source", [l.utm?.source, l.referrer].filter(Boolean).join(" / ") || l.source], ["Next step", l.next_step]]
   return (<>
@@ -32,13 +27,6 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     </Card>
     <Card title="Details"><dl className="grid sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2 text-sm font-mono">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-white/50">{k}</dt><dd className="text-white/85 break-words">{v}</dd></div>)}</dl>
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
-    {number && <Card title="Phone">
-      {(l.mine || l.phone_unlocked || l.phone_people) && <form action={callLead}><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={BTN} data-testid="call-shared-line">Call in the browser (shared line)</button></form>}
-      <PhoneButtons number={number} from={shared} />
-      <p className="text-xs font-mono text-white/50">Calls run on the shared line. Greet with your own name only. TokenRocket sends no texts: write by email.</p>
-      <Do name="phone_note" back={back} params={{ id }} className="space-y-2 border-t border-white/10 pt-3"><label className="sr-only" htmlFor="phone-note">Phone note</label><textarea id="phone-note" name="p.body" rows={2} maxLength={4000} required className={INPUT} placeholder="Phone note: what was said on the call" /><button className={BTN_QUIET}>Add phone note</button></Do>
-      {pn.rows.length ? <ul className="space-y-2">{pn.rows.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}{n.from_call ? " (from a call)" : ""}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No phone notes for this number yet.</Empty>}
-    </Card>}
     {!number && l.phone && !l.phone_people && <Card title="Phone">
       {l.phone_ask_open ? <p className="text-sm font-mono text-white/70">You asked an Admin to show the number.</p>
         : <Do name="lead_phone_ask" back={back} params={{ id }}><button className={BTN_QUIET}>Ask an Admin to show the number</button></Do>}

@@ -23,7 +23,6 @@
       ],
       "sections": [
         "tr-portal-basics",
-        "tr-shared-line",
         "tr-no-promises",
         "tr-leads",
         "tr-enquiries"
@@ -32,13 +31,12 @@
     {
       "code": "delivery",
       "title": "Delivery",
-      "blurb": "Know the portal, the line and what we never promise.",
+      "blurb": "Know the portal and what we never promise.",
       "roles": [
         "delivery"
       ],
       "sections": [
         "tr-portal-basics",
-        "tr-shared-line",
         "tr-no-promises",
         "tr-enquiries"
       ]
@@ -46,13 +44,12 @@
     {
       "code": "finance",
       "title": "Finance",
-      "blurb": "Know the portal, the line and what we never promise.",
+      "blurb": "Know the portal and what we never promise.",
       "roles": [
         "finance"
       ],
       "sections": [
         "tr-portal-basics",
-        "tr-shared-line",
         "tr-no-promises",
         "tr-enquiries"
       ]

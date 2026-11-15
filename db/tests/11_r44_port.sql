@@ -12,8 +12,8 @@ select test.ok('Sales sees the open pool', app.door(:'a', 'aal2', 'staff_read', 
 select test.ok('but not a lead a colleague claimed', app.door(:'a', 'aal2', 'staff_read', 'leads', '{}')::text not like '%Held Person%');
 select test.ok('the lead does not open for them', app.door(:'a', 'aal2', 'staff_read', 'lead', jsonb_build_object('id', :'held')) is null);
 select test.throws('nor takes a note', format($$select app.door(%L, 'aal2', 'staff_do', 'lead_note', '{"id":"%s","body":"x"}')$$, :'a', :'held'), 'not found');
-select test.throws('a Call needs the lead claimed', format($$select app.door(%L, 'aal2', 'staff_read', 'lead_call', '{"id":"%s"}')$$, :'a', :'pool'), 'Claim this lead');
+select test.throws('there is no Call: TokenRocket does not use the shared line', format($$select app.door(%L, 'aal2', 'staff_read', 'lead_call', '{"id":"%s"}')$$, :'a', :'pool'), 'not available');
 select app.door(:'a', 'aal2', 'staff_do', 'lead_claim', jsonb_build_object('id', :'pool'));
-select test.eq('once claimed, the Call reads the number on the server', app.door(:'a', 'aal2', 'staff_read', 'lead_call', jsonb_build_object('id', :'pool')) ->> 'phone', '+15550100501');
+select test.eq('once claimed, the lead shows its number to its owner', app.door(:'a', 'aal2', 'staff_read', 'lead', jsonb_build_object('id', :'pool')) ->> 'phone', '+15550100501');
 select test.ok('an Admin sees every lead', app.door(:'adm', 'aal2', 'staff_read', 'leads', '{}')::text like '%Held Person%');
 select test.ok('the hub list for a Sales actor leaves out a colleague''s leads', app.int_leads_for(100, 0, null, :'a')::text not like '%Held Person%');

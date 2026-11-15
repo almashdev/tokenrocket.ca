@@ -7,10 +7,10 @@ Read first, in order: docs/handoff/SESSION_BRIEF.md (owner rules, hosting, caree
 State: the last commit "WIP: work saved when the builder was stopped" holds unchecked work from a helper that was cut off mid-task. Review it, keep what is sound, fix or finish the rest, and run the full local checks before anything else.
 
 Owner rules (non-negotiable):
-- Hosting is the CarmaCars setup: the Almash OVH server (Next.js standalone in a per-business container behind Caddy), Cloudflare for DNS/proxy, self-hosted Supabase/Postgres, SES for transactional email, Resend free tier for marketing only, the shared Quo phone line through the hub. NEVER Vercel (the old sites are on Vercel only until they move to the server; then the Vercel project is deleted). No Cloudflare Workers hosting.
+- Hosting is the CarmaCars setup: the Almash OVH server (Next.js standalone in a per-business container behind Caddy), Cloudflare for DNS/proxy, self-hosted Supabase/Postgres, SES for transactional email, Resend free tier for marketing only. No phone line (owner decision 2026-11-15: TokenRocket does not use the shared Quo line). NEVER Vercel (the old sites are on Vercel only until they move to the server; then the Vercel project is deleted). No Cloudflare Workers hosting.
 - GitHub is the source of truth for code and database (numbered migrations).
 - Every email in this business's own branding. All merch is CarmaCars (never build merch here).
-- Shared phone line: rings everyone, staff greet with their own name, callers routed by which business's database they exist in, one thread per number, STOP covers all businesses, never per-rep numbers, no "this call may be recorded" notice.
+- No phone line: no calls, texts or Quo here. Email and in-account updates only (migration 0030).
 - Lead-capture prize games (copy CarmaCars' games). Careers sync to almash.ca/careers via the fixed feed contract in SESSION_BRIEF.md; no pay figures in the repo.
 - iOS and Android apps for every business (Capacitor, copied from CarmaCars), per the plan's apps release.
 - Never invent reviews, testimonials, stats or prices; flag unverified claims. No long dashes in user-facing copy.

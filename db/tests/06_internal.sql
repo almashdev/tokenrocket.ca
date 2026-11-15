@@ -4,14 +4,13 @@ select test.ok('status groups are the five groups', (select bool_and(o ->> 'stat
 select test.ok('activity carries no email address', (select bool_and(a ->> 'summary' !~ '@') from jsonb_array_elements(app.int_activity(200, 0)) a));
 select test.ok('lead rows carry flags, not contact details', (select bool_and(not (l ? 'email') and l ? 'has_email') from jsonb_array_elements(app.int_leads(50, 0)) l));
 select test.ok('paging: limit and offset', jsonb_array_length(app.int_leads(1, 0)) = 1 and app.int_leads(1, 0) <> app.int_leads(1, 1));
-select test.ok('lookup by phone finds the caller', (app.int_customer_lookup('+15550100002') ->> 'found')::boolean);
+select test.ok('lookup by phone finds nothing here: TokenRocket does not use the shared line', not (app.int_customer_lookup('+15550100002') ->> 'found')::boolean);
 select test.ok('lookup of a stranger finds nothing', not (app.int_customer_lookup('+15550109999') ->> 'found')::boolean);
 select test.ok('lookup by email works and lists open items', (select jsonb_array_length(app.int_customer_lookup(null, 'ADA@example.test') -> 'customers') = 1));
 select test.ok('the phone lookup uses an index', (select count(*) from pg_indexes where schemaname = 'app' and tablename = 'lead' and indexdef like '%(phone)%') = 1);
-select test.throws('a missed call needs E.164', $$select app.missed_call('555-0100')$$, '%E.164%');
-select test.ok('a missed call from a stranger makes a lead and a call-back to-do', (app.missed_call('+15550100003') ->> 'new_lead')::boolean and exists (select 1 from app.todo where kind = 'call_back' and done_at is null));
-select test.ok('the same number the same day is one lead', (select count(*) from app.lead where phone = '+15550100003') = 1 and not (app.missed_call('+15550100003') ->> 'new_lead')::boolean);
+select test.ok('a reported missed call has nothing to land on: the function is gone', not exists (select 1 from pg_proc where proname = 'missed_call'));
 -- actions
+select app.todo_open('test:hub-close', 'review', 'Review a lead', 'sales', '/staff/leads', 1, 'A to-do for the hub to close.');
 create temp table t_td as select id from app.todo where done_at is null limit 1;
 select test.lives('hub closes a to-do', format($$select app.int_action('idem-1', '00000000-0000-4000-8000-0000000000a2', 'todo.close', '{"kind":"todo","id":"%s"}', '{}')$$, (select id from t_td)));
 select test.ok('the same key replays the first answer', (select app.int_action('idem-1', '00000000-0000-4000-8000-0000000000a2', 'todo.close', jsonb_build_object('id', id), '{}') ->> 'ok' = 'true' from t_td));
@@ -20,7 +19,7 @@ select test.throws('an unknown action is refused', $$select app.int_action('idem
 select test.throws('Sales cannot assign a lead to a colleague', format($$select app.int_action('idem-4', '00000000-0000-4000-8000-0000000000a2', 'lead.assign', '{"id":"%s"}', '{"staff_id":"00000000-0000-4000-8000-0000000000a3"}')$$, (select id from app.lead limit 1)), '%Only an Admin%');
 select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none"}]}')), 1);
 select test.ok('and access ends at once', not app.session_ok('any', '00000000-0000-4000-8000-0000000000a3'));
-select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 29);
-select test.ok('scripts never name the business in a greeting', not exists (select 1 from app.call_script where body::text ~* 'thank you for calling tokenrocket|this is tokenrocket'));
+select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 30);
+select test.ok('no call scripts, phone tables or shared number remain', not exists (select 1 from pg_class where relnamespace = 'app'::regnamespace and relname in ('call_script', 'phone_thread', 'phone_call', 'phone_message', 'phone_note')) and not exists (select 1 from app.setting where key = 'phone.shared_number'));
 update app.service set updated_at = now() where slug = 'community-growth';
 select test.eq('a service change queues IndexNow', (select count(*) from app.indexnow_queue where sent_at is null), 3::bigint);

@@ -29,7 +29,7 @@ select test.throws('snooze is capped at 7 days', $$select app.door('00000000-000
 select test.lives('won closes the enquiry', format($$select app.door('00000000-0000-4000-8000-0000000000a3', 'aal2', 'staff_do', 'lead_status', '{"id":"%s","status":"won","reason":"signed"}')$$, (select id from t_l)));
 select test.eq('enquiry follows the lead', (select status from app.enquiry where lead_id = (select id from t_l)), 'won');
 select test.ok('writes are audited by person', (select count(*) from app.audit_log where actor = '00000000-0000-4000-8000-0000000000a3' and action = 'staff_do') >= 4);
--- hold during a call
-select app.missed_call('+15550100002');
+-- hold while on a call
+insert into app.lead (phone, form, brand_id) values ('+15550100002', 'contact', 'tokenrocket');
 select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'lead_hold', jsonb_build_object('id', (select id from app.lead where phone = '+15550100002'), 'minutes', 10));
 select test.throws('a held lead cannot be claimed by someone else', format($$select app.door('00000000-0000-4000-8000-0000000000a3', 'aal2', 'staff_do', 'lead_claim', '{"id":"%s"}')$$, (select id from app.lead where phone = '+15550100002')), '%on a call%');

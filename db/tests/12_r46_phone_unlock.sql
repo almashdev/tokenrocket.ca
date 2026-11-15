@@ -14,7 +14,6 @@ select test.throws('Sales cannot show a number', format($$select app.door(%L, 'a
 select app.door(:'adm', 'aal2', 'admin_do', 'lead_phone_unlock', jsonb_build_object('id', :'lead', 'to', :'a', 'reason', 'Asked for a call back'));
 select test.eq('the unlocked person sees the full number', app.door(:'a', 'aal2', 'staff_read', 'lead', jsonb_build_object('id', :'lead')) ->> 'phone', '+15550100601');
 select test.ok('a colleague still sees it masked', app.door(:'b', 'aal2', 'staff_read', 'lead', jsonb_build_object('id', :'lead')) ->> 'phone' <> '+15550100601');
-select test.ok('the unlocked person may call it through the shared line', app.door(:'a', 'aal2', 'staff_read', 'lead_call', jsonb_build_object('id', :'lead')) ->> 'phone' = '+15550100601');
 select test.ok('the ask is done, an alert went to the person and it is audited', not exists (select 1 from app.todo where source like 'lead_phone_ask:%' and done_at is null)
   and exists (select 1 from app.alert where staff_id = :'a' and code = 'lead_phone_shown') and exists (select 1 from app.audit_log where action = 'lead_phone_unlock'));
 select app.door(:'adm', 'aal2', 'admin_do', 'lead_phone_hide', jsonb_build_object('id', :'lead', 'to', :'a'));

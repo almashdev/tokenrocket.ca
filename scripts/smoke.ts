@@ -135,7 +135,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -165,13 +165,15 @@ try {
   const signed = (method: string, path: string, body = '') => fetch(BASE + path, { method, body: body || undefined, headers: { 'content-type': 'application/json', ...signRequest({ keyId: 'ci', secret: 'ci-secret', method, pathAndQuery: path, body }) } });
   const lk = await (await signed('GET', '/internal/v1/customers/lookup?email=ada%40example.test')).json() as { data: { found: boolean; customers: Array<{ open_items: unknown[] }> } };
   check('customers lookup finds the lead with its open enquiry', lk.data.found && lk.data.customers[0]!.open_items.length === 1);
+  // TokenRocket does not use the shared phone line (0030): the hub's calls about it are acknowledged and ignored
   const mc = await signed('POST', '/internal/v1/calls/missed', JSON.stringify({ phone: '+15550100009' }));
-  check('a missed call from an unknown number creates a call-back to-do', mc.status === 200 && sql(`select count(*) from app.todo where kind = 'call_back' and done_at is null`) === '1');
+  check('a missed call is ignored: no lead, no to-do', mc.status === 200 && ((await mc.json()) as { data: { ignored: boolean } }).data.ignored === true && sql(`select count(*) from app.lead where phone = '+15550100009'`) === '0');
   const line = await signed('POST', '/internal/v1/comms/line', JSON.stringify({ e164: '+15550100000' }));
-  check('the hub sets the shared number', line.status === 200 && sql(`select value #>> '{}' from app.setting where key = 'phone.shared_number'`) === '+15550100000');
-  check('a bad shared number is refused', (await signed('POST', '/internal/v1/comms/line', JSON.stringify({ e164: '555' }))).status === 400);
-  const lp = await (await signed('GET', '/internal/v1/customers/lookup?phone=%2B15550100009')).json() as { data: { found: boolean } };
-  check('customers lookup by phone finds the caller', lp.data.found);
+  check('the shared number is not stored', line.status === 200 && sql(`select count(*) from app.setting where key = 'phone.shared_number'`) === '0');
+  const lp = await (await signed('GET', '/internal/v1/customers/lookup?phone=%2B15550100009')).json() as { data: { found: boolean; customers: unknown[] } };
+  check('customers lookup by phone finds nothing here', !lp.data.found && lp.data.customers.length === 0);
+  const meta = await (await signed('GET', '/internal/v1/meta')).json() as { data: { phone_line: boolean } };
+  check('meta says there is no phone line', meta.data.phone_line === false);
 
   // suspended member loses access within one request
   const sid = (JSON.parse(Buffer.from(session!.split('=')[1]!.split('.')[0]!, 'base64url').toString()) as { sid: string }).sid;

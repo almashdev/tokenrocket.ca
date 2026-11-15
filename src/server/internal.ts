@@ -27,7 +27,7 @@ const routes: Record<string, Route> = {
     return { data: healthPayload({ slug: SLUG, version: APP_VERSION, schema: SCHEMA_MARKER, dbSchema: String(h.db_schema).padStart(4, '0') }) };
   } },
   'GET /meta': { async handle() {
-    return { data: { biz: SLUG, name: 'TokenRocket', roles: ['admin', 'sales', 'delivery', 'finance'], order_kinds: ['enquiry'], lead_statuses: LEAD_STATUSES_NOTE,
+    return { data: { biz: SLUG, name: 'TokenRocket', roles: ['admin', 'sales', 'delivery', 'finance'], order_kinds: ['enquiry'], phone_line: false, lead_statuses: LEAD_STATUSES_NOTE,
       order_statuses: ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'], actions: [...REQUIRED_ACTIONS], metrics: ['new_leads', 'unassigned_leads', 'open_orders', 'open_todos'] } };
   } },
   'GET /changes': { async handle() { return { data: await rpc('int_changes') }; } },
@@ -52,7 +52,9 @@ const routes: Record<string, Route> = {
     if (id) { if (!/^[0-9a-f-]{36}$/.test(id)) throw new ApiFailure(400, 'bad_request', 'The id is not valid.'); const one = await rpc('int_customer', { p_id: id }); return { data: { found: !!one, biz: SLUG, customers: one ? [one] : [] } }; }
     if (phone && !/^\+[0-9]{8,15}$/.test(phone)) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
     if (!phone && !email) throw new ApiFailure(400, 'bad_request', 'Give a phone, an email or an id.');
-    return { data: await rpc('int_customer_lookup', { p_phone: phone, p_email: email ? email.slice(0, 254) : null }) };
+    // TokenRocket does not use the shared phone line: a number finds nothing here (the hub's match on the other businesses is unchanged)
+    if (!email) return { data: { found: false, biz: SLUG, customers: [] } };
+    return { data: await rpc('int_customer_lookup', { p_phone: null, p_email: email.slice(0, 254) }) };
   } },
   'GET /customers/:id': { actor: true, async handle(c) {
     if (!/^[0-9a-f-]{36}$/.test(c.params.id ?? '')) throw new ApiFailure(404, 'not_found', 'Not found.');
@@ -67,18 +69,10 @@ const routes: Record<string, Route> = {
     await rpc('session_revoke', { p_sid: sid, p_reason: 'hub' });
     return { data: { revoked: true } };
   } },
-  'POST /calls/missed': { async handle(c) {
-    const phone = body(c).phone;
-    if (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone)) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
-    return { data: await rpc('missed_call', { p_phone: phone, p_call_id: typeof body(c).call_id === 'string' ? body(c).call_id : null }) };
-  } },
-  // The hub tells this site the shared line's number (hub settings own it); Call and Text buttons use it as from=.
-  'POST /comms/line': { async handle(c) {
-    const e164 = body(c).e164;
-    if (e164 !== null && e164 !== '' && (typeof e164 !== 'string' || !/^\+[0-9]{8,15}$/.test(e164))) throw new ApiFailure(400, 'bad_request', 'The phone number must be in E.164 form.');
-    await rpc('comms_line_set', { p_e164: e164 || null });
-    return { data: { saved: true } };
-  } },
+  // The hub may still report a missed call or push the line's number (it does so for every business). TokenRocket does not
+  // use the shared phone line: both are acknowledged and ignored, nothing is stored and no lead or to-do is made.
+  'POST /calls/missed': { async handle() { return { data: { ignored: true, reason: 'phone_line_not_used' } }; } },
+  'POST /comms/line': { async handle() { return { data: { ignored: true, reason: 'phone_line_not_used' } }; } },
   // the actor is checked before the route runs (401 actor_required), then the idempotency key (400)
   'POST /actions': { actor: true, async handle(c) {
     if (!c.actor) throw new ApiFailure(401, 'actor_required', 'This call needs an actor.');

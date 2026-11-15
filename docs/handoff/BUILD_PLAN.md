@@ -14,6 +14,7 @@ Four releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deploya
 
 | Release | State | Notes |
 |---|---|---|
+| R2 | Core built, all local checks pass (2026-11-15) | Proposals, statement of work signed on the proposal page, deposit by card, projects, milestones, invoices, refunds with approval, changes, messages, client account, notices, digests, data health (`docs/releases/r2.md` fourth cut). Acceptance 1 to 6 covered by `db/tests/13_r2_projects.sql`, the smoke and `tests/e2e/r2.spec.ts`. Left for the next R2 cut: view-as, bulk assignment, sales dashboard, auto leads, in-window access, guided prompts, XLSX. |
 | R1 | Built, all local checks pass (2026-11-13) | Every R1 row that needs no live server is built: see the table below. Waiting for the server, GitHub or a browser: deploy and live verification, gitleaks, Lighthouse, real email and Search Console keys. |
 
 R1 rows finished in the second cut:

@@ -6,7 +6,8 @@ Seed for every new session. Updated at the end of each release.
 
 - **R1 is built**: everything that needs no live server passes every local check (see `docs/releases/r1.md`). Nothing is deployed: the server, GitHub and DNS are not connected yet.
 - **R2 first cut is built** (`docs/releases/r2.md`): programmatic search pages TR1 and TR4 behind the quality gate, Admin > Search pages, the chain data feed job, the store app shell (R2a prep), kit 0.1.3.
-- Next: the R2 core (proposals, statements of work, e-sign, Stripe, invoices, client portal), then R2a proper (native bridge, push, camera, App lock, in-app deletion), R3 (prize games first: owner rule), R4.
+- **R2 core is built** (`docs/releases/r2.md`, fourth cut): proposals, the statement of work signed on the proposal page, the deposit by card, projects, milestones, invoices, refunds with approval, scope changes, messages, the client account, notices (email, account, urgent texts), digests, data health.
+- Next: the rest of R2 (view-as, bulk assignment, sales dashboard, auto leads, in-window access, guided prompts), then R2a proper (native bridge, push, camera, App lock, in-app deletion), R3 (prize games first: owner rule), R4.
 - Hosting: the Almash server, Next standalone in a container behind Caddy (`docs/hosting/README.md`). Owner rule: no Vercel, no Cloudflare Workers.
 
 ## What existed before (the imported site)
@@ -28,7 +29,9 @@ Public: `/`, `/services`, `/services/<slug>` (six), `/services/<slug>/<chain>` a
 
 Staff (hub sign-in, two-step required): `/sign-in`, `/sso/start`, `/sso/callback`, `/sso/logout`, `/sign-in/local` (break-glass), `/staff` (Today), `/staff/leads`, `/staff/leads/<id>`, `/staff/enquiries`, `/staff/visitors`, `/staff/calls`, `/staff/alerts` (with My quiet hours), `/staff/activity`; Admin only: `/admin/settings`, `/admin/seo` (+ `/admin/seo/connect`, `/admin/seo/callback`), `/admin/seo/pages` (Search pages), `/admin/redirects`, `/admin/alerts`, `/admin/stats`, `/admin/emails`, `/admin/team`, `/admin/audit`, `/admin/health`. Roles: admin, sales, delivery, finance (hub `service` maps to `delivery`). Leads and Visitors show for Admin and Sales; the rest for every role.
 
-API: `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`, `/api/app-links/{apple,android}` (served as `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, 404 until the store ids are set).
+Client (R2, own sign-in by email link): `/proposal/<token>` (accept, sign, pay the deposit), `/pay/<token>`, `/account`, `/account/sign-in`, `/account/verify`, `/account/projects/<id>` (+ `/calendar`), `/account/invoices/<id>` (PDF), `/account/documents/<id>`, `/account/updates`, `/account/profile`; public `/how-we-work`. Staff (R2): `/staff/projects`, `/staff/projects/<id>`, `/staff/proposals/<enquiry id>`, `/staff/payments` (+ `/export`), `/staff/approvals`, `/staff/invoices/<id>`, `/staff/documents/<id>`; Admin `/admin/prices`, `/admin/sow`, `/admin/clients`.
+
+API: `/api/webhooks/stripe` (R2), `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`, `/api/app-links/{apple,android}` (served as `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, 404 until the store ids are set).
 
 Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `phone`, `email` or `id`), customers/<id>, staff/sync, staff/revoke, actions, `POST /calls/missed` and `POST /comms/line` (local additions, see "For the platform repo").
 
@@ -38,7 +41,7 @@ One enquiry form (`src/features/site/enquiry-form.tsx`) on the home page, `/cont
 
 ## Database
 
-Migrations `0001` to `0016` (schema marker `0016`):
+Migrations `0001` to `0026` (schema marker `0026`; R2 core in `0022` to `0026`, see `docs/changes/0022-0026-r2-core.md`):
 
 | File | Holds |
 |---|---|
@@ -56,11 +59,11 @@ Migrations `0001` to `0016` (schema marker `0016`):
 
 Rules that matter: the server role may call only the functions pinned in `db/tests/02_security.sql`; staff functions are reachable only through `app.door`; every table has row-level security and no browser grants; the app never runs free SQL (`rpc()` calls one function by name). A new door name is a new migration that patches `app.door_route` with `patch_fn` (see `0014`).
 
-Tests: `db/tests/01_rls.sql` to `10_seo_pages.sql` (260 assertions).
+Tests: `db/tests/01_rls.sql` to `13_r2_projects.sql` (336 assertions).
 
 ## Email
 
-Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received`, `enquiry_continue` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting`, `staff_site_alert`, `staff_site_recovered` (staff). A failed tick job raises a site alert, so it is emailed as `staff_site_alert`. Staff emails carry no contact details; they link to the portal.
+Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one theme `src/emails/theme.ts`. Sent in R1: `enquiry_received`, `enquiry_continue` (visitor), `staff_enquiry_new`, `staff_enquiry_waiting`, `staff_site_alert`, `staff_site_recovered` (staff). A failed tick job raises a site alert, so it is emailed as `staff_site_alert`. Staff emails carry no contact details; they link to the portal. R2 adds 29 codes (`src/emails/r2-templates.ts`): every client step of a proposal and project, and the staff side of each, plus `staff_digest`. Notices: `app.notify` writes the notice and its email jobs; urgent ones (`payment_failed`, `balance_overdue` from the 2nd reminder) are texted by the tick through the hub, signed by the project lead, capped per number, skipped after STOP.
 
 ## Settings
 
@@ -68,7 +71,7 @@ Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo. T
 
 ## Integrations and env var names
 
-Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. Search Console: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`. Careers: `CAREERS_FEED_URL` (host override). Fixtures: `DATA_MODE=fake` (local and CI only; Search Console and the chain feed). Store app: `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, later `FCM_SERVICE_ACCOUNT`. App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
+Hub (SSO, internal API): `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE`, `SESSION_SECRET`, `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `INTERNAL_KEY_ID_NEXT`, `INTERNAL_KEY_SECRET_NEXT`, `HUB_KEY_ID`, `HUB_KEY_SECRET`. Database: `DATABASE_URL`. Tick and limits: `TICK_SECRET`, `RATE_SALT`, `UNSUBSCRIBE_SECRET`. Turnstile: `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Email: `EMAIL_MODE`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, `AWS_SES_CONFIGURATION_SET`, `SES_SNS_TOPIC_ARN`, `RESEND_API_KEY`. Search Console: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`. Careers: `CAREERS_FEED_URL` (host override). Fixtures: `DATA_MODE=fake` (local and CI only; Search Console and the chain feed). Payments: `PAYMENTS_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. Documents: `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_REGION`, `LOCAL_FILES_DIR` (outside production). Store app: `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, later `FCM_SERVICE_ACCOUNT`. App: `APP_ENV`, `APP_URL`, `APP_VERSION`.
 
 Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs, site alert emails, email render, email send, IndexNow every five minutes, Search Console (asks every ten minutes whether the day's sync is due), the chain data feed (hourly; the address is the setting `seo.chain_feed_url`, fixtures with `DATA_MODE=fake`). The database tick recomputes the search pages every 15 minutes. `POST /api/tick?job=<name>` with the secret runs one job now. Each job's outcome is reported: a failure raises one site alert, the next success clears it.
 
@@ -114,6 +117,8 @@ Queued from the owner rules for later releases: lead-capture prize games (R3, co
 
 `apps/tokenrocket` (Capacitor, `ca.tokenrocket.app`, opens `https://tokenrocket.ca/app`), `.github/workflows/apps.yml` (manual), `apps/tokenrocket/scripts/check-app.mjs` (in CI and `scripts/check-all.sh`), `src/lib/native/shell.ts`, owner steps `docs/apps/publish.md`, listing `docs/apps/store-listing.md`. Icons are drawn from `public/icon.svg` by `scripts/gen-assets.mjs`.
 
-## Last checks (2026-11-13, R2 first cut)
+## Last checks (2026-11-15, R2 core)
 
-Text check, lint (zero warnings), typecheck, migration guard, unit tests, store app check, database suite (260 assertions), generated types, `next build`, smoke (pages, enquiry flow, emails, staff sign-in, Search Console fixtures, search pages, `/app`, contract, SEO audit over 14 sitemap pages), end to end at 375 and 1440 with axe and the crawl as every role, `npm audit --omit=dev`: all passed.
+Text check, learn check, lint, types, migration guard, unit 82, store app, DB suite 336, generated types, build, smoke 214 (with the proposal page, client portal door, webhook signature and replay, invoice PDF, CSV), end to end at 375 and 1440 (with the proposal to paid deposit flow and the client account), npm audit: all passed.
+
+Earlier (2026-11-13, R2 first cut): text check, lint (zero warnings), typecheck, migration guard, unit tests, store app check, database suite (260 assertions), generated types, `next build`, smoke (pages, enquiry flow, emails, staff sign-in, Search Console fixtures, search pages, `/app`, contract, SEO audit over 14 sitemap pages), end to end at 375 and 1440 with axe and the crawl as every role, `npm audit --omit=dev`: all passed.

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
 
-export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms'];
+export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide'];
 export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/calls', '/staff/alerts', '/staff/activity'];
 export const SALES_PAGES = ['/staff/leads', '/staff/visitors'];
 export const ADMIN_PAGES = ['/admin/settings', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health'];

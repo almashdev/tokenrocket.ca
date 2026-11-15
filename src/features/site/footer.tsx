@@ -11,6 +11,9 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-mono text-white/60">
             <Link href="/services" className="hover:text-red-500 transition-colors">Services</Link>
             <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>
+            <Link href="/about" className="hover:text-red-500 transition-colors">About</Link>
+            <Link href="/faq" className="hover:text-red-500 transition-colors">FAQ</Link>
+            <Link href="/guide" className="hover:text-red-500 transition-colors">Client guide</Link>
             <Link href="/careers" className="hover:text-red-500 transition-colors">Careers</Link>
             <Link href="/privacy" className="hover:text-red-500 transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-red-500 transition-colors">Terms of Use</Link>

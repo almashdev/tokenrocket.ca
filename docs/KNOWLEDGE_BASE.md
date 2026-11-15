@@ -118,7 +118,11 @@ Queued from the owner rules for later releases: lead-capture prize games (R3, co
 
 `apps/tokenrocket` (Capacitor, `ca.tokenrocket.app`, opens `https://tokenrocket.ca/app`), `.github/workflows/apps.yml` (manual), `apps/tokenrocket/scripts/check-app.mjs` (in CI and `scripts/check-all.sh`), `src/lib/native/shell.ts`, owner steps `docs/apps/publish.md`, listing `docs/apps/store-listing.md`. Icons are drawn from `public/icon.svg` by `scripts/gen-assets.mjs`.
 
-## Last checks (2026-11-15, R2 core)
+## Last checks (2026-11-15, crypto payments)
+
+Text check, learn check, lint, types, migration guard, unit 99, store app, DB suite 399, generated types, build, smoke 202 (with the crypto payment page, quote, confirmed transfer, Admin wallets, no card webhook), end to end 67 at 375 and 1440 (proposal to a deposit paid in crypto on the fake chain), npm audit: all passed. Local note: Playwright 1.56 expects browser build 1194; this machine has 1243, so e2e ran with a scratch config pointing at that binary (no download).
+
+## Earlier checks (2026-11-15, R2 core)
 
 Text check, learn check, lint, types, migration guard, unit 81, store app, DB suite 336, generated types, build, smoke 196 (with the proposal page, client portal door, webhook signature and replay, invoice PDF, CSV), end to end 67 at 375 and 1440 (with the proposal to paid deposit flow and the client account), npm audit: all passed.
 

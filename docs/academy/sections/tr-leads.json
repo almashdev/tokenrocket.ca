@@ -10,7 +10,7 @@
           "caption": "Press Claim in the list or Claim this lead on the lead. The full contact shows only on your leads."
         },
         {
-          "caption": "Reply by the channel the person chose. Call in the browser (shared line) places the call."
+          "caption": "Reply by the channel the person chose. Email is how TokenRocket follows up: it sends no texts and does not use the shared phone line."
         }
       ]
     },
@@ -18,7 +18,7 @@
       "title": "Notes and status",
       "scenes": [
         {
-          "caption": "After a call press Add phone note; for anything else Add note."
+          "caption": "Write what was said or agreed and press Add note."
         },
         {
           "caption": "Set the status and next step and press Save status. Release to the pool if you cannot work it."
@@ -48,24 +48,14 @@
       "explain": "An Admin gets a to-do and you get an alert when it is shown."
     },
     {
-      "prompt": "How do you phone a lead?",
+      "prompt": "How does TokenRocket follow up a lead?",
       "options": [
-        "From your own phone",
-        "Call in the browser (shared line)",
-        "By email"
+        "A text from the shared line",
+        "By email",
+        "Call in the browser"
       ],
       "answer": 1,
-      "explain": "Calls go through the shared line."
-    },
-    {
-      "prompt": "You finished a call. What do you press?",
-      "options": [
-        "Release to the pool",
-        "Add phone note",
-        "Claim"
-      ],
-      "answer": 1,
-      "explain": "Phone notes keep the call history together."
+      "explain": "TokenRocket does not use the shared phone line and sends no texts."
     },
     {
       "prompt": "You cannot work a lead you claimed. What do you do?",

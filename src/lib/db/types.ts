@@ -11,7 +11,6 @@ export interface RpcFunctions {
   client_me: ['p_client'];
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
-  comms_line_set: ['p_e164'];
   crypto_pay_begin: ['p'];
   crypto_pay_view: ['p_token_sha256'];
   crypto_quote_make: ['p_token_sha256', 'p'];
@@ -67,7 +66,6 @@ export interface RpcFunctions {
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
-  missed_call: ['p_phone', 'p_call_id'];
   my_request: ['p_token'];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];

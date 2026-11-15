@@ -10,7 +10,7 @@ These belong to the hub phases (spec section 13). Claude checks each and only as
 
 - GitHub organisation `almashdev` with the Claude GitHub app approved; repository `almashdev/tokenrocket` exists (the existing brand repo, moved or created there).
 - The Almash server is up, `tokenrocket` is in `infra/businesses.conf`, Cloudflare API token stored, backup keys saved.
-- AWS account with SES production access; the hub's Quo API key; the uptime monitor.
+- AWS account with SES production access; the uptime monitor.
 
 ## Owner must click
 
@@ -38,7 +38,7 @@ These belong to the hub phases (spec section 13). Claude checks each and only as
 | Turnstile | Widget for `<tokenrocket domain>` through the Cloudflare API; keys into the env file. |
 | SES | Domain identity `<tokenrocket domain>` with DKIM and custom MAIL FROM `mail.<tokenrocket domain>` (records by Cloudflare API), configuration set `tokenrocket`, IAM user allowed to send only from `<tokenrocket domain>`, SNS topic for bounces and complaints to `https://<tokenrocket domain>/api/webhooks/ses`, daily cap setting. |
 | Email aliases | Cloudflare Email Routing for the desks (hello@, bookings@ or projects@, billing@, privacy@) forwarding to the owner's inbox set in settings (never written in the repo). |
-| Shared phone line | Register this business at the hub (`app.brand` row, its scripts tab), confirm `customers/lookup?phone=` is reachable from the hub, add `HUB_COMMS` signing keys. No Quo key lives here. |
+| Phone line | None. TokenRocket does not use the shared Quo line: no Quo key, no `HUB_COMMS` keys, no scripts tab. The hub's phone calls to this business are acknowledged and ignored. |
 | Analytics | First-party beacon only (no Google Analytics, no pixels by default). Cloudflare Web Analytics may be switched on in the dashboard by API for edge totals. |
 | Search | Sitemap submitted, IndexNow key file at `/<key>.txt`, URL Inspection of key pages after deploy. |
 | Crypto watcher | Nothing by default: public read-only endpoints (`.env.example`, `CRYPTO_*`). Set a variable only to use another provider or our own node; a key there is optional and never moves funds. |

@@ -119,6 +119,6 @@ Queued from the owner rules for later releases: lead-capture prize games (R3, co
 
 ## Last checks (2026-11-15, R2 core)
 
-Text check, learn check, lint, types, migration guard, unit 82, store app, DB suite 336, generated types, build, smoke 214 (with the proposal page, client portal door, webhook signature and replay, invoice PDF, CSV), end to end at 375 and 1440 (with the proposal to paid deposit flow and the client account), npm audit: all passed.
+Text check, learn check, lint, types, migration guard, unit 81, store app, DB suite 336, generated types, build, smoke 196 (with the proposal page, client portal door, webhook signature and replay, invoice PDF, CSV), end to end 67 at 375 and 1440 (with the proposal to paid deposit flow and the client account), npm audit: all passed.
 
 Earlier (2026-11-13, R2 first cut): text check, lint (zero warnings), typecheck, migration guard, unit tests, store app check, database suite (260 assertions), generated types, `next build`, smoke (pages, enquiry flow, emails, staff sign-in, Search Console fixtures, search pages, `/app`, contract, SEO audit over 14 sitemap pages), end to end at 375 and 1440 with axe and the crawl as every role, `npm audit --omit=dev`: all passed.

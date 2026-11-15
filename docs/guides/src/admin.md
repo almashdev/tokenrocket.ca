@@ -72,3 +72,32 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 | A results number vanished from the home page | It has no source. Add one on **Results stats**. |
 | Emails queued keeps growing | Check the email settings and **Site health**. |
 | The schema numbers differ on **Site health** | The site and the database are on different releases. Tell the developer. |
+
+## Prices and the statement of work {#prices}
+> blurb: Our real prices, and the wording clients sign.
+
+1. Open **Prices**. Add each package or add-on with its service, name, what is included, the USD and CAD price and the weeks, then press **Add**.
+2. To change one, edit it and press **Save**. Set Shown to Off to take it off new proposals; sent proposals keep their prices.
+3. Open **Statement of work** to read the wording clients sign. Edit it and press **Publish a new version**. Signed statements keep the text they were signed with.
+
+> Important: nothing is priced until you type our real prices. Have counsel review the statement of work and the terms before the first client signs.
+
+## Projects, refunds and clients {#projects-admin}
+> blurb: Delivery leads, cancellations, approvals, accounts.
+
+1. A new project opens a to-do to assign its delivery lead. Open it, pick the person and press **Assign**.
+2. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
+3. Refunds above the Finance limit wait in **Approvals**. Press **Approve and refund** or **Decline**. You cannot approve a refund you asked for.
+4. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Proposal open days | 7 | Days to accept before it closes |
+| Reminder days | 2 | When the one reminder goes |
+| Deposit percent | 50 | Taken after signing |
+| HST for Canadian clients | 13 percent | Other clients pay no Canadian tax |
+| Invoice due days | 14 | After an invoice is issued |
+| Refund limit for Finance | 1,000.00 | Above it, an Admin approves |
+| Cancellation refund | 80 percent | Of the deposit, before work starts |
+| Texts on urgent notices | On, 2 a day | Failed payments, overdue invoices |
+| Digest hour | 8 | Each role's morning email |

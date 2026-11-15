@@ -41,7 +41,7 @@ await new Promise<void>((r) => feed.listen(0, '127.0.0.1', () => r()));
 const FEED = `http://127.0.0.1:${(feed.address() as { port: number }).port}`;
 const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: SECRET, INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
-  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke' } });
+  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke', PAYMENTS_PROVIDER: 'fake', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-smoke-files` } });
 let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 
 try {
@@ -66,7 +66,7 @@ try {
   check('compliance note in the footer', html.includes('does not sell tokens'));
 
   // pages
-  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
+  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
     const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
   }
   for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
@@ -135,7 +135,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -187,6 +187,38 @@ try {
   check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
   check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
 
+  // R2: a proposal sent, its page, the client portal's door, the payment webhook and the staff project pages
+  {
+    const enq = sql(`select id from app.enquiry where number = '${j1.number}'`);
+    sql(`select app.door('${STAFF.id}', 'aal2', 'staff_do', 'proposal_save', '{"enquiry_id":"${enq}","summary":"Launch plan","lines":[{"name":"Launch strategy","amount":"9000"}],"milestones":[{"title":"Strategy","week":1}]}')`);
+    const tok = 'smokeproposaltoken0000000001';
+    const { linkTokenHash } = await import('../packages/kit/src/payments/paylink.ts');
+    sql(`select app.door('${STAFF.id}', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = '${enq}'), 'token', '${tok}', 'token_sha256', '${await linkTokenHash(tok)}'))`);
+    const pr = await get(`/proposal/${tok}`); const pb = await pr.text();
+    check('the proposal page shows the plan, the statement of work and the sign step, noindex', pr.status === 200 && pb.includes('Statement of work') && pb.includes('Accept and sign') && pb.includes('USD 9,000.00') && (pr.headers.get('x-robots-tag') ?? '').includes('noindex'), String(pr.status));
+    check('the card frame is allowed on the proposal page only', (pr.headers.get('content-security-policy') ?? '').includes('https://js.stripe.com') && !(home.headers.get('content-security-policy') ?? '').includes('js.stripe.com'));
+    check('a wrong proposal link shows no proposal', (await (await get('/proposal/wrongwrongwrongwrongwrong01')).text()).includes('This link has no proposal'));
+    check('the client account sends a visitor to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+    check('a document is never served without a client session', (await get('/account/documents/00000000-0000-4000-8000-000000000001')).status === 404);
+    sql(`select app.proposal_accept('${await linkTokenHash(tok)}', '{"terms":true}')`);
+    const pj = sql(`select id from app.project where number = '${j1.number}'`);
+    for (const p of [`/staff/projects/${pj}`, `/staff/proposals/${enq}`, '/staff/projects?status=accepted']) {
+      const r = await get(p, { headers: { cookie: bgCookie ?? '' } }); const b = await r.text(); check(`staff page ${p} renders the project`, r.status === 200 && b.includes(j1.number), String(r.status));
+    }
+    const inv = sql(`select id from app.invoice where project_id = '${pj}' limit 1`);
+    const pdf = await get(`/staff/invoices/${inv}`, { headers: { cookie: bgCookie ?? '' } });
+    check('an invoice PDF is drawn for staff', pdf.status === 200 && pdf.headers.get('content-type') === 'application/pdf' && Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString() === '%PDF-');
+    const csv = await get('/staff/payments/export', { headers: { cookie: bgCookie ?? '' } });
+    check('Finance can download the payments CSV', csv.status === 200 && (await csv.text()).startsWith('created_at,reference'));
+    const { signTestWebhook } = await import('../packages/kit/src/payments/stripe.ts');
+    const ev = JSON.stringify({ id: 'evt_smoke_1', type: 'charge.dispute.created', data: { object: { object: 'dispute', id: 'dp_smoke', status: 'needs_response', amount: 100, reason: 'general' } } });
+    check('a webhook with a wrong signature gets 400', (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': 't=1,v1=bad' } })).status === 400);
+    const sig = await signTestWebhook('whsec_fake', ev);
+    const w1 = await (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': sig } })).json() as { ok: boolean; repeat?: boolean };
+    const w2 = await (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': sig } })).json() as { ok: boolean; repeat?: boolean };
+    check('a signed webhook is applied once; the replay is a repeat', w1.ok && !w1.repeat && w2.repeat === true && sql(`select count(*) from app.payment_dispute where dispute_id = 'dp_smoke'`) === '1');
+  }
+
   // programmatic pages (R2): nothing exists until a chain is on; the gate needs fresh data and our price
   const SP = '/services/token-launch-strategy/solana', CP = '/cost/token-launch-strategy/solana';
   check('a chain page answers 404 while the chain is off', (await get(SP)).status === 404);
@@ -201,13 +233,13 @@ try {
   { const sm = await (await get('/sitemap.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
   { const r = await get('/admin/seo/pages', { headers: { cookie: bgCookie ?? '' } }); const b = await r.text(); check('Admin > Search pages shows the pages and why they wait', r.status === 200 && b.includes('Search pages') && b.includes('Our price and timeline for this service are not entered.'), String(r.status)); }
   // the store app (R2a prep): /app sends a visitor home and staff to the portal; the link files wait for the store ids
-  { const a = await get('/app'); const s2 = await get('/app', { headers: { cookie: bgCookie ?? '' } }); check('/app sends a visitor home and staff to the portal', a.status === 303 && a.headers.get('location') === '/' && s2.headers.get('location') === '/staff', `${a.status} ${a.headers.get('location')} ${s2.headers.get('location')}`); }
+  { const a = await get('/app'); const s2 = await get('/app', { headers: { cookie: bgCookie ?? '' } }); check('/app sends a visitor to the client sign-in and staff to the portal', a.status === 303 && a.headers.get('location') === '/account/sign-in' && s2.headers.get('location') === '/staff', `${a.status} ${a.headers.get('location')} ${s2.headers.get('location')}`); }
   check('the app link files answer 404 until the store ids are set', (await get('/.well-known/assetlinks.json')).status === 404 && (await get('/.well-known/apple-app-site-association')).status === 404);
 
   // SEO audit, as the CI step runs it
   const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
-  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 17, `${audit.sitemapUrls} urls`);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 18, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
 finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 

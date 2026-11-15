@@ -32,7 +32,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   await new Promise<void>((r) => control.listen(CONTROL_PORT, '127.0.0.1', () => r()));
   const server = spawn('node', ['.next/standalone/server.js'], { stdio: 'ignore', env: { ...process.env, PORT: port, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: base,
     DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: 'e2e-session-secret-0123456789abcdef-0123456789', INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
-    HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', RATE_SALT: 'e2e' } });
+    HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', RATE_SALT: 'e2e', PAYMENTS_PROVIDER: 'fake', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-e2e-files` } });
   const stop = async () => { server.kill('SIGTERM'); await hubServer.close(); await new Promise<void>((r) => control.close(() => r())); };
   for (let i = 0; i < 80; i++) { if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) return stop; await new Promise((r) => setTimeout(r, 500)); }
   await stop();

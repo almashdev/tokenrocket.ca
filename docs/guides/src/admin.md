@@ -82,12 +82,29 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 > Important: nothing is priced until you type our real prices. Have counsel review the statement of work and the terms before the first client signs.
 
+## Wallets {#wallets}
+> blurb: Where clients pay: public addresses only.
+
+1. Open **Wallets**. Pick the network, paste the public receiving address and press **Save**. Saving a network again replaces its wallet.
+2. Never paste a private key, a seed or recovery phrase, or a key file. The site refuses them, and nobody needs one here.
+3. For Bitcoin you can paste the account xpub or zpub instead: each invoice gets its own address. Set your wallet's gap limit to 200 so it shows them all.
+4. Under Coins, turn a coin on or off and set its confirmations, then press **Save**. A coin is offered only when its network has a wallet.
+5. To stop taking a network, press **Stop using**. Transfers still on their way to it are matched by hand under Payments.
+
+| Network | Confirmations by default |
+| --- | --- |
+| Bitcoin | 2 |
+| Ethereum | 12 |
+| Base | 30 |
+| Tron | 20 |
+| Solana | 32 (finalized) |
+
 ## Projects, refunds and clients {#projects-admin}
 > blurb: Delivery leads, cancellations, approvals, accounts.
 
 1. A new project opens a to-do to assign its delivery lead. Open it, pick the person and press **Assign**.
 2. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
-3. Refunds above the Finance limit wait in **Approvals**. Press **Approve and refund** or **Decline**. You cannot approve a refund you asked for.
+3. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
 4. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
 
 | Setting | Default | What it does |
@@ -99,5 +116,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 | Invoice due days | 14 | After an invoice is issued |
 | Refund limit for Finance | 1,000.00 | Above it, an Admin approves |
 | Cancellation refund | 80 percent | Of the deposit, before work starts |
-| Texts on urgent notices | On, 2 a day | Failed payments, overdue invoices |
+| Crypto amount held | 30 minutes | Then the client asks for a fresh amount |
+| Late transfers watched | 48 hours | After the held time ends |
+| Under-paid tolerance | 0.5 percent | Less than this short counts as paid |
+| Over-paid flag | 1 percent | More than this over opens a to-do |
 | Digest hour | 8 | Each role's morning email |

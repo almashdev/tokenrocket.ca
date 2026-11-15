@@ -5,7 +5,7 @@ Four releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deploya
 | Release | Goal | Size |
 |---|---|---|
 | R1 | Platform base + public site + enquiries, leads, signals, email, phone, SEO, hub contract | L |
-| R2 | Proposals, statements of work, e-sign, Stripe, invoices, client portal | L |
+| R2 | Proposals, statements of work, e-sign, crypto payments, invoices, client portal | L |
 | R2a | iOS and Android apps for clients (owner rule 2026-11-13) | M |
 | R3 | Content and programmatic SEO, reviews, chat and AI answers, campaigns, social, referral partners, games | L |
 | R4 | Crypto payments, KYC and compliance gate, investor portal (off), assistant, guides, KPIs, audits | M |
@@ -14,7 +14,7 @@ Four releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deploya
 
 | Release | State | Notes |
 |---|---|---|
-| R2 | Core built, all local checks pass (2026-11-15) | Proposals, statement of work signed on the proposal page, deposit by card, projects, milestones, invoices, refunds with approval, changes, messages, client account, notices, digests, data health (`docs/releases/r2.md` fourth cut). Acceptance 1 to 6 covered by `db/tests/13_r2_projects.sql`, the smoke and `tests/e2e/r2.spec.ts`. Left for the next R2 cut: view-as, bulk assignment, sales dashboard, auto leads, in-window access, guided prompts, XLSX. |
+| R2 | Core built, all local checks pass (2026-11-15) | Proposals, statement of work signed on the proposal page, deposit in crypto (owner decision 2026-11-15: no card processor), projects, milestones, invoices, refunds with approval, changes, messages, client account, notices, digests, data health (`docs/releases/r2.md` fourth cut). Acceptance 1 to 6 covered by `db/tests/13_r2_projects.sql`, the smoke and `tests/e2e/r2.spec.ts`. Left for the next R2 cut: view-as, bulk assignment, sales dashboard, auto leads, in-window access, guided prompts, XLSX. |
 | R1 | Built, all local checks pass (2026-11-13) | Every R1 row that needs no live server is built: see the table below. Waiting for the server, GitHub or a browser: deploy and live verification, gitleaks, Lighthouse, real email and Search Console keys. |
 
 R1 rows finished in the second cut:
@@ -107,9 +107,9 @@ Emails: `renter_offer_ready` to `proposal_ready`, `renter_offer_reminder`, `rent
 What changes: proposal lines are packages and add-ons from the price list; deposit percentage on acceptance as a setting; milestones replace pickup and return; project statuses: enquiry, proposal sent, accepted, signed, paid deposit, live, delivered, closed, cancelled; HST only for Canadian clients; prices in the billing currency setting (OPEN_QUESTIONS 1).
 
 Acceptance:
-1. Staff send one proposal for an enquiry; a second staff member cannot send another; the client accepts, signs the SOW and pays the deposit on one page with a Stripe test card; the project shows booked everywhere at acceptance.
+1. Staff send one proposal for an enquiry; a second staff member cannot send another; the client accepts, signs the SOW and pays the deposit in crypto from the same page (the fake chain plays the wallet); the project shows booked everywhere at acceptance.
 2. A proposal not accepted in 7 days expires, sends `proposal_expired` and becomes a lead.
-3. Stripe test webhook with a wrong signature gets 400; a replayed event applies once.
+3. The watcher applies a transfer once; a quote locks its rate and a unique amount; under, over, late and dropped transfers are handled (DB suite 14).
 4. The client portal shows the project, signed SOW (certified copy PDF), invoices and messages; a client cannot read another client's project (DB test).
 5. Refund above the Finance limit needs Admin approval; self-approval refused.
 6. A transactional text goes through the hub gateway signed with the staff name.
@@ -537,7 +537,7 @@ Rows covered: 788 (787 from the inventory, plus Store app (Capacitor) added by t
 | Add-ons (16) | Copy from CarmaCars | Y | `f/addons`, `/staff/addons`, `/account/bookings/[number]/addons/pay`, mig `0066`, `1109` | Extras on a proposal (AMA, KOL push, paid ads management) |
 | Tax rules (16) | Copy from CarmaCars | A (crypto tax) | mig `0112`, `0175`, `0873`, `1105` | HST on Canadian clients; zero-rated exports where they apply; crypto payments recorded at the CAD value on receipt |
 | Secondary contact (16) | Copy from CarmaCars | Y | mig `1302` | Port `1302` |
-| Stripe payments (17) | Copy from CarmaCars | Y (+crypto option new) | `i/payments/stripe.ts`, `s/pay-card.ts`, `/account/bookings/[number]/pay`, `s/stripe-events.ts`, `api/webhooks/stripe` | Cards via `kit/payments`; crypto payment option in R4 (OPEN_QUESTIONS) |
+| Stripe payments (17) | Not ported | N | | Owner decision 2026-11-15: TokenRocket takes crypto to its own wallets, no card processor (`0027_crypto_payments`, new code). Card rows below in section 17 are not ported. |
 | Pay links (17) | Copy from CarmaCars | Y | `/pay/[token]`, `s/{paylink,pay-token}.ts`, mig `0260` | Port `/pay/[token]`, `s/{paylink,pay-token}.ts`, `0260` |
 | One card charge (17) | Copy from CarmaCars | Y | mig `0680` | Port `0680` |
 | Sign and pay on one page (17) | Copy from CarmaCars | Y | mig `0185`, `0750` | Port `0185`, `0750` |

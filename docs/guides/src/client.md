@@ -43,7 +43,7 @@ Scale | We keep what works going after launch.
 1. Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.
 2. Read the statement of work under it. It is the agreement for your project.
 3. Type your full name as it shows, tick both boxes and press **Accept and sign**.
-4. Press the pay button and pay the deposit by card. Work starts once it is paid.
+4. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
 5. A certified copy of what you signed is kept in your client account.
 
 > Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.
@@ -55,13 +55,30 @@ Scale | We keep what works going after launch.
 2. Press the button in the email we send. The link works once, for 20 minutes.
 3. **Projects** shows each project, what is next and what is due.
 4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.
-5. Pay an invoice with its pay button, and open its PDF any time.
+5. Pay an invoice in crypto with its pay button, and open its PDF any time.
 6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**.
 7. Write to the team under Messages and press **Send message**.
 
-| You get an email when | And a text when |
+| You get an email, and the same update in your account, when | |
 | --- | --- |
-| Your proposal is ready, and once before it closes | Never for proposals |
-| You sign, and when a payment is received | A card payment did not go through |
-| A milestone is done or ready for your approval | An invoice is past its due date (from the second reminder) |
-| An invoice is issued or a refund is sent | Reply STOP to turn texts off; email still comes |
+| Your proposal is ready, and once before it closes | You sign |
+| You pick a coin (the amount and address) | We see your transfer, and when it is confirmed |
+| Less or more than asked arrives | The held amount expires before a transfer |
+| A milestone is done or ready for your approval | An invoice is issued, or past its due date |
+| A refund is sent, with its transaction | We never send text messages |
+
+## Paying in crypto {#crypto}
+> blurb: Coins, networks, exact amounts and confirmations.
+
+1. On the payment page, pick a coin and network, for example USDC on Base or USDT on Tron.
+2. Send exactly the amount shown to the address shown. Its last digits tell us the payment is yours. Scan the QR code or press **Copy**.
+3. Send on the network shown only. A coin sent on another network can be lost.
+4. Network fees are yours: if your wallet or exchange takes its fee from the amount, send a little more.
+5. The amount is held for the time shown. After that, pick a coin again for a fresh amount.
+6. The page shows when we see your transfer and counts its confirmations. Your receipt comes by email.
+
+| If | Then |
+| --- | --- |
+| Less arrives than asked | We credit it; pick a coin for the rest |
+| More arrives than asked | We send the extra back to an address you give us, or keep it toward your next invoice |
+| You paid after the held time | It is still credited at the held rate; we settle any gap with you |

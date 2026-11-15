@@ -66,7 +66,7 @@ try {
   check('compliance note in the footer', html.includes('does not sell tokens'));
 
   // pages
-  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
+  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
     const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
   }
   for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
@@ -207,7 +207,7 @@ try {
   // SEO audit, as the CI step runs it
   const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
-  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 14, `${audit.sitemapUrls} urls`);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 17, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
 finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 

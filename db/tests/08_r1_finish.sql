@@ -80,11 +80,7 @@ select test.lives('the owner adds a phone note', format($$select app.door('00000
 select test.eq('one thread for the number, tagged with this business', (select tagged_brand || '/' || array_to_string(matched_brands, ',') from app.phone_thread where phone = '+15550100077'), 'tokenrocket/tokenrocket');
 select test.eq('the owner reads it', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'phone_notes', jsonb_build_object('id', id)) -> 'rows') from t_p), 1);
 select test.eq('a colleague who does not own the lead reads nothing', (select jsonb_array_length(app.door(:sky, 'aal2', 'staff_read', 'phone_notes', jsonb_build_object('id', id)) -> 'rows') from t_p), 0);
-select test.eq('a text goes from the shared number, signed with a first name', (select app.door(:sam, 'aal2', 'staff_read', 'lead_text_target', jsonb_build_object('id', id)) - 'phone' from t_p), '{"from":"+15550100000","signature":"Sam"}'::jsonb);
-select test.throws('a colleague cannot text the lead', format($$select app.door('00000000-0000-4000-8000-0000000000a3', 'aal2', 'staff_read', 'lead_text_target', '{"id":"%s"}')$$, (select id from t_p)), '%Claim this lead%');
-select app.phone_keyword('+15550100077', true);
-select test.throws('STOP blocks a marketing text', format($$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_read', 'lead_text_target', '{"id":"%s","kind":"marketing"}')$$, (select id from t_p)), '%opted out%');
-select test.lives('a reply about the enquiry still goes', format($$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_read', 'lead_text_target', '{"id":"%s"}')$$, (select id from t_p)));
+select test.ok('TokenRocket sends no texts: the lead text route is gone', not exists (select 1 from pg_proc where proname in ('lead_text_target', 'lead_text_sent', 'notice_texts_due')));
 
 -- the visitor map: counts by country only
 insert into app.visitor_session (sid, visitor, country, level) values (gen_random_uuid(), gen_random_uuid(), 'NZ', 'hot'), (gen_random_uuid(), gen_random_uuid(), 'NZ', 'cold'), (gen_random_uuid(), gen_random_uuid(), 'IS', 'cold'), (gen_random_uuid(), gen_random_uuid(), null, 'cold');

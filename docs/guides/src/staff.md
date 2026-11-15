@@ -1,6 +1,6 @@
 ---
 title: TokenRocket staff guide
-blurb: Your menu, the lead queue, enquiries and the shared line.
+blurb: Your menu, the lead queue and enquiries.
 audience: staff
 sort: 1
 ---
@@ -21,7 +21,6 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Leads** | Sales | People who asked about a project |
 | **Enquiries** | Everyone | Each project enquiry and its status |
 | **Visitors** | Sales | Who is on the site now and the live map |
-| **Calls** | Everyone | The shared line, situations and quick answers |
 | **Alerts** | Everyone | Your alerts, your quiet hours and problem reports |
 | **Activity** | Everyone | What happened recently |
 
@@ -32,11 +31,10 @@ You sign in through the Almash hub with your own account. The top row shows your
 
 1. Open **Leads**. New leads in the open pool show **Claim**.
 2. Press **Claim** in the list, or open the lead and press **Claim this lead**. It is yours, and the full email and phone show.
-3. Reply first by the channel the person chose. To phone, press **Call in the browser (shared line)**.
-4. After a call, write what was said and press **Add phone note**. For anything else press **Add note**.
-5. TokenRocket sends no texts. Write by email, or phone from the lead.
-6. Set the status and next step under Update status and press **Save status**.
-7. If you cannot work it, press **Release to the pool**.
+3. Reply first by email. TokenRocket sends no texts and does not use the shared phone line.
+4. Write what was said or agreed and press **Add note**.
+5. Set the status and next step under Update status and press **Save status**.
+6. If you cannot work it, press **Release to the pool**.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 
@@ -53,13 +51,6 @@ Reviewing | Someone is reading the brief.
 Proposal | A proposal is being written or was sent.
 Won or lost | The client said yes or no.
 :::
-
-## The shared line {#calls}
-> blurb: One number for every Almash business.
-
-1. The line rings everyone. Answer with your own name.
-2. Open **Calls** for the situations and quick answers. Use them, do not read them out word for word.
-3. A caller already in TokenRocket opens their record. A new caller is untagged until a lead is made.
 
 ## Alerts and quiet hours {#alerts}
 > blurb: Know what changed, rest when you are off.
@@ -119,7 +110,7 @@ Won or lost | The client said yes or no.
 | closed | Every invoice is settled |
 | cancelled | Ended by an Admin, with the reason |
 
-> Good to know: Delivery takes calls about live projects. Sales keep new enquiries, proposals and pricing.
+> Good to know: Delivery takes live projects. Sales keep new enquiries, proposals and pricing.
 
 ## Changes to the scope {#changes}
 > blurb: Price a change; the client accepts it in their account.

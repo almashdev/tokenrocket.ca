@@ -8,6 +8,7 @@ Seed for every new session. Updated at the end of each release.
 - **R2 first cut is built** (`docs/releases/r2.md`): programmatic search pages TR1 and TR4 behind the quality gate, Admin > Search pages, the chain data feed job, the store app shell (R2a prep), kit 0.1.3.
 - **R2 core is built** (`docs/releases/r2.md`, fourth cut): proposals, the statement of work signed on the proposal page, the deposit in crypto, projects, milestones, invoices, refunds with approval, scope changes, messages, the client account, notices (email and account), digests, data health.
 - **Crypto payments replace cards** (owner decision 2026-11-15, `0027`-`0029`, `docs/changes/0027-0029-crypto-payments.md`): Admin > Wallets (public addresses only, Bitcoin zpub per invoice), the payment page `/pay/<link>` (coin, exact tagged amount at a held rate, address, QR), the minute watcher (`crypto_watch`: `src/integrations/crypto-chain`, prices in `src/integrations/rates`), under, over, late and dropped transfers, Finance link or ignore, refunds sent by hand with their hash. No Stripe anywhere; no texts at all (notice texts and the lead text are gone; calls still use the shared line).
+- **No phone line** (owner decision 2026-11-15, `0030`, `docs/changes/0030-no-phone-line.md`): TokenRocket does not use the shared Quo line at all. The Calls page, the Call buttons, call scripts, phone notes, missed-call handling and the shared number setting are gone (texts went in `0027`). Email and in-account updates stay. **Hub contract change, this side only** (nothing changed in the hub repo or for any other business): `customers/lookup?phone=` finds nothing here (email and id unchanged), `POST calls/missed` and `POST comms/line` are acknowledged with `ignored: true` and store nothing, and `meta` carries `phone_line: false`. If the hub ever needs a cleaner signal it can read that flag.
 - Next: the rest of R2 (view-as, bulk assignment, sales dashboard, auto leads, in-window access, guided prompts), then R2a proper (native bridge, push, camera, App lock, in-app deletion), R3 (prize games first: owner rule), R4.
 - Hosting: the Almash server, Next standalone in a container behind Caddy (`docs/hosting/README.md`). Owner rule: no Vercel, no Cloudflare Workers.
 
@@ -34,7 +35,7 @@ Client (R2, own sign-in by email link): `/proposal/<token>` (accept, sign, pay t
 
 API: `/api/capture`, `/api/draft`, `/api/t` (beacon), `/api/client-error`, `/api/health`, `/healthz`, `/api/tick` (bearer secret), `/api/unsubscribe`, `/api/webhooks/ses`, `/api/live`, `/api/local-sign-in`, `/api/app-links/{apple,android}` (served as `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, 404 until the store ids are set).
 
-Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `phone`, `email` or `id`), customers/<id>, staff/sync, staff/revoke, actions, `POST /calls/missed` and `POST /comms/line` (local additions, see "For the platform repo").
+Hub contract: `/internal/v1/*`: health, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), staff, money/summary, money/days (zero until R2), customers/changes, customers/lookup (by `email` or `id`; a `phone` finds nothing here, 0030), customers/<id>, staff/sync, staff/revoke, actions, `POST /calls/missed` and `POST /comms/line` (local additions, see "For the platform repo").
 
 ## Forms
 
@@ -68,7 +69,7 @@ Catalogue `emails/catalogue.json`, templates `src/emails/templates.ts`, one them
 
 ## Settings
 
-Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo. The shared phone number is set by the hub, not typed. Notable defaults: unassigned alert after 10 minutes, a claim holds 60 minutes without a first reply, first reply target 60 minutes, refused countries CU, IR, KP, SY, search scope core.
+Admin > Settings. Groups: brand, contact, email, leads, form, compliance, seo. Notable defaults: unassigned alert after 10 minutes, a claim holds 60 minutes without a first reply, first reply target 60 minutes, refused countries CU, IR, KP, SY, search scope core.
 
 ## Integrations and env var names
 
@@ -87,10 +88,10 @@ Scheduled jobs: one, the minute tick (`src/server/jobs/tick.ts`): database jobs,
 | First-party beacon, visitor sessions and history, visitor intent score and hot alert, lead capture, one lead list, claims with timers, open pool, unassigned alerts, lead intent rules, first reply target, masking for Sales, lead hold on a call | New, built and tested. |
 | To do, unanswered, activity log, alerts page, bug reports, site health, live refresh | New, built. |
 | Outbox, catalogue, branded templates, SES then fallback, daily caps, bounces and complaints, dedupe, quiet hours for marketing | New, built; real sending waits for the keys. |
-| Phone: customer lookup by phone, missed-call lead and call-back to-do, call helper scripts tab | New, built. |
+| Phone: customer lookup by phone, missed-call lead and call-back to-do, call helper scripts tab | Built, then removed in `0030` (no phone line). |
 | SEO foundation, per-service search copy, sitemap, robots, OG image, llms.txt, IndexNow queue, SEO audit | New, built; the audit passes. |
 | Careers page from the central feed | New, built on the fixed contract (`src/features/careers/feed.ts`). |
-| Search Console, alert rules and quiet hours, Save and finish later, Call and Text, phone notes, redirects admin, live map | New, built (second cut). |
+| Search Console, alert rules and quiet hours, Save and finish later, redirects admin, live map | New, built (second cut). |
 
 ## Waiting for the server, GitHub or a browser (R1)
 
@@ -105,9 +106,7 @@ Queued from the owner rules for later releases: lead-capture prize games (R3, co
 
 - The kit's package exports do not expose `db/postgres.ts`; this repo carries its own driver adapter in `src/lib/db/repo.ts` (`track/emit` is exported since kit 0.1.3 and used from the kit).
 - Kit `jsonld.service()` points its provider at `#business`, which an online business without LocalBusiness markup does not have; this repo builds its own Service node.
-- The hub contract has no route for a missed call; this repo answers `POST /internal/v1/calls/missed {phone, call_id}`.
-- The hub contract has no route by which a business learns the shared line's number; this repo answers `POST /internal/v1/comms/line {e164}` and stores it as `phone.shared_number`.
-- `comms/text` takes `from_number_id`; this repo sends the shared number's E.164 there until the hub names its ids.
+- The hub may still post a missed call or push the line's number (it does so for every business): this repo acknowledges both with `ignored: true` and keeps nothing (0030).
 - The kit's `upgrade-grants.sql.tmpl` grants tables to the server role; this repo takes those back (`0013`) because its server calls functions only.
 
 ## Open owner steps

@@ -23,7 +23,7 @@ This file is read at the start of every Claude Code session in this repo. Follow
 
 - Next.js (App Router, TypeScript, `output: 'standalone'`) in one Docker container on the Almash server (slug `tokenrocket`, database code `tr`, network 172.30.5.0/24), behind Caddy, with Cloudflare's free proxy in front.
 - Postgres with a slim Supabase set: auth, rest, storage (auth and storage only matter from R2, when client accounts and deliverables arrive). No Kong, no Studio, no Edge Functions runtime: anything CarmaCars runs as an Edge Function runs here in the minute tick (`/api/tick`).
-- Email: Amazon SES, Resend as the transactional fallback. Calls: the shared Quo line through the hub gateway; TokenRocket sends no texts. Payments: crypto to TokenRocket's own wallets (public addresses in Admin > Wallets, never a key), watched on public chain APIs; no card processor.
+- Email: Amazon SES, Resend as the transactional fallback. No phone line and no texts: email and in-account updates only. Payments: crypto to TokenRocket's own wallets (public addresses in Admin > Wallets, never a key), watched on public chain APIs; no card processor.
 - Files: Supabase Storage on disk, served through the app after a permission check.
 - Node 22. No package without a size check. Heavy libraries by dynamic `import()`.
 
@@ -51,7 +51,7 @@ The CarmaCars repo is attached READ-ONLY. Never edit, commit, push or open a pul
 1. Find the feature's row in the Almash repo's `docs/spec/carmacars-inventory.md` (BUILD_PLAN.md names every row and its release).
 2. Open every file and migration the row cites in the attached CarmaCars repo, plus their tests (`supabase/tests`, `web/tests/e2e`) and the emails it sends (`emails/catalogue.json` codes).
 3. Port: copy the code into the matching path here. Migrations are re-written as new numbered migrations here, with a header line `-- ported from carmacars <file>`; never reuse CarmaCars numbers.
-4. Adapt: this business's nouns (no car, vehicle, renter, fleet, VIN, plate wording left), its roles, its settings, the kit in place of CarmaCars helpers the kit already has, the shared line and hub SSO in place of CarmaCars's own.
+4. Adapt: this business's nouns (no car, vehicle, renter, fleet, VIN, plate wording left), its roles, its settings, the kit in place of CarmaCars helpers the kit already has, hub SSO in place of CarmaCars's own.
 5. Port the tests with the code and make them pass. Then grep the ported files for `carmacars`, `CarmaCars`, car words, CarmaCars URLs, phone numbers and emails: none may remain.
 
 Only write new code when no row covers the feature, and say so in the change record.
@@ -100,17 +100,12 @@ Only write new code when no row covers the feature, and say so in the change rec
 - Every page linked from another and within three clicks of home. Descriptive link text.
 - Copy passes copy-lint. `llms.txt` served. Search Console connected, sitemap submitted, IndexNow on changes. The `seo` CI job is required.
 
-## The shared phone line (inventory section 10b)
+## No phone line (owner decision 2026-11-15)
 
-- One Quo number serves every Almash business except CarmaCars. Calls ring everyone. Staff greet with their own name only, never a business name.
-- The caller is matched by which business database the number exists in. This repo answers `GET /internal/v1/customers/lookup?phone=<E.164>` fast (one indexed query) with the customer's open items, balance and flags; the hub does the cross-business match. Found here only: the call is tagged TokenRocket. Found in several: staff pick. Found nowhere: untagged until staff tap a business when they make a lead.
-- One thread per number. Texts are signed with the staff member's name, no business name. Missed-call text once a day per number, quiet hours kept.
-- STOP opts the number out of marketing texts from EVERY business; transactional texts about an open enquiry still go.
-- Texts go out only through `POST hub/internal/v1/comms/text` (kit `comms`). This repo holds no Quo key. The site's Call and Text buttons use `from=` the shared number.
-- Call lanes here: Delivery takes calls and texts about live projects (milestones, deliverables); Sales keeps new enquiries, proposals and pricing.
-- Call helper scripts for the TokenRocket tab: Situations: new project enquiry, pricing and packages, proposal follow-up, live project update, invoice or payment, partner or KOL enquiry. FAQ answers read prices and timelines from settings tokens. Greetings never name the business. Policy numbers are settings tokens, never typed.
-- No "this call may be recorded" notice (calls run through Quo).
-- The CarmaCars code that assumes a dedicated number must change when ported: `site_settings.phone` as "our number", the missed-call template naming the brand, `quo-links.ts` `from=`, Twilio caller ID, seeded greetings with the brand name, STOP as single-brand consent, the hard-replaced phone in guides (mig `1851`), contacts sync naming, renter-only matching order, the single booking card in the pop-up.
+- TokenRocket does NOT use the shared Quo line at all: no calls, no texts, no Call buttons, no Calls page, no call scripts, no phone notes, no missed-call handling, no Quo key or env value here. Clients and leads are reached by email and the in-account updates.
+- Contract change on this side only (migration `0030`; the hub and the other businesses are unchanged): `GET /internal/v1/customers/lookup?phone=` finds nothing here, `POST /internal/v1/calls/missed` and `POST /internal/v1/comms/line` are acknowledged and ignored (nothing stored, no lead or to-do), and `GET /internal/v1/meta` carries `phone_line: false`. Email and id lookups are unchanged.
+- The Admin's "show the phone to one person" and the masked phone on leads stay: they decide who may read a number, not who may call it.
+- When porting CarmaCars code, leave out every phone, Quo, text and call-script part.
 
 ## How to use @almash/kit
 
@@ -148,7 +143,7 @@ Only write new code when no row covers the feature, and say so in the change rec
 
 This business is one of several under Almash. It must:
 
-1. Expose the internal API v1 (`/internal/v1/*`, spec section 7) with `kit/internal` `createHandler`: health with the schema marker, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), money, customers, customers lookup (by id, email and E.164 phone, used by the shared phone line), staff, staff sync and revoke, and actions. `npx almash-contract-test` passes with zero failures in CI.
+1. Expose the internal API v1 (`/internal/v1/*`, spec section 7) with `kit/internal` `createHandler`: health with the schema marker, meta, changes, todos, alerts, activity, leads, orders (kind `enquiry`), money, customers, customers lookup (by id and email; a phone number finds nothing here, see No phone line), staff, staff sync and revoke, and actions. `npx almash-contract-test` passes with zero failures in CI.
 2. Accept staff sign-in only through the hub SSO (`kit/sso`, routes `/sso/start`, `/sso/callback`, `/sso/logout`). Role map: hub `admin` to `admin`; hub `sales` to `sales`; hub `service` to `delivery`; hub `finance` to `finance`. Money actions call the step-up check.
 3. Record marketing consent for TokenRocket only. One business's consent never covers another. Every marketing email and text has a one-click unsubscribe; transactional messages are kept separate.
 4. Keep its own database. Other businesses never read it; the hub goes through the internal API only.
@@ -156,7 +151,7 @@ This business is one of several under Almash. It must:
 
 ## Other businesses
 
-Do not put plans, numbers or details of other Almash businesses in this repo's docs or commits. The only cross-business surfaces are the hub contract and the shared phone line above. CarmaCars is a code source only: no CarmaCars names, data, prices or wording in this repo.
+Do not put plans, numbers or details of other Almash businesses in this repo's docs or commits. The only cross-business surface is the hub contract above. CarmaCars is a code source only: no CarmaCars names, data, prices or wording in this repo.
 
 ## Email branding (owner rule)
 

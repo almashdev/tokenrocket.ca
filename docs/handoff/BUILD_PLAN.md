@@ -2,6 +2,9 @@
 
 Four releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deployable MVP that takes project enquiries, with SEO, first-party analytics, email, the shared phone line and hub SSO. R2 turns enquiries into signed, paid projects. R3 grows traffic and partners. R4 adds compliance, crypto payments and depth.
 
+> Owner decision 2026-11-15: TokenRocket does not use the shared phone line (Quo) at all. Every row below about the shared line, Quo, calls, Call and Text buttons, phone notes, call scripts, missed calls, caller matching, the pop-up and transactional texts is dropped for this business (migration `0030`). Email and in-account updates stay.
+
+
 | Release | Goal | Size |
 |---|---|---|
 | R1 | Platform base + public site + enquiries, leads, signals, email, phone, SEO, hub contract | L |

@@ -33,8 +33,8 @@ select test.eq('an ordinary alert reaches every active Sales and Admin member', 
 select test.ok('it is held for the person in quiet hours', (select snoozed_until is not null from app.alert where staff_id = :sam and code = 'lead_new') or app.quiet_now(:sam) is null);
 select test.eq('a held alert is not in the list or the count', (select (app.door(:sam, 'aal2', 'staff_read', 'alerts', '{}') ->> 'unread')::int), case when app.quiet_now(:sam) is null then 1 else 0 end);
 select test.eq('and it shows at once for the others', (select (app.door(:sky, 'aal2', 'staff_read', 'alerts', '{}') ->> 'unread')::int), 1);
-select test.eq('an urgent alert is never held', (select count(*) from app.alert where code = 'missed_call' and snoozed_until is not null) + app.alert_raise('missed_call', 'A call was missed', 'x', '/staff') - 3, 0::bigint);
-select test.ok('urgent shows for the person in quiet hours', (select snoozed_until is null from app.alert where staff_id = :sam and code = 'missed_call'));
+select test.eq('an urgent alert is never held', (select count(*) from app.alert where code = 'lead_unassigned' and snoozed_until is not null) + app.alert_raise('lead_unassigned', 'A lead has waited', 'x', '/staff') - 3, 0::bigint);
+select test.ok('urgent shows for the person in quiet hours', (select snoozed_until is null from app.alert where staff_id = :sam and code = 'lead_unassigned'));
 select test.lives('a person saves their quiet hours', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'alert_prefs_save', '{"quiet_from":1260,"quiet_until":480,"focus_minutes":60}')$$);
 select test.ok('unticked means off, and focus time holds alerts', (select not quiet_on and focus_until > now() from app.alert_prefs where staff_id = :sam) and app.quiet_now(:sam) is not null);
 select test.throws('hours come from the half-hour list', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'alert_prefs_save', '{"quiet_from":7,"quiet_until":480}')$$, '%from the lists%');
@@ -43,7 +43,7 @@ select test.lives('admin narrows an alert to Admin and turns another off', $$sel
 select test.eq('the rule decides who is alerted', app.alert_raise('lead_new', 'New enquiry TR-2', 'x', '/staff/leads'), 1);
 select test.eq('an alert that is off raises nothing', app.alert_raise('visitor_hot', 'x', 'x', '/staff/visitors'), 0);
 select test.throws('a rule needs at least one role', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'alert_rule_save', '{"rule":"lead_new","enabled":"on","tier":"normal","who":"owner"}')$$, '%at least one role%');
-select test.ok('a person sees only the rules for their role', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'alert_prefs', '{}') -> 'rules')) = 7);
+select test.ok('a person sees only the rules for their role', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'alert_prefs', '{}') -> 'rules')) = 6);
 select app.door(:admin, 'aal2', 'admin_do', 'alert_rule_save', '{"rule":"lead_new","enabled":"on","tier":"normal","who":"admin,sales"}');
 
 -- saved drafts and the continue email
@@ -66,20 +66,11 @@ update app.enquiry_draft set created_at = now() - interval '31 days' where email
 select app.tick_minute();
 select test.ok('old drafts are purged by the tick', not exists (select 1 from app.enquiry_draft where email = 'r2@example.test'));
 
--- the shared number arrives from the hub; phone notes
-select test.throws('the shared number cannot be typed in Settings', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'setting_set', '{"key":"phone.shared_number","value":"+15550100000"}')$$, '%Almash hub%');
-select test.throws('the hub must send E.164', $$select app.comms_line_set('555')$$, '%E.164%');
-select app.comms_line_set('+15550100000');
-select test.eq('the hub sets the shared number', app.site_public() #>> '{settings,phone.shared_number}', '+15550100000');
-select app.missed_call('+15550100077');
-create temp table t_p as select id from app.lead where phone = '+15550100077';
-select test.ok('a missed call raises the urgent alert', exists (select 1 from app.alert where code = 'missed_call' and url = '/staff/leads/' || (select id from t_p)));
-select test.throws('a phone note needs the lead to be yours', format($$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'phone_note', '{"id":"%s","body":"Asked about a launch"}')$$, (select id from t_p)), '%Claim this lead%');
-select app.door(:sam, 'aal2', 'staff_do', 'lead_claim', jsonb_build_object('id', (select id from t_p)));
-select test.lives('the owner adds a phone note', format($$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'phone_note', '{"id":"%s","body":"Asked about a launch"}')$$, (select id from t_p)));
-select test.eq('one thread for the number, tagged with this business', (select tagged_brand || '/' || array_to_string(matched_brands, ',') from app.phone_thread where phone = '+15550100077'), 'tokenrocket/tokenrocket');
-select test.eq('the owner reads it', (select jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'phone_notes', jsonb_build_object('id', id)) -> 'rows') from t_p), 1);
-select test.eq('a colleague who does not own the lead reads nothing', (select jsonb_array_length(app.door(:sky, 'aal2', 'staff_read', 'phone_notes', jsonb_build_object('id', id)) -> 'rows') from t_p), 0);
+-- no shared line: the number, the hub's push of it, missed calls and phone notes are gone (0030)
+select test.ok('the shared number is no setting', not exists (select 1 from app.setting where key = 'phone.shared_number') and not (app.site_public() -> 'settings' ? 'phone.shared_number'));
+select test.ok('the hub-push and missed-call functions are gone', not exists (select 1 from pg_proc where proname in ('comms_line_set', 'missed_call', 'lead_call', 'call_scripts', 'phone_notes', 'phone_note_add')));
+select test.throws('there is no phone note to add', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'staff_do', 'phone_note', '{"id":"00000000-0000-4000-8000-000000000000","body":"x"}')$$, '%not available%');
+select test.ok('there is no missed-call alert rule', not exists (select 1 from app.alert_rule where rule = 'missed_call'));
 select test.ok('TokenRocket sends no texts: the lead text route is gone', not exists (select 1 from pg_proc where proname in ('lead_text_target', 'lead_text_sent', 'notice_texts_due')));
 
 -- the visitor map: counts by country only

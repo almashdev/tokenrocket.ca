@@ -141,8 +141,8 @@ select test.ok('an urgent notice is emailed and in the account', exists (select 
   and (app.client_home(:'cl') -> 'updates') @> '[{"code":"balance_overdue"}]');
 select test.ok('a notice has no text state any more', not exists (select 1 from information_schema.columns where table_schema = 'app' and table_name = 'notice' and column_name like 'text%'));
 
--- the hub sees the project on the phone line
-select test.ok('a caller''s live project is on the pop-up with the delivery lane', (app.int_customer_lookup('+15550100701', null) -> 'customers' -> 0 -> 'open_items') @> '[{"kind":"project","lane":"delivery"}]');
+-- the hub sees the project on the customer card, found by email (a phone number finds nothing here)
+select test.ok('a client''s live project is on the card with the delivery lane', (app.int_customer_lookup(null, 'nova@example.test') -> 'customers' -> 0 -> 'open_items') @> '[{"kind":"project","lane":"delivery"}]');
 select test.ok('data health runs clean on this data', jsonb_array_length(app.data_health(true)) = 0);
 select test.ok('Finance reads payments, open invoices and unmatched transfers', (app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'rows') is not null);
 select test.throws('Sales cannot read payments', format($$select app.door(%L, 'aal2', 'staff_read', 'payments', '{}')$$, :'s1'), '%Finance or an Admin%');

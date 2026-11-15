@@ -28,7 +28,7 @@
       "prompt": "Where do you see every project enquiry?",
       "options": [
         "On Visitors",
-        "On Calls",
+        "On Alerts",
         "On Enquiries"
       ],
       "answer": 2,

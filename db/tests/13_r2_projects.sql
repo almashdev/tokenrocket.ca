@@ -1,5 +1,5 @@
 -- R2 core (0024): one proposal per enquiry, accept and sign, the deposit, invoices, refunds with approval, expiry,
--- notices and texts, client isolation.
+-- notices (email and the account, never a text), client isolation. Paid in crypto (see 14_crypto.sql for the watcher).
 select test.suite('r2 projects');
 select test.mk_staff('r2sales', 'sales') as s1 \gset
 select test.mk_staff('r2sales2', 'sales') as s2 \gset
@@ -51,23 +51,28 @@ select test.eq('milestones come from the proposal', (select count(*) from app.mi
 select test.ok('the client and staff are told', exists (select 1 from app.notice where code = 'proposal_accepted' and project_id = :'proj') and exists (select 1 from app.email_job where code = 'staff_proposal_accepted'));
 select id as dep, number as depno from app.invoice where project_id = :'proj' and kind = 'deposit' \gset
 select id as cl from app.client where email = 'nova@example.test' \gset
-select test.throws('the deposit waits for the signature', format($$select app.invoice_pay_begin('{"invoice_id":"%s","client_id":"%s","token_sha256":"%s"}')$$, :'dep', :'cl', repeat('e', 64)), '%Sign the statement%');
+select test.throws('the deposit waits for the signature', format($$select app.crypto_pay_begin('{"invoice_id":"%s","client_id":"%s","token_sha256":"%s"}')$$, :'dep', :'cl', repeat('e', 64)), '%Sign the statement%');
 -- the kit's sign flow (the server makes the request with the same fields and signs it)
 select app.sign_request_create(null, jsonb_build_object('token_sha256', repeat('f', 64), 'kind', 'sow', 'subject', 'project:' || :'proj', 'party_id', :'cl', 'signer_name', 'Nova Client',
   'signer_email', 'nova@example.test', 'fields', app.sow_fields(:'prop'), 'content_sha256', repeat('1', 64))) as sreq \gset
 select app.sign_complete(repeat('f', 64), jsonb_build_object('method', 'typed', 'signed_name', 'Nova Client', 'consent', true, 'consent_text', 'I agree to sign this document electronically.', 'content_sha256', repeat('1', 64)));
 select test.ok('a signed statement moves the project to signed and queues the certified copy', (select status from app.project where id = :'proj') = 'signed'
   and exists (select 1 from app.pdf_job where ref = :'sreq' and kind = 'signed_copy') and exists (select 1 from app.notice where code = 'sow_signed'));
-select test.throws('another client cannot pay this invoice', format($$select app.invoice_pay_begin('{"invoice_id":"%s","client_id":"%s","token_sha256":"%s"}')$$, :'dep', '00000000-0000-4000-8000-00000000dead', repeat('e', 64)), '%not found%');
-select app.invoice_pay_begin(jsonb_build_object('invoice_id', :'dep', 'proposal_token_sha256', repeat('c', 64), 'token_sha256', repeat('e', 64))) ->> 'amount_cents' as due \gset
-select test.eq('the pay link asks for what is due', :'due', '791000');
-select id as preq from app.payment_request where token_sha256 = repeat('e', 64) \gset
-select app.payreq_attach(:'preq', 'pi_test_r2_1');
-select app.payreq_settle(:'preq', jsonb_build_object('id', 'pi_test_r2_1', 'status', 'succeeded', 'amount', 791000, 'amount_received', 791000, 'currency', 'cad', 'card', jsonb_build_object('last4', '4242')));
+select test.throws('another client cannot pay this invoice', format($$select app.crypto_pay_begin('{"invoice_id":"%s","client_id":"%s","token_sha256":"%s"}')$$, :'dep', '00000000-0000-4000-8000-00000000dead', repeat('e', 64)), '%not found%');
+select app.crypto_pay_begin(jsonb_build_object('invoice_id', :'dep', 'proposal_token_sha256', repeat('c', 64), 'token_sha256', repeat('e', 64)));
+select test.eq('the pay page asks for what is due', (app.crypto_pay_view(repeat('e', 64)) ->> 'due_cents'), '791000');
+select test.eq('no coin is offered before an Admin adds a wallet', jsonb_array_length(app.crypto_pay_view(repeat('e', 64)) -> 'offered'), 0);
+select app.door(:'adm', 'aal2', 'admin_do', 'wallet_save', '{"chain":"tron","address":"TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"}');
+-- a CAD invoice paid in USDT on Tron at 1.40 CAD per USDT: 7910.00 / 1.40 = 5650.000000, plus a tag in the cents
+select (app.crypto_quote_prepare(repeat('e', 64), 'usdt-tron') ->> 'wallet_id') as wal \gset
+select app.crypto_quote_make(repeat('e', 64), jsonb_build_object('asset_code', 'usdt-tron', 'wallet_id', :'wal', 'rate', '1.4', 'rate_source', 'test', 'base_units', '5650000000')) ->> 'id' as q1 \gset
+select (select amount_units from app.crypto_quote where id = :'q1') as units \gset
+select 'a' || substr(md5('r2dep'), 1, 63) as tx \gset
+select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdt-tron', 'tx_hash', substr(md5('r2dep') || md5('r2dep2'), 1, 64),
+  'to', 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE', 'units', :'units', 'confirmations', 25))));
 select test.ok('paid: the invoice is paid and the project is deposit paid with dated milestones', (select status from app.invoice where id = :'dep') = 'paid'
   and (select status from app.project where id = :'proj') = 'deposit_paid' and not exists (select 1 from app.milestone where project_id = :'proj' and due_on is null));
-select test.ok('a receipt is emailed', exists (select 1 from app.email_job where code = 'payment_receipt' and to_address = 'nova@example.test'));
-select test.ok('a webhook event applies once', app.payment_event_once('evt_r2_1', 'payment_intent.succeeded') and not app.payment_event_once('evt_r2_1', 'payment_intent.succeeded'));
+select test.ok('a receipt is emailed with the transaction', exists (select 1 from app.email_job where code = 'payment_receipt' and to_address = 'nova@example.test' and data -> 'paid' -> 0 ->> 'tx_hash' is not null));
 
 -- client isolation
 select app.client_link_begin('other@example.test', 'tokentokentokentokentoken02', repeat('2', 64), 'rk') as nobody \gset
@@ -91,20 +96,29 @@ select test.eq('delivery issues the balance invoice', (select total_cents from a
 select test.throws('a project skips no step', format($$select app.door(%L, 'aal2', 'staff_do', 'project_status', '{"id":"%s","status":"closed"}')$$, :'fin', :'proj'), '%invoice is still open%');
 select test.ok('every status move is in the history', (select count(*) from app.status_log where entity_id = :'proj') = 5);
 
--- refunds: within the Finance limit at once; above it an Admin who did not ask decides
-select id as pay from app.payment where reference = :'depno' and kind = 'charge' \gset
-select test.throws('Sales cannot refund', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"10","reason":"test"}')$$, :'s1', :'pay'), '%Finance or an Admin%');
-select test.throws('a refund is never above what was taken', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"9000","reason":"too much"}')$$, :'fin', :'pay'), '%Refund up to%');
-select test.eq('within the limit it is ready at once', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '100', 'reason', 'Goodwill')) ->> 'ready'), 'true');
-select test.eq('above the limit it waits', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '2000', 'reason', 'Scope cut')) ->> 'ready'), 'false');
+-- refunds: within the Finance limit at once; above it an Admin who did not ask decides; nothing sends funds: a person
+-- sends it from the wallet and records the hash
+select id as pay from app.payment where reference = :'depno' and kind = 'crypto' \gset
+select test.throws('Sales cannot refund', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"10","reason":"test","to_address":"TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"}')$$, :'s1', :'pay'), '%Finance or an Admin%');
+select test.throws('a refund is never above what was taken', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"9000","reason":"too much","to_address":"TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"}')$$, :'fin', :'pay'), '%Refund up to%');
+select test.throws('a refund needs the client''s address on the right network', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"10","reason":"Goodwill","to_address":"0x52908400098527886E0F7030069857D2E4169EE7"}')$$, :'fin', :'pay'), '%Tron address%');
+select test.throws('a refund never goes to our own wallet', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"payment_id":"%s","amount":"10","reason":"Goodwill","to_address":"TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"}')$$, :'fin', :'pay'), '%our own%');
+select test.eq('within the limit it is approved at once', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '100', 'reason', 'Goodwill', 'to_address', 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7')) ->> 'waiting'), 'false');
+select test.ok('and waits for someone to send it, with a to-do', exists (select 1 from app.todo where subject like 'refund_send:%' and done_at is null) and not exists (select 1 from app.payment where kind = 'refund'));
+select test.eq('above the limit it waits', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '2000', 'reason', 'Scope cut', 'to_address', 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7')) ->> 'waiting'), 'true');
 select id as ask from app.refund_ask where status = 'waiting' \gset
 select test.throws('Finance cannot approve', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', '{"id":"%s","approve":true}')$$, :'fin', :'ask'), '%administrators%');
-select app.door(:'adm', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '1500', 'reason', 'Admin ask'));
+select test.throws('a waiting refund cannot be marked sent', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"%s"}')$$, :'fin', :'ask', repeat('ab', 32)), '%Only an approved%');
+select app.door(:'adm', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '1500', 'reason', 'Admin ask', 'to_address', 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7'));
 select test.throws('nobody approves their own refund', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', '{"id":"%s","approve":true}')$$, :'adm',
   (select id from app.refund_ask where asked_by = :'adm')), '%another Admin%');
-select test.eq('another Admin approves', (app.door(:'adm2', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', :'ask', 'approve', true)) ->> 'ready'), 'true');
-select app.refund_event(jsonb_build_object('refund_id', 're_r2_1', 'status', 'succeeded', 'amount', 200000, 'intent_id', 'pi_test_r2_1'));
-select test.ok('a refund tells the client and closes the ask', exists (select 1 from app.notice where code = 'refund_issued') and (select status from app.refund_ask where id = :'ask') = 'done');
+select test.eq('another Admin approves', (app.door(:'adm2', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', :'ask', 'approve', true)) ->> 'ok'), 'true');
+select test.throws('the hash must be a Tron transaction', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"0x12"}')$$, :'fin', :'ask'), '%Tron transaction hash%');
+select app.door(:'fin', 'aal2', 'staff_do', 'refund_sent', jsonb_build_object('id', :'ask', 'tx_hash', repeat('cd', 32), 'units', '1428.57'));
+select test.ok('a refund sent tells the client with the hash and closes the ask', exists (select 1 from app.notice where code = 'refund_issued' and vars ->> 'tx_hash' = repeat('cd', 32))
+  and (select status from app.refund_ask where id = :'ask') = 'done' and (select refunded_cents from app.payment where id = :'pay') = 200000);
+select test.throws('the same refund hash is recorded once', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"%s"}')$$, :'fin',
+  (select id from app.refund_ask where status = 'approved' and amount_cents = 10000), repeat('cd', 32)), '%payment_refund_once%');
 select test.ok('a manual payment needs a role with a limit', (select max_cents from app.manual_payment_limit where role = 'finance') > 0 and not exists (select 1 from app.manual_payment_limit where role = 'sales'));
 
 -- expiry becomes a lead
@@ -121,26 +135,15 @@ select test.ok('an expired proposal emails the client and goes back to the lead 
 select test.throws('an expired proposal cannot be accepted', format($$select app.proposal_accept(%L, '{"terms":true}')$$, repeat('4', 64)), '%no longer open%');
 select test.lives('it can be reopened as a new draft', format($$select app.door(%L, 'aal2', 'staff_do', 'proposal_reopen', '{"id":"%s"}')$$, :'adm', (select id from app.proposal where enquiry_id = :'enq2')));
 
--- urgent texts: email always; a text only when allowed, signed by a person, capped, STOP respected
-update app.setting set value = '"+15550100999"' where key = 'phone.shared_number';
-select app.notify('payment_failed', 'client', :'cl', :'proj', null, '{}'::jsonb, true, 't1');
-select app.notify('payment_failed', 'client', :'cl', :'proj', null, '{}'::jsonb, true, 't2');
-select app.notify('payment_failed', 'client', :'cl', :'proj', null, '{}'::jsonb, true, 't3');
-select test.eq('texts due carry the person who signs them', (select jsonb_array_length(app.notice_texts_due(10))), 3);
-select app.notice_texted(id, true) from app.notice where dedupe in ('t1', 't2');
-update app.notice set text_state = 'due' where dedupe = 't3';
-select app.notice_texts_due(10);
-select test.eq('the daily cap holds', (select text_note from app.notice where dedupe = 't3'), 'daily text limit reached');
-insert into app.phone_thread (phone, marketing_opt_out) values ('+15550100701', true) on conflict (phone) do update set marketing_opt_out = true;
-update app.notice set texted_at = now() - interval '2 days' where dedupe in ('t1', 't2');
+-- notices: email and the client's account; TokenRocket never texts
 select app.notify('balance_overdue', 'client', :'cl', :'proj', null, '{}'::jsonb, true, 't4');
-select app.notice_texts_due(10);
-select test.eq('a number that sent STOP gets no text', (select text_note from app.notice where dedupe = 't4'), 'the number sent STOP');
-select test.ok('the email still went', exists (select 1 from app.email_job where dedupe_key like 'notice|' || (select id from app.notice where dedupe = 't4') || '%'));
+select test.ok('an urgent notice is emailed and in the account', exists (select 1 from app.email_job where dedupe_key like 'notice|' || (select id from app.notice where dedupe = 't4') || '%')
+  and (app.client_home(:'cl') -> 'updates') @> '[{"code":"balance_overdue"}]');
+select test.ok('a notice has no text state any more', not exists (select 1 from information_schema.columns where table_schema = 'app' and table_name = 'notice' and column_name like 'text%'));
 
 -- the hub sees the project on the phone line
 select test.ok('a caller''s live project is on the pop-up with the delivery lane', (app.int_customer_lookup('+15550100701', null) -> 'customers' -> 0 -> 'open_items') @> '[{"kind":"project","lane":"delivery"}]');
 select test.ok('data health runs clean on this data', jsonb_array_length(app.data_health(true)) = 0);
-select test.ok('Finance reads payments, open invoices and disputes', (app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'rows') is not null);
+select test.ok('Finance reads payments, open invoices and unmatched transfers', (app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'rows') is not null);
 select test.throws('Sales cannot read payments', format($$select app.door(%L, 'aal2', 'staff_read', 'payments', '{}')$$, :'s1'), '%Finance or an Admin%');
 select test.lives('every staff read of a project works for every role', format($$select app.door(%L, 'aal2', 'staff_read', 'project', '{"id":"%s"}'), app.door(%L, 'aal2', 'staff_read', 'projects', '{}'), app.door(%L, 'aal2', 'staff_read', 'approvals', '{}')$$, :'del', :'proj', :'s1', :'fin'));

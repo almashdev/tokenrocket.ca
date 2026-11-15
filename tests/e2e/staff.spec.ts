@@ -5,6 +5,7 @@ import { ADMIN_PAGES, MONEY_PAGES, SALES_PAGES, STAFF_PAGES, checkPage, signIn }
 const ROLES = ['admin', 'sales', 'delivery', 'finance'] as const;
 for (const role of ROLES) {
   test(`crawl as ${role}`, async ({ page }) => {
+    test.setTimeout(120_000)   // every page of the role's menu with axe: the Admin menu has 23 pages since R2
     await signIn(page, role);
     const mine = [...STAFF_PAGES, ...(role === 'admin' || role === 'sales' ? SALES_PAGES : []), ...(role === 'admin' || role === 'finance' ? MONEY_PAGES : []), ...(role === 'admin' ? ADMIN_PAGES : [])];
     for (const path of mine) await checkPage(page, path);

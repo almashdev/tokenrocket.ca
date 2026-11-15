@@ -1,6 +1,6 @@
 ---
 title: Client guide
-blurb: Start a project with TokenRocket and pick up a saved request.
+blurb: Start a project, accept and pay your proposal, and follow the work in your account.
 audience: public
 sort: 12
 ---
@@ -36,3 +36,32 @@ Scale | We keep what works going after launch.
 | The form will not send | It lists what is missing beside the button. Fill those fields and press **Start a Project** again. |
 | The link says it has no request | The link is old or mistyped. Reply to your confirmation email. |
 | You did not get a confirmation | Check your spam folder, then send the form again. |
+
+## Your proposal {#proposal}
+> blurb: Accept, sign and pay on one page.
+
+1. Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.
+2. Read the statement of work under it. It is the agreement for your project.
+3. Type your full name as it shows, tick both boxes and press **Accept and sign**.
+4. Press the pay button and pay the deposit by card. Work starts once it is paid.
+5. A certified copy of what you signed is kept in your client account.
+
+> Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.
+
+## Your client account {#account}
+> blurb: Milestones, invoices, documents and messages.
+
+1. Open **Client sign-in** at the foot of any page and enter your email address.
+2. Press the button in the email we send. The link works once, for 20 minutes.
+3. **Projects** shows each project, what is next and what is due.
+4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.
+5. Pay an invoice with its pay button, and open its PDF any time.
+6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**.
+7. Write to the team under Messages and press **Send message**.
+
+| You get an email when | And a text when |
+| --- | --- |
+| Your proposal is ready, and once before it closes | Never for proposals |
+| You sign, and when a payment is received | A card payment did not go through |
+| A milestone is done or ready for your approval | An invoice is past its due date (from the second reminder) |
+| An invoice is issued or a refund is sent | Reply STOP to turn texts off; email still comes |

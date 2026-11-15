@@ -20,6 +20,10 @@ Only what needs the owner. Everything else is done by the deploy. Nothing here n
 | 14 | Chain data source | With step 13 | Pick the provider of the live chain figures and put its JSON address in Admin > Settings > Seo ("Chain data feed"; shape in `src/integrations/chain-feed/adapter.ts`), or type figures by hand with their source in Admin > Search pages. Figures older than 48 hours turn a chain's pages noindex. |
 | 15 | Cloudflare cache rule for search pages | After the first deploy | One Cache Rule for `/services/*/*` and `/cost/*`: eligible for cache, respect origin headers. |
 | 16 | Store apps | When R2 client accounts ship | Follow `docs/apps/publish.md` (Almash Corp Apple and Google accounts, Firebase project, upload key, GitHub secrets). |
+| 17 | Stripe account and keys | Before the first proposal is paid | Apply for the TokenRocket Stripe account under the legal entity (marketing and community services, no token sales; OPEN_QUESTIONS 5). In Stripe: Developers > API keys > Create restricted key (write on PaymentIntents, Customers, Refunds; read on Charges and Disputes); Developers > Webhooks > Add endpoint `https://tokenrocket.ca/api/webhooks/stripe` with the events listed in the kit (`STRIPE_EVENTS`). The key, the publishable key and the signing secret go into the server env (`STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYMENTS_PROVIDER=stripe`). Until then the proposal page offers bank transfer by reply. |
+| 18 | Our real prices | Before Sales send proposals from the list | Admin > Prices: type each package and add-on in USD and CAD. Nothing is priced until then (proposals can still be written line by line). |
+| 19 | Counsel review | Before the first client signs | Read Admin > Statement of work and the new `/terms` and `/privacy` (version 2). Publish any change from Admin > Statement of work. |
+| 20 | R2 defaults | When convenient | Confirm or change in Admin > Settings: deposit 50 percent, proposals open 7 days, HST 13 percent for Canadian clients, invoices due in 14 days, Finance refund limit 1,000.00, 80 percent of the deposit back before work starts, urgent texts 2 a day. Full list in `docs/releases/r2.md`. |
 
 ## Before pushing to GitHub
 
@@ -27,4 +31,4 @@ Done 2026-11-13: the history was rewritten so the personal mailbox that sat in t
 
 ## Done without the owner (for the record)
 
-Server env file from `.env.example`, database and app slot, DNS records, Turnstile widget, SES identity and SNS topic, email aliases for the desks (projects@, privacy@, hello@), hub registration (brand row, scripts tab, internal API keys), the minute tick timer.
+Server env file from `.env.example` (including the document storage bucket, `STORAGE_*`), database and app slot, DNS records, Turnstile widget, SES identity and SNS topic, email aliases for the desks (projects@, privacy@, hello@), hub registration (brand row, scripts tab, internal API keys), the minute tick timer.

@@ -79,3 +79,70 @@ Won or lost | The client said yes or no.
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
 | A text did not send | Check the number on the lead and the status on **Activity**, then try again. |
 | A page shows an error | Reload the page once. If it stays, use **Send report** on **Alerts**. |
+
+## Write and send a proposal {#proposals}
+> blurb: For Sales: one proposal per enquiry, from the price list.
+
+1. Open the lead, then press **Write the proposal** beside its enquiry (or **Proposal** in **Enquiries**).
+2. Write what we will do at the top. The client reads it first.
+3. Pick each line from the price list, or choose **Written line** and type a name and a price. Set the quantity.
+4. Add the milestones with the week each one lands, counted from the deposit.
+5. Tick **Canadian client** for a client in Canada: HST is added. Others pay no Canadian tax.
+6. Press **Save the draft**. Check the total, then press **Send the proposal**.
+7. The client gets one email with the link. They accept, sign and pay the deposit on one page.
+
+> Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. To change a sent proposal, press **Withdraw the proposal**, then write a new one.
+
+| What happens | When |
+| --- | --- |
+| One reminder email to the client | Two days before the proposal closes (a setting) |
+| The proposal closes and the lead comes back to you with a to-do | On its last day, if nobody accepted |
+| **Reopen as a new draft** | Any time after it closed or was withdrawn |
+| The project is booked | The moment the client accepts |
+
+## Run a project {#projects}
+> blurb: For Delivery: milestones, deliverables, messages.
+
+1. Open **Projects**. **Now** shows every project in progress; open one by its number.
+2. An Admin assigns the delivery lead. The lead plans the milestones: add each with its date. Tick **Client approves it** when the client must sign it off.
+3. When the deposit is paid, press **Start the work**. The client is told.
+4. To hand over a milestone, write a note and press **Deliver**. One that needs approval waits for the client; the rest are done at once.
+5. When every milestone is done, press **Mark delivered**. The balance invoice goes to the client by itself.
+6. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
+
+| Status | What it means |
+| --- | --- |
+| accepted | The client accepted; the statement of work is not signed yet |
+| signed | Signed; the deposit is not paid yet |
+| deposit paid | Paid; ready to start |
+| live | Work in progress |
+| delivered | Every milestone is done; the balance is invoiced |
+| closed | Every invoice is settled |
+| cancelled | Ended by an Admin, with the reason |
+
+> Good to know: Delivery takes calls and texts about live projects. Sales keep new enquiries, proposals and pricing.
+
+## Changes to the scope {#changes}
+> blurb: Price a change; the client accepts it in their account.
+
+1. A change the client asks for shows under Changes to the scope, with an alert and a to-do.
+2. Write the price before tax (0 for no charge), any extra weeks and a note, then press **Send the price**.
+3. To suggest a change yourself, write it under Propose a change and press **Send to the client**.
+4. The client accepts or declines it in their account. An accepted change with a price gets its own invoice.
+
+## Money for Finance {#money}
+> blurb: Invoices, payments by hand, refunds and approvals.
+
+1. **Payments** lists every payment, the open invoices, disputes and card payments with no invoice. Press **Download payments (CSV)** for the books.
+2. To record a wire, e-Transfer or cheque, open the project, type the amount and reference on the invoice and press **Record**. Your role has a limit per payment.
+3. To charge something extra, write what it is for and the amount, then press **Issue invoice**.
+4. To void an unpaid invoice, write why and press **Void**.
+5. To refund, type the amount and why beside the payment and press **Refund**. Within the Finance limit it goes at once; above it, it waits in **Approvals** for an Admin who did not ask.
+6. When every invoice is settled, press **Close the project**.
+
+| Reminder | When |
+| --- | --- |
+| Overdue invoice email to the client | After the due date, then every 7 days, 3 at most (settings) |
+| A text as well | From the second reminder, when allowed |
+| A to-do for Finance | With the first reminder |
+| Your daily digest | Each morning at the digest hour |

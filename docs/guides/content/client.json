@@ -1,7 +1,7 @@
 {
   "portal": "client",
   "title": "Client guide",
-  "blurb": "Start a project with TokenRocket and pick up a saved request.",
+  "blurb": "Start a project, accept and pay your proposal, and follow the work in your account.",
   "audience": [
     "public"
   ],
@@ -30,6 +30,22 @@
       "blurb": "",
       "body_md": "| Problem | What to do |\n| --- | --- |\n| The form will not send | It lists what is missing beside the button. Fill those fields and press **Start a Project** again. |\n| The link says it has no request | The link is old or mistyped. Reply to your confirmation email. |\n| You did not get a confirmation | Check your spam folder, then send the form again. |",
       "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>The form will not send</td><td>It lists what is missing beside the button. Fill those fields and press <b class=\"gd-ui\">Start a Project</b> again.</td></tr><tr><td>The link says it has no request</td><td>The link is old or mistyped. Reply to your confirmation email.</td></tr><tr><td>You did not get a confirmation</td><td>Check your spam folder, then send the form again.</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "proposal",
+      "kind": "chapter",
+      "title": "Your proposal",
+      "blurb": "Accept, sign and pay on one page.",
+      "body_md": "1. Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.\n2. Read the statement of work under it. It is the agreement for your project.\n3. Type your full name as it shows, tick both boxes and press **Accept and sign**.\n4. Press the pay button and pay the deposit by card. Work starts once it is paid.\n5. A certified copy of what you signed is kept in your client account.\n\n> Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Read the statement of work under it. It is the agreement for your project.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Type your full name as it shows, tick both boxes and press <b class=\"gd-ui\">Accept and sign</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press the pay button and pay the deposit by card. Work starts once it is paid.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">A certified copy of what you signed is kept in your client account.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.</div></aside>"
+    },
+    {
+      "slug": "account",
+      "kind": "chapter",
+      "title": "Your client account",
+      "blurb": "Milestones, invoices, documents and messages.",
+      "body_md": "1. Open **Client sign-in** at the foot of any page and enter your email address.\n2. Press the button in the email we send. The link works once, for 20 minutes.\n3. **Projects** shows each project, what is next and what is due.\n4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.\n5. Pay an invoice with its pay button, and open its PDF any time.\n6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**.\n7. Write to the team under Messages and press **Send message**.\n\n| You get an email when | And a text when |\n| --- | --- |\n| Your proposal is ready, and once before it closes | Never for proposals |\n| You sign, and when a payment is received | A card payment did not go through |\n| A milestone is done or ready for your approval | An invoice is past its due date (from the second reminder) |\n| An invoice is issued or a refund is sent | Reply STOP to turn texts off; email still comes |",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Client sign-in</b> at the foot of any page and enter your email address.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press the button in the email we send. The link works once, for 20 minutes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Projects</b> shows each project, what is next and what is due.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">On a project, approve a deliverable with <b class=\"gd-ui\">Approve</b>, or write what to change and press <b class=\"gd-ui\">Ask for changes</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Pay an invoice with its pay button, and open its PDF any time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">6</span><div class=\"gd-t\">Ask for a change to the scope with <b class=\"gd-ui\">Send the change</b>. We price it; press <b class=\"gd-ui\">Accept the change</b> or <b class=\"gd-ui\">Decline</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">7</span><div class=\"gd-t\">Write to the team under Messages and press <b class=\"gd-ui\">Send message</b>.</div></li></ol></div><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">You get an email when</th><th scope=\"col\">And a text when</th></tr></thead><tbody><tr><td>Your proposal is ready, and once before it closes</td><td>Never for proposals</td></tr><tr><td>You sign, and when a payment is received</td><td>A card payment did not go through</td></tr><tr><td>A milestone is done or ready for your approval</td><td>An invoice is past its due date (from the second reminder)</td></tr><tr><td>An invoice is issued or a refund is sent</td><td>Reply STOP to turn texts off; email still comes</td></tr></tbody></table></div>"
     }
   ]
 }

@@ -42,7 +42,7 @@
       "options": [
         "Claim this lead",
         "Ask an Admin to show the number",
-        "Send text"
+        "Release to the pool"
       ],
       "answer": 1,
       "explain": "An Admin gets a to-do and you get an alert when it is shown."

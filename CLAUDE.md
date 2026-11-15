@@ -23,7 +23,7 @@ This file is read at the start of every Claude Code session in this repo. Follow
 
 - Next.js (App Router, TypeScript, `output: 'standalone'`) in one Docker container on the Almash server (slug `tokenrocket`, database code `tr`, network 172.30.5.0/24), behind Caddy, with Cloudflare's free proxy in front.
 - Postgres with a slim Supabase set: auth, rest, storage (auth and storage only matter from R2, when client accounts and deliverables arrive). No Kong, no Studio, no Edge Functions runtime: anything CarmaCars runs as an Edge Function runs here in the minute tick (`/api/tick`).
-- Email: Amazon SES, Resend as the transactional fallback. Texts and calls: the shared Quo line through the hub gateway. Payments: Stripe, one account for this business, restricted keys.
+- Email: Amazon SES, Resend as the transactional fallback. Calls: the shared Quo line through the hub gateway; TokenRocket sends no texts. Payments: crypto to TokenRocket's own wallets (public addresses in Admin > Wallets, never a key), watched on public chain APIs; no card processor.
 - Files: Supabase Storage on disk, served through the app after a permission check.
 - Node 22. No package without a size check. Heavy libraries by dynamic `import()`.
 

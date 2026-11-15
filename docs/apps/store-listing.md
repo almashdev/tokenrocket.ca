@@ -15,9 +15,9 @@ wording on every CI run (`apps/tokenrocket/scripts/check-app.mjs`).
 | Links | `privacy_url.txt`, `support_url.txt`, `marketing_url.txt` | Privacy policy: https://tokenrocket.ca/privacy |
 | Graphics | The icon comes from the build | `store/android/play-icon-512.png`, `store/android/feature-graphic.png` |
 
-Category: **Business** (App Store and Google Play). Price: free. No in-app purchases: projects are services paid by
-card through Stripe, which both stores allow outside their billing. **No crypto feature in the app**: no wallet, no
-token, no crypto payment (crypto invoices open the site in the browser), so neither store treats it as a financial or
+Category: **Business** (App Store and Google Play). Price: free. No in-app purchases: projects are services, invoiced and
+paid on our website, outside both stores' billing. **No crypto feature in the app**: no wallet, no token, no crypto
+payment (the payment page shows only a link to open it in the browser), so neither store treats it as a financial or
 crypto app. The listing never mentions prices, listings or returns of any token.
 
 ## One app for clients and staff
@@ -33,7 +33,7 @@ Data used to track you: **No**. Everything below is linked to the person and use
 | Apple category | Data type | Why |
 | --- | --- | --- |
 | Contact Info | Name, Email Address, Phone Number | Account, proposals, invoices; support |
-| Financial Info | Payment Info | Card payments (Stripe processes them; we keep the brand and last four digits) |
+| Financial Info | Payment Info | Invoices and the record of payments made on the website (amounts, transaction references) |
 | User Content | Photos or Videos, Other User Content | Files added to a project; signatures |
 | User Content | Customer Support | Messages to our team |
 | Identifiers | User ID; Device ID | The account; the push address of the device (only with alerts on) |
@@ -44,15 +44,15 @@ No location is collected. Face ID and fingerprints never leave the phone.
 
 ## Privacy: Google Play "Data safety" answers
 
-Collects data: **Yes**. Shares data: **No** (service providers that act for us: Stripe, Amazon SES, Resend, Quo,
+Collects data: **Yes**. Shares data: **No** (service providers that act for us: Amazon SES, Resend,
 Firebase). Encrypted in transit: **Yes**. Deletion on request: **Yes** (in the app from R2a and at
 https://tokenrocket.ca/privacy). Types: personal info (name, email, phone), financial info (payment info), photos and
 files, messages, app activity (page views), device IDs (push address, optional).
 
 ## Age rating
 
-App Store: **None** to every content question; unrestricted web access **No** (the app opens only tokenrocket.ca,
-Stripe and the form check; other links open the browser). Result **4+**. Google Play: category **Utility, Productivity,
+App Store: **None** to every content question; unrestricted web access **No** (the app opens only tokenrocket.ca
+and the form check; other links open the browser). Result **4+**. Google Play: category **Utility, Productivity,
 Communication or Other**, users interact **Yes** (messages with our team only), digital purchases **No**. Target
 audience **18 and over**.
 

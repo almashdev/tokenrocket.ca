@@ -18,13 +18,13 @@
       ]
     },
     {
-      "title": "Scripts and texts",
+      "title": "Scripts",
       "scenes": [
         {
           "caption": "Calls has the situations and quick answers. Use them as a guide."
         },
         {
-          "caption": "Texts are signed with your first name."
+          "caption": "TokenRocket sends no texts: follow up by email."
         }
       ]
     }
@@ -51,14 +51,14 @@
       "explain": "Calls holds the scripts."
     },
     {
-      "prompt": "How is a text to a client signed?",
+      "prompt": "How do you follow up a client in writing?",
       "options": [
-        "With your first name",
-        "With the business name",
-        "Not at all"
+        "A text from the shared line",
+        "An email",
+        "A voicemail"
       ],
-      "answer": 0,
-      "explain": "Texts carry a person, not a brand."
+      "answer": 1,
+      "explain": "TokenRocket sends no texts. Email keeps the record."
     },
     {
       "prompt": "A caller is not in our records. What happens?",

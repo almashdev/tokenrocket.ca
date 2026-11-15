@@ -25,7 +25,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Alerts** | Everyone | Your alerts, your quiet hours and problem reports |
 | **Activity** | Everyone | What happened recently |
 
-> Good to know: TokenRocket never promises token prices, listings or returns. Not in a call, a text or an email.
+> Good to know: TokenRocket never promises token prices, listings or returns. Not in a call, a message or an email.
 
 ## Work a lead {#leads}
 > blurb: For Sales: claim, contact, note, status.
@@ -34,7 +34,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 2. Press **Claim** in the list, or open the lead and press **Claim this lead**. It is yours, and the full email and phone show.
 3. Reply first by the channel the person chose. To phone, press **Call in the browser (shared line)**.
 4. After a call, write what was said and press **Add phone note**. For anything else press **Add note**.
-5. To text, write the message and press **Send text**. Texts are signed with your first name.
+5. TokenRocket sends no texts. Write by email, or phone from the lead.
 6. Set the status and next step under Update status and press **Save status**.
 7. If you cannot work it, press **Release to the pool**.
 
@@ -77,7 +77,6 @@ Won or lost | The client said yes or no.
 | The email and phone show dots | You do not hold the lead. Press **Claim this lead**, or **Ask an Admin to show the number**. |
 | **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
-| A text did not send | Check the number on the lead and the status on **Activity**, then try again. |
 | A page shows an error | Reload the page once. If it stays, use **Send report** on **Alerts**. |
 
 ## Write and send a proposal {#proposals}
@@ -120,7 +119,7 @@ Won or lost | The client said yes or no.
 | closed | Every invoice is settled |
 | cancelled | Ended by an Admin, with the reason |
 
-> Good to know: Delivery takes calls and texts about live projects. Sales keep new enquiries, proposals and pricing.
+> Good to know: Delivery takes calls about live projects. Sales keep new enquiries, proposals and pricing.
 
 ## Changes to the scope {#changes}
 > blurb: Price a change; the client accepts it in their account.
@@ -131,18 +130,21 @@ Won or lost | The client said yes or no.
 4. The client accepts or declines it in their account. An accepted change with a price gets its own invoice.
 
 ## Money for Finance {#money}
-> blurb: Invoices, payments by hand, refunds and approvals.
+> blurb: Crypto payments, transfers to match, refunds and approvals.
 
-1. **Payments** lists every payment, the open invoices, disputes and card payments with no invoice. Press **Download payments (CSV)** for the books.
-2. To record a wire, e-Transfer or cheque, open the project, type the amount and reference on the invoice and press **Record**. Your role has a limit per payment.
-3. To charge something extra, write what it is for and the amount, then press **Issue invoice**.
-4. To void an unpaid invoice, write why and press **Void**.
-5. To refund, type the amount and why beside the payment and press **Refund**. Within the Finance limit it goes at once; above it, it waits in **Approvals** for an Admin who did not ask.
-6. When every invoice is settled, press **Close the project**.
+1. **Payments** lists every payment and refund with its transaction, the payments on their way, the open invoices and the receiving wallets. Press **Download payments (CSV)** for the books.
+2. Clients pay in crypto on the invoice's payment page. The site watches our wallets and marks the invoice paid once the transfer has its confirmations. You do nothing for a normal payment.
+3. A transfer that matched no invoice shows under Transfers that matched no invoice, with a to-do. Find the client, pick the invoice, type what it is worth and press **Link**. If it is not ours, write why and press **Ignore**.
+4. A payment the site could not see (an old address, a coin switched off): open the project, type the credit, pick the coin, paste the transaction hash and press **Record by hand**. Your role has a limit per payment.
+5. To charge something extra, write what it is for and the amount, then press **Issue invoice**.
+6. To void an unpaid invoice, write why and press **Void**.
+7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask.
+8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
+9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client.
+10. When every invoice is settled, press **Close the project**.
 
 | Reminder | When |
 | --- | --- |
 | Overdue invoice email to the client | After the due date, then every 7 days, 3 at most (settings) |
-| A text as well | From the second reminder, when allowed |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |

@@ -19,7 +19,7 @@ These belong to the hub phases (spec section 13). Claude checks each and only as
 | 1 | Domain on Cloudflare | Before R1 deploy | If `<tokenrocket domain>` is not yet on Cloudflare: at the registrar, change the nameservers to the two Cloudflare names Claude gives (registrar login is the owner's). Nothing to do if it is already on Cloudflare. |
 | 2 | Search Console owner | R1 deploy day | Sign in to Google once in the browser Claude opens; Claude adds the Domain property `<tokenrocket domain>` (verified by a DNS TXT record Claude creates) and then the owner clicks Allow on the Admin > SEO "Connect Search Console" screen. Bing Webmaster Tools: click "Import from Google Search Console". |
 | 3 | Resend fallback | R1 | If the brand has no Resend account: sign up (owner email, terms). Claude adds the domain, DNS records and the API key. |
-| 4 | Stripe account | Before R2 | Create the TokenRocket Stripe account (legal entity, bank account, owner ID check, terms). Then sign in once in the browser Claude opens so Claude can create the restricted key and the webhook. |
+| 4 | Receiving wallets | Before R2 | Admin > Wallets: paste the public receiving address per network (OWNER_STEPS 17). Nothing to apply for and no keys on the server. |
 | 5 | Crypto wallet (R4) | Before R4 | Give the receiving wallet addresses per chain (OPEN_QUESTIONS 2) by pasting them into Admin > Settings > Payments yourself; Claude never handles keys or seed phrases. |
 | 6 | Google Business Profile | Optional | Skip by default: an online service with no storefront. If wanted, create it as a service-area business (the owner verifies by Google's video or postcard). |
 | 7 | Social logins for the scheduler (R3) | R3 | Sign in to the X, Instagram, TikTok and LinkedIn business accounts once in the browser so Claude can connect the publishing apps. |
@@ -41,7 +41,7 @@ These belong to the hub phases (spec section 13). Claude checks each and only as
 | Shared phone line | Register this business at the hub (`app.brand` row, its scripts tab), confirm `customers/lookup?phone=` is reachable from the hub, add `HUB_COMMS` signing keys. No Quo key lives here. |
 | Analytics | First-party beacon only (no Google Analytics, no pixels by default). Cloudflare Web Analytics may be switched on in the dashboard by API for edge totals. |
 | Search | Sitemap submitted, IndexNow key file at `/<key>.txt`, URL Inspection of key pages after deploy. |
-| Stripe | Restricted key (only the permissions the code uses), webhook endpoint `https://<tokenrocket domain>/api/webhooks/stripe` with its signing secret, test mode first, Stripe Tax off (taxes are computed in the database). |
+| Crypto watcher | Nothing by default: public read-only endpoints (`.env.example`, `CRYPTO_*`). Set a variable only to use another provider or our own node; a key there is optional and never moves funds. |
 | Google OAuth client | One Google Cloud OAuth client for Search Console (and Google sign-in from its release), redirect URIs `https://<tokenrocket domain>/api/google/search-console/callback` and `https://api.<tokenrocket domain>/auth/v1/callback`. If Google requires the owner's account to accept terms, that is one click in the browser. |
 | CI | `.github/workflows/ci.yml` from the kit; GitHub environment `production` with the deploy secrets. |
 | Google Business Profile | Not set up by default (OPEN_QUESTIONS 1 decides). |

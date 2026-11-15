@@ -5,7 +5,6 @@ import { PhoneButtons } from "@/features/phone/buttons"
 import { e164 } from "@/features/phone/quo-links"
 import type { LeadRow, Q } from "@/features/portal/types"
 import { setting, site } from "@/lib/site"
-import { sendLeadText } from "@/server/actions/text"
 import { door } from "@/server/staff-session"
 import { callLead } from "@/server/actions/staff"
 
@@ -36,8 +35,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     {number && <Card title="Phone">
       {(l.mine || l.phone_unlocked || l.phone_people) && <form action={callLead}><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={BTN} data-testid="call-shared-line">Call in the browser (shared line)</button></form>}
       <PhoneButtons number={number} from={shared} />
-      <p className="text-xs font-mono text-white/50">Calls and texts run on the shared line. Greet with your own name only; texts are signed with your first name.</p>
-      <form action={sendLeadText} className="space-y-2 border-t border-white/10 pt-3"><input type="hidden" name="id" value={id} /><label className="sr-only" htmlFor="text-body">Text message</label><textarea id="text-body" name="body" rows={2} maxLength={600} required className={INPUT} placeholder="Text this lead from the shared line" /><button className={BTN_QUIET}>Send text</button></form>
+      <p className="text-xs font-mono text-white/50">Calls run on the shared line. Greet with your own name only. TokenRocket sends no texts: write by email.</p>
       <Do name="phone_note" back={back} params={{ id }} className="space-y-2 border-t border-white/10 pt-3"><label className="sr-only" htmlFor="phone-note">Phone note</label><textarea id="phone-note" name="p.body" rows={2} maxLength={4000} required className={INPUT} placeholder="Phone note: what was said on the call" /><button className={BTN_QUIET}>Add phone note</button></Do>
       {pn.rows.length ? <ul className="space-y-2">{pn.rows.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}{n.from_call ? " (from a call)" : ""}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No phone notes for this number yet.</Empty>}
     </Card>}

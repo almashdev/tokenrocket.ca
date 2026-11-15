@@ -5,7 +5,8 @@ import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
 import { gscJob } from './gsc';
-import { r2Jobs, sendNoticeTexts, signedCopies, staffDigests } from './r2';
+import { cryptoWatchJob } from './crypto';
+import { r2Jobs, signedCopies, staffDigests } from './r2';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
 // stops the next; errors are named, not detailed.
@@ -28,10 +29,11 @@ export const JOBS: Job[] = [
   { name: 'search_console', every: 10, run: gscJob },
   { name: 'chain_feed', every: 60, run: chainFeedJob },
   // R2: proposal reminders and expiry, overdue invoices, late milestones and the nightly data check; certified copies
-  // of signed statements; urgent texts; the daily digest per role (the database keeps it to once a day)
+  // of signed statements; the daily digest per role (the database keeps it to once a day)
   { name: 'projects', every: 5, run: r2Jobs },
   { name: 'signed_copies', every: 1, run: signedCopies },
-  { name: 'notice_texts', every: 1, run: sendNoticeTexts },
+  // crypto payments: rate windows, the chain watcher, confirmations and credit
+  { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   { name: 'staff_digests', every: 15, run: staffDigests }
 ];
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */

@@ -19,7 +19,7 @@ export const env = {
     if (b) out[b] = v('INTERNAL_KEY_SECRET_NEXT');
     return out;
   },
-  /** biz_to_hub key for the calls this app makes to the hub (SSO exchange and check, texts). */
+  /** biz_to_hub key for the calls this app makes to the hub (SSO exchange and check). */
   get hubKey() { const id = v('HUB_KEY_ID'), secret = v('HUB_KEY_SECRET'); return id && secret ? { id, secret } : null; },
   /** Overrides the host of the central careers feed (tests, staging). */
   get careersFeedUrl() { return v('CAREERS_FEED_URL'); },

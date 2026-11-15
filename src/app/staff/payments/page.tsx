@@ -1,28 +1,43 @@
 import Link from "next/link"
-import { Badge, BTN_QUIET, Card, Empty, Table, Tile, when } from "@/features/portal/ui"
+import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tile, when } from "@/features/portal/ui"
+import type { Q } from "@/features/portal/types"
+import { chainName, txUrl } from "@/lib/crypto/chains"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
-interface Pay { rows: Array<{ id: string; created_at: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; currency: string; card_last4: string | null; disputed: boolean; project_id: string | null; client_name: string | null; note: string | null }>
+interface Pay { rows: Array<{ id: string; created_at: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; project_id: string | null; client_name: string | null; note: string | null; recorded_by: string | null }>
   open: Array<{ id: string; number: string; label: string; project_id: string; client_name: string; total_cents: number; paid_cents: number; currency: string; due_on: string; overdue: boolean; chase_count: number }>
-  unlinked: Array<{ intent_id: string; amount_cents: number; currency: string; status: string; description: string | null }>; disputes: Array<{ id: string; status: string; amount_cents: number; reason: string | null; evidence_due_at: string | null; reference: string | null }>
+  unmatched: Array<{ id: string; chain: string; asset_code: string; amount: string; tx_hash: string; to_address: string; from_address: string | null; status: string; at: string }>
+  watching: Array<{ id: string; invoice: string; project_id: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
+  wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>
   totals: Record<string, number> | null }
+const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); return u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline">{hash.slice(0, 12)}...</a> : hash.slice(0, 12) }
 
-// Finance and Admin: every payment, the open invoices, disputes, and processor payments the site does not know.
-export default async function Payments() {
-  const p = await door<Pay>("staff_read", "payments", { limit: 200 })
+// Finance and Admin: every crypto payment and refund, the open invoices, transfers that matched no invoice (link or
+// ignore them), the quotes being watched and the receiving wallets in use (an Admin changes them under Wallets).
+export default async function Payments({ searchParams }: { searchParams: Q }) {
+  const [p, q] = await Promise.all([door<Pay>("staff_read", "payments", { limit: 200 }), searchParams])
   return (<>
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">Payments</h1><a href="/staff/payments/export" className={BTN_QUIET}>Download payments (CSV)</a></div>
+    <Notice q={q} />
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {Object.entries(p.totals ?? {}).map(([cur, cents]) => <Tile key={cur} label={`Taken this month, ${cur.toUpperCase()}`} value={money(cents, cur)} />)}
-      <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} />
+      {Object.entries(p.totals ?? {}).map(([cur, cents]) => <Tile key={cur} label={`Received this month, ${cur.toUpperCase()}`} value={money(cents, cur)} />)}
+      <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} /><Tile label="Transfers to match" value={p.unmatched.length} />
     </div>
+    {p.unmatched.length > 0 && <Card title="Transfers that matched no invoice"><p className="text-sm font-mono text-white/60">A transfer to our wallet with an amount no quote asked for. Find the client (the amount, the time, the sender), then link it to their invoice with what it is worth, or ignore it if it is not ours.</p>
+      <Table head={["When", "Amount", "Transaction", "From", "Status", "Link it", "Or ignore"]} rows={p.unmatched.map((t) => [when(t.at), `${t.amount} (${chainName(t.chain)})`, tx(t.chain, t.tx_hash), <span key="f" className="break-all">{t.from_address ?? ""}</span>, t.status,
+        <Do key="l" name="crypto_transfer_link" back="/staff/payments" params={{ transfer_id: t.id }} className="flex flex-wrap gap-2">
+          <select name="p.invoice_id" aria-label="Invoice" className={`${INPUT} w-44`}>{p.open.map((i) => <option key={i.id} value={i.id} className="bg-gray-900">{i.number} {i.client_name}</option>)}</select>
+          <input name="p.amount" aria-label="Worth, in the invoice currency" placeholder="Worth" inputMode="decimal" className={`${INPUT} w-24`} /><button className={BTN_QUIET} disabled={t.status !== "confirmed"}>Link</button></Do>,
+        <Do key="i" name="crypto_transfer_ignore" back="/staff/payments" params={{ transfer_id: t.id }} className="flex gap-2"><input name="p.note" aria-label="Why it is not ours" placeholder="Why" className={`${INPUT} w-28`} /><button className={BTN_QUIET}>Ignore</button></Do>])} /></Card>}
+    <Card title="Being paid now">{p.watching.length ? <Table head={["Invoice", "Client", "Asked", "Received", "Status", "Held until"]} rows={p.watching.map((w) => [<Link key="n" href={`/staff/projects/${w.project_id}`} className="underline">{w.invoice}</Link>, w.client_name, w.amount, w.received,
+      <Badge key="s" tone={["underpaid", "overpaid"].includes(w.status) ? "hot" : w.status === "seen" ? "warm" : "muted"}>{w.status}{w.late ? ", late" : ""}</Badge>, when(w.expires_at)])} /> : <Empty>No payment on its way.</Empty>}</Card>
     <Card title="Open invoices">{p.open.length ? <Table head={["Invoice", "Client", "For", "Due", "Still due", "Reminders"]} rows={p.open.map((i) => [<Link key="n" href={`/staff/projects/${i.project_id}`} className="underline">{i.number}</Link>, i.client_name, i.label,
       <span key="d">{i.due_on}{i.overdue && <> <Badge tone="hot">overdue</Badge></>}</span>, money(i.total_cents - i.paid_cents, i.currency), String(i.chase_count)])} /> : <Empty>Every invoice is paid.</Empty>}</Card>
-    {p.disputes.length > 0 && <Card title="Disputes"><Table head={["Payment", "Status", "Amount", "Reason", "Evidence due"]} rows={p.disputes.map((d) => [d.reference ?? d.id, d.status, String(d.amount_cents / 100), d.reason ?? "", when(d.evidence_due_at)])} /></Card>}
-    {p.unlinked.length > 0 && <Card title="Card payments with no invoice"><p className="text-sm font-mono text-white/60">Taken in the payment provider outside this site. Match each to an invoice by recording it on the invoice, then mark it there.</p>
-      <Table head={["Processor id", "Amount", "Status", "Description"]} rows={p.unlinked.map((u) => [u.intent_id, money(u.amount_cents, u.currency), u.status, u.description ?? ""])} /></Card>}
-    <Card title="Payments">{p.rows.length ? <Table head={["When", "Invoice", "Client", "Kind", "Amount", "Refunded", "Status"]} rows={p.rows.map((y) => [when(y.created_at), y.project_id ? <Link key="r" href={`/staff/projects/${y.project_id}`} className="underline">{y.reference}</Link> : y.reference,
-      y.client_name ?? "", y.kind === "manual" ? y.method : y.kind === "charge" ? `card ${y.card_last4 ?? ""}` : y.kind, money(y.amount_cents, y.currency), y.refunded_cents ? money(y.refunded_cents, y.currency) : "", `${y.status}${y.disputed ? ", disputed" : ""}`])} /> : <Empty>No payments yet.</Empty>}</Card>
+    <Card title="Payments and refunds">{p.rows.length ? <Table head={["When", "Invoice", "Client", "Kind", "Credited", "Coin", "Transaction", "Refunded"]} rows={p.rows.map((y) => [when(y.created_at), y.project_id ? <Link key="r" href={`/staff/projects/${y.project_id}`} className="underline">{y.reference}</Link> : y.reference,
+      y.client_name ?? "", y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? "refund sent" : "crypto", money(y.kind === "refund" ? -y.amount_cents : y.amount_cents, y.currency), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, tx(y.chain, y.tx_hash),
+      y.refunded_cents ? money(y.refunded_cents, y.currency) : ""])} /> : <Empty>No payments yet.</Empty>}</Card>
+    <Card title="Receiving wallets">{p.wallets.length ? <Table head={["Network", "Label", "Address"]} rows={p.wallets.map((w) => [chainName(w.chain), w.label ?? "", <span key="a" className="break-all">{w.xpub ? "A new address for every invoice" : w.address}</span>])} />
+      : <Empty>No wallet yet: an Admin adds them under Wallets.</Empty>}</Card>
   </>)
 }

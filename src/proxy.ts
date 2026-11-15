@@ -9,8 +9,6 @@ import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 // the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
 const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|account)(\/|$)/];
-// Only the pages that take a card load the payment provider's frame.
-const CARD_PAGES = /^\/(proposal|pay|account)\//;
 const COOKIE = cookieName(SLUG);
 const LOCAL_FN = 'break_glass';
 
@@ -54,7 +52,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const headers = new Headers(req.headers);
   const https = url.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
   const csp = new Headers();
-  applySecurity(csp, { nonce, turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, stripe: CARD_PAGES.test(path), upgrade: https });
+  applySecurity(csp, { nonce, turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: https });
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp.get('Content-Security-Policy')!);
   headers.set('x-pathname', path);

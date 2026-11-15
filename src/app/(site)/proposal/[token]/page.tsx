@@ -1,15 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { CONSENT_TEXT, prepareContent } from "@almash/kit/esign"
-import { isLinkToken, linkTokenHash, payLinkFacts } from "@almash/kit/payments"
 import { InnerPage } from "@/features/site/inner-shell"
 import { AcceptSign } from "@/features/proposal/AcceptSign"
-import { CardBox } from "@/features/pay/CardBox"
 import { PayButton } from "@/features/pay/PayButton"
-import { payDb } from "@/integrations/payments"
 import { rpc } from "@/lib/db/repo"
+import { isLinkToken, linkTokenHash } from "@/lib/link-token"
 import { longDate, money } from "@/lib/money"
-import { settlePayment } from "@/server/actions/pay"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Your proposal | TokenRocket", robots: { index: false, follow: false } }
@@ -25,16 +22,13 @@ const h2 = "text-xl font-sans font-bold text-white"
 
 // The client's proposal: read it, accept and sign the statement of work, pay the deposit, all on this one page. The
 // emailed link is the key; nothing here is indexed.
-export default async function ProposalPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ pay?: string; back?: string }> }) {
-  const [{ token }, sp] = await Promise.all([params, searchParams])
+export default async function ProposalPage({ params, }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
   const v = isLinkToken(token) ? await rpc<View | null>("proposal_view", { p_token_sha256: await linkTokenHash(token) }) : null
   if (!v) return (
     <InnerPage title="This link has no proposal" crumbs={[["Home", "/"], ["Proposal"]]}>
       <p className="text-white/70 font-mono">The link may be incomplete. Open it again from your proposal email, or <Link href="/account/sign-in" className="underline text-red-500">sign in to your account</Link>.</p>
     </InnerPage>)
-  const payLink = sp.pay && isLinkToken(sp.pay) ? sp.pay : null
-  if (payLink && sp.back) await settlePayment(payLink)
-  const facts = payLink ? await payLinkFacts(payDb, payLink) : null
   const agreement = v.sow ? await rpc<{ title: string; version: number; body: string } | null>("agreement_current", { p_kind: "sow" }) : null
   const sow = agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null
   const accepted = v.status === "accepted", signed = !!v.project?.signed, dep = v.project?.deposit ?? null
@@ -77,9 +71,9 @@ export default async function ProposalPage({ params, searchParams }: { params: P
 
       {step === "pay" && dep && <section id="pay" className={box} aria-labelledby="deposit">
         <h2 id="deposit" className={h2}>Pay the deposit: {money(dep.total_cents, dep.currency)}</h2>
-        {payLink && facts?.status === "open" ? <CardBox link={payLink} total={money(dep.total_cents, dep.currency)} returnPath={`/proposal/${token}?pay=${payLink}`} />
-          : <PayButton invoiceId={dep.id} token={token} label={`Pay ${money(dep.total_cents, dep.currency)} by card`} />}
-        <p className="text-xs font-mono text-white/60">Paying by bank transfer instead? Reply to the proposal email and we send the details. Work starts once the deposit arrives.</p>
+        <p className="text-sm font-mono text-white/70">Pay in crypto, straight to our wallet. You pick the coin and network on the next page and see the exact amount and address.</p>
+        <PayButton invoiceId={dep.id} token={token} label={`Pay ${money(dep.total_cents, dep.currency)} in crypto`} />
+        <p className="text-xs font-mono text-white/60">Work starts once the deposit is confirmed on the network.</p>
       </section>}
 
       {step === "done" && v.project && <section className={box} role="status" data-testid="booked">

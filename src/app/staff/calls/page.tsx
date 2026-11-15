@@ -11,7 +11,7 @@ export default async function Calls() {
   const number = setting(s, "phone.shared_number")
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Calls</h1>
-    <Card title="The shared line"><p className="text-sm font-mono text-white/70">Calls and texts run through the Almash hub on one shared number{number ? ` (${number})` : ""}. Greet with your own name only. Sales takes new enquiries, proposals and pricing. Delivery takes live projects. Texts are signed with your name.</p></Card>
+    <Card title="The shared line"><p className="text-sm font-mono text-white/70">Calls run through the Almash hub on one shared number{number ? ` (${number})` : ""}. Greet with your own name only. Sales takes new enquiries, proposals and pricing. Delivery takes live projects. TokenRocket sends no texts.</p></Card>
     <Card title="Situations">{r.rows.some((x) => x.kind === "situation") ? <div className="grid md:grid-cols-2 gap-4">{r.rows.filter((x) => x.kind === "situation").map((x) => (
       <div key={x.code} className="rounded-lg border border-white/10 p-4"><h3 className="font-sans font-bold text-white">{x.title}</h3><ol className="list-decimal pl-5 mt-2 space-y-1 text-sm font-mono text-white/75">{(x.body.steps ?? []).map((st) => <li key={st}>{fill(st)}</li>)}</ol></div>))}</div> : <Empty>No scripts yet.</Empty>}</Card>
     <Card title="Quick answers"><dl className="space-y-3">{r.rows.filter((x) => x.kind === "faq").map((x) => <div key={x.code}><dt className="font-sans font-semibold text-white">{x.title}</dt><dd className="text-sm font-mono text-white/75">{fill(x.body.a ?? "")}</dd></div>)}</dl></Card>

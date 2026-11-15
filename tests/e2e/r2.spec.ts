@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { checkPage, signIn } from './helpers.ts';
 
 // R2 end to end: Sales write and send one proposal; the client accepts, signs the statement of work and pays the
-// deposit on the same page with a test card; the project is booked everywhere; the client account shows it.
+// deposit in crypto on its payment page (a fake chain plays the wallet); the project is booked everywhere; the client
+// account shows it.
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-tAc', q], { encoding: 'utf8' }).trim();
 
 test('proposal to paid deposit on one page, then the client account', async ({ page, request }) => {
@@ -34,8 +35,20 @@ test('proposal to paid deposit on one page, then the client account', async ({ p
   await page.getByRole('button', { name: 'Accept and sign' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Signed.' }).first()).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Pay USD 4,000.00 by card' }).click();
-  await page.getByTestId('pay-form').getByRole('button', { name: 'Pay USD 4,000.00' }).click();
+  // the deposit in crypto: pick a coin, see the exact amount and address, the (test) wallet sends, the watcher confirms
+  sql(`select app.door(id, 'aal2', 'admin_do', 'wallet_save', '{"chain":"base","address":"0x52908400098527886E0F7030069857D2E4169EE7"}') from app.staff where role = 'admin' and active
+    and not exists (select 1 from app.crypto_wallet where chain = 'base' and active) limit 1`);
+  await page.getByRole('button', { name: 'Pay USD 4,000.00 in crypto' }).click();
+  await expect(page).toHaveURL(/\/pay\//);
+  await checkPage(page, page.url().replace(/^https?:\/\/[^/]+/, ''));
+  await page.getByRole('button', { name: 'USDC on Base' }).click();
+  await expect(page.getByTestId('amount')).toHaveText(/^4000\.\d\d USDC$/);
+  await expect(page.getByTestId('address')).toHaveText('0x52908400098527886E0F7030069857D2E4169EE7');
+  await page.getByRole('button', { name: 'Send it (test)' }).click();
+  await expect(page.getByTestId('seen')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm it (test)' }).click();
+  await expect(page.getByTestId('paid')).toBeVisible();
+  await page.getByRole('link', { name: 'Back to my proposal' }).click();
   await expect(page.getByTestId('booked')).toBeVisible();
   expect(sql(`select p.status from app.project p join app.proposal pr on pr.id = p.proposal_id where pr.enquiry_id = '${enq}'`)).toBe('deposit_paid');
 

@@ -41,7 +41,7 @@ await new Promise<void>((r) => feed.listen(0, '127.0.0.1', () => r()));
 const FEED = `http://127.0.0.1:${(feed.address() as { port: number }).port}`;
 const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: SECRET, INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
-  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke', PAYMENTS_PROVIDER: 'fake', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-smoke-files` } });
+  HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-smoke-files` } });
 let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 
 try {
@@ -135,7 +135,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/calls', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -187,16 +187,16 @@ try {
   check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
   check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
 
-  // R2: a proposal sent, its page, the client portal's door, the payment webhook and the staff project pages
+  // R2: a proposal sent, its page, the client portal's door, the crypto payment page and the staff project pages
   {
     const enq = sql(`select id from app.enquiry where number = '${j1.number}'`);
     sql(`select app.door('${STAFF.id}', 'aal2', 'staff_do', 'proposal_save', '{"enquiry_id":"${enq}","summary":"Launch plan","lines":[{"name":"Launch strategy","amount":"9000"}],"milestones":[{"title":"Strategy","week":1}]}')`);
     const tok = 'smokeproposaltoken0000000001';
-    const { linkTokenHash } = await import('../packages/kit/src/payments/paylink.ts');
+    const { linkTokenHash } = await import('../src/lib/link-token.ts');
     sql(`select app.door('${STAFF.id}', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = '${enq}'), 'token', '${tok}', 'token_sha256', '${await linkTokenHash(tok)}'))`);
     const pr = await get(`/proposal/${tok}`); const pb = await pr.text();
     check('the proposal page shows the plan, the statement of work and the sign step, noindex', pr.status === 200 && pb.includes('Statement of work') && pb.includes('Accept and sign') && pb.includes('USD 9,000.00') && (pr.headers.get('x-robots-tag') ?? '').includes('noindex'), String(pr.status));
-    check('the card frame is allowed on the proposal page only', (pr.headers.get('content-security-policy') ?? '').includes('https://js.stripe.com') && !(home.headers.get('content-security-policy') ?? '').includes('js.stripe.com'));
+    check('no page loads a card processor', !/stripe/i.test(pr.headers.get('content-security-policy') ?? '') && !/stripe/i.test(pb));
     check('a wrong proposal link shows no proposal', (await (await get('/proposal/wrongwrongwrongwrongwrong01')).text()).includes('This link has no proposal'));
     check('the client account sends a visitor to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
     check('a document is never served without a client session', (await get('/account/documents/00000000-0000-4000-8000-000000000001')).status === 404);
@@ -210,13 +210,26 @@ try {
     check('an invoice PDF is drawn for staff', pdf.status === 200 && pdf.headers.get('content-type') === 'application/pdf' && Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString() === '%PDF-');
     const csv = await get('/staff/payments/export', { headers: { cookie: bgCookie ?? '' } });
     check('Finance can download the payments CSV', csv.status === 200 && (await csv.text()).startsWith('created_at,reference'));
-    const { signTestWebhook } = await import('../packages/kit/src/payments/stripe.ts');
-    const ev = JSON.stringify({ id: 'evt_smoke_1', type: 'charge.dispute.created', data: { object: { object: 'dispute', id: 'dp_smoke', status: 'needs_response', amount: 100, reason: 'general' } } });
-    check('a webhook with a wrong signature gets 400', (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': 't=1,v1=bad' } })).status === 400);
-    const sig = await signTestWebhook('whsec_fake', ev);
-    const w1 = await (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': sig } })).json() as { ok: boolean; repeat?: boolean };
-    const w2 = await (await get('/api/webhooks/stripe', { method: 'POST', body: ev, headers: { 'stripe-signature': sig } })).json() as { ok: boolean; repeat?: boolean };
-    check('a signed webhook is applied once; the replay is a repeat', w1.ok && !w1.repeat && w2.repeat === true && sql(`select count(*) from app.payment_dispute where dispute_id = 'dp_smoke'`) === '1');
+    // the deposit in crypto: a wallet, a pay link, a quote, the page, then the transfer confirmed
+    check('the old card webhook is gone', (await get('/api/webhooks/stripe', { method: 'POST', body: '{}' })).status === 404);
+    sql(`update app.project set status = 'signed', signed_at = now() where id = '${pj}'`);
+    sql(`select app.door('${STAFF.id}', 'aal2', 'admin_do', 'wallet_save', '{"chain":"base","address":"0x52908400098527886E0F7030069857D2E4169EE7"}')`);
+    const dep = sql(`select id from app.invoice where project_id = '${pj}' and kind = 'deposit'`), cl = sql(`select client_id from app.project where id = '${pj}'`);
+    const pl = 'smokepaylinktoken000000001', plh = await linkTokenHash(pl);
+    sql(`select app.crypto_pay_begin(jsonb_build_object('invoice_id', '${dep}', 'client_id', '${cl}', 'token_sha256', '${plh}'))`);
+    { const r = await get(`/pay/${pl}`); const b = await r.text(); check('the pay page offers the coins with a wallet, noindex', r.status === 200 && b.includes('USDC on Base') && b.includes('Pick a coin') && (r.headers.get('x-robots-tag') ?? '').includes('noindex'), String(r.status)); }
+    const wal = sql(`select id from app.crypto_wallet where chain = 'base' and active`);
+    sql(`select app.crypto_quote_make('${plh}', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', '${wal}', 'rate', '1', 'rate_source', 'peg', 'base_units', '4500000000'))`);
+    const units = sql(`select amount_units from app.crypto_quote where invoice_id = '${dep}' and status = 'open'`);
+    { const r = await get(`/pay/${pl}`); const b = await r.text(); check('the quote shows the exact amount, the address and its QR code', r.status === 200 && b.includes('0x52908400098527886E0F7030069857D2E4169EE7') && /4500\.\d\d USDC/.test(b) && b.includes('<svg'), String(r.status)); }
+    const tick = await (await get('/api/tick?job=crypto_watch', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean };
+    check('the watcher job runs', tick.ok);
+    sql(`select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x${'ab'.repeat(32)}', 'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', '${units}', 'confirmations', 40))))`);
+    { const r = await get(`/pay/${pl}`); const b = await r.text(); check('confirmed: the page says paid and the project starts', b.includes('data-testid="paid"') && sql(`select status from app.project where id = '${pj}'`) === 'deposit_paid'); }
+    const pay = await get('/staff/payments', { headers: { cookie: bgCookie ?? '' } });
+    check('Finance sees the payment with its transaction', pay.status === 200 && (await pay.text()).includes('0xabababababab'));
+    const wl = await get('/admin/wallets', { headers: { cookie: bgCookie ?? '' } });
+    check('the Admin wallets page lists the wallet', wl.status === 200 && (await wl.text()).includes('0x52908400098527886E0F7030069857D2E4169EE7'));
   }
 
   // programmatic pages (R2): nothing exists until a chain is on; the gate needs fresh data and our price

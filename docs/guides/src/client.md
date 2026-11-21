@@ -82,3 +82,11 @@ Scale | We keep what works going after launch.
 | Less arrives than asked | We credit it; pick a coin for the rest |
 | More arrives than asked | We send the extra back to an address you give us, or keep it toward your next invoice |
 | You paid after the held time | It is still credited at the held rate; we settle any gap with you |
+
+## Notifications {#notifications}
+> blurb: Choose which emails and app alerts you get, and when.
+
+1. Open **Notifications** in your account menu.
+2. Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.
+3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails overnight (Toronto time). Press **Save notifications**.
+4. If we ask for your country or company, open **Profile**, fill it in and press **Save profile**.

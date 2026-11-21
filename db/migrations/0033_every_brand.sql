@@ -1,4 +1,4 @@
--- 0033 every-brand upgrades ported from Ajar 0074 (CarmaCars R48), adapted to TokenRocket: no text-message channel, mail
+-- 0033 every-brand upgrades (the shared Almash release 48 set), adapted to TokenRocket: no text-message channel, mail
 -- and in-app notices only (push arrives with the native app, 0034).
 --   1. Notification preferences for clients and staff: topic by channel, quiet hours, instant / daily / weekly. Locked
 --      topics (sign-in links, legal, fees, receipts, payment instructions) always arrive.
@@ -326,6 +326,20 @@ select pg_temp.patch_fn('app.client_post(uuid, jsonb)'::regprocedure,
   $n$second_email = nullif(lower(btrim(left(p ->> 'second_email', 254))), ''),
       country = case when p ->> 'country' ~ '^[A-Za-z]{2}$' then upper(p ->> 'country') else country end where id = p_client;$n$);
 
+-- ------------------------------------------------------------------------------------------------ the hub's business card
+-- Counts and money in the books, nothing personal: read by the hub through the signed internal API (GET /internal/v1/summary).
+create function app.int_summary() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select jsonb_build_object('brand', 'tokenrocket', 'as_of', now(), 'schema', (select version from app.schema_marker),
+    'open_leads', (select count(*) from app.lead where status in ('new', 'contacted', 'qualified') and merged_into is null),
+    'unassigned_leads', (select count(*) from app.lead where owner_id is null and status in ('new', 'contacted', 'qualified', 'quoted') and merged_into is null),
+    'proposals_out', (select count(*) from app.proposal where status = 'sent'),
+    'projects_live', (select count(*) from app.project where status in ('deposit_paid', 'live')),
+    'invoices_open', (select count(*) from app.invoice where status = 'open'),
+    'invoices_overdue', (select count(*) from app.invoice where status = 'open' and due_on < (now() at time zone 'America/Toronto')::date),
+    'books_revenue_cents_30d', coalesce((select sum(l.credit_cents - l.debit_cents) from app.journal_line l join app.journal j on j.id = l.journal_id join app.ledger_account a on a.code = l.account_code
+                                          where a.type = 'revenue' and j.posted_on > ((now() at time zone 'America/Toronto')::date - 30)), 0),
+    'books_problems', (select count(*) from app.todo where kind = 'ledger_failed' and done_at is null)) $$;
+
 -- ------------------------------------------------------------------------------------------------ the door and the grants
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure,
   $o$    when 'staff_do:refund_ask' then return app.refund_ask_add(p);$o$,
@@ -350,9 +364,10 @@ declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'app'::regnamespace
             and p.proname in ('_notify_route', '_notify_get', '_notify_set', 'client_notify_get', 'client_notify_set', 'staff_notify_get', 'staff_notify_set', 'notify_digest_sweep', 'comms_sweep',
-              'social_plan_month', 'social_plan_sweep', 'social_list', 'social_decide', 'lead_origins', 'lead_dupes', 'lead_merge', 'client_checks') loop
+              'social_plan_month', 'social_plan_sweep', 'int_summary', 'social_list', 'social_decide', 'lead_origins', 'lead_dupes', 'lead_merge', 'client_checks') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
+  grant execute on function app.int_summary() to service_role;
   grant execute on function app.client_notify_get(uuid), app.client_notify_set(uuid, jsonb), app.client_checks(uuid), app.notify_digest_sweep(), app.comms_sweep(), app.social_plan_sweep() to service_role;
 end $$;
 

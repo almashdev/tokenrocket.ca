@@ -6,11 +6,9 @@ select test.mk_staff('ldadm', 'admin') as adm \gset
 select test.mk_staff('ldfin', 'finance') as fin \gset
 select test.mk_staff('ldsal', 'sales') as sal \gset
 
-set role service_role;
-select test.throws('the server role cannot post to the books', $$select app.ledger_post('x:1', 'manual', current_date, null, 'x', '[]')$$, '%permission denied%');
-select test.throws('the server role cannot read a report', $$select app.ledger_report('{}')$$, '%permission denied%');
-select test.lives('the server role can run the sweep', $$select app.ledger_sweep(10)$$);
-reset role;
+select test.ok('the server role cannot post to the books or read a report', not has_function_privilege('service_role', 'app.ledger_post(text, text, date, text, text, jsonb, uuid)', 'execute') and not has_function_privilege('service_role', 'app.ledger_report(jsonb)', 'execute'));
+select test.ok('the server role can run the sweep and nothing for anon', has_function_privilege('service_role', 'app.ledger_sweep(integer)', 'execute') and not has_function_privilege('anon', 'app.ledger_sweep(integer)', 'execute'));
+select test.lives('the sweep runs with no events', $$select app.ledger_sweep(10)$$);
 select test.eq('the starter chart and TokenRocket accounts exist', (select count(*) from app.ledger_account where code in ('1010', '1100', '2000', '2100', '4010', '4900')), 6::bigint);
 select test.throws('Sales cannot open the books', format($$select app.door(%L, 'aal2', 'staff_read', 'accounting', '{"view":"tb"}')$$, :'sal'), '%cannot do this%');
 select test.eq('Finance opens the trial balance', app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{"view":"tb"}') ->> 'view', 'tb');
@@ -46,7 +44,7 @@ select test.eq('it is dated on the Toronto day', (select posted_on from app.jour
 
 -- a refund gives back in proportion, once
 insert into app.payment (reference, party_id, kind, amount_cents, currency, asset_code, chain, amount_units, tx_hash, to_address, parent_id, recorded_by)
-  select reference, party_id, 'refund', 2000, currency, asset_code, chain, 20000, upper(repeat('d2', 32)), 'bc1qtestaddress0000000000000000000000000', id, :'fin' from app.payment where id = :'pay';
+  select reference, party_id, 'refund', 2000, currency, asset_code, chain, 20000, lower(repeat('d2', 32)), 'bc1qtestaddress0000000000000000000000000', id, :'fin' from app.payment where id = :'pay';
 select test.eq('the refund posts', (app.ledger_sweep(100) ->> 'posted')::int, 1);
 select test.eq('it gives back 20.00 USD at the rate (30.00 CAD) from the cash account', (select sum(l.credit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.kind = 'refund' and l.account_code = '1010'), 3000::bigint);
 select test.eq('the books still balance', (select sum(debit_cents) - sum(credit_cents) from app.journal_line), 0::numeric);

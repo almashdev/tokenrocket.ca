@@ -51,6 +51,7 @@ export interface RpcFunctions {
   int_money_days: ['p_from', 'p_to'];
   int_orders: ['p_limit', 'p_offset'];
   int_staff: ['p_limit', 'p_offset'];
+  int_summary: [];
   int_todos: ['p_status', 'p_limit', 'p_offset'];
   invoice_doc: ['p_client', 'p_staff', 'p_invoice'];
   job_report: ['p_name', 'p_ok', 'p_error'];

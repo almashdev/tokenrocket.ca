@@ -50,8 +50,8 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
 }
 export type Api = ReturnType<typeof createApi>;
 
-/** The one-time token in a sign-in link (https://piggybank.cards/account/verify?t=...), or null. */
+/** The one-time token in a sign-in link (https://tokenrocket.ca/account/verify?t=...), or null. */
 export function linkToken(url: string): string | null {
-  const m = /^https:\/\/piggybank\.cards\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url) ?? /^piggybank:\/\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url);
+  const m = /^https:\/\/tokenrocket\.ca\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url) ?? /^tokenrocket:\/\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url);
   return m?.[1] ?? null;
 }

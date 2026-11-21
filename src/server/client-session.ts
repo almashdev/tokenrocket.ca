@@ -29,7 +29,7 @@ export function openClient(value: string | undefined, now = Date.now()): string 
   } catch { return null; }
 }
 
-export interface Client { id: string; name: string; email: string; company: string | null; phone: string | null; second_name: string | null; second_email: string | null; terms_ok: boolean; terms_version: string; delete_asked_at: string | null }
+export interface Client { id: string; name: string; email: string; company: string | null; country: string | null; phone: string | null; second_name: string | null; second_email: string | null; terms_ok: boolean; terms_version: string; delete_asked_at: string | null }
 export const currentClient = cache(async (): Promise<Client | null> => {
   const id = openClient((await cookies()).get(CLIENT_COOKIE)?.value);
   return id ? rpc<Client | null>('client_me', { p_client: id }) : null;

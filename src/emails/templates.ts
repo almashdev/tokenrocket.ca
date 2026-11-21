@@ -57,6 +57,8 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = `Site alert: ${s(d.title)}`;
     return { subject: subjectLine(title), html: layout({ title, preview: s(d.detail), ctx: c, body: para(esc(d.detail)) + button('Open the portal', url) }), text: [title, '', s(d.detail), url, textFooter(c)].join('\n') };
   },
+  notify_digest(d, c) { return digest(d, c, 'Your TokenRocket updates', 'Here is what happened on your account since the last digest.', 'Open your client account to see each item. You can change how often you hear from us under Notifications.'); },
+  staff_notify_digest(d, c) { return digest(d, c, 'Your TokenRocket staff digest', 'Here is what was held for your digest.', 'Open the staff portal to act on each item. You can change this under My notifications.'); },
   staff_ledger_statement(d, c) {
     const title = `Books for ${s(d.month)}`;
     const cur = s(d.currency).toUpperCase();
@@ -71,6 +73,11 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
 
 // Every template names its category: the category picks the provider (kit 0.1.2). Transactional and staff mail leave
 // through Amazon SES; marketing leaves through Resend only. A code without a category here fails the build.
+function digest(d: Data, c: EmailContext, title: string, lead: string, tail: string): Rendered {
+  const items = Array.isArray(d.items) ? (d.items as Array<{ label?: unknown; at?: unknown }>) : [];
+  const lines = items.map((i) => `${s(i.label)} (${s(i.at)})`);
+  return { subject: subjectLine(title), html: layout({ title, preview: `${items.length} update${items.length === 1 ? '' : 's'} for you.`, ctx: c, body: para(lead) + lines.map((l) => para(l)).join('') + para(tail) }), text: [title, '', lead, ...lines, '', tail, textFooter(c)].join('\n') };
+}
 export const CATALOGUE = defineTemplates({
   enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },
   enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
@@ -79,6 +86,8 @@ export const CATALOGUE = defineTemplates({
   staff_site_alert: { category: 'staff', subject: 'Site alert' },
   staff_site_recovered: { category: 'staff', subject: 'Recovered' },
   staff_ledger_statement: { category: 'staff', subject: 'Monthly books' },
+  notify_digest: { category: 'transactional', subject: 'Your updates' },
+  staff_notify_digest: { category: 'staff', subject: 'Your staff digest' },
   ...Object.fromEntries(Object.entries(R2_CATEGORIES).map(([k, category]) => [k, { category, subject: k }]))
 });
 const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = { ...R1_TEMPLATES, ...R2_TEMPLATES };

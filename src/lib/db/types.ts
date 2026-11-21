@@ -3,14 +3,18 @@
 export interface RpcFunctions {
   agreement_current: ['p_kind'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
+  client_checks: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
   client_home: ['p_client'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
   client_me: ['p_client'];
+  client_notify_get: ['p_client'];
+  client_notify_set: ['p_client', 'p'];
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
+  comms_sweep: [];
   crypto_pay_begin: ['p'];
   crypto_pay_view: ['p_token_sha256'];
   crypto_quote_make: ['p_token_sha256', 'p'];
@@ -68,6 +72,7 @@ export interface RpcFunctions {
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
   my_request: ['p_token'];
+  notify_digest_sweep: [];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];
   pdf_job_claim: ['p_limit'];
@@ -90,6 +95,7 @@ export interface RpcFunctions {
   sign_request_facts: ['p_token_sha256'];
   site_alert_emails: [];
   site_public: [];
+  social_plan_sweep: [];
   sso_jti_remember: ['p_jti', 'p_expires'];
   staff_digests: [];
   staff_document: ['p_staff', 'p_document'];

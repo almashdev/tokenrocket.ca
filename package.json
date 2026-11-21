@@ -12,7 +12,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 src emails scripts tests playwright.config.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\" \"emails/*.test.ts\"",
+    "test": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\" \"emails/*.test.ts\" \"packages/ledger/src/*.test.ts\" scripts/ledger-pkg.test.mjs",
     "db:migrate": "bash scripts/db-migrate.sh",
     "db:test": "bash scripts/db-test.sh",
     "db:types": "node --experimental-strip-types --no-warnings scripts/db-types.ts",

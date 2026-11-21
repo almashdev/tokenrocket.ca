@@ -26,7 +26,9 @@
     "paths": {
       "@/*": [
         "./src/*"
-      ]
+      ],
+      "@almash/ledger": ["./packages/ledger/src/index.ts"],
+      "@almash/ledger/pdf": ["./packages/ledger/src/pdf.ts"]
     },
     "allowJs": true
   },

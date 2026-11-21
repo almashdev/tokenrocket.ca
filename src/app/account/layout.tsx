@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import Link from "next/link"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
 import { currentClient } from "@/server/client-session"
 import { rpc } from "@/lib/db/repo"
 import { signOut } from "@/server/actions/client"
@@ -8,9 +10,14 @@ import { signOut } from "@/server/actions/client"
 export const metadata: Metadata = { title: "Client account | TokenRocket", robots: { index: false, follow: false } }
 export const dynamic = "force-dynamic"
 
-// The client portal's frame: the brand, the account menu and sign out. Pages check the session themselves.
+// The client portal's frame: the sign-in gate, the brand, the account menu and sign out. The gate runs here, above the
+// account skeleton's Suspense boundary, so a visitor gets a real 307 to sign-in (the proxy turns away visitors with no
+// client cookie before this); a redirect from inside the boundary would stream as a 200 meta refresh.
+const OPEN = /^\/account\/(sign-in|verify)(\/|$)/
 export default async function AccountLayout({ children }: { children: ReactNode }) {
-  const c = await currentClient()
+  const [c, h] = await Promise.all([currentClient(), headers()])
+  const path = h.get("x-pathname") ?? "/account"
+  if (!c && !OPEN.test(path)) redirect(`/account/sign-in?next=${encodeURIComponent(path)}`)
   const checks = c ? await rpc<Array<{ code: string; severity: string; message: string; fix: string }>>("client_checks", { p_client: c.id }).catch(() => []) : []
   const link = "px-3 py-2 rounded-md text-sm font-sans font-semibold text-white/70 hover:text-white hover:bg-white/5"
   return (

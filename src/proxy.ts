@@ -32,6 +32,13 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 
+  // client account pages need the client session: no client cookie at all is a real 307 to sign-in here (the account
+  // layout checks the session itself, above the skeleton's Suspense boundary)
+  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|documents|invoices)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
+    const to = new URL('/account/sign-in', req.url); to.searchParams.set('next', path);
+    return NextResponse.redirect(to, { status: 307, headers: base });
+  }
+
   // staff session: ask the hub every five minutes; an inactive answer ends the session at once
   let setCookie: string | null = null;
   const secret = process.env.SESSION_SECRET;

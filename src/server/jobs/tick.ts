@@ -6,6 +6,7 @@ import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
+import { pushJob } from './push';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
@@ -28,6 +29,7 @@ export const JOBS: Job[] = [
   { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },
   // digests of held notices, stale and failed mail, and next month's social plan (from the 20th)
   { name: 'digests', every: 15, run: async () => { await rpc('notify_digest_sweep'); await rpc('comms_sweep'); await rpc('social_plan_sweep'); } },
+  { name: 'push', every: 1, run: pushJob },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

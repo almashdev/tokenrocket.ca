@@ -30,7 +30,7 @@ export async function signInWithLink(f: FormData): Promise<void> {
   const t = String(f.get('t') ?? '');
   const id = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? await rpc<string | null>('client_link_use', { p_token_sha256: await linkTokenHash(t) }).catch(() => null) : null;
   if (!id) redirect('/account/sign-in?expired=1');
-  await startClientSession(id);
+  if (!(await startClientSession(id))) redirect('/account/sign-in?expired=1');
   redirect('/account');
 }
 

@@ -14,5 +14,6 @@ export default tseslint.config(
     }
   },
   { files: ['src/lib/db/repo.ts', 'scripts/**'], rules: { 'no-restricted-imports': 'off' } },
-  { files: ['scripts/**', 'emails/check.ts', 'tests/**'], rules: { 'no-console': 'off' } }
+  { files: ['scripts/**', 'emails/check.ts', 'tests/**'], rules: { 'no-console': 'off' } },
+  { files: ['**/*.mjs'], languageOptions: { globals: { URL: 'readonly', console: 'readonly', process: 'readonly' } } }
 );

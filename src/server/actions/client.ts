@@ -57,3 +57,17 @@ export async function clientAct(f: FormData): Promise<void> {
   revalidatePath(back.split('?')[0]!);
   redirect(error ? `${back}${sep}error=${encodeURIComponent(error)}` : `${back}${sep}done=${encodeURIComponent(kind)}`);
 }
+
+/** The notification preferences form: which topics arrive by email, quiet hours and how often. Locked topics are not on it. */
+export async function notifySave(f: FormData): Promise<void> {
+  const c = await currentClient();
+  if (!c) redirect('/account/sign-in?next=/account/notifications');
+  const h = (k: string) => { const v = String(f.get(k) ?? ''); return /^([0-9]|1[0-9]|2[0-3])$/.test(v) ? Number(v) : null; };
+  const freq = String(f.get('frequency') ?? 'instant');
+  const p = { email_topics: f.getAll('email').map(String).filter((t) => /^[a-z]{3,20}$/.test(t)).join(','), push_topics: f.getAll('push').map(String).filter((t) => /^[a-z]{3,20}$/.test(t)).join(','),
+    frequency: ['instant', 'daily', 'weekly'].includes(freq) ? freq : 'instant', quiet_from: h('quiet_from'), quiet_to: h('quiet_to') };
+  let back = '/account/notifications?done=1';
+  try { await rpc('client_notify_set', { p_client: c.id, p }); } catch (e) { back = `/account/notifications?error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not save. Try again.')}`; }
+  revalidatePath('/account/notifications');
+  redirect(back);
+}

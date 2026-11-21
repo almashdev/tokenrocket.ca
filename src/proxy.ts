@@ -52,7 +52,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const headers = new Headers(req.headers);
   const https = url.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
   const csp = new Headers();
-  applySecurity(csp, { nonce, turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: https });
+  applySecurity(csp, { nonce, turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: https });
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp.get('Content-Security-Policy')!);
   headers.set('x-pathname', path);

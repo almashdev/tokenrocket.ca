@@ -24,6 +24,8 @@ export const JOBS: Job[] = [
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   { name: 'email_send', every: 1, run: () => sendDue() },
+  // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
+  { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

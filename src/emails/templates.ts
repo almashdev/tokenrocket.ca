@@ -57,6 +57,12 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = `Site alert: ${s(d.title)}`;
     return { subject: subjectLine(title), html: layout({ title, preview: s(d.detail), ctx: c, body: para(esc(d.detail)) + button('Open the portal', url) }), text: [title, '', s(d.detail), url, textFooter(c)].join('\n') };
   },
+  staff_ledger_statement(d, c) {
+    const title = `Books for ${s(d.month)}`;
+    const cur = s(d.currency).toUpperCase();
+    const lines = [`Revenue: ${s(d.revenue)} ${cur}`, `Expenses: ${s(d.expenses)} ${cur}`, `Net: ${s(d.net)} ${cur}`];
+    return { subject: subjectLine(title), html: layout({ title, preview: `Revenue ${s(d.revenue)}, net ${s(d.net)} ${cur}.`, ctx: c, body: para(`The books for ${s(d.month)} are ready. ${lines.join('. ')}.`) + para('Open Accounting in the staff portal for the trial balance, the GST/HST return and the exports, then close the month.') }), text: [title, '', ...lines, '', 'Open Accounting in the staff portal to close the month.', textFooter(c)].join('\n') };
+  },
   staff_site_recovered(d, c) {
     const title = `Recovered: ${s(d.title)}`;
     return { subject: subjectLine(title), html: layout({ title, preview: 'The alert has cleared.', ctx: c, body: para('This alert has cleared. Nothing more to do.') }), text: [title, '', 'This alert has cleared.', textFooter(c)].join('\n') };
@@ -72,6 +78,7 @@ export const CATALOGUE = defineTemplates({
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },
   staff_site_alert: { category: 'staff', subject: 'Site alert' },
   staff_site_recovered: { category: 'staff', subject: 'Recovered' },
+  staff_ledger_statement: { category: 'staff', subject: 'Monthly books' },
   ...Object.fromEntries(Object.entries(R2_CATEGORIES).map(([k, category]) => [k, { category, subject: k }]))
 });
 const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = { ...R1_TEMPLATES, ...R2_TEMPLATES };

@@ -1,0 +1,89 @@
+import 'server-only';
+import { DbError, rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { kickEmail } from './email-pipeline';
+import { openClient, sealClient } from './client-session';
+import { rateKey } from './request';
+
+// The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
+// the same signed client id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days;
+// the account is read from the database on every call, so a closed account ends access at once. Every call is rate limited
+// per caller. Answers are { ok: true, data } or { ok: false, code, error }.
+export const API_VERSION = 1;
+export const MIN_BUILD = 1;
+type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
+export class ApiRefusal extends Error { constructor(public code: Code, message: string, public status: number) { super(message); } }
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
+const UUID = /^[0-9a-f-]{36}$/;
+
+async function client(req: Request): Promise<string> {
+  const m = /^Bearer ([\x21-\x7e]{40,400})$/.exec(req.headers.get('authorization') ?? '');
+  const id = m ? openClient(m[1]) : null;
+  const me = id ? await rpc<{ id: string } | null>('client_me', { p_client: id }) : null;
+  if (!id || !me) throw new ApiRefusal('auth', 'Sign in again.', 401);
+  return id;
+}
+
+export async function handle(req: Request, path: string[]): Promise<{ status: number; body: unknown }> {
+  try {
+    const build = Number(req.headers.get('x-tr-build') ?? '0');
+    if (build < MIN_BUILD) throw new ApiRefusal('update_app', 'Please update the TokenRocket app.', 426);
+    const route = `${req.method} /${path.join('/')}`;
+    const ip = await rateKey(req.headers);
+    const okRate = await rpc<boolean>('rate_check', { p_key: `m:${ip}`, p_max: route.includes('/auth/') ? 20 : 240, p_window: '1 minute' }).catch(() => false);
+    if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
+    const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
+    let data: unknown;
+    const proj = /^(GET|POST) \/projects\/([0-9a-f-]{36})$/.exec(route);
+    if (proj && proj[1] === 'GET') { const id = await client(req); data = await rpc('client_project', { p_client: id, p_project: proj[2] }); if (!data) throw new ApiRefusal('not_found', 'That project was not found.', 404); }
+    else switch (route) {
+      case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.appUrl, help: `${env.appUrl}/contact`, privacy: `${env.appUrl}/privacy`, terms: `${env.appUrl}/terms` }; break;
+      case 'POST /auth/link': {
+        // same answer for every address, so nobody learns who has an account
+        const email = str(body.email, 254).trim().toLowerCase();
+        if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          const token = newLinkToken();
+          await rpc('client_link_begin', { p_email: email, p_token: token, p_token_sha256: await linkTokenHash(token), p_rate_key: ip });
+          await kickEmail();
+        }
+        data = { sent: true }; break;
+      }
+      case 'POST /auth/exchange': {
+        const t = str(body.token, 80);
+        const id = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? await rpc<string | null>('client_link_use', { p_token_sha256: await linkTokenHash(t) }).catch(() => null) : null;
+        if (!id) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
+        data = { token: sealClient(id), expires_in_days: 30 }; break;
+      }
+      case 'GET /me': { const id = await client(req); const me = await rpc<Record<string, unknown>>('client_me', { p_client: id }); data = { ...me, checks: await rpc('client_checks', { p_client: id }) }; break; }
+      case 'GET /home': { const id = await client(req); const h = await rpc<Record<string, unknown>>('client_home', { p_client: id }); data = { projects: h.projects, invoices: h.invoices, proposals: ((h.proposals as unknown[]) ?? []).length }; break; }
+      case 'GET /updates': { const id = await client(req); data = { updates: (await rpc<{ updates: unknown[] }>('client_home', { p_client: id })).updates }; break; }
+      case 'GET /notifications': { const id = await client(req); data = await rpc('client_notify_get', { p_client: id }); break; }
+      case 'POST /notifications': {
+        const id = await client(req);
+        const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{3,20}$/.test(x)).join(',') : '');
+        const hr = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 23 ? v : null);
+        data = await rpc('client_notify_set', { p_client: id, p: { email_topics: list(body.email), push_topics: list(body.push), frequency: str(body.frequency, 10) || 'instant', quiet_from: hr(body.quiet_from), quiet_to: hr(body.quiet_to) } }); break;
+      }
+      case 'POST /terms/ack': { const id = await client(req); await rpc('client_post', { p_client: id, p: { kind: 'terms' } }); data = {}; break; }
+      case 'POST /message': {
+        const id = await client(req); const pid = str(body.project_id, 36);
+        if (!UUID.test(pid)) throw new ApiRefusal('bad_request', 'Choose a project.', 400);
+        await rpc('client_post', { p_client: id, p: { kind: 'message', project_id: pid, body: str(body.body, 4000) } }); data = {}; break;
+      }
+      case 'POST /push': {
+        const id = await client(req); const pl = str(body.platform, 10);
+        if (pl !== 'ios' && pl !== 'android') throw new ApiRefusal('bad_request', 'Unknown platform.', 400);
+        await rpc('client_native_push_put', { p_client: id, p_token: str(body.token, 400), p_platform: pl }); data = {}; break;
+      }
+      case 'POST /push/remove': { const id = await client(req); await rpc('client_native_push_remove', { p_client: id, p_token: str(body.token, 400) || null }); data = {}; break; }
+      case 'POST /auth/sign-out': { data = {}; break; }
+      default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+    }
+    return { status: 200, body: { ok: true, data } };
+  } catch (e) {
+    if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } };
+    return { status: 422, body: { ok: false, code: 'refused', error: e instanceof DbError ? e.message : 'That did not work. Try again.' } };
+  }
+}

@@ -23,8 +23,9 @@ const cookieOf = (r: Response, name: string) => r.headers.getSetCookie().map((c)
 
 execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
 sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
+sql(`alter role tokenrocket_app password 'smoke-app-pw'`);
 sql(`insert into app.redirect (from_path, to_path) values ('/old-services', '/services')`);
-const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = '';
+const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = 'smoke-app-pw';
 execFileSync('bash', ['scripts/prepare-standalone.sh']);
 
 const hub = await FakeHub.create();
@@ -45,9 +46,9 @@ const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore',
 let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 
 try {
-  let up = false;
-  for (let i = 0; i < 60 && !up; i++) { await new Promise((r) => setTimeout(r, 500)); up = await get('/api/health').then((r) => r.ok, () => false); }
-  check('server starts and /api/health answers', up, log.slice(-400));
+  let up = false; let last = 'no response';
+  for (let i = 0; i < 60 && !up; i++) { await new Promise((r) => setTimeout(r, 500)); up = await get('/api/health').then(async (r) => { if (!r.ok) last = `${r.status} ${(await r.text()).slice(0, 200)}`; return r.ok; }, (e: Error) => { last = String(e.cause ?? e); return false; }); }
+  check('server starts and /api/health answers', up, `${last}; ${log.slice(-400)}`);
   if (!up) throw new Error('no server');
 
   // health and headers

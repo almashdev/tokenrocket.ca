@@ -63,7 +63,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = `Books for ${s(d.month)}`;
     const cur = s(d.currency).toUpperCase();
     const lines = [`Revenue: ${s(d.revenue)} ${cur}`, `Expenses: ${s(d.expenses)} ${cur}`, `Net: ${s(d.net)} ${cur}`];
-    return { subject: subjectLine(title), html: layout({ title, preview: `Revenue ${s(d.revenue)}, net ${s(d.net)} ${cur}.`, ctx: c, body: para(`The books for ${s(d.month)} are ready. ${lines.join('. ')}.`) + para('Open Accounting in the staff portal for the trial balance, the GST/HST return and the exports, then close the month.') }), text: [title, '', ...lines, '', 'Open Accounting in the staff portal to close the month.', textFooter(c)].join('\n') };
+    return { subject: subjectLine(title), html: layout({ title, preview: `Revenue ${s(d.revenue)}, net ${s(d.net)} ${cur}.`, ctx: c, body: para(esc(`The books for ${s(d.month)} are ready. ${lines.join('. ')}.`)) + para('Open Accounting in the staff portal for the trial balance, the GST/HST return and the exports, then close the month.') }), text: [title, '', ...lines, '', 'Open Accounting in the staff portal to close the month.', textFooter(c)].join('\n') };
   },
   staff_site_recovered(d, c) {
     const title = `Recovered: ${s(d.title)}`;
@@ -76,7 +76,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
 function digest(d: Data, c: EmailContext, title: string, lead: string, tail: string): Rendered {
   const items = Array.isArray(d.items) ? (d.items as Array<{ label?: unknown; at?: unknown }>) : [];
   const lines = items.map((i) => `${s(i.label)} (${s(i.at)})`);
-  return { subject: subjectLine(title), html: layout({ title, preview: `${items.length} update${items.length === 1 ? '' : 's'} for you.`, ctx: c, body: para(lead) + lines.map((l) => para(l)).join('') + para(tail) }), text: [title, '', lead, ...lines, '', tail, textFooter(c)].join('\n') };
+  return { subject: subjectLine(title), html: layout({ title, preview: `${items.length} update${items.length === 1 ? '' : 's'} for you.`, ctx: c, body: para(esc(lead)) + lines.map((l) => para(esc(l))).join('') + para(esc(tail)) }), text: [title, '', lead, ...lines, '', tail, textFooter(c)].join('\n') };
 }
 export const CATALOGUE = defineTemplates({
   enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },

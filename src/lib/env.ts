@@ -29,6 +29,7 @@ export const env = {
   get dataMode() { const m = v('DATA_MODE'); return m === 'fake' && !this.isProd ? 'fake' : 'live'; },
   get tickSecret() { return v('TICK_SECRET'); },
   get rateSalt() { return v('RATE_SALT') ?? 'dev-only-salt'; },
+  get turnstileSiteKey() { return v('TURNSTILE_SITE_KEY'); },
   get turnstileSecret() { return v('TURNSTILE_SECRET'); },
   get unsubscribeSecret() { return v('UNSUBSCRIBE_SECRET') ?? v('SESSION_SECRET'); },
   get resendKey() { return v('RESEND_API_KEY'); },

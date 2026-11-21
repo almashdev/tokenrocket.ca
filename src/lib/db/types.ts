@@ -63,6 +63,7 @@ export interface RpcFunctions {
   learn_section_status: ['p_staff', 'p_section'];
   learn_seed: ['p'];
   learn_status: ['p_staff', 'path_code', 'section_id', 'sort', 'status', 'best_bps'];
+  ledger_sweep: ['p_limit'];
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];

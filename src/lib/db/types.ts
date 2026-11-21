@@ -16,6 +16,9 @@ export interface RpcFunctions {
   client_notify_set: ['p_client', 'p'];
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
+  client_session_client: ['p_sid'];
+  client_session_end: ['p_sid'];
+  client_session_start: ['p_client'];
   comms_sweep: [];
   crypto_pay_begin: ['p'];
   crypto_pay_view: ['p_token_sha256'];
@@ -74,6 +77,7 @@ export interface RpcFunctions {
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
+  local_admin_step: ['p_step'];
   my_request: ['p_token'];
   notify_digest_sweep: [];
   outbox_due: ['p_limit'];

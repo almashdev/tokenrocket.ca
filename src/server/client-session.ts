@@ -7,16 +7,20 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 
 // Client accounts (R2). A client proves the email address with a one-time link (or by accepting their proposal from
-// its emailed link); this app then keeps a signed cookie for 30 days (HttpOnly, SameSite=Lax) that holds only the
-// client id, and reads the account from the database on every request, so a closed account ends access at once.
+// its emailed link); the database then opens a session (app.client_session) and this app keeps a signed cookie for 30
+// days (HttpOnly, SameSite=Lax) that holds only the session id. Every request asks the database whether the session is
+// still live, so signing out (on the web or in the app) or closing the account ends access at once, everywhere that
+// token was copied to.
 export const CLIENT_COOKIE = 'tr_client';
 const DAYS = 30;
 const mac = (payload: string) => createHmac('sha256', env.sessionSecret ?? '').update(`client|${payload}`).digest('base64url');
 
-export function sealClient(id: string, now = Date.now()): string {
-  const payload = Buffer.from(JSON.stringify({ c: id, x: Math.floor(now / 1000) + DAYS * 86400 })).toString('base64url');
+/** The signed token for a session id (cookie and the app's bearer token alike). */
+export function sealClient(sessionId: string, now = Date.now()): string {
+  const payload = Buffer.from(JSON.stringify({ s: sessionId, x: Math.floor(now / 1000) + DAYS * 86400 })).toString('base64url');
   return `${payload}.${mac(payload)}`;
 }
+/** The session id a signed token names, or null (bad signature, past its time, or the old client-id form). */
 export function openClient(value: string | undefined, now = Date.now()): string | null {
   if (!value || !env.sessionSecret) return null;
   const [payload, sig] = value.split('.');
@@ -24,14 +28,29 @@ export function openClient(value: string | undefined, now = Date.now()): string 
   const a = Buffer.from(mac(payload)), b = Buffer.from(sig);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
-    const p = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { c?: unknown; x?: unknown };
-    return typeof p.c === 'string' && /^[0-9a-f-]{36}$/.test(p.c) && typeof p.x === 'number' && p.x * 1000 > now ? p.c : null;
+    const p = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { s?: unknown; x?: unknown };
+    return typeof p.s === 'string' && /^[0-9a-f-]{36}$/.test(p.s) && typeof p.x === 'number' && p.x * 1000 > now ? p.s : null;
   } catch { return null; }
+}
+/** The client a token's session belongs to while the session is live, or null. */
+export async function clientOfToken(value: string | undefined): Promise<string | null> {
+  const sid = openClient(value);
+  return sid ? rpc<string | null>('client_session_client', { p_sid: sid }) : null;
+}
+/** A new session for a client who just proved the address; its signed token. Null when the account is closed. */
+export async function newClientToken(clientId: string): Promise<string | null> {
+  const sid = await rpc<string | null>('client_session_start', { p_client: clientId });
+  return sid ? sealClient(sid) : null;
+}
+/** End the session a token names (sign-out). True when the database ended it. */
+export async function endClientToken(value: string | undefined): Promise<boolean> {
+  const sid = openClient(value);
+  return sid ? (await rpc<boolean | null>('client_session_end', { p_sid: sid })) === true : false;
 }
 
 export interface Client { id: string; name: string; email: string; company: string | null; country: string | null; phone: string | null; second_name: string | null; second_email: string | null; terms_ok: boolean; terms_version: string; delete_asked_at: string | null }
 export const currentClient = cache(async (): Promise<Client | null> => {
-  const id = openClient((await cookies()).get(CLIENT_COOKIE)?.value);
+  const id = await clientOfToken((await cookies()).get(CLIENT_COOKIE)?.value);
   return id ? rpc<Client | null>('client_me', { p_client: id }) : null;
 });
 export async function requireClient(next = '/account'): Promise<Client> {
@@ -39,7 +58,15 @@ export async function requireClient(next = '/account'): Promise<Client> {
   if (!c) redirect(`/account/sign-in?next=${encodeURIComponent(next)}`);
   return c;
 }
-export async function startClientSession(id: string): Promise<void> {
-  (await cookies()).set(CLIENT_COOKIE, sealClient(id), { httpOnly: true, sameSite: 'lax', secure: env.appUrl.startsWith('https://'), path: '/', maxAge: DAYS * 86400 });
+export async function startClientSession(id: string): Promise<boolean> {
+  const token = await newClientToken(id);
+  if (!token) return false;
+  (await cookies()).set(CLIENT_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: env.appUrl.startsWith('https://'), path: '/', maxAge: DAYS * 86400 });
+  return true;
 }
-export async function endClientSession(): Promise<void> { (await cookies()).delete(CLIENT_COOKIE); }
+/** Sign-out: the session ends in the database first, then the cookie goes. */
+export async function endClientSession(): Promise<void> {
+  const jar = await cookies();
+  await endClientToken(jar.get(CLIENT_COOKIE)?.value).catch(() => false);
+  jar.delete(CLIENT_COOKIE);
+}

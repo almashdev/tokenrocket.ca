@@ -74,8 +74,22 @@ jobs:
       - if: failure()
         run: tail -n 60 server.log || true
 
+  # The Expo app is type-checked and its API client tests run on every pull request (no store build here: that is the apps workflow).
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/tokenrocket-native/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/tokenrocket-native
+      - run: npm run typecheck
+        working-directory: apps/tokenrocket-native
+      - run: npm test
+        working-directory: apps/tokenrocket-native
   deploy:
-    needs: check
+    needs: [check, native]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-24.04
     environment: production

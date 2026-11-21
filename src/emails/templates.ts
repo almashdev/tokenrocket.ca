@@ -57,6 +57,10 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = `Site alert: ${s(d.title)}`;
     return { subject: subjectLine(title), html: layout({ title, preview: s(d.detail), ctx: c, body: para(esc(d.detail)) + button('Open the portal', url) }), text: [title, '', s(d.detail), url, textFooter(c)].join('\n') };
   },
+  push_stopped(_d, c) {
+    const title = 'App alerts have stopped on your phone';
+    return { subject: subjectLine(title), html: layout({ title, preview: 'Open the TokenRocket app and sign in to turn alerts back on.', ctx: c, body: para('The TokenRocket app could no longer reach your phone, so alerts have stopped. Your account and emails are not affected.') + para('Open the app and sign in again to turn alerts back on.') }), text: [title, '', 'The TokenRocket app could no longer reach your phone, so alerts have stopped.', 'Open the app and sign in again to turn alerts back on.', textFooter(c)].join('\n') };
+  },
   notify_digest(d, c) { return digest(d, c, 'Your TokenRocket updates', 'Here is what happened on your account since the last digest.', 'Open your client account to see each item. You can change how often you hear from us under Notifications.'); },
   staff_notify_digest(d, c) { return digest(d, c, 'Your TokenRocket staff digest', 'Here is what was held for your digest.', 'Open the staff portal to act on each item. You can change this under My notifications.'); },
   staff_ledger_statement(d, c) {
@@ -87,6 +91,7 @@ export const CATALOGUE = defineTemplates({
   staff_site_recovered: { category: 'staff', subject: 'Recovered' },
   staff_ledger_statement: { category: 'staff', subject: 'Monthly books' },
   notify_digest: { category: 'transactional', subject: 'Your updates' },
+  push_stopped: { category: 'transactional', subject: 'App alerts stopped' },
   staff_notify_digest: { category: 'staff', subject: 'Your staff digest' },
   ...Object.fromEntries(Object.entries(R2_CATEGORIES).map(([k, category]) => [k, { category, subject: k }]))
 });

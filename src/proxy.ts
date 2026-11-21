@@ -28,7 +28,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const path = url.pathname;
   const base = { 'x-almash-schema': SCHEMA_MARKER };
   if (unusedFrameworkPath(path)) return new Response('Not found', { status: 404, headers: base });
-  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/api/webhooks/', '/api/tick', '/api/unsubscribe', '/internal/'])) return crossSiteRefusal(base);
+  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/api/webhooks/', '/api/tick', '/api/unsubscribe', '/internal/', '/api/m/'])) return crossSiteRefusal(base);
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 

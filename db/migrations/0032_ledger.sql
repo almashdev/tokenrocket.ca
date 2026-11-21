@@ -344,7 +344,7 @@ begin
   elsif p_o = 20 then
     -- a refund gives back, in proportion, what the payment paid for (revenue shows as refunded fees)
     select coalesce(jsonb_agg(jsonb_build_object('a', case when l.account_code like '40%' then '4900' else l.account_code end, 'party', l.party_id, 'cents', l.credit_cents)), '[]'),
-           max(case when l.debit_cents > 0 then l.account_code end)
+           (select max(d.account_code) from app.journal_line d where d.journal_id = max(j.id) and d.debit_cents > 0)
       into v_parts, v_cash from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'pay:' || x.parent_id and l.credit_cents > 0;
     if jsonb_array_length(v_parts) = 0 then return; end if;
     perform app.ledger_post(p_key, 'refund', v_day, x.reference, 'Refund on ' || x.reference, app.ledger_alloc(v_amt, v_parts) || jsonb_build_array(jsonb_build_object('a', coalesce(v_cash, '1100'), 'cents', -v_amt)));

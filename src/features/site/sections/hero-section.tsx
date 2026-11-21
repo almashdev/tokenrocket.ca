@@ -23,6 +23,9 @@ export function HeroSection() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="space-y-8"
           >
+            <svg className="hero-logo" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true" focusable="false">
+              <path pathLength="1" d="M32 6 C42 13 48 26 48 38 L48 52 L32 58 L16 52 L16 38 C16 26 22 13 32 6Z" /><circle pathLength="1" cx="32" cy="33" r="8" /><path pathLength="1" d="M16 40 L6 54 L18 49 M48 40 L58 54 L46 49" />
+            </svg>
             {/* Tag */}
             <motion.span
               initial={{ opacity: 0 }}

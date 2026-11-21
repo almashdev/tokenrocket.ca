@@ -10,6 +10,8 @@ export interface RpcFunctions {
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
   client_me: ['p_client'];
+  client_native_push_put: ['p_client', 'p_token', 'p_platform'];
+  client_native_push_remove: ['p_client', 'p_token'];
   client_notify_get: ['p_client'];
   client_notify_set: ['p_client', 'p'];
   client_post: ['p_client', 'p'];
@@ -80,6 +82,8 @@ export interface RpcFunctions {
   pdf_job_failed: ['p_id', 'p_error'];
   proposal_accept: ['p_token_sha256', 'p'];
   proposal_view: ['p_token_sha256'];
+  push_done: ['p'];
+  push_due: ['p_limit'];
   r2_jobs: [];
   rate_check: ['p_key', 'p_max', 'p_window'];
   seo_feed_begin: [];

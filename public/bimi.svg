@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 180 180">
+  <title>TokenRocket</title>
+  <rect width="180" height="180" fill="#0d0d0d"/>
+  <path d="M56 108 L30 145 L60 132Z" fill="#8b0000"/>
+  <path d="M124 108 L150 145 L120 132Z" fill="#8b0000"/>
+  <path d="M80 138 L90 162 L100 138Z" fill="#8b0000"/>
+  <path d="M90 15 C110 30 127 55 127 80 L127 132 L90 147 Z" fill="#cc1a00"/>
+  <path d="M90 15 C70 30 53 55 53 80 L53 132 L90 147 Z" fill="#aa1400"/>
+  <circle cx="90" cy="90" r="28" fill="none" stroke="#0d0d0d" stroke-width="7"/>
+  <ellipse cx="90" cy="50" rx="6" ry="9" fill="#ffffff"/>
+</svg>

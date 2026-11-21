@@ -201,7 +201,9 @@ try {
     check('the proposal page shows the plan, the statement of work and the sign step, noindex', pr.status === 200 && pb.includes('Statement of work') && pb.includes('Accept and sign') && pb.includes('USD 9,000.00') && (pr.headers.get('x-robots-tag') ?? '').includes('noindex'), String(pr.status));
     check('no page loads a card processor', !/stripe/i.test(pr.headers.get('content-security-policy') ?? '') && !/stripe/i.test(pb));
     check('a wrong proposal link shows no proposal', (await (await get('/proposal/wrongwrongwrongwrongwrong01')).text()).includes('This link has no proposal'));
-    check('the client account sends a visitor to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+    // a redirect from a page under a loading boundary streams: a Location header, or a 200 whose body redirects (meta refresh)
+    const acct = await get('/account'); const acctBody = acct.headers.get('location') ? '' : await acct.text();
+    check('the client account sends a visitor to its sign-in', (acct.headers.get('location') ?? '').includes('/account/sign-in') || /http-equiv="refresh"[^>]*\/account\/sign-in/.test(acctBody) || acctBody.includes('NEXT_REDIRECT;replace;/account/sign-in'), `${acct.status} ${acctBody.slice(0, 120)}`);
     check('a document is never served without a client session', (await get('/account/documents/00000000-0000-4000-8000-000000000001')).status === 404);
     sql(`select app.proposal_accept('${await linkTokenHash(tok)}', '{"terms":true}')`);
     const pj = sql(`select id from app.project where number = '${j1.number}'`);

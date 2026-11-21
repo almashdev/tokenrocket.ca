@@ -119,6 +119,12 @@ select test.ok('a refund sent tells the client with the hash and closes the ask'
   and (select status from app.refund_ask where id = :'ask') = 'done' and (select refunded_cents from app.payment where id = :'pay') = 200000);
 select test.throws('the same refund hash is recorded once', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"%s"}')$$, :'fin',
   (select id from app.refund_ask where status = 'approved' and amount_cents = 10000), repeat('cd', 32)), '%payment_refund_once%');
+-- the Finance limit counts in total: small asks that add up past it wait for an Admin (audit 2026-11)
+update app.setting set value = '15000' where key = 'billing.refund_finance_limit_cents';
+select test.eq('a small ask that keeps the Finance total within the limit is approved at once', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '40', 'reason', 'Small goodwill', 'to_address', 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7')) ->> 'waiting'), 'false');
+select test.eq('a small ask that takes the Finance total past the limit waits for an Admin', (app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('payment_id', :'pay', 'amount', '20', 'reason', 'Split goodwill', 'to_address', 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7')) ->> 'waiting'), 'true');
+update app.refund_ask set status = 'declined' where reason in ('Small goodwill', 'Split goodwill');
+update app.setting set value = '100000' where key = 'billing.refund_finance_limit_cents';
 select test.ok('a manual payment needs a role with a limit', (select max_cents from app.manual_payment_limit where role = 'finance') > 0 and not exists (select 1 from app.manual_payment_limit where role = 'sales'));
 
 -- expiry becomes a lead

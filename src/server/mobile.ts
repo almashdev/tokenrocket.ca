@@ -3,7 +3,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { kickEmail } from './email-pipeline';
-import { openClient, sealClient } from './client-session';
+import { clientOfToken, endClientToken, newClientToken } from './client-session';
 import { rateKey } from './request';
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 
 async function client(req: Request): Promise<string> {
   const m = /^Bearer ([\x21-\x7e]{40,400})$/.exec(req.headers.get('authorization') ?? '');
-  const id = m ? openClient(m[1]) : null;
+  const id = m ? await clientOfToken(m[1]) : null;
   const me = id ? await rpc<{ id: string } | null>('client_me', { p_client: id }) : null;
   if (!id || !me) throw new ApiRefusal('auth', 'Sign in again.', 401);
   return id;
@@ -54,7 +54,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         const t = str(body.token, 80);
         const id = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? await rpc<string | null>('client_link_use', { p_token_sha256: await linkTokenHash(t) }).catch(() => null) : null;
         if (!id) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
-        data = { token: sealClient(id), expires_in_days: 30 }; break;
+        const token = await newClientToken(id);
+        if (!token) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
+        data = { token, expires_in_days: 30 }; break;
       }
       case 'GET /me': { const id = await client(req); const me = await rpc<Record<string, unknown>>('client_me', { p_client: id }); data = { ...me, checks: await rpc('client_checks', { p_client: id }) }; break; }
       case 'GET /home': { const id = await client(req); const h = await rpc<Record<string, unknown>>('client_home', { p_client: id }); data = { projects: h.projects, invoices: h.invoices, proposals: ((h.proposals as unknown[]) ?? []).length }; break; }
@@ -78,7 +80,12 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         await rpc('client_native_push_put', { p_client: id, p_token: str(body.token, 400), p_platform: pl }); data = {}; break;
       }
       case 'POST /push/remove': { const id = await client(req); await rpc('client_native_push_remove', { p_client: id, p_token: str(body.token, 400) || null }); data = {}; break; }
-      case 'POST /auth/sign-out': { data = {}; break; }
+      case 'POST /auth/sign-out': {
+        // the token's session ends in the database, so a copy of it stops working too
+        const m = /^Bearer ([\x21-\x7e]{40,400})$/.exec(req.headers.get('authorization') ?? '');
+        if (!m || !(await endClientToken(m[1]))) throw new ApiRefusal('auth', 'Sign in again.', 401);
+        data = {}; break;
+      }
       default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
     }
     return { status: 200, body: { ok: true, data } };

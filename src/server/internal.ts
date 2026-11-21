@@ -30,6 +30,8 @@ const routes: Record<string, Route> = {
     return { data: { biz: SLUG, name: 'TokenRocket', roles: ['admin', 'sales', 'delivery', 'finance'], order_kinds: ['enquiry'], phone_line: false, lead_statuses: LEAD_STATUSES_NOTE,
       order_statuses: ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'], actions: [...REQUIRED_ACTIONS], metrics: ['new_leads', 'unassigned_leads', 'open_orders', 'open_todos'] } };
   } },
+  // the hub's business card: counts and books figures, nothing personal
+  'GET /summary': { async handle() { return { data: await rpc('int_summary') }; } },
   'GET /changes': { async handle() { return { data: await rpc('int_changes') }; } },
   'GET /todos': listRoute('int_todos', (c) => ({ p_status: c.url.searchParams.get('status') === 'closed' ? 'closed' : c.url.searchParams.get('status') === 'all' ? 'all' : 'open' })),
   'GET /alerts': listRoute('int_alerts', (c) => ({ p_open: c.url.searchParams.get('open') === '1' })),

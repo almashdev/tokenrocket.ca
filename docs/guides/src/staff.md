@@ -139,3 +139,20 @@ Won or lost | The client said yes or no.
 | Overdue invoice email to the client | After the due date, then every 7 days, 3 at most (settings) |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |
+
+## The books for Finance {#books}
+> blurb: Accounting, the monthly statement and the USD rate.
+
+1. Open **Accounting**. Every crypto payment, payment recorded by hand and refund is posted to the books within a minute, once. Pick a view: Trial balance, Profit and loss, Balance sheet, General ledger, GST/HST return or Payouts owed.
+2. Amounts are in CAD and dates are Toronto dates. A USD payment is booked at the rate in Settings under ledger. If the rate is empty, the payment does not post and a to-do tells you. Set the rate, then the next minute posts it.
+3. Press **Download CSV** or **Download PDF** to give any view to the accountant.
+4. For what the site does not post itself (wallet fees, GST/HST on bills, a remittance), open the journal view, fill **Write a manual entry** and press **Post the entry**. Debits must equal credits. An entry is never changed: press **Reverse it** with its number.
+5. When the wallet and bank records match, enter any day of the month under **Close a month** and press **Close the month**. Only an Admin can reopen it.
+6. On the 1st you get an email with last month's revenue, expenses and net.
+
+## Notifications and the social calendar {#notify}
+> blurb: Choose what reaches you, and plan the month's posts.
+
+1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
+2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
+3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**.

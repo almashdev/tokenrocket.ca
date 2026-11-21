@@ -16,7 +16,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const sql = (q: string) => execFileSync('psql', [db, '-v', 'ON_ERROR_STOP=1', '-tAc', q], { encoding: 'utf8' }).trim();
   execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
   sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
-  const appDb = new URL(db); appDb.username = 'tokenrocket_app'; appDb.password = '';
+  sql(`alter role tokenrocket_app password 'e2e-app-pw'`);
+  const appDb = new URL(db); appDb.username = 'tokenrocket_app'; appDb.password = 'e2e-app-pw';
   execFileSync('bash', ['scripts/prepare-standalone.sh']);
 
   const staff = { id: STAFF_ID.admin!, email: 'avery@example.test', name: 'Avery Admin', role: 'admin', owner: false };

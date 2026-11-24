@@ -39,6 +39,8 @@ export interface RpcFunctions {
   gsc_connect: ['p_staff', 'p_email', 'p_token'];
   gsc_finish: ['p'];
   health: [];
+  hub_catalog: [];
+  hub_door: ['p_staff', 'p_call', 'p_name', 'p', 'p_request'];
   indexnow_done: ['p_paths', 'p_status'];
   indexnow_take: ['p_limit'];
   int_action: ['p_key', 'p_staff', 'p_action', 'p_target', 'p_params'];
@@ -56,6 +58,8 @@ export interface RpcFunctions {
   int_staff: ['p_limit', 'p_offset'];
   int_summary: [];
   int_todos: ['p_status', 'p_limit', 'p_offset'];
+  internal_approval_decide: ['p_staff', 'p_id', 'p_approve', 'p_reason', 'p_request'];
+  internal_approvals: [];
   invoice_doc: ['p_client', 'p_staff', 'p_invoice'];
   job_report: ['p_name', 'p_ok', 'p_error'];
   learn_admin: ['p_staff'];

@@ -14,7 +14,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
     {!r.ok && <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100">The counts could not load just now. Reload the page in a moment; the rest of the portal works.</p>}
     <Notice q={await searchParams} />
     {t.alerts.site.map((a) => <p key={a.id} role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100"><strong>{a.title}.</strong> {a.detail} {a.url && <Link href={a.url} className="underline">Open</Link>}</p>)}
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-5 gap-3">
       <Tile label="New leads" value={t.new_leads} href="/staff/leads?status=new" /><Tile label="Open pool" value={t.pool} href="/staff/leads?tab=pool" /><Tile label="My leads" value={t.my_leads} href="/staff/leads?tab=mine" />
       <Tile label="Open enquiries" value={t.open_enquiries} href="/staff/enquiries" /><Tile label="Visitors now" value={t.live_visitors} href="/staff/visitors" />
     </div>

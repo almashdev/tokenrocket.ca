@@ -32,7 +32,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
         : <p className="text-sm font-mono text-white/70">Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
       {g.last_error && <p role="alert" className="text-sm font-mono text-amber-300">{g.last_error}</p>}
     </Card>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 gap-3">
       <Tile label={g.window_start ? `Clicks, ${g.window_start} to ${g.window_end}` : "Clicks (28 days)"} value={connected && g.last_sync_at ? g.clicks : "n/a"} />
       <Tile label="Times shown in search" value={connected && g.last_sync_at ? g.impressions : "n/a"} />
       <Tile label="Average position" value={connected && g.last_sync_at ? pos(g.position) : "n/a"} />

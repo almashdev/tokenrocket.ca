@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, LEAD_STATUSES_NOTE, type Route, type RouteContext } from './internal-kit';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, LEAD_STATUSES_NOTE, type Route, type RouteContext } from './internal-kit';
 import { rpc, DbError } from '@/lib/db/repo';
 import type { RpcName } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
@@ -28,11 +28,23 @@ const routes: Record<string, Route> = {
   } },
   'GET /meta': { async handle() {
     return { data: { biz: SLUG, name: 'TokenRocket', roles: ['admin', 'sales', 'delivery', 'finance'], order_kinds: ['enquiry'], phone_line: false, lead_statuses: LEAD_STATUSES_NOTE,
-      order_statuses: ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'], actions: [...REQUIRED_ACTIONS], metrics: ['new_leads', 'unassigned_leads', 'open_orders', 'open_todos'] } };
+      order_statuses: ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'], actions: [...REQUIRED_ACTIONS, ...APPROVAL_ACTIONS], metrics: ['new_leads', 'unassigned_leads', 'open_orders', 'open_todos'] } };
   } },
   // the hub's business card: counts and books figures, nothing personal
   'GET /summary': { async handle() { return { data: await rpc('int_summary') }; } },
-  'GET /changes': { async handle() { return { data: await rpc('int_changes') }; } },
+  'GET /changes': { async handle() {
+    const [changes, approvals] = await Promise.all([rpc<Record<string, unknown>>('int_changes'), rpc<unknown[]>('internal_approvals')]);
+    return { data: { ...changes, approvals } };
+  } },
+  // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
+  'GET /approvals': { actor: true, async handle() { return { data: await rpc('internal_approvals') }; } },
+  'GET /door/catalog': { actor: true, async handle() { return { data: await rpc('hub_catalog') }; } },
+  'POST /door': { actor: true, async handle(c) {
+    const d = parseDoorCall(c.body);
+    if (d.call.endsWith('_do') && !c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    try { return { data: await rpc('hub_door', { p_staff: c.actor!.staff_id, p_call: d.call, p_name: d.name, p: d.params, p_request: c.requestId }) }; }
+    catch (e) { if (e instanceof DbError) throw bridgeFailure(undefined, e.message); throw e; }
+  } },
   'GET /todos': listRoute('int_todos', (c) => ({ p_status: c.url.searchParams.get('status') === 'closed' ? 'closed' : c.url.searchParams.get('status') === 'all' ? 'all' : 'open' })),
   'GET /alerts': listRoute('int_alerts', (c) => ({ p_open: c.url.searchParams.get('open') === '1' })),
   'GET /activity': listRoute('int_activity'),
@@ -80,6 +92,11 @@ const routes: Record<string, Route> = {
     if (!c.actor) throw new ApiFailure(401, 'actor_required', 'This call needs an actor.');
     if (!c.idempotencyKey || c.idempotencyKey.length > 200) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
     const b = body(c);
+    const ap = parseApprovalAction(b);
+    if (ap) {
+      try { return { data: await rpc('internal_approval_decide', { p_staff: c.actor.staff_id, p_id: ap.id, p_approve: ap.approve, p_reason: ap.reason, p_request: c.requestId }) }; }
+      catch (e) { if (e instanceof DbError) throw bridgeFailure(undefined, e.message); throw e; }
+    }
     if (typeof b.action !== 'string' || !(REQUIRED_ACTIONS as readonly string[]).includes(b.action)) throw new ApiFailure(400, 'bad_request', 'That action is not available.');
     try {
       return { data: await rpc('int_action', { p_key: `${c.keyId}:${c.idempotencyKey}`, p_staff: c.actor.staff_id, p_action: b.action,

@@ -27,7 +27,7 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
     <h1 className="text-2xl font-sans font-extrabold text-white">Search pages</h1>
     <Notice q={await searchParams} />
     <p className="text-sm font-mono text-white/70 max-w-3xl">A page for each service on each chain we deliver on, and its cost page. A page is indexable only when the chain is switched on, its figures are fresh (under {d.max_age_h} hours), our price is entered and the page has at least {d.min_facts} facts of its own. Until then people can open it, search engines are told not to index it, and nothing links to it. The gate and these numbers are in <Link href="/admin/settings" className="underline">Settings</Link> under Seo.</p>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 gap-3">
       <Tile label="Chains we deliver on" value={on.length} />
       <Tile label="Pages" value={d.totals.pages} />
       <Tile label="Indexable pages" value={d.totals.indexable} />

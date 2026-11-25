@@ -33,50 +33,60 @@
       "options": [
         "Yes, we guarantee it",
         "Probably",
-        "We never promise listings; here is what we deliver"
+        "We never promise listings; here is what we deliver",
+        "Shake the magic 8 ball"
       ],
       "answer": 2,
-      "explain": "Listing promises are never made."
+      "explain": "Listing promises are never made.",
+      "joke": 3
     },
     {
       "prompt": "A client asks what their token will be worth after launch. What do you say?",
       "options": [
         "It will double",
+        "Ask a fortune cookie",
         "Ask the community",
         "We never predict prices or returns"
       ],
-      "answer": 2,
-      "explain": "No price predictions, ever."
+      "answer": 3,
+      "explain": "No price predictions, ever.",
+      "joke": 1
     },
     {
       "prompt": "When may a results number show on the site?",
       "options": [
         "When it sounds good",
         "When it has a source on file",
-        "Always"
+        "Always",
+        "Send it by carrier pigeon"
       ],
       "answer": 1,
-      "explain": "Numbers without a source stay hidden."
+      "explain": "Numbers without a source stay hidden.",
+      "joke": 3
     },
     {
       "prompt": "Can you write \"guaranteed growth\" in a proposal email?",
       "options": [
         "Yes",
         "No",
+        "Wish on a birthday candle",
         "Only to big clients"
       ],
       "answer": 1,
-      "explain": "It is a promise we cannot keep."
+      "explain": "It is a promise we cannot keep.",
+      "joke": 2
     },
     {
       "prompt": "What do search pages say about token prices?",
       "options": [
         "The expected price",
+        "Blame the printer",
         "Nothing: a promise check runs on every sentence",
         "Last week price"
       ],
-      "answer": 1,
-      "explain": "Pages state chain facts and our own prices only."
+      "answer": 2,
+      "explain": "Pages state chain facts and our own prices only.",
+      "joke": 1
     }
   ]
 }

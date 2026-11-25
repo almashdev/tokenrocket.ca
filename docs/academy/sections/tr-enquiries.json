@@ -21,6 +21,85 @@
           "caption": "Move an enquiry through new, reviewing, proposal, won, lost or cancelled, then press Save on its row."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "An enquiry's statuses.",
+          "visual": {
+            "kind": "flow",
+            "heading": "An enquiry",
+            "alt": "Four steps: new, reviewing, proposal, then won, lost or cancelled",
+            "steps": [
+              {
+                "icon": "star",
+                "label": "New"
+              },
+              {
+                "icon": "search",
+                "label": "Reviewing"
+              },
+              {
+                "icon": "doc",
+                "label": "Proposal"
+              },
+              {
+                "icon": "check",
+                "label": "Won, lost or cancelled"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Keeping the list right.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Statuses",
+            "alt": "Do press Save on the row after a change; do not leave a lost client on proposal",
+            "pairs": [
+              {
+                "do": "Press Save on that row",
+                "dont": "Change it and walk away"
+              },
+              {
+                "do": "Mark lost when a client says no",
+                "dont": "Leave it on proposal"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What a row shows.",
+          "visual": {
+            "kind": "icons",
+            "heading": "The Enquiries list",
+            "alt": "Number, stage, budget band, chain, date and holder",
+            "items": [
+              {
+                "icon": "tag",
+                "text": "Number"
+              },
+              {
+                "icon": "flag",
+                "text": "Stage"
+              },
+              {
+                "icon": "money",
+                "text": "Budget band"
+              },
+              {
+                "icon": "link",
+                "text": "Chain"
+              },
+              {
+                "icon": "user",
+                "text": "Holder"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -28,55 +107,49 @@
       "prompt": "Where do you see every project enquiry?",
       "options": [
         "On Visitors",
+        "Under the launch pad",
         "On Alerts",
-        "Let the office cat decide",
         "On Enquiries"
       ],
       "answer": 3,
       "explain": "Each has a number and a status.",
-      "joke": 2
+      "joke": 1
     },
     {
       "prompt": "How do you open the person behind an enquiry?",
       "options": [
         "Search the hub",
-        "Leave it to the office ghost",
         "Open its number",
         "Email them"
       ],
-      "answer": 2,
-      "explain": "The number links to the lead.",
-      "joke": 1
+      "answer": 1,
+      "explain": "The number links to the lead."
     },
     {
       "prompt": "A proposal is being written. Which status fits?",
       "options": [
-        "Write it on a sticky note, then lose the sticky note",
         "won",
         "proposal",
         "new"
       ],
-      "answer": 2,
-      "explain": "Keep the status true to where it is.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Keep the status true to where it is."
     },
     {
       "prompt": "A client said no. Which status fits?",
       "options": [
-        "Mail a postcard to the moon",
         "cancelled",
         "reviewing",
         "lost"
       ],
-      "answer": 3,
-      "explain": "Lost is a no from the client.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Lost is a no from the client."
     },
     {
       "prompt": "After changing a status, what do you press?",
       "options": [
         "Mark all read",
-        "Check under the couch cushions",
+        "A small rocket emoji",
         "Done",
         "Save on that row"
       ],

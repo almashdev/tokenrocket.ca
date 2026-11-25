@@ -24,6 +24,77 @@
           "caption": "Report a problem on the Alerts page with what you pressed and what you saw."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in through the hub, open Today, Done or Tomorrow",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "calendar",
+                "label": "Open Today"
+              },
+              {
+                "icon": "check",
+                "label": "Done or Tomorrow"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Alerts.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Quiet hours",
+            "alt": "Do set quiet hours on Alerts; do not report a problem without what you saw",
+            "pairs": [
+              {
+                "do": "Set your quiet hours",
+                "dont": "Get every alert at night"
+              },
+              {
+                "do": "Say what you pressed and saw",
+                "dont": "Write only \"it broke\""
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What Today shows.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Today",
+            "alt": "The open pool, your leads, enquiries and to-dos",
+            "items": [
+              {
+                "icon": "users",
+                "text": "The open pool"
+              },
+              {
+                "icon": "user",
+                "text": "Your leads"
+              },
+              {
+                "icon": "doc",
+                "text": "Enquiries"
+              },
+              {
+                "icon": "check",
+                "text": "To-dos"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -32,12 +103,10 @@
       "options": [
         "With a shared password",
         "On the public site",
-        "Write it on a sticky note, then lose the sticky note",
         "Through the Almash hub"
       ],
-      "answer": 3,
-      "explain": "Each person signs in with their own hub account.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Each person signs in with their own hub account."
     },
     {
       "prompt": "What do quiet hours do?",
@@ -45,7 +114,7 @@
         "Every alert is deleted",
         "The site closes",
         "Only urgent alerts reach you then",
-        "Do a little dance and hope it fixes itself"
+        "They mute the rocket engines"
       ],
       "answer": 2,
       "explain": "Set them on Alerts under My quiet hours.",
@@ -55,37 +124,33 @@
       "prompt": "A to-do cannot be done today. What do you press?",
       "options": [
         "Done",
-        "Whisper it to a houseplant",
         "Nothing",
         "Tomorrow"
       ],
-      "answer": 3,
-      "explain": "Tomorrow keeps your list honest.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Tomorrow keeps your list honest."
     },
     {
       "prompt": "Where do you report a problem with the portal?",
       "options": [
         "By email to a client",
-        "Leave it to the office ghost",
         "On Alerts, with Send report",
         "Nowhere"
       ],
-      "answer": 2,
-      "explain": "Problem reports reach the Admins on Site health.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Problem reports reach the Admins on Site health."
     },
     {
       "prompt": "A page shows an error once. What do you try first?",
       "options": [
         "Sign out of the hub",
+        "Count down from ten and press launch",
         "Reload the page once",
-        "Close your eyes and click anywhere",
         "Clear your settings"
       ],
-      "answer": 1,
+      "answer": 2,
       "explain": "A reload fixes a page left open across an update.",
-      "joke": 2
+      "joke": 1
     }
   ]
 }

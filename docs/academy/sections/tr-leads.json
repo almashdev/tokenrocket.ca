@@ -24,68 +24,131 @@
           "caption": "Set the status and next step and press Save status. Release to the pool if you cannot work it."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A lead, start to finish.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Working a lead",
+            "alt": "Four steps: Claim this lead, reply by email, Add note, Save status",
+            "steps": [
+              {
+                "icon": "user",
+                "label": "Claim this lead"
+              },
+              {
+                "icon": "mail",
+                "label": "Reply by email"
+              },
+              {
+                "icon": "pen",
+                "label": "Add note"
+              },
+              {
+                "icon": "check",
+                "label": "Save status"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Follow-ups.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Leads",
+            "alt": "Do follow up by email; do not keep a lead you cannot work",
+            "pairs": [
+              {
+                "do": "Follow up by email",
+                "dont": "Send a text message"
+              },
+              {
+                "do": "Release to the pool",
+                "dont": "Sit on it"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "On a lead.",
+          "visual": {
+            "kind": "icons",
+            "heading": "The lead page",
+            "alt": "The full contact only on your leads, notes, the next step",
+            "items": [
+              {
+                "icon": "eye",
+                "text": "Full contact on your leads"
+              },
+              {
+                "icon": "pen",
+                "text": "Notes"
+              },
+              {
+                "icon": "flag",
+                "text": "The next step"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "A lead shows a masked email and phone. Why?",
       "options": [
-        "Restart the whole internet",
         "You do not hold it",
         "The person gave none",
         "It is spam"
       ],
-      "answer": 1,
-      "explain": "Contact shows in full only to the holder and Admins.",
-      "joke": 0
+      "answer": 0,
+      "explain": "Contact shows in full only to the holder and Admins."
     },
     {
       "prompt": "You need the number of a pool lead without claiming it. What do you press?",
       "options": [
         "Claim this lead",
-        "Read the manual for a toaster",
         "Ask an Admin to show the number",
         "Release to the pool"
       ],
-      "answer": 2,
-      "explain": "An Admin gets a to-do and you get an alert when it is shown.",
-      "joke": 1
+      "answer": 1,
+      "explain": "An Admin gets a to-do and you get an alert when it is shown."
     },
     {
       "prompt": "How does TokenRocket follow up a lead?",
       "options": [
-        "Write it on a sticky note, then lose the sticky note",
         "A text from the shared line",
+        "By smoke signal from the office roof",
         "By email",
         "Call in the browser"
       ],
       "answer": 2,
       "explain": "TokenRocket does not use the shared phone line and sends no texts.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "You cannot work a lead you claimed. What do you do?",
       "options": [
         "Leave it",
         "Release to the pool",
-        "Mail a postcard to the moon",
         "Delete it"
       ],
       "answer": 1,
-      "explain": "A colleague picks it up.",
-      "joke": 2
+      "explain": "A colleague picks it up."
     },
     {
       "prompt": "Where do you set the next step?",
       "options": [
         "Under Update status, then Save status",
         "In a text",
-        "On Settings",
-        "Turn the screen upside down"
+        "On Settings"
       ],
       "answer": 0,
-      "explain": "Status and next step are saved together.",
-      "joke": 3
+      "explain": "Status and next step are saved together."
     }
   ]
 }

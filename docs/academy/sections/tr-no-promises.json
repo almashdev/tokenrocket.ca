@@ -25,6 +25,81 @@
           "caption": "Talk about the work we deliver: strategy, community, campaigns, timelines and our own prices."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "When a client asks for a promise.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Answering a promise question",
+            "alt": "Three steps: a client asks about price or listing, say we never promise that, talk about what we deliver",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "The client asks"
+              },
+              {
+                "icon": "x",
+                "label": "We never promise prices or listings"
+              },
+              {
+                "icon": "check",
+                "label": "Here is what we deliver"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Words in proposals.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Promises",
+            "alt": "Do describe the work we deliver; do not write guaranteed growth",
+            "pairs": [
+              {
+                "do": "Describe strategy, community and campaigns",
+                "dont": "Write \"guaranteed growth\""
+              },
+              {
+                "do": "Show results only with a source",
+                "dont": "Show a number nobody can check"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What we talk about.",
+          "visual": {
+            "kind": "icons",
+            "heading": "What we deliver",
+            "alt": "Strategy, community, campaigns, timelines and our prices",
+            "items": [
+              {
+                "icon": "flag",
+                "text": "Strategy"
+              },
+              {
+                "icon": "users",
+                "text": "Community"
+              },
+              {
+                "icon": "rocket",
+                "text": "Campaigns"
+              },
+              {
+                "icon": "calendar",
+                "text": "Timelines"
+              },
+              {
+                "icon": "tag",
+                "text": "Our prices"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -33,60 +108,50 @@
       "options": [
         "Yes, we guarantee it",
         "Probably",
-        "We never promise listings; here is what we deliver",
-        "Shake the magic 8 ball"
+        "We never promise listings; here is what we deliver"
       ],
       "answer": 2,
-      "explain": "Listing promises are never made.",
-      "joke": 3
+      "explain": "Listing promises are never made."
     },
     {
       "prompt": "A client asks what their token will be worth after launch. What do you say?",
       "options": [
         "It will double",
-        "Ask a fortune cookie",
         "Ask the community",
         "We never predict prices or returns"
       ],
-      "answer": 3,
-      "explain": "No price predictions, ever.",
-      "joke": 1
+      "answer": 2,
+      "explain": "No price predictions, ever."
     },
     {
       "prompt": "When may a results number show on the site?",
       "options": [
         "When it sounds good",
         "When it has a source on file",
-        "Always",
-        "Send it by carrier pigeon"
+        "Always"
       ],
       "answer": 1,
-      "explain": "Numbers without a source stay hidden.",
-      "joke": 3
+      "explain": "Numbers without a source stay hidden."
     },
     {
       "prompt": "Can you write \"guaranteed growth\" in a proposal email?",
       "options": [
         "Yes",
         "No",
-        "Wish on a birthday candle",
         "Only to big clients"
       ],
       "answer": 1,
-      "explain": "It is a promise we cannot keep.",
-      "joke": 2
+      "explain": "It is a promise we cannot keep."
     },
     {
       "prompt": "What do search pages say about token prices?",
       "options": [
         "The expected price",
-        "Blame the printer",
         "Nothing: a promise check runs on every sentence",
         "Last week price"
       ],
-      "answer": 2,
-      "explain": "Pages state chain facts and our own prices only.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Pages state chain facts and our own prices only."
     }
   ]
 }

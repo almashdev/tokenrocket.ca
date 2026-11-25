@@ -18,6 +18,73 @@
           "caption": "Results stats need a number and its source. Alert rules decide who hears about what."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A setting change.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Changing a setting",
+            "alt": "Three steps: change it, press Save on its row, Audit keeps the old and new value",
+            "steps": [
+              {
+                "icon": "cog",
+                "label": "Change it"
+              },
+              {
+                "icon": "check",
+                "label": "Save on its row"
+              },
+              {
+                "icon": "doc",
+                "label": "Audit: old and new"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Results and alerts.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Results stats",
+            "alt": "Do give every results number its source; do not show a number without one",
+            "pairs": [
+              {
+                "do": "Add the number with its source",
+                "dont": "Show a number with no source"
+              },
+              {
+                "do": "Set Alert rules for who hears what",
+                "dont": "Alert everyone about everything"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Admin places.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Admin tools",
+            "alt": "Audit, Alert rules, Emails",
+            "items": [
+              {
+                "icon": "doc",
+                "text": "Audit"
+              },
+              {
+                "icon": "bell",
+                "text": "Alert rules"
+              },
+              {
+                "icon": "mail",
+                "text": "Emails: the outbox"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -26,60 +93,52 @@
       "options": [
         "Emails",
         "Visitors",
-        "Audit",
-        "Ask a pigeon in the park"
+        "Audit"
       ],
       "answer": 2,
-      "explain": "Every sensitive change is audited.",
-      "joke": 3
+      "explain": "Every sensitive change is audited."
     },
     {
       "prompt": "A results number has no source. What happens on the site?",
       "options": [
-        "Draw it in the sand at the beach",
         "It shows with a star",
         "It stays hidden",
         "It shows anyway"
       ],
-      "answer": 2,
-      "explain": "No source, no number.",
-      "joke": 0
+      "answer": 1,
+      "explain": "No source, no number."
     },
     {
       "prompt": "Where do you decide which staff hear about an event?",
       "options": [
         "Settings only",
         "Alert rules",
-        "Wish on a birthday candle",
         "Team"
       ],
       "answer": 1,
-      "explain": "Alert rules route events to roles.",
-      "joke": 2
+      "explain": "Alert rules route events to roles."
     },
     {
       "prompt": "Where do you check the outbox?",
       "options": [
-        "Let the office cat decide",
         "SEO",
         "Emails",
-        "Redirects"
+        "Redirects",
+        "In the cookie jar on the third shelf"
       ],
-      "answer": 2,
+      "answer": 1,
       "explain": "Emails lists what was queued and sent.",
-      "joke": 0
+      "joke": 3
     },
     {
       "prompt": "A salesperson asks to see a pool lead number. What do you do?",
       "options": [
         "Send it by text",
-        "Leave it to the office ghost",
         "Open the lead and show it to that person",
         "Ignore it"
       ],
-      "answer": 2,
-      "explain": "Showing it is audited and hidden again on reassignment.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Showing it is audited and hidden again on reassignment."
     }
   ]
 }

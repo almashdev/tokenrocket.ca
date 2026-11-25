@@ -21,6 +21,77 @@
           "caption": "Connect Search Console on SEO, and keep redirects on Redirects."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "When a search page goes live.",
+          "visual": {
+            "kind": "flow",
+            "heading": "The indexing gate",
+            "alt": "Four steps: switch the chain on, enter our price, figures stay under 48 hours old, the page is indexed",
+            "steps": [
+              {
+                "icon": "link",
+                "label": "Switch the chain on"
+              },
+              {
+                "icon": "tag",
+                "label": "Save price"
+              },
+              {
+                "icon": "clock",
+                "label": "Figures under 48 hours"
+              },
+              {
+                "icon": "search",
+                "label": "The page is indexed"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Figures and redirects.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Search care",
+            "alt": "Do correct a figure with its source; do not enter a figure without one",
+            "pairs": [
+              {
+                "do": "Correct a figure with its source",
+                "dont": "Type a number from memory"
+              },
+              {
+                "do": "Save redirect when a page moves",
+                "dont": "Leave the old address broken"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Where SEO lives.",
+          "visual": {
+            "kind": "icons",
+            "heading": "SEO tools",
+            "alt": "Chains and prices, SEO for Search Console, Redirects",
+            "items": [
+              {
+                "icon": "link",
+                "text": "Chains and prices"
+              },
+              {
+                "icon": "search",
+                "text": "SEO: Search Console"
+              },
+              {
+                "icon": "globe",
+                "text": "Redirects"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -28,37 +99,31 @@
       "prompt": "A new database shows no indexable pages. Why?",
       "options": [
         "The site is broken",
-        "Ask a fortune cookie",
         "No chain is on and no price is entered yet",
         "Google blocked it"
       ],
-      "answer": 2,
-      "explain": "Nothing is indexed until real data exists.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Nothing is indexed until real data exists."
     },
     {
       "prompt": "How old may chain figures be for a page to stay indexed?",
       "options": [
-        "Wait until the rubber duck answers",
         "Under a year",
         "Under 48 hours",
         "Any age"
       ],
-      "answer": 2,
-      "explain": "Stale figures turn pages noindex.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Stale figures turn pages noindex."
     },
     {
       "prompt": "Can you enter a chain figure without a source?",
       "options": [
         "Yes",
         "No",
-        "Only for big chains",
-        "Read the manual for a toaster"
+        "Only for big chains"
       ],
       "answer": 1,
-      "explain": "Every figure names its source.",
-      "joke": 3
+      "explain": "Every figure names its source."
     },
     {
       "prompt": "Where do you connect Search Console?",
@@ -66,7 +131,7 @@
         "Settings",
         "Team",
         "SEO",
-        "Ask the coffee machine for advice"
+        "On a rocket, obviously"
       ],
       "answer": 2,
       "explain": "Connect Search Console with the owner account.",
@@ -77,12 +142,10 @@
       "options": [
         "Rename the page",
         "Email the developer",
-        "Ask the office plant",
         "Save redirect on Redirects"
       ],
-      "answer": 3,
-      "explain": "Redirects answer in one hop.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Redirects answer in one hop."
     }
   ]
 }

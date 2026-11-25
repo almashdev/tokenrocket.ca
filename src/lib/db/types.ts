@@ -60,6 +60,7 @@ export interface RpcFunctions {
   int_todos: ['p_status', 'p_limit', 'p_offset'];
   internal_approval_decide: ['p_staff', 'p_id', 'p_approve', 'p_reason', 'p_request'];
   internal_approvals: [];
+  investor: ['p_name', 'p'];
   invoice_doc: ['p_client', 'p_staff', 'p_invoice'];
   job_report: ['p_name', 'p_ok', 'p_error'];
   learn_admin: ['p_staff'];

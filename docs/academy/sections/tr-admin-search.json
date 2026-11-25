@@ -28,51 +28,61 @@
       "prompt": "A new database shows no indexable pages. Why?",
       "options": [
         "The site is broken",
+        "Ask a fortune cookie",
         "No chain is on and no price is entered yet",
         "Google blocked it"
       ],
-      "answer": 1,
-      "explain": "Nothing is indexed until real data exists."
+      "answer": 2,
+      "explain": "Nothing is indexed until real data exists.",
+      "joke": 1
     },
     {
       "prompt": "How old may chain figures be for a page to stay indexed?",
       "options": [
+        "Wait until the rubber duck answers",
         "Under a year",
         "Under 48 hours",
         "Any age"
       ],
-      "answer": 1,
-      "explain": "Stale figures turn pages noindex."
+      "answer": 2,
+      "explain": "Stale figures turn pages noindex.",
+      "joke": 0
     },
     {
       "prompt": "Can you enter a chain figure without a source?",
       "options": [
         "Yes",
         "No",
-        "Only for big chains"
+        "Only for big chains",
+        "Read the manual for a toaster"
       ],
       "answer": 1,
-      "explain": "Every figure names its source."
+      "explain": "Every figure names its source.",
+      "joke": 3
     },
     {
       "prompt": "Where do you connect Search Console?",
       "options": [
         "Settings",
         "Team",
-        "SEO"
+        "SEO",
+        "Ask the coffee machine for advice"
       ],
       "answer": 2,
-      "explain": "Connect Search Console with the owner account."
+      "explain": "Connect Search Console with the owner account.",
+      "joke": 3
     },
     {
       "prompt": "How do you send an old address to a new page?",
       "options": [
         "Rename the page",
         "Email the developer",
+        "Ask the office plant",
         "Save redirect on Redirects"
       ],
-      "answer": 2,
-      "explain": "Redirects answer in one hop."
+      "answer": 3,
+      "explain": "Redirects answer in one hop.",
+      "joke": 2
     }
   ]
 }

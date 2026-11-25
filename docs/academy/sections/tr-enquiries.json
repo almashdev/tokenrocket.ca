@@ -29,50 +29,60 @@
       "options": [
         "On Visitors",
         "On Alerts",
+        "Let the office cat decide",
         "On Enquiries"
       ],
-      "answer": 2,
-      "explain": "Each has a number and a status."
+      "answer": 3,
+      "explain": "Each has a number and a status.",
+      "joke": 2
     },
     {
       "prompt": "How do you open the person behind an enquiry?",
       "options": [
         "Search the hub",
+        "Leave it to the office ghost",
         "Open its number",
         "Email them"
       ],
-      "answer": 1,
-      "explain": "The number links to the lead."
+      "answer": 2,
+      "explain": "The number links to the lead.",
+      "joke": 1
     },
     {
       "prompt": "A proposal is being written. Which status fits?",
       "options": [
+        "Write it on a sticky note, then lose the sticky note",
         "won",
         "proposal",
         "new"
       ],
-      "answer": 1,
-      "explain": "Keep the status true to where it is."
+      "answer": 2,
+      "explain": "Keep the status true to where it is.",
+      "joke": 0
     },
     {
       "prompt": "A client said no. Which status fits?",
       "options": [
+        "Mail a postcard to the moon",
         "cancelled",
         "reviewing",
         "lost"
       ],
-      "answer": 2,
-      "explain": "Lost is a no from the client."
+      "answer": 3,
+      "explain": "Lost is a no from the client.",
+      "joke": 0
     },
     {
       "prompt": "After changing a status, what do you press?",
       "options": [
         "Mark all read",
+        "Check under the couch cushions",
         "Done",
         "Save on that row"
       ],
-      "answer": 2,
-      "explain": "Each row saves on its own."
+      "answer": 3,
+      "explain": "Each row saves on its own.",
+      "joke": 1
     }
   ]
 }

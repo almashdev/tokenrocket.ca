@@ -1,4 +1,5 @@
 import { settle } from "@/lib/settle"
+import { StaffGuide } from "@/features/guide-me/Help"
 import Link from "next/link"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
@@ -30,6 +31,7 @@ export async function PortalShell({ children, admin = false }: { children: React
           <div className="flex-1" />
           <Link href="/staff/alerts" className="text-sm font-mono text-white/70 hover:text-white" aria-label={`Alerts, ${alerts.unread} unread`}>Alerts{alerts.unread + alerts.site.length > 0 && <span className="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{alerts.unread + alerts.site.length}</span>}</Link>
           <span className="hidden sm:inline text-sm font-mono text-white/50">{me.name} ({me.role}{s.local ? ", local" : ""})</span>
+          <StaffGuide role={s.role} />
           <form method="post" action="/sso/logout"><button className="text-sm font-mono text-white/70 hover:text-white underline">Sign out</button></form>
         </div>
         <nav aria-label="Portal" className="max-w-7xl mx-auto px-2 flex flex-wrap gap-1 pb-2">

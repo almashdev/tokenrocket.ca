@@ -1,0 +1,6 @@
+{ "id": "tr-run-project", "title": "Run a project", "summary": "Open a paid project, start the work and mark it delivered when it is done.", "who": ["admin", "delivery"], "start": "/staff/projects",
+  "steps": [
+    { "id": "open", "target": "project-open", "text": "Press a project number to open it.", "on": "/staff/projects", "href": "/staff/projects", "done": { "route": "/staff/projects/*" } },
+    { "id": "start", "target": "project-start", "text": "Once the deposit is paid, press Start the work. The client is told.", "on": "/staff/projects/*", "done": { "any": [{ "clicked": "project-start" }, { "exists": "project-deliver" }] } },
+    { "id": "deliver", "target": "project-deliver", "text": "When every milestone is delivered, press Mark delivered. The balance invoice goes out.", "on": "/staff/projects/*", "done": { "clicked": "project-deliver" } }
+  ] }

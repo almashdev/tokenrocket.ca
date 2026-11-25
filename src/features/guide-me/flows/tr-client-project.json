@@ -1,0 +1,5 @@
+{ "id": "tr-client-project", "title": "Follow your project", "summary": "Open your project to see its milestones, invoices and updates.", "who": ["client"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "client-project-open", "text": "Press your project's name to open it.", "on": "/account", "done": { "route": "/account/projects/*" } },
+    { "id": "read", "text": "Milestones, what to approve and your invoices show here.", "on": "/account/projects/*" }
+  ] }

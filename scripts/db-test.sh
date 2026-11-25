@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 RESET=1 bash scripts/db-migrate.sh > /dev/null
 P=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q)
 "${P[@]}" -f packages/kit/src/sql/test-helpers.sql
+# tests that switch to a browser or server role call the helpers too (as every other build)
+"${P[@]}" -c "grant usage on schema test to anon, authenticated, service_role" -c "grant execute on all functions in schema test to anon, authenticated, service_role"
 for f in db/tests/*.sql; do "${P[@]}" -o /dev/null -f "$f" 2>&1 | grep -v "WARNING:  FAIL" || true; done
 total=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results")
 bad=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results where not passed")

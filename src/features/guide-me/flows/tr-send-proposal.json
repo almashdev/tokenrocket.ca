@@ -1,0 +1,6 @@
+{ "id": "tr-send-proposal", "title": "Send a proposal", "summary": "Open an enquiry's proposal, save the draft and send it to the client to accept, sign and pay.", "who": ["admin", "sales"], "start": "/staff/enquiries",
+  "steps": [
+    { "id": "open", "target": "enquiry-proposal", "text": "Press Proposal beside an enquiry to open its draft.", "on": "/staff/enquiries", "href": "/staff/enquiries", "done": { "route": "/staff/proposals/*" } },
+    { "id": "save", "target": "proposal-save", "text": "Write the scope, the milestones and the price, then press Save the draft.", "on": "/staff/proposals/*", "done": { "clicked": "proposal-save" } },
+    { "id": "send", "target": "proposal-send", "text": "Press Send the proposal. The client accepts, signs and pays the deposit online.", "on": "/staff/proposals/*", "done": { "clicked": "proposal-send" } }
+  ] }

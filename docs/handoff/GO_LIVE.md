@@ -51,3 +51,7 @@ Every public form (contact, quote, lead, sign-in help) sends the Turnstile token
 | Native app | Done in code (`apps/tokenrocket-native`) |
 | Ledger | Done (migration 0032, Toronto dates, Accounting page) |
 | Security audit | Pending (Opus) |
+
+## Round 4 (2026-11-25)
+
+No new owner step for this build. The weekly staff meeting invites reach this build's staff from the hub once the hub sends email; in-site calls need the shared LiveKit (almash `docs/handoff/GO_LIVE.md`, round 4).

@@ -129,11 +129,11 @@ export function EnquiryForm(p: EnquiryFormProps) {
         <span>Email me TokenRocket news and guides. You can unsubscribe in one click at any time.</span>
       </label>
       {p.turnstileKey && (<><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="lazyOnload" nonce={p.nonce} /><div className="cf-turnstile" data-sitekey={p.turnstileKey} data-theme="dark" /></>)}
-      <Button type="submit" size="lg" disabled={status === "sending"} className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25 disabled:opacity-70">
+      <Button type="submit" size="lg" disabled={status === "sending"} title={status === "sending" ? 'One moment: this is still working.' : undefined} className="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white font-sans font-semibold py-4 text-base sm:py-6 sm:text-lg shadow-lg shadow-red-600/25 disabled:opacity-70">
         {status === "sending" ? "Sending..." : "Start a Project"}
       </Button>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <button type="button" onClick={saveForLater} disabled={saved === "saving"} className="min-h-11 text-sm font-mono text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-60">{saved === "saving" ? "Saving..." : "Save and finish later"}</button>
+        <button type="button" onClick={saveForLater} disabled={saved === "saving"} title={saved === "saving" ? 'One moment: this is still working.' : undefined} className="min-h-11 text-sm font-mono text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-60">{saved === "saving" ? "Saving..." : "Save and finish later"}</button>
         {saved === "sent" && <span role="status" className="text-sm font-mono text-emerald-300">Saved. We emailed you a link to pick this up again.</span>}
       </div>
       <p id="enquiry-problem" role="alert" className={problem ? "text-sm text-red-400 font-mono" : "sr-only"}>{problem}</p>

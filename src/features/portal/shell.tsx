@@ -7,6 +7,7 @@ import { learn, LEARN } from "@/features/learn/server"
 import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
+import { BugOverPopup } from "@almash/kit/ui/bug-over-popup"
 
 const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Enquiries", "/staff/enquiries", []], ["Projects", "/staff/projects", []], ["Payments", "/staff/payments", ["admin", "finance"]], ["Accounting", "/staff/accounting", ["admin", "finance"]], ["Approvals", "/staff/approvals", ["admin", "finance"]], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Social", "/staff/social", ["admin", "sales"]], ["Lead origins", "/staff/leads/origins", ["admin", "sales"]], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []], ["Notifications", "/staff/notifications", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]]
 const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["Prices", "/admin/prices"], ["Wallets", "/admin/wallets"], ["Statement of work", "/admin/sow"], ["Clients", "/admin/clients"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"], ["Academy setup", "/admin/academy"], ["Investor deck", "/admin/deck"]]
@@ -37,6 +38,8 @@ export async function PortalShell({ children, admin = false }: { children: React
         </nav>
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
+      {/* Report a problem stays reachable above any open pop-up (it opens the form on Alerts) */}
+      <BugOverPopup href="/staff/alerts#bug" label="Report a problem" />
       <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />
     </div>)
 }

@@ -147,7 +147,7 @@ export function RocketController({ currentSection, isMobile = false }: RocketCon
   return (
     <div className={`relative ${isMobile ? "w-20 h-32" : "w-64 h-[460px]"}`}>
       <div
-        className="absolute inset-0 rounded-full pointer-events-none transition-all duration-700"
+        className="absolute inset-0 rounded-full pointer-events-none transition-all duration-300"
         style={{
           background: `radial-gradient(ellipse at center, rgba(220,38,38,${glowOpacity}) 0%, transparent 68%)`,
           filter: `blur(${isMobile ? Math.round(glowBlur * 0.5) : glowBlur}px)`,

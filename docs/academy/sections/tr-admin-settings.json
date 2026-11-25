@@ -26,50 +26,60 @@
       "options": [
         "Emails",
         "Visitors",
-        "Audit"
+        "Audit",
+        "Ask a pigeon in the park"
       ],
       "answer": 2,
-      "explain": "Every sensitive change is audited."
+      "explain": "Every sensitive change is audited.",
+      "joke": 3
     },
     {
       "prompt": "A results number has no source. What happens on the site?",
       "options": [
+        "Draw it in the sand at the beach",
         "It shows with a star",
         "It stays hidden",
         "It shows anyway"
       ],
-      "answer": 1,
-      "explain": "No source, no number."
+      "answer": 2,
+      "explain": "No source, no number.",
+      "joke": 0
     },
     {
       "prompt": "Where do you decide which staff hear about an event?",
       "options": [
         "Settings only",
         "Alert rules",
+        "Wish on a birthday candle",
         "Team"
       ],
       "answer": 1,
-      "explain": "Alert rules route events to roles."
+      "explain": "Alert rules route events to roles.",
+      "joke": 2
     },
     {
       "prompt": "Where do you check the outbox?",
       "options": [
+        "Let the office cat decide",
         "SEO",
         "Emails",
         "Redirects"
       ],
-      "answer": 1,
-      "explain": "Emails lists what was queued and sent."
+      "answer": 2,
+      "explain": "Emails lists what was queued and sent.",
+      "joke": 0
     },
     {
       "prompt": "A salesperson asks to see a pool lead number. What do you do?",
       "options": [
         "Send it by text",
+        "Leave it to the office ghost",
         "Open the lead and show it to that person",
         "Ignore it"
       ],
-      "answer": 1,
-      "explain": "Showing it is audited and hidden again on reassignment."
+      "answer": 2,
+      "explain": "Showing it is audited and hidden again on reassignment.",
+      "joke": 1
     }
   ]
 }

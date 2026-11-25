@@ -38,6 +38,9 @@ export interface RpcFunctions {
   gsc_begin: [];
   gsc_connect: ['p_staff', 'p_email', 'p_token'];
   gsc_finish: ['p'];
+  guide_me_do: ['p_kind', 'p_id', 'p'];
+  guide_me_report: ['p_by'];
+  guide_me_state: ['p_kind', 'p_id'];
   health: [];
   hub_catalog: [];
   hub_door: ['p_staff', 'p_call', 'p_name', 'p', 'p_request'];

@@ -48,8 +48,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Delivery lead<select name="p.staff_id" defaultValue={p.delivery_id ?? ""} className={INPUT}>{p.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
           <button className={BTN_QUIET}>Assign</button></Do>}
         {!closed && <div className="flex flex-wrap gap-2">
-          {delivery && p.status === "deposit_paid" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button className={BTN}>Start the work</button></Do>}
-          {delivery && p.status === "live" && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button className={BTN}>Mark delivered (issues the balance invoice)</button></Do>}
+          {delivery && p.status === "deposit_paid" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button className={BTN} data-guide="project-start">Start the work</button></Do>}
+          {delivery && p.status === "live" && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
           {delivery && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button className={BTN_QUIET}>Back to live</button></Do>}
           {money_ && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button className={BTN}>Close the project</button></Do>}
         </div>}

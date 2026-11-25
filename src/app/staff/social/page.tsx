@@ -20,10 +20,10 @@ export default async function Social({ searchParams }: { searchParams: Promise<{
           <input name="p.title" defaultValue={r.title} maxLength={160} className={INPUT} aria-label="Title" disabled={r.status === "posted"} />
           <textarea name="p.body" defaultValue={r.body} maxLength={2000} rows={3} className={INPUT} aria-label="Post text" disabled={r.status === "posted"} />
           <div className="flex flex-wrap gap-2">
-            <button name="p.action" value="save" className={BTN_QUIET} disabled={r.status === "posted"}>Save (back to draft)</button>
-            <button name="p.action" value="approve" className={BTN} disabled={r.status !== "draft"}>Approve</button>
-            <button name="p.action" value="posted" className={BTN_QUIET} disabled={r.status !== "approved"}>Mark as posted</button>
-            <button name="p.action" value="skip" className={BTN_QUIET} disabled={r.status === "posted" || r.status === "skipped"}>Skip</button>
+            <button name="p.action" value="save" className={BTN_QUIET} disabled={r.status === "posted"} title={r.status === "posted" ? 'Already posted.' : undefined}>Save (back to draft)</button>
+            <button name="p.action" value="approve" className={BTN} disabled={r.status !== "draft"} title={r.status !== "draft" ? 'Only a draft can be approved.' : undefined}>Approve</button>
+            <button name="p.action" value="posted" className={BTN_QUIET} disabled={r.status !== "approved"} title={r.status !== "approved" ? 'Approve it first.' : undefined}>Mark as posted</button>
+            <button name="p.action" value="skip" className={BTN_QUIET} disabled={r.status === "posted" || r.status === "skipped"} title={r.status === "posted" ? 'Already posted.' : r.status === "skipped" ? 'Already skipped.' : undefined}>Skip</button>
           </div>
           {r.approved_by ? <p className="text-xs font-mono text-white/50">Approved by {r.approved_by}</p> : null}
         </Do>

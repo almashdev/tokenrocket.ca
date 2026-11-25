@@ -11,7 +11,7 @@ export default async function Enquiries({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Enquiries</h1>
     <Notice q={await searchParams} />
     <Card>{r.rows.length ? <Table head={["Number", "Project", "Stage", "Budget", "Chain", "Received", "Owner", "Proposal", "Status"]} rows={r.rows.map((e) => [
-      <Link key="n" href={`/staff/leads/${e.lead_id}`} className="underline text-white">{e.number}</Link>, e.project_name, e.stage, e.budget_band, e.chain, when(e.created_at), e.assignee_name ?? "Open pool", <Link key="pr" href={`/staff/proposals/${e.id}`} className="underline text-white">Proposal</Link>,
+      <Link key="n" href={`/staff/leads/${e.lead_id}`} className="underline text-white">{e.number}</Link>, e.project_name, e.stage, e.budget_band, e.chain, when(e.created_at), e.assignee_name ?? "Open pool", <Link key="pr" href={`/staff/proposals/${e.id}`} className="underline text-white" data-guide="enquiry-proposal">Proposal</Link>,
       <Do key="s" name="enquiry_status" back="/staff/enquiries" params={{ id: e.id }} className="flex gap-2 items-center"><Badge tone={e.status === "won" ? "ok" : "muted"}>{e.status}</Badge><select name="p.status" aria-label={`Status of ${e.number}`} defaultValue={e.status} className={`${INPUT} w-36`}>{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select><button className={BTN_QUIET}>Save</button></Do>])} /> : <Empty>No enquiries yet. They appear here the moment a visitor sends the form.</Empty>}</Card>
   </>)
 }

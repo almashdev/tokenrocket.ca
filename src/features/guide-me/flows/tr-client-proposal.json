@@ -1,0 +1,5 @@
+{ "id": "tr-client-proposal", "title": "Accept your proposal", "summary": "Open the proposal we sent, then accept, sign and pay the deposit.", "who": ["client"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "client-proposal-open", "text": "Press Open the proposal.", "on": "/account", "done": { "route": "/proposal/*" } },
+    { "id": "read", "text": "Read the scope, the milestones and the price, then accept, sign and pay the deposit on this page.", "on": "/proposal/*" }
+  ] }

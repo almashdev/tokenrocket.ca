@@ -59,12 +59,12 @@ export default async function ProposalEditor({ params, searchParams }: { params:
             <div key={i} className="grid gap-2 grid-cols-[1fr_6rem]"><input name={`ms_title_${i}`} defaultValue={m?.title ?? ""} aria-label={`Milestone ${i + 1}`} className={INPUT} />
               <input name={`ms_week_${i}`} defaultValue={m ? String(m.week) : ""} aria-label={`Milestone ${i + 1} week`} inputMode="numeric" placeholder="Week" className={INPUT} /></div>) })}
         </fieldset>
-        <button className={BTN}>Save the draft</button>
+        <button className={BTN} data-guide="proposal-save">Save the draft</button>
       </form>
       {draft && <div className="space-y-2 border-t border-white/10 pt-3">
         <p className="text-sm font-mono text-white">Draft total: {money(draft.total_cents, draft.currency)} ({money(draft.subtotal_cents, draft.currency)}{draft.tax_cents > 0 ? ` plus ${money(draft.tax_cents, draft.currency)} HST` : ""}). Deposit {draft.deposit_pct} percent.</p>
         <form action={sendProposal}><input type="hidden" name="id" value={draft.id} /><input type="hidden" name="back" value={back} />
-          <button className={BTN}>Send the proposal</button></form>
+          <button className={BTN} data-guide="proposal-send">Send the proposal</button></form>
         <p className="text-xs font-mono text-white/50">It goes to {e.client.email ?? "the client"}.</p>
         <p className="text-xs font-mono text-white/50">The client has {e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.</p>
       </div>}

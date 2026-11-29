@@ -13,9 +13,11 @@ export const Card = ({ title, children, action }: { title?: string; children: Re
     {(title || action) && <div className="flex items-center justify-between gap-3">{title && <h2 className="text-lg font-sans font-bold text-white">{title}</h2>}{action}</div>}
     {children}
   </section>)
+/** (owner: "you can fit more than 2 buttons side by side on the top dash"): a phone shows three Today tiles a row. */
+export const TILE_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5"
 export const Tile = ({ label, value, href }: { label: string; value: ReactNode; href?: string }) => {
-  const body = <><div className="text-3xl font-sans font-extrabold text-white tabular-nums">{value}</div><div className="text-xs font-mono text-white/50 mt-1">{label}</div></>
-  return href ? <Link href={href} className="block rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:border-red-600/40">{body}</Link> : <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">{body}</div>
+  const body = <><div className="text-2xl sm:text-3xl font-sans font-extrabold text-white tabular-nums">{value}</div><div className="text-xs font-mono text-white/50 mt-1 break-words">{label}</div></>
+  return href ? <Link href={href} className="block rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4 hover:border-red-600/40">{body}</Link> : <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">{body}</div>
 }
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm font-mono text-white/50 py-4">{children}</p>
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {

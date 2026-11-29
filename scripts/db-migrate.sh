@@ -4,6 +4,8 @@
 set -euo pipefail
 : "${DATABASE_URL:?set DATABASE_URL}"
 cd "$(dirname "$0")/.."
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+psql() { command psql "$@" 2> >(sed -E -f "$(dirname "${BASH_SOURCE[0]}")/mask-sql-errors.sed" >&2); }
 P=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q)
 if [ "${RESET:-0}" = "1" ]; then "${P[@]}" -c 'drop schema if exists app cascade; drop schema if exists test cascade;' 2>/dev/null; fi
 "${P[@]}" -f db/bootstrap/roles.sql

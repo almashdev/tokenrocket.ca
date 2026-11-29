@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
 import { Send } from "lucide-react"
+import { Honeypot } from "@/components/honeypot"
+import { HONEYPOT_FIELD, honeypotValue } from "@/lib/honeypot"
 
 export function ContactSection() {
   const [formData, setFormData] = useState({
@@ -21,12 +23,13 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const form = e.currentTarget as HTMLFormElement
     setStatus("sending")
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, [HONEYPOT_FIELD]: honeypotValue(form) }),
       })
       setStatus(res.ok ? "sent" : "error")
     } catch {
@@ -79,6 +82,7 @@ export function ContactSection() {
 
               {/* Right: Form */}
               <form onSubmit={handleSubmit} className="lg:col-span-3 space-y-4">
+                <Honeypot />
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name" className="text-white/80 font-mono text-sm">Name</Label>
@@ -190,7 +194,8 @@ export function ContactSection() {
                   {status === "error" && "Something went wrong — try again"}
                   {status === "idle" && "Start a Project →"}
                 </Button>
-              </form>
+              <Honeypot />
+</form>
             </div>
           </motion.div>
         </div>

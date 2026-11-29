@@ -1,32 +1,18 @@
 import { NextResponse } from "next/server"
-import { Resend } from "resend"
+import { createServiceClient } from "@/lib/supabase/server"
+import { sendEmail } from "@/lib/email/send"
+import { submitContact } from "@/lib/forms"
+
+export const dynamic = "force-dynamic"
 
 export async function POST(request: Request) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const body = await request.json()
-  const { name, email, projectName, projectStage, budget, timeline, message } = body
-
+  let body: unknown
   try {
-    await resend.emails.send({
-      from: "TokenRocket Contact <noreply@tokenrocket.ca>",
-      to: "abbas@tokenrocket.ca",
-      replyTo: email,
-      subject: `New project inquiry: ${projectName}`,
-      text: [
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Project: ${projectName}`,
-        `Stage: ${projectStage}`,
-        `Budget: ${budget}`,
-        `Timeline: ${timeline}`,
-        ``,
-        message,
-      ].join("\n"),
-    })
-
-    return NextResponse.json({ ok: true })
-  } catch (err) {
-    console.error("Email send error:", err)
-    return NextResponse.json({ ok: false, error: "Failed to send" }, { status: 500 })
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 })
   }
+  const result = await submitContact(body, { db: createServiceClient(), send: (m) => sendEmail(m) })
+  if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status })
+  return NextResponse.json({ ok: true }, { status: 201 })
 }

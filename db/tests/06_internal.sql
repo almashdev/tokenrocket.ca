@@ -19,7 +19,7 @@ select test.throws('an unknown action is refused', $$select app.int_action('idem
 select test.throws('Sales cannot assign a lead to a colleague', format($$select app.int_action('idem-4', '00000000-0000-4000-8000-0000000000a2', 'lead.assign', '{"id":"%s"}', '{"staff_id":"00000000-0000-4000-8000-0000000000a3"}')$$, (select id from app.lead limit 1)), '%Only an Admin%');
 select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none"}]}')), 1);
 select test.ok('and access ends at once', not app.session_ok('any', '00000000-0000-4000-8000-0000000000a3'));
-select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 40);
+select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 42);
 select test.ok('no call scripts, phone tables or shared number remain', not exists (select 1 from pg_class where relnamespace = 'app'::regnamespace and relname in ('call_script', 'phone_thread', 'phone_call', 'phone_message', 'phone_note')) and not exists (select 1 from app.setting where key = 'phone.shared_number'));
 update app.service set updated_at = now() where slug = 'community-growth';
 select test.eq('a service change queues IndexNow', (select count(*) from app.indexnow_queue where sent_at is null), 3::bigint);

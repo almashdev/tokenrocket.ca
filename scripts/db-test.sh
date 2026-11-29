@@ -4,6 +4,8 @@ set -euo pipefail
 : "${DATABASE_URL:?set DATABASE_URL}"
 cd "$(dirname "$0")/.."
 RESET=1 bash scripts/db-migrate.sh > /dev/null
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+psql() { command psql "$@" 2> >(sed -E -f "$(dirname "${BASH_SOURCE[0]}")/mask-sql-errors.sed" >&2); }
 P=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q)
 "${P[@]}" -f packages/kit/src/sql/test-helpers.sql
 # tests that switch to a browser or server role call the helpers too (as every other build)

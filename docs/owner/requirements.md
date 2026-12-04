@@ -43,7 +43,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-003 Every CarmaCars upgrade and fix is ported here by copying the code
 - Status: in progress
-- Proof: docs/almash-port (ledger); the Nov 28 port is the item above
+- Proof: docs/almash-port (ledger); the Nov 28 port is the item above; rounds 5 and 6 (CarmaCars r50-hotfix2 to d0b957ff, Dec 4) in docs/almash-port/carmacars-port-log.md
 - Test: GAP
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For the Almash builds, just copy the relevant code. Don't build from scratch."
@@ -133,9 +133,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each business has a profile and a weekly check log.
 
 ### REQ-010 Investor portal and self-healing site
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: investor portal: migration 0039 (round 3, Nov 25); self-healing: migration 0043_r5_self_heal.sql, /admin/self-healing, kit tickWithHeal in src/server/jobs/tick.ts (Dec 4); the investor documents are uploaded by an Admin after deploy
+- Test: db/tests/43_self_heal.sql (a failed tick job is queued to run again by the fix library), db/tests/99_investor_portal.sql
 - Asked: Nov 24, Nov 25
 - Owner: every business's investor portal holds its business plan, financial forecast, investor pitch deck, feature decks and a what's new feed (Nov 24) / the site heals itself from a database of fixes, not Claude on a schedule (Nov 25)
 - Rule: TokenRocket has an investor portal with its plan, forecast, deck, feature decks and updates feed, and the CarmaCars self-heal (fix database matched to site health, errors and Search Console) is ported.

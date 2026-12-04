@@ -18,6 +18,9 @@ export async function healSaveFix(f: FormData): Promise<void> { await run('heal_
 export async function healToggle(f: FormData): Promise<void> { await run('heal_playbook_toggle', { id: String(f.get('id') ?? ''), enabled: f.get('enabled') === 'true' }, f.get('enabled') === 'true' ? 'Switched on.' : 'Switched off.'); }
 export async function emailRuleSet(f: FormData): Promise<void> {
   const me = await requireStaff(true);
-  await rpc('admin_email_rule_set', { p_by: me.id, p: { template: String(f.get('template') ?? ''), mode: String(f.get('mode') ?? '') || null } });
+  let error: string | null = null;
+  try { await rpc('admin_email_rule_set', { p_by: me.id, p: { template: String(f.get('template') ?? ''), mode: String(f.get('mode') ?? '') || null } }); }
+  catch (e) { error = e instanceof DbError ? e.message : 'That did not work. Try again.'; }
+  if (error) redirect(`/admin/settings?error=${encodeURIComponent(error)}`);
   revalidatePath('/admin/settings');
 }

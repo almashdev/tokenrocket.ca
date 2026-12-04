@@ -15,7 +15,7 @@ export default async function Settings({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Settings</h1>
     <Notice q={await searchParams} />
-    <AdminEmailRules rows={emailRules} set={emailRuleSet} />
+    <div className="lr-dark"><AdminEmailRules rows={emailRules} set={emailRuleSet} /></div>
     {groups.map((g) => (
       <Card key={g} title={g.charAt(0).toUpperCase() + g.slice(1)}>
         {r.rows.filter((x) => x.grp === g).map((x) => (

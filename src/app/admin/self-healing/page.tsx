@@ -13,5 +13,5 @@ export default async function SelfHealingPage({ searchParams }: { searchParams: 
   const me = await requireStaff(true);
   const sp = await searchParams;
   const status = await rpc<HealStatus>('heal_status', { p_by: me.id });
-  return <SelfHealing status={status} resolve={healResolve} saveFix={healSaveFix} toggle={healToggle} notice={sp.m ? { ok: sp.ok === '1', message: sp.m.slice(0, 300) } : null} />;
+  return <div className="lr-dark"><SelfHealing status={status} resolve={healResolve} saveFix={healSaveFix} toggle={healToggle} notice={sp.m ? { ok: sp.ok === '1', message: sp.m.slice(0, 300) } : null} /></div>;
 }

@@ -214,3 +214,11 @@ button, a { transition: background-color var(--t-2) var(--ease-in-out), border-c
 button:active:not(:disabled) { transform: scale(0.98); }
 @media (hover: hover) { a:hover, button:hover:not(:disabled) { transition-duration: var(--t-1); } }
 @media (prefers-reduced-motion: reduce) { .skel, .logo-line path, .logo-line circle { animation: none; } .hero-logo path, .hero-logo circle { animation: none; stroke-dashoffset: 0; } button:active:not(:disabled) { transform: none; } }
+
+/* Kit learn-style panels (Admin > Settings, Emails to you; Admin > Self-healing) on the dark portal: the kit's
+   light defaults would put white text on a white card. */
+.lr-dark { --surface: #0a0a0f; --text: oklch(0.985 0 0); --text-2: rgba(255, 255, 255, 0.72); --bg: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.14); --accent: #f87171; --accent-fg: #0a0a0f; color: var(--text); }
+.lr-dark select { background: #0a0a0f; color: inherit; border: 1px solid var(--border); border-radius: 0.35rem; padding: 0.3rem 0.4rem; }
+/* Guide me in the staff top row keeps its word on a phone: the row wraps, and the kit's visually hidden label measures
+   past its button (labels-in-buttons e2e). */
+[data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }

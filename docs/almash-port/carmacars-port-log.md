@@ -15,7 +15,7 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | Self-healing: engine on the tick, Admin > Self-healing, heal agent (4800, 4801; REQ-010) | done: same migration, kit `tickWithHeal` in `src/server/jobs/tick.ts`, `/admin/self-healing`; crypto jobs count as money (never fixed automatically) |
 | The Admin's quiet inbox, daily summary, Emails to you (5051, 5063) | done: same migration (the gate reads the outbox `code`), `admin_digest` email in the TokenRocket theme, Admin > Settings |
 | REQ-180 no email, text or push to test accounts | not needed: `notification_outbox_guard` is here since kit 0.1.2 |
-| REQ-181, REQ-182 owner names never public (build check) | waits for kit 0.2.1 (almash PR 22) |
+| REQ-181, REQ-182 owner names never public (build check) | done: kit 0.2.1 vendored (SEO audit fails a page or sitemap naming an owner), emails/emails.test.ts checks every template |
 | REQ-178 one-tap new terms at sign-in | done: the one-tap screen exists since R2 (`billing.terms_version`); Admin > Clients now shows the version and date accepted (migration `0044_r6_terms_shown.sql`). Investors: kit `investor/` (kit lead). Staff: the hub |
 | REQ-166 one Not opened, one Passed to you per request | n/a: no unopened-alert escalation here; the waiting-lead email is one per lead and person (dedupe key) |
 | REQ-148, REQ-167 sitemaps from stored rows, live pages only, failing file named | done before: `app.seo_sitemap` reads `app.seo_page_state` where indexable; no landing pages; `src/lib/sitemap-guard.ts` names the file and reason |

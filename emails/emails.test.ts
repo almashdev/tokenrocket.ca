@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
+import { privateName } from '../packages/kit/src/seo/private-names.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
 const ctx = { appUrl: 'https://tokenrocket.example.test', legalName: 'TokenRocket', mailingAddress: '1 Test Street', deskEmail: 'desk@example.test', complianceNote: 'Not financial advice.' };
@@ -24,6 +25,7 @@ for (const e of catalogue.emails) {
     assert.ok(r.subject.length > 5 && r.subject.length <= 150 && !/[\r\n]/.test(r.subject));
     assert.ok(r.html.includes('Token<span') && r.html.includes('#dc2626') && r.html.includes('1 Test Street'));
     assert.ok(!OTHER_BRANDS.test(r.html + r.text + r.subject), 'no other brand');
+    assert.equal(privateName(r.html + r.text + r.subject), null, 'no owner name (REQ-181)');
     assert.ok(!new RegExp("[\\u2014\\u2013]").test(r.html + r.text + r.subject), 'no long dashes');
     assert.ok(!/undefined|\[object/.test(r.html + r.text + r.subject));
     assert.ok(r.text.length > 20);

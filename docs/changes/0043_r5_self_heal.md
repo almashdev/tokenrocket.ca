@@ -4,10 +4,10 @@ Ported from CarmaCars release 50 (`4701_r50_site_errors`, `4800_r50_self_heal`, 
 
 ## What it does
 
-- **Site errors**: the server's own request errors (`src/instrumentation.ts`, Next's onRequestError, kit `serverErrorRow`; not-found and redirect signals left out) and real browser crashes (kit `clientErrorKind` = crash, from `/api/client-error`) are kept 30 days, at most 300 an hour. A crash adds to the open To do of its error signature; the To do closes after 24 quiet hours (tick job `crash_sweep`).
+- **Site errors**: the server's own request errors (`src/instrumentation.ts`, Next's onRequestError, kit `serverErrorRow`; not-found and redirect signals left out) and real browser crashes (kit `clientErrorKind` = crash, from `/api/client-error`, at most 5 an hour from one address) are kept 30 days, at most 300 an hour. A crash adds to the open To do of its error signature; the To do closes after 24 quiet hours (tick job `crash_sweep`).
 - **Self-healing**: every minute the tick reports each job's result (`app.heal_tick_report`), runs again once a job a fix asked for, then runs the engine (`app.job_heal`, kit `tickWithHeal`). What no fix clears is escalated once: one alert to each Admin, one top To do. Money is never fixed automatically; here that also covers the crypto jobs (`heal_is_money` matches crypto, wallet and chain).
 - **Admin > Self-healing** (`/admin/self-healing`, in the Admin menu): what needs you, what is being fixed, what was fixed this week, the fix library (Switch off, Switch on) and the server's last report. Admins only.
-- **The Admin's quiet inbox**: a staff email to an Admin goes at once only for the kinds set to "at once" (approvals, site alerts, and the emails that are already one a day or a month), at most 3 an hour; the rest becomes one line in a daily email at 07:00 Toronto (`admin_digest`, in the TokenRocket theme). Each Admin sets each kind under Admin > Settings, **Emails to you**.
+- **The Admin's quiet inbox**: a staff email to an Admin goes at once only for the kinds set to "at once" (approvals, site alerts, payments received, client messages, and the emails that are already one a day or a month), at most 3 an hour (more wait for the daily email: the kit's cap); the rest becomes one line in a daily email at 07:00 Toronto (`admin_digest`, in the TokenRocket theme). Each Admin sets each kind under Admin > Settings, **Emails to you**.
 
 ## Changed for TokenRocket
 

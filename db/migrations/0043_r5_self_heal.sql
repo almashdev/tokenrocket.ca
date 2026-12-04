@@ -1139,7 +1139,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- this outbox names its email in `code` (email_enqueue); `template` stays empty
+-- this outbox names its email in `code` (email_enqueue); the gate copies it into `template`
 select pg_temp.patch_fn('app.admin_email_gate()'::regprocedure,
   $old$  if new.category <> 'staff' or new.template is null or new.status <> 'queued' then return new; end if;$old$,
   $new$  new.template := coalesce(new.template, new.code);
@@ -1186,14 +1186,16 @@ begin
   end if;
 end $$;
 
--- the staff emails an Admin gets at once (each Admin may change their own): approvals, site alerts, and the emails that
--- are already one a day or one a month
+-- the staff emails an Admin gets at once (each Admin may change their own): approvals, site alerts, payments received,
+-- client messages, and the emails that are already one a day or one a month
 insert into app.admin_email_rule (template, mode, label) values
   ('staff_approval_needed', 'now', 'Something waits for your approval'),
   ('staff_site_alert', 'now', 'A site alert'),
   ('staff_digest', 'now', 'The daily staff summary'),
   ('staff_notify_digest', 'now', 'Your staff digest'),
-  ('staff_ledger_statement', 'now', 'The monthly books')
+  ('staff_ledger_statement', 'now', 'The monthly books'),
+  ('staff_payment_received', 'now', 'A payment was received'),
+  ('staff_client_message', 'now', 'A client wrote to you')
 on conflict (template) do nothing;
 
 update app.schema_marker set version = 43, applied_at = now();

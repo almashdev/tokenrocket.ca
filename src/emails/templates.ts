@@ -63,6 +63,20 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   },
   notify_digest(d, c) { return digest(d, c, 'Your TokenRocket updates', 'Here is what happened on your account since the last digest.', 'Open your client account to see each item. You can change how often you hear from us under Notifications.'); },
   staff_notify_digest(d, c) { return digest(d, c, 'Your TokenRocket staff digest', 'Here is what was held for your digest.', 'Open the staff portal to act on each item. You can change this under My notifications.'); },
+  // the Admin's daily email (0043, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one,
+  // one line per kind with how many more like it. data: name, items [{line, more}], count, url
+  admin_digest(d, c) {
+    const items = Array.isArray(d.items) ? (d.items as Array<{ line?: unknown; more?: unknown }>) : [];
+    const n = Number(d.count ?? items.length) || 0;
+    const lines = items.map((i) => `${s(i.line)}${Number(i.more) > 0 ? ` (and ${Number(i.more)} more like it)` : ''}`);
+    const url = `${c.appUrl}${s(d.url).startsWith('/') ? s(d.url) : '/admin'}`;
+    const title = 'Your daily summary';
+    const lead = `${n} ${n === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.`;
+    const tail = 'Choose which emails come at once under Settings, Emails to you.';
+    return { subject: subjectLine(`Your TokenRocket daily summary: ${n} ${n === 1 ? 'update' : 'updates'}`),
+      html: layout({ title, preview: lead, ctx: c, body: para(esc(lead)) + lines.map((l) => para(esc(l))).join('') + button('Open the Admin portal', url) + para(esc(tail)) }),
+      text: [title, '', lead, '', ...lines.map((l) => `- ${l}`), '', `Open the Admin portal: ${url}`, tail, textFooter(c)].join('\n') };
+  },
   staff_ledger_statement(d, c) {
     const title = `Books for ${s(d.month)}`;
     const cur = s(d.currency).toUpperCase();
@@ -93,6 +107,7 @@ export const CATALOGUE = defineTemplates({
   notify_digest: { category: 'transactional', subject: 'Your updates' },
   push_stopped: { category: 'transactional', subject: 'App alerts stopped' },
   staff_notify_digest: { category: 'staff', subject: 'Your staff digest' },
+  admin_digest: { category: 'staff', subject: 'Your daily summary' },
   ...Object.fromEntries(Object.entries(R2_CATEGORIES).map(([k, category]) => [k, { category, subject: k }]))
 });
 const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = { ...R1_TEMPLATES, ...R2_TEMPLATES };

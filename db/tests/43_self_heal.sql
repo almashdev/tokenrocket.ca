@@ -43,3 +43,10 @@ reset role;
 select test.eq('in this brand''s template, as staff mail', (select count(*)::int from app.email_job where code = 'admin_digest' and category = 'staff' and to_address = 'heal-admin@example.test'), 1);
 insert into app.notification_outbox (to_address, subject, html, body_text, category, code) values ('heal-admin@example.test', 'Your daily summary', 'x', 'x', 'staff', 'admin_digest');
 select test.eq('and it is not held back', (select status from app.notification_outbox where code = 'admin_digest' and to_address = 'heal-admin@example.test'), 'queued');
+
+-- 0044 (REQ-178): Admin > Clients shows the terms each client accepted
+select test.suite('r6 terms shown');
+insert into app.client (id, email, name, terms_version, terms_accepted_at) values ('00000000-0000-4000-8000-0000000005c1', 'terms-client@example.test', 'Tara Client', 'old-1', now() - interval '3 days');
+select test.eq('the old version shows as not current', (select (x ->> 'terms_current') || ' ' || (x ->> 'terms_version') from jsonb_array_elements(app.admin_clients('{}') -> 'rows') x where x ->> 'id' = '00000000-0000-4000-8000-0000000005c1'), 'false old-1');
+update app.client set terms_version = app.setting_text('billing.terms_version'), terms_accepted_at = now() where id = '00000000-0000-4000-8000-0000000005c1';
+select test.eq('after the one tap it is current', (select x ->> 'terms_current' from jsonb_array_elements(app.admin_clients('{}') -> 'rows') x where x ->> 'id' = '00000000-0000-4000-8000-0000000005c1'), 'true');

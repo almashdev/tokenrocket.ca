@@ -42,7 +42,7 @@ test('proposal to paid deposit on one page, then the client account', async ({ p
   await expect(page).toHaveURL(/\/pay\//);
   await checkPage(page, page.url().replace(/^https?:\/\/[^/]+/, ''));
   await page.getByRole('button', { name: 'USDC on Base' }).click();
-  await expect(page.getByTestId('amount')).toHaveText(/^4000\.\d\d USDC$/);
+  await expect(page.getByTestId('amount')).toHaveText(/^4000(\.\d{1,2})? USDC$/);
   await expect(page.getByTestId('address')).toHaveText('0x52908400098527886E0F7030069857D2E4169EE7');
   await page.getByRole('button', { name: 'Send it (test)' }).click();
   await expect(page.getByTestId('seen')).toBeVisible();

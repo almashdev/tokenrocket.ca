@@ -1,5 +1,7 @@
 import 'server-only';
 import { tick, type Job, type TickResult } from '@almash/kit/platform';
+import { tickWithHeal } from '@almash/kit/heal';
+import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
@@ -40,11 +42,27 @@ export const JOBS: Job[] = [
   { name: 'signed_copies', every: 1, run: signedCopies },
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
-  { name: 'staff_digests', every: 15, run: staffDigests }
+  { name: 'staff_digests', every: 15, run: staffDigests },
+  // ported from carmacars release 50 (0043): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
 ];
+
+/** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
+ *  queued as the email job admin_digest and rendered in the TokenRocket theme. */
+export async function sendAdminDigests(): Promise<number> {
+  const due = await rpc<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${env.appUrl}/admin`);
+    await rpc('admin_digest_queue', { p_staff: d.staff_id, p_to: d.email, p_vars: { name: d.name, items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0), url: '/admin' }, p_ids: m.ids });
+  }
+  return due.length;
+}
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {
-  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tick(JOBS, now);
+  // self-healing (0043): each result is reported, a job a fix asked for runs again once, then the engine runs
+  const heal = { report: (r: TickResult[]) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }), heal: () => rpc('job_heal') };
+  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now);
   // a failure raises one site alert per job (emailed to the desk); the next success clears it
   for (const r of results) await rpc('job_report', { p_name: r.name, p_ok: r.ok, p_error: r.error ?? null }).catch(() => {});
   return results;

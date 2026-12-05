@@ -1,0 +1,18 @@
+import { checkItems, type Item } from '@almash/kit/search';
+import { FIXED_PAGES } from '../../lib/pages.ts';
+import type { SiteData } from '../../lib/site-types.ts';
+
+export const GROUPS = { services: 'Services', pages: 'Pages', portals: 'Sign in' } as const;
+
+/** The public search list: pages, one entry per service, and the sign-in doors. Words in `w` are what people type. */
+export function searchItems(s: Pick<SiteData, 'services'>): Item[] {
+  const pages: Item[] = FIXED_PAGES.filter((p) => p.path !== '/').map((p) => ({ t: p.label, s: p.description.slice(0, 90), h: p.path, g: 'pages' }));
+  const services: Item[] = s.services.map((v) => ({ t: v.title, s: v.seo_description.slice(0, 90), h: `/services/${v.slug}`, g: 'services' }));
+  const doors: Item[] = [
+    { t: 'Client sign in', s: 'Follow your project, proposals and invoices', h: '/account/sign-in', g: 'portals', w: 'login log in account portal client' }
+  ];
+  const items = [{ t: 'Home', s: 'TokenRocket Web3 growth agency', h: '/', g: 'pages' } as Item, ...services, ...pages, ...doors];
+  const bad = checkItems(items, GROUPS);
+  if (bad.length) throw new Error(`search list: ${bad.join('; ')}`);
+  return items;
+}

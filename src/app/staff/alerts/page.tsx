@@ -26,6 +26,6 @@ export default async function Alerts({ searchParams }: { searchParams: Q }) {
       </Do>
       <Table head={["Alerts for my role", "How loud", ""]} rows={pr.rules.map((x) => [<span key="l">{x.label}{x.hint && <span className="block text-white/50">{x.hint}</span>}</span>, x.tier === "urgent" ? "Urgent: always at once" : x.tier === "digest" ? "Quiet: listed, no badge rush" : "Ordinary: waits for quiet hours", x.enabled ? "On" : "Off"])} />
     </Card>
-    <Card title="Report a problem"><Do name="bug_report" back="/staff/alerts" className="space-y-2"><label className="sr-only" htmlFor="bug">What went wrong</label><textarea id="bug" name="p.body" rows={3} required minLength={3} maxLength={4000} className="min-h-10 px-3 py-2 rounded-md bg-white/5 border border-white/15 text-white text-sm font-mono w-full" placeholder="What went wrong, and on which page" /><button className={BTN_QUIET}>Send report</button></Do></Card>
+    <Card title="Report a problem"><p className="text-sm font-mono text-white/70">Use the Report a problem button at the bottom right of any page: it takes a picture of the page and sends what the browser saw. <Link href="/staff/bug-reports" className="underline">See your reports</Link>.</p></Card>
   </>)
 }

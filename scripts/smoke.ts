@@ -1,7 +1,7 @@
 // The local stand-in for the CI smoke, contract, SEO and sign-in steps: a fresh database from the migrations, the
 // built standalone server on WEB_PORT, the kit's fake hub, then every check below. Exit code 1 on any failure.
 //   DATABASE_URL=postgres://... WEB_PORT=3105 node --experimental-strip-types scripts/smoke.ts
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
 import { runConformance } from '../packages/kit/src/internal/conformance.ts';
@@ -269,7 +269,10 @@ try {
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls >= 18, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
-finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
+finally {
+  // Recorded, never gated: Lighthouse mobile scores against this same server (LIGHTHOUSE=1, tools in LH_DIR).
+  if (process.env.LIGHTHOUSE === '1') spawnSync('node', ['tests/lint/lighthouse.mjs'], { stdio: 'inherit', env: { ...process.env, BASE_URL: BASE } });
+  server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 
 const failed = results.filter(([ok]) => !ok).length;
 console.log(`\nsmoke: ${results.length - failed} passed, ${failed} failed`);

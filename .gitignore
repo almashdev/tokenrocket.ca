@@ -34,3 +34,4 @@ playwright-report/
 
 # local document store (outside production)
 /.data/
+/reports/

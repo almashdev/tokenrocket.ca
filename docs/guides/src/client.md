@@ -90,3 +90,10 @@ Scale | We keep what works going after launch.
 2. Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.
 3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails overnight (Toronto time). Press **Save notifications**.
 4. If we ask for your country or company, open **Profile**, fill it in and press **Save profile**.
+
+## Your rewards {#rewards}
+> blurb: Send a team our way and earn a reward.
+
+1. Open **Rewards**. Your own link is shown there.
+2. Send the link to a team that needs a launch plan.
+3. When they become a client and pay, your reward appears under Your rewards. We send it by hand and email you.

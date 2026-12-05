@@ -52,11 +52,11 @@ export const JOBS: Job[] = [
  *  queued as the email job admin_digest and rendered in the TokenRocket theme. */
 export async function sendAdminDigests(): Promise<number> {
   const due = await rpc<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
-  for (const d of due) {
+  for (const d of due ?? []) {
     const m = adminDigest(d.lines, `${env.appUrl}/admin`);
     await rpc('admin_digest_queue', { p_staff: d.staff_id, p_to: d.email, p_vars: { name: d.name, items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0), url: '/admin' }, p_ids: m.ids });
   }
-  return due.length;
+  return due?.length ?? 0;
 }
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {

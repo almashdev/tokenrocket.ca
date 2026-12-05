@@ -42,3 +42,8 @@ test('marketing mail carries the unsubscribe link, transactional does not', () =
   assert.ok(!renderEmail('enquiry_received', { number: 'TR-1' }, ctx)!.html.includes('Unsubscribe'));
 });
 test('an unknown code renders nothing', () => { assert.equal(renderEmail('nope', {}, ctx), null); });
+
+test('a long hash or address wraps inside the email on a phone (REQ-068 styling audit)', () => {
+  const r = renderEmail('crypto_seen', { invoice: 'INV-1', coin: 'USDC', chain: 'ethereum', received: '1', confirmations: 12, tx_hash: `0x${'a'.repeat(64)}`, project_id: '00000000-0000-4000-8000-000000000010' }, ctx)!;
+  assert.ok(r.html.includes('overflow-wrap:anywhere'));
+});

@@ -1,15 +1,16 @@
-import { urlset } from "@almash/kit/seo"
-import { allPages } from "@/lib/pages"
-import { site } from "@/lib/site"
+import { sitemapIndex } from "@almash/kit/seo"
 import { SITE } from "@/lib/site-seo"
-import { seoSitemap } from "@/server/seo-pages"
+import { gridFamilies } from "@/server/seo-grid"
+import { familyFiles } from "@/lib/seo-grid/grid"
+import { corePlaces } from "@/lib/seo-grid/places"
 import { guarded } from "@/lib/sitemap-guard"
 
-// Only indexable, canonical pages, each with its own content date. Programmatic pages are listed only while they pass
-// the quality gate (app.seo_page_state); the kit caps a file at 50,000 addresses, far above this set.
+// /sitemap.xml is an index (REQ-071): the fixed pages and the base programmatic pages that pass the quality gate (as before, in
+// /sitemaps/pages.xml), then the grid's files by family at 50,000 addresses each. A page is listed only while it passes the gate.
 export const dynamic = "force-dynamic"
+const headers = { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
 export const GET = (): Promise<Response> => guarded(async () => {
-  const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
-  const xml = urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod }))])
-  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } })
+  const fam = await gridFamilies(); const n = corePlaces().length
+  const files = [{ path: "/sitemaps/pages.xml" }, { path: "/sitemaps/places.xml" }, ...(["tr1", "tr4", "compare"] as const).flatMap((k) => Array.from({ length: familyFiles(fam[k], n) }, (_, i) => ({ path: `/sitemaps/${k}-${i + 1}.xml` })))]
+  return new Response(sitemapIndex(SITE.origin, files), { headers })
 }, "/sitemap.xml")

@@ -134,6 +134,8 @@ update app.crypto_transfer set last_seen_at = now() - interval '7 hours' where t
 select app.crypto_tick();
 select test.ok('a transfer gone for hours is dropped and the quote reopens', (select status from app.crypto_transfer where tx_hash = '0x' || md5('d1') || md5('d1b')) = 'dropped'
   and (select status from app.crypto_quote where id = :'qd') = 'expired');
+select test.ok('a dropped transfer tells the client the payment did not complete, once', (select count(*) from app.notice where code = 'crypto_dropped') = 1
+  and exists (select 1 from app.email_job where code = 'crypto_dropped'));
 select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'eth-base', 'tx_hash', '0x' || md5('d2') || md5('d2b'),
   'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', (:'ud'::numeric * 2)::text, 'confirmations', 40))));
 select test.ok('late and twice the amount: credited what is due, flagged over-paid and late for Finance', (select status || ':' || late from app.crypto_quote where id = :'qd') = 'overpaid:true'

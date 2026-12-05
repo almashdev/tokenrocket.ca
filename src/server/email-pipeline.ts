@@ -1,5 +1,5 @@
 import 'server-only';
-import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type MessageCategory, type OutboxRow, type Senders } from '@almash/kit/email';
+import { FakeSender, runOutbox, sesConfig, sesSender, type MessageCategory, type OutboxRow, type Senders } from '@almash/kit/email';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import { setting, site } from '@/lib/site';
@@ -8,9 +8,8 @@ import type { EmailContext } from '@/emails/theme';
 import { unsubscribeUrl } from './unsubscribe-token';
 
 // Jobs (a code and its data) are rendered in the TokenRocket theme and moved to the outbox; due outbox rows are sent
-// and the results written back. The category picks the provider (kit 0.1.2): transactional and staff mail through
-// Amazon SES, marketing through Resend only, with one-click unsubscribe headers, never to an unsubscribed address.
-// Transactional mail uses Resend only when the setting email.transactional_fallback is on.
+// and the results written back. Every category goes through Amazon SES (kit 0.4), with one-click unsubscribe headers,
+// never to an unsubscribed address.
 interface Job { id: string; code: string; to_address: string; category: MessageCategory; data: Record<string, unknown> }
 interface Due {
   rows: OutboxRow[]; hard: string[]; unsub: string[]; ses_used: number; fallback_used: number; from: string; ses_enabled: boolean;
@@ -19,9 +18,9 @@ interface Due {
 
 export const fakeMail = new FakeSender();
 function senders(): Senders {
-  if (env.emailMode === 'fake') return { ses: fakeMail, resend: fakeMail };
+  if (env.emailMode === 'fake') return { ses: fakeMail };
   const ses = sesConfig(env.raw);
-  return { ses: ses ? sesSender(ses) : undefined, resend: env.resendKey ? resendSender(env.resendKey) : undefined };
+  return { ses: ses ? sesSender(ses) : undefined };
 }
 
 export async function renderJobs(limit = 25): Promise<number> {
@@ -46,8 +45,8 @@ export async function sendDue(now = Date.now()): Promise<{ sent: number; outcome
   const due = await rpc<Due>('outbox_due', { p_limit: 50 });
   if (!due.rows.length) return { sent: 0, outcomes: 0 };
   const outcomes = await runOutbox(due.rows, due.from, senders(), { now, suppressed: new Set(due.hard), unsubscribed: new Set(due.unsub),
-    sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled, resendUsedToday: due.fallback_used, resendDailyCap: due.fallback_cap,
-    transactionalFallback: due.transactional_fallback, quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
+    sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
+    quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
   const write = outcomes.filter((o) => o.status !== 'held');
   if (write.length) await rpc('outbox_result', { p: write });
   return { sent: outcomes.filter((o) => o.status === 'sent').length, outcomes: write.length };

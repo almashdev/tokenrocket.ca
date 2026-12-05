@@ -7,12 +7,12 @@ import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
-import { seoPage } from "@/server/seo-pages"
+import { seoPage, seoSitemap } from "@/server/seo-pages"
 import { cite, list, money, seconds, usd, weeks } from "./format"
 import { inSentence, pageFaq, pageText, promises } from "./text"
 import type { Family, SeoPage } from "./types"
 import { STAGES, USE_CASES, stageBySlug, useBySlug } from "@/lib/seo-grid/dims"
-import { modPath, type Mods } from "@/lib/seo-grid/grid"
+import { compareBases, modPath, type Mods } from "@/lib/seo-grid/grid"
 import { isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { gridBlocks, gridFaq, gridH1, variantTitle, type Ctx } from "@/lib/seo-grid/text"
 
@@ -71,10 +71,14 @@ export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { 
     : ([["Home", "/"], ["Services", "/services"], [d.service.title, `/services/${d.service.slug}`], [`Cost on ${C}`]] as const)
   const variant = [c.stage ? `${c.stage.name} projects` : "", c.use ? `For ${c.use.audience}` : "", c.place ? c.place.name : ""].filter(Boolean)
   const trail = (grid ? [...baseTrail.slice(0, -1), [baseTrail[baseTrail.length - 1]![0], d.path], ...variant.map((v) => [v] as const)] : baseTrail) as unknown as ReadonlyArray<readonly [string, string?]>
+  // comparisons that pass the gate on both sides, linked from the base page only (a variant links back to its base)
+  const passing = grid || family !== "tr1" ? [] : (await seoSitemap().catch(() => [])).map((r) => /^\/services\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(r.path)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ service: m[1]!, chain: m[2]! }))
+  const compareLinks = compareBases(passing).filter((b) => (b.startsWith("/compare/chains/") && b.endsWith(`/${d.service.slug}`) && b.includes(d.chain.slug)) || (b.startsWith("/compare/services/") && b.endsWith(`/${d.chain.slug}`) && b.includes(d.service.slug)) || b === `/compare/in-house-vs-agency/${d.service.slug}/${d.chain.slug}` || b === `/compare/launchpad-vs-own-launch/${d.chain.slug}`)
   const near = c.place ? nearby(placeBySlug(c.place.slug)!, 6) : []
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = [
-    ...(c.stage ? [] : [{ title: "By project stage", items: STAGES.map((x) => ({ href: `${d.path}${modPath({ ...mods, stage: x.slug })}`, label: `${x.name} projects` })) }]),
-    ...(c.use ? [] : [{ title: "By kind of project", items: USE_CASES.map((x) => ({ href: `${d.path}${modPath({ ...mods, use: x.slug })}`, label: `For ${x.audience}` })) }]),
+    ...(compareLinks.length ? [{ title: "Compare", items: compareLinks.map((b) => ({ href: b, label: b.split("/").slice(2).join(" ").replace(/-vs-/g, " or ").replace(/-/g, " ") })) }] : []),
+    ...(grid ? [] : [{ title: "By project stage", items: STAGES.map((x) => ({ href: `${d.path}${modPath({ ...mods, stage: x.slug })}`, label: `${x.name} projects` })) }]),
+    ...(grid ? [] : [{ title: "By kind of project", items: USE_CASES.map((x) => ({ href: `${d.path}${modPath({ ...mods, use: x.slug })}`, label: `For ${x.audience}` })) }]),
     ...(near.length ? [{ title: `Near ${c.place!.name}`, items: near.map((q) => ({ href: `${d.path}${modPath({ ...mods, place: q.slug })}`, label: `${q.name}` })) }] : []),
     ...(c.place ? [{ title: `In ${c.place.name}`, items: [{ href: `/in/${c.place.slug}`, label: `TokenRocket services in ${c.place.name}` }] }] : [])
   ]

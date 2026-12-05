@@ -35,6 +35,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `crypto_underpaid` | client | transactional | A confirmed transfer is below the amount asked (beyond the tolerance) | yes |
 | `crypto_overpaid` | client | transactional | A confirmed transfer is above the amount asked (beyond the tolerance) or the invoice was already paid | yes |
 | `crypto_quote_expired` | client | transactional | The held amount expires with no transfer seen | yes |
+| `crypto_dropped` | client | transactional | A transfer that was seen leaves the network before it confirms (the payment did not complete) | yes |
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
@@ -44,6 +45,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
 | `project_cancelled` | client | transactional | An Admin cancels a project | yes |
 | `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
+| `account_security_notice` | client | transactional | A new sign-in, a changed second contact, or a deletion request on a client account | yes |
 | `client_sign_in_link` | client | transactional | A client asks for a sign-in link | yes |
 | `staff_proposal_accepted` | staff | staff | A client accepts a proposal | yes |
 | `staff_payment_received` | staff | staff | An invoice is paid in full | yes |
@@ -59,8 +61,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Candidate: payment_failed to the customer (payments have status failed, db/migrations; no *_payment_failed template)
-- Candidate: feedback request after a project is delivered; account_security_notice
+- Done (0056): payment failed (`crypto_dropped`) and `account_security_notice`. The review request after delivery already exists (`review_request`, 0048).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from Abbas, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

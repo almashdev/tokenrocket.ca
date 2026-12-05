@@ -8,10 +8,13 @@ import { learn, LEARN } from "@/features/learn/server"
 import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
-import { BugOverPopup } from "@almash/kit/ui/bug-over-popup"
+import { BugReportButton } from "@almash/kit/bug-report/button"
+import "@almash/kit/bug-report/bug-report.css"
 
-const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Tasks", "/staff/tasks", []], ["Unanswered", "/staff/unanswered", []], ["Messages", "/staff/messages", ["admin", "delivery", "sales"]], ["Live now", "/staff/live", []], ["Enquiries", "/staff/enquiries", []], ["Projects", "/staff/projects", []], ["Money", "/staff/money", ["admin", "finance"]], ["Payments", "/staff/payments", ["admin", "finance"]], ["Accounting", "/staff/accounting", ["admin", "finance"]], ["Approvals", "/staff/approvals", ["admin", "finance"]], ["Reports", "/staff/reports", ["admin", "sales", "finance"]], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Social", "/staff/social", ["admin", "sales"]], ["Lead origins", "/staff/leads/origins", ["admin", "sales"]], ["Alerts", "/staff/alerts", []], ["Activity", "/staff/activity", []], ["Notifications", "/staff/notifications", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]]
-const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["Prices", "/admin/prices"], ["Wallets", "/admin/wallets"], ["Statement of work", "/admin/sow"], ["Clients", "/admin/clients"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["KPIs", "/admin/kpis"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"], ["Self-healing", "/admin/self-healing"], ["Academy setup", "/admin/academy"], ["Investor deck", "/admin/deck"], ["Investors", "/admin/investors"]]
+const BTN_CLASS = "inline-flex items-center justify-center min-h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold"
+const BTN_QUIET_CLASS = "inline-flex items-center justify-center min-h-10 px-4 rounded-md border border-white/20 bg-[#020408] text-white text-sm font-sans font-semibold hover:bg-white/5"
+const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Tasks", "/staff/tasks", []], ["Unanswered", "/staff/unanswered", []], ["Messages", "/staff/messages", ["admin", "delivery", "sales"]], ["Live now", "/staff/live", []], ["Enquiries", "/staff/enquiries", []], ["Projects", "/staff/projects", []], ["Money", "/staff/money", ["admin", "finance"]], ["Payments", "/staff/payments", ["admin", "finance"]], ["Accounting", "/staff/accounting", ["admin", "finance"]], ["Approvals", "/staff/approvals", ["admin", "finance"]], ["Reports", "/staff/reports", ["admin", "sales", "finance"]], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Social", "/staff/social", ["admin", "sales"]], ["Lead origins", "/staff/leads/origins", ["admin", "sales"]], ["Alerts", "/staff/alerts", []], ["Bug reports", "/staff/bug-reports", []], ["Activity", "/staff/activity", []], ["Notifications", "/staff/notifications", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]]
+const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["Prices", "/admin/prices"], ["Wallets", "/admin/wallets"], ["Statement of work", "/admin/sow"], ["Clients", "/admin/clients"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["KPIs", "/admin/kpis"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Bug reports", "/admin/bug-reports"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"], ["Self-healing", "/admin/self-healing"], ["Academy setup", "/admin/academy"], ["Investor deck", "/admin/deck"], ["Investors", "/admin/investors"]]
 
 // One portal for every staff role. What a role sees is decided here for the menu and by app.door for the data.
 export async function PortalShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
@@ -40,8 +43,8 @@ export async function PortalShell({ children, admin = false }: { children: React
         </nav>
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
-      {/* Report a problem stays reachable above any open pop-up (it opens the form on Alerts) */}
-      <BugOverPopup href="/staff/alerts#bug" label="Report a problem" />
+      {/* Report a problem stays reachable above any open pop-up (the kit button opens the form and sends to /api/bug-report) */}
+      <div className="fixed bottom-4 right-4 z-40"><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={BTN_QUIET_CLASS} primaryClass={BTN_CLASS} /></div>
       <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />
     </div>)
 }

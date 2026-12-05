@@ -22,7 +22,7 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 | 15 | Hiring desk | hub | none | not applicable: hiring lives in the hub |
 | 16 | Reconciliation desk | Payments "transfers to match" and Accounting month close | linked from Money | not applicable: covered |
 | 17 | Link expired and two-step pages | Each link page explains itself and offers sign-in; staff two-step is the hub's | none | not applicable |
-| 18 | Company documents desk | Statements of work only | build with the shared documents work | open |
+| 18 | Company documents desk | Statements of work only | build with the shared documents work | done in 0053 (library, versions, archive; multi-signer e-sign not ported) |
 | 19a | On-site search | none | kit search (556ae1b): header dialog on every public page, `/api/search/index`, `tests/e2e/search.spec.ts` | done |
 | 19b | Live chat on the local AI | none | kit chat: migration 0051, `/api/chat`, widget, `/staff/chat` (Admin, Sales), tick job; the model address `LLM_URL` is a server step, without it every chat goes to a person | done |
 | 19c | Visitor map and pulse, portal sounds, what's new, gift cards, wallet card, Lighthouse CI template | none or part | kit modules not yet released | waiting for kit tags |

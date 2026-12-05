@@ -44,10 +44,10 @@ export const isCore = (slug: string): boolean => index().coreSet.has(slug);
 export const corePlaces = (): WorldPlace[] => index().core;
 export const placeCount = (): number => index().set.all().length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
-  const ix = index(); const country = ix.countryName.get(p.country) ?? p.country; const region = ix.regionName.get(`${p.country}|${p.admin1}`);
+  const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const name = tidy(p.name);
   const parentRow = p.feature === 'country' ? null : p.feature === 'region' ? ix.countryRow.get(p.country) ?? null : region ?? null;
-  const label = p.feature === 'country' ? p.name : p.feature === 'region' ? `${p.name}, ${country}` : region ? `${p.name}, ${region.name}` : `${p.name}, ${country}`;
-  return { slug: p.slug, name: p.name, label, kind: p.feature, country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: parentRow.name } : null };
+  const label = p.feature === 'country' ? name : p.feature === 'region' ? `${name}, ${country}` : region ? `${name}, ${region.name}` : `${name}, ${country}`;
+  return { slug: p.slug, name, label, kind: p.feature, country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: tidy(parentRow.name) } : null };
 }
 export function nearby(p: WorldPlace, n = 6): WorldPlace[] {
   if (p.lat === null || p.lng === null) return [];

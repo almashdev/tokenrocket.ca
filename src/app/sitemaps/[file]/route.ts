@@ -17,7 +17,7 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
   const core = corePlaces().map((p) => p.slug)
   if (name === "pages.xml") {
     const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
-    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod }))]), { headers })
+    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null }))]), { headers })
   }
   if (name === "places.xml") return new Response(urlset(SITE.origin, [{ path: "/in", lastmod: null }, ...core.map((s) => ({ path: `/in/${s}`, lastmod: null }))]), { headers })
   const m = /^(tr1|tr4|compare)-(\d{1,6})\.xml$/.exec(name); if (!m) return new Response("Not found", { status: 404 })

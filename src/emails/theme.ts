@@ -22,7 +22,7 @@ export const button = (label: string, url: string): string =>
 export const para = (html: string): string => `<p style="margin:0 0 16px;font-family:${BRAND.font};font-size:16px;line-height:1.6;color:${BRAND.text}">${html}</p>`;
 export const rows = (pairs: Array<[string, unknown]>): string =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;width:100%">${pairs.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) =>
-    `<tr><td style="padding:6px 12px 6px 0;font-family:${BRAND.font};font-size:14px;color:${BRAND.muted};white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-family:${BRAND.font};font-size:14px;color:${BRAND.text}">${esc(v)}</td></tr>`).join('')}</table>`;
+    `<tr><td style="padding:6px 12px 6px 0;font-family:${BRAND.font};font-size:14px;color:${BRAND.muted};white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-family:${BRAND.font};font-size:14px;color:${BRAND.text};word-break:break-word;overflow-wrap:anywhere">${esc(v)}</td></tr>`).join('')}</table>`;
 
 export function layout(o: { title: string; preview: string; body: string; ctx: EmailContext }): string {
   const c = o.ctx;

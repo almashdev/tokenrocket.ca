@@ -3,6 +3,7 @@ import { Navigation } from "@/features/site/navigation"
 import { Footer } from "@/features/site/footer"
 import { Beacon } from "@/features/site/beacon"
 import { CookieNotice } from "@/features/site/cookie-notice"
+import "@almash/kit/search/search.css"
 import { setting, site, telegramUrl } from "@/lib/site"
 
 export const dynamic = "force-dynamic"

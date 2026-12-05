@@ -43,8 +43,8 @@ export async function PortalShell({ children, admin = false }: { children: React
         </nav>
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
-      {/* Report a problem stays reachable above any open pop-up (the kit button opens the form and sends to /api/bug-report) */}
-      <div className="fixed bottom-4 right-4 z-40"><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={BTN_QUIET_CLASS} primaryClass={BTN_CLASS} /></div>
+      {/* Report a problem sits at the end of every page, in the flow so it never covers a button (the kit button opens the form and sends to /api/bug-report) */}
+      <footer className="max-w-7xl mx-auto px-4 pb-6 flex justify-end"><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={BTN_QUIET_CLASS} primaryClass={BTN_CLASS} /></footer>
       <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />
     </div>)
 }

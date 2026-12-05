@@ -11,6 +11,10 @@ import { seoPage } from "@/server/seo-pages"
 import { cite, list, money, seconds, usd, weeks } from "./format"
 import { inSentence, pageFaq, pageText, promises } from "./text"
 import type { Family, SeoPage } from "./types"
+import { STAGES, USE_CASES, stageBySlug, useBySlug } from "@/lib/seo-grid/dims"
+import { modPath, type Mods } from "@/lib/seo-grid/grid"
+import { isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { gridBlocks, gridFaq, gridH1, variantTitle, type Ctx } from "@/lib/seo-grid/text"
 
 // One view for every programmatic family. The page is generated on demand from one database read; it is indexable only
 // when that read says it passes the quality gate, otherwise it answers for people with noindex and no canonical.
@@ -22,28 +26,58 @@ export function seoTitles(d: SeoPage): { h1: string; title: string; description:
   return { h1: `${d.service.title} on ${C}`, title: clip(`${d.service.title} on ${C}`, 46),
     description: clip(`${d.service.title} for ${C} projects: ${d.chain.token_standard ?? "token"} standards and tools, current network figures with sources${d.price ? `, from ${money(d.price.from_cents, d.price.currency)} over ${weeks(d.price.weeks_min, d.price.weeks_max)}` : ""}.`, 158) }
 }
-async function load(family: Family, service: string, chain: string): Promise<SeoPage> {
+const NO_MODS: Mods = { stage: null, use: null, place: null }
+/** The grid context of a variant: its stage, use case and place. Null when the place does not exist (a 404). */
+export function gridCtx(m: Mods): Ctx | null {
+  const row = m.place ? placeBySlug(m.place) : null
+  if (m.place && !row) return null
+  return { stage: stageBySlug(m.stage), use: useBySlug(m.use), place: row ? placeCtx(row) : null }
+}
+/** What a page is: the base page's titles with the variant's stage, use case and place, its address, and whether it may be indexed.
+ *  A variant is indexable only when its base page passes the gate and its place (if any) is in the core (long-tail gate). */
+export function gridPage(d: SeoPage, m: Mods, c: Ctx) {
+  const base = seoTitles(d)
+  const path = `${d.path}${modPath(m)}`
+  const indexable = d.score.indexable && (!c.place || isCore(c.place.slug))
+  return { path, indexable, h1: gridH1(base.h1, c), title: c.stage || c.use || c.place ? variantTitle({ service: d.service.title, chain: d.chain.name, cost: d.family === "tr4" }, c) : base.title, description: clip(c.stage || c.use || c.place ? `${gridH1(base.h1, c)}. ${base.description}` : base.description, 158) }
+}
+async function load(family: Family, service: string, chain: string, m: Mods): Promise<SeoPage> {
   const d = await seoPage(family, service, chain)
   if (!d) notFound()
-  if ("redirect" in d) permanentRedirect(d.redirect)
+  if ("redirect" in d) permanentRedirect(`${d.redirect}${modPath(m)}`)
   return d
 }
-export async function seoMetadata(family: Family, service: string, chain: string): Promise<Metadata> {
-  const d = await seoPage(family, service, chain)
-  if (!d || "redirect" in d) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
-  const t = seoTitles(d)
-  return meta({ title: t.title, description: t.description, path: d.path, noindex: !d.score.indexable, modified: d.lastmod })
+export async function seoMetadata(family: Family, service: string, chain: string, m: Mods = NO_MODS): Promise<Metadata> {
+  const d = await seoPage(family, service, chain), c = gridCtx(m)
+  if (!d || "redirect" in d || !c) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
+  const g = gridPage(d, m, c)
+  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable, modified: d.lastmod })
 }
 
-export async function SeoPageView({ family, service, chain }: { family: Family; service: string; chain: string }) {
-  const d = await load(family, service, chain)
+export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { family: Family; service: string; chain: string; mods?: Mods }) {
+  const d = await load(family, service, chain, mods)
+  const c = gridCtx(mods)
+  if (!c) notFound()
   const s = await site()
-  const t = seoTitles(d), blocks = pageText(d), qa = pageFaq(d), f = d.facts, C = d.chain.name
+  const g = gridPage(d, mods, c), grid = !!(c.stage || c.use || c.place)
+  const t = { ...seoTitles(d), h1: g.h1, title: g.title, description: g.description }
+  const base = pageText(d)
+  const blocks = grid ? [base[0]!, ...gridBlocks(d, c), ...base.slice(1)] : base
+  const qa = [...gridFaq(d, c), ...pageFaq(d)], f = d.facts, C = d.chain.name
   // the last check before a page is served: a sentence that promises a price move, a listing or a return is never shown
   const safe = blocks.map((b) => ({ ...b, paragraphs: b.paragraphs.filter((p) => promises(p).length === 0) })).filter((b) => b.paragraphs.length)
-  const trail = family === "tr1"
+  const baseTrail = family === "tr1"
     ? ([["Home", "/"], ["Services", "/services"], [d.service.title, `/services/${d.service.slug}`], [C]] as const)
     : ([["Home", "/"], ["Services", "/services"], [d.service.title, `/services/${d.service.slug}`], [`Cost on ${C}`]] as const)
+  const variant = [c.stage ? `${c.stage.name} projects` : "", c.use ? `For ${c.use.audience}` : "", c.place ? c.place.name : ""].filter(Boolean)
+  const trail = (grid ? [...baseTrail.slice(0, -1), [baseTrail[baseTrail.length - 1]![0], d.path], ...variant.map((v) => [v] as const)] : baseTrail) as unknown as ReadonlyArray<readonly [string, string?]>
+  const near = c.place ? nearby(placeBySlug(c.place.slug)!, 6) : []
+  const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = [
+    ...(c.stage ? [] : [{ title: "By project stage", items: STAGES.map((x) => ({ href: `${d.path}${modPath({ ...mods, stage: x.slug })}`, label: `${x.name} projects` })) }]),
+    ...(c.use ? [] : [{ title: "By kind of project", items: USE_CASES.map((x) => ({ href: `${d.path}${modPath({ ...mods, use: x.slug })}`, label: `For ${x.audience}` })) }]),
+    ...(near.length ? [{ title: `Near ${c.place!.name}`, items: near.map((q) => ({ href: `${d.path}${modPath({ ...mods, place: q.slug })}`, label: `${q.name}` })) }] : []),
+    ...(c.place ? [{ title: `In ${c.place.name}`, items: [{ href: `/in/${c.place.slug}`, label: `TokenRocket services in ${c.place.name}` }] }] : [])
+  ]
   const own = qa.filter((q) => q.own)
   const rows: Array<[string, string, string]> = [
     ...(d.chain.token_standard ? [["Token standard", d.chain.token_standard, `${C} documentation`] as [string, string, string]] : []),
@@ -61,7 +95,7 @@ export async function SeoPageView({ family, service, chain }: { family: Family; 
   const chainOption = settingList(s, "form.chains").find((x) => x.toLowerCase() === C.toLowerCase())
   return (
     <InnerPage title={t.h1} kicker={family === "tr4" ? "Cost" : "Service on chain"} crumbs={trail.map(([name, href]) => [name, href] as [string, string?])}>
-      <JsonLd json={pageGraph({ path: d.path, trail, nodes: [serviceNode({ name: `${d.service.title} on ${C}`, path: d.path, description: t.description }), own.length >= 3 ? faq(qa.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
+      <JsonLd json={pageGraph({ path: g.path, trail: trail as never, nodes: [serviceNode({ name: t.h1, path: g.path, description: t.description }), own.length >= 3 ? faq(qa.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
       {safe.filter((b) => b.id === "intro").map((b) => <div key={b.id} className="space-y-3">{b.paragraphs.map((p, i) => <p key={i} className={i === 0 ? "text-lg text-white/80 font-mono leading-relaxed" : "text-white/70 font-mono leading-relaxed"}>{p}</p>)}</div>)}
       {d.also_searched.length > 0 && <p className="text-sm text-white/60 font-mono">Also searched as: {d.also_searched.join(", ")}.</p>}
       <section aria-labelledby="facts" className="space-y-4">
@@ -88,6 +122,12 @@ export async function SeoPageView({ family, service, chain }: { family: Family; 
         {safe.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}
         <div className="grid"><EnquiryForm {...formProps(s, "service", d.service.slug, chainOption ? { chain: chainOption } : undefined)} /></div>
       </section>
+      {links.map((l) => (
+        <section key={l.title} aria-label={l.title} className="space-y-2">
+          <h2 className="text-lg font-sans font-bold text-white">{l.title}</h2>
+          <ul className="flex flex-wrap gap-3">{l.items.map((i) => <li key={i.href}><Link href={i.href} className="inline-block px-3 py-1.5 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{i.label}</Link></li>)}</ul>
+        </section>))}
+      {c.place && <p className="text-xs text-white/50 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0){c.place.kind === "neighbourhood" ? <>, <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
       <section aria-labelledby="related" className="space-y-3">
         <h2 id="related" className="text-2xl font-sans font-bold text-white">Related pages</h2>
         <ul className="flex flex-wrap gap-3">

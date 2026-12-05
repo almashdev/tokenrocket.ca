@@ -1,0 +1,29 @@
+import { urlset } from "@almash/kit/seo"
+import { allPages } from "@/lib/pages"
+import { site } from "@/lib/site"
+import { seoSitemap } from "@/server/seo-pages"
+import { familyFiles, familyTotal, familyUrl, FILE_SIZE, perBase } from "@/lib/seo-grid/grid"
+import { corePlaces } from "@/lib/seo-grid/places"
+import { guarded } from "@/lib/sitemap-guard"
+import { SITE } from "@/lib/site-seo"
+import { gridFamilies } from "@/server/seo-grid"
+
+// REQ-071: the grid's sitemap files, decoded from their number (base page major, 50,000 addresses a file):
+// tr1-N.xml, tr4-N.xml (service and cost variants), compare-N.xml and places.xml (the place hubs of the core).
+export const dynamic = "force-dynamic"
+export const GET = (_req: Request, { params }: { params: Promise<{ file: string }> }) => guarded(async () => {
+  const name = (await params).file
+  const headers = { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+  const core = corePlaces().map((p) => p.slug)
+  if (name === "pages.xml") {
+    const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
+    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod }))]), { headers })
+  }
+  if (name === "places.xml") return new Response(urlset(SITE.origin, [{ path: "/in", lastmod: null }, ...core.map((s) => ({ path: `/in/${s}`, lastmod: null }))]), { headers })
+  const m = /^(tr1|tr4|compare)-(\d{1,6})\.xml$/.exec(name); if (!m) return new Response("Not found", { status: 404 })
+  const fam = await gridFamilies(); const f = fam[m[1] as "tr1" | "tr4" | "compare"]; const n = Number(m[2])
+  if (!n || n > familyFiles(f, core.length)) return new Response("Not found", { status: 404 })
+  const from = (n - 1) * FILE_SIZE, to = Math.min(from + FILE_SIZE, familyTotal(f, core.length))
+  const per = perBase(core.length, f.stages)
+  return new Response(urlset(SITE.origin, Array.from({ length: to - from }, (_, i) => ({ path: familyUrl(f, from + i, core), lastmod: fam.lastmod.get(f.bases[Math.floor((from + i) / per)]!) ?? null }))), { headers })
+}, "/sitemaps")

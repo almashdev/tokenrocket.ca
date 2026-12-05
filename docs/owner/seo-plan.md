@@ -65,3 +65,5 @@ Delivery, like CarmaCars: pages render on demand from data, the sitemap is an in
 - Worldwide online business, so the place dimension is the country and state (marked coming soon where a regulation page is not yet reviewed), not neighbourhoods.
 - Grid: service (launch, listing, liquidity, marketing, community, audit) x chain (every chain in Admin > Chains) x project stage (pre-seed, live, relaunch) x use case (DeFi, gaming, NFT, memecoin, infrastructure) x jurisdiction (every country and region).
 - Comparisons: chain vs chain for a launch, service vs service, in-house vs agency, launchpad vs own launch.
+
+Status (Dec 5, REQ-071): built. Service x chain pages take a project stage, a use case and any place of the world set; comparisons and place hubs exist; sitemaps are an index by family. See docs/seo/grid.md. Not built: jurisdiction facts (shown as coming soon until a review exists), neighbourhood indexing (served noindex until the long-tail gate allows more).

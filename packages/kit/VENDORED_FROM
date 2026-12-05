@@ -1,2 +1,4 @@
 almash repo main @ ead64df08df0dcf938abb022bc62588137e60bd9 (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
 Kit 0.2.1 adds seo privateName and PRIVATE_NAME_HASHES: the SEO audit fails a public page or sitemap file that names an owner (REQ-181).
+World-places module and data (GeoNames CC BY 4.0, OpenStreetMap ODbL) copied from almash main @ f53b813 (kit 0.4.6) on 2026-12-05. Only packages/kit/src/world-places and packages/kit/data/world-places; the rest of the kit stays at 0.2.1.
+Patched locally: parseTsv uses non-null assertions (noUncheckedIndexedAccess) and loadWorldPlaces appends rows in a loop (rows.push(...226k rows) overflows the call stack). The almash master needs both fixes.

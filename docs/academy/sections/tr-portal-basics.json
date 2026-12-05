@@ -21,7 +21,7 @@
           "caption": "Alerts lists what changed. Set your quiet hours there so only urgent alerts reach you when you are off."
         },
         {
-          "caption": "Report a problem on the Alerts page with what you pressed and what you saw."
+          "caption": "The Report a problem button sends a picture and what the browser saw."
         }
       ]
     },
@@ -134,7 +134,7 @@
       "prompt": "Where do you report a problem with the portal?",
       "options": [
         "By email to a client",
-        "On Alerts, with Send report",
+        "With the Report a problem button",
         "Nowhere"
       ],
       "answer": 1,

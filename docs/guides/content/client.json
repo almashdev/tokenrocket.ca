@@ -62,6 +62,14 @@
       "blurb": "Choose which emails and app alerts you get, and when.",
       "body_md": "1. Open **Notifications** in your account menu.\n2. Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.\n3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails overnight (Toronto time). Press **Save notifications**.\n4. If we ask for your country or company, open **Profile**, fill it in and press **Save profile**.",
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Notifications</b> in your account menu.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Choose <b class=\"gd-ui\">How often</b>: as it happens, one email a day or one a week. Set <b class=\"gd-ui\">Quiet from</b> and <b class=\"gd-ui\">Quiet until</b> to hold emails overnight (Toronto time). Press <b class=\"gd-ui\">Save notifications</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">If we ask for your country or company, open <b class=\"gd-ui\">Profile</b>, fill it in and press <b class=\"gd-ui\">Save profile</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "rewards",
+      "kind": "chapter",
+      "title": "Your rewards",
+      "blurb": "Send a team our way and earn a reward.",
+      "body_md": "1. Open **Rewards**. Your own link is shown there.\n2. Send the link to a team that needs a launch plan.\n3. When they become a client and pay, your reward appears under Your rewards. We send it by hand and email you.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Rewards</b>. Your own link is shown there.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Send the link to a team that needs a launch plan.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When they become a client and pay, your reward appears under Your rewards. We send it by hand and email you.</div></li></ol></div>"
     }
   ]
 }

@@ -136,7 +136,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/reports', '/staff/money', '/staff/referrals', '/staff/reviews', '/admin/kpis', '/staff/bug-reports', '/admin/bug-reports', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -259,7 +259,7 @@ try {
   // SEO audit, as the CI step runs it
   const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
-  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 18, `${audit.sitemapUrls} urls`);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 19, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
 finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 

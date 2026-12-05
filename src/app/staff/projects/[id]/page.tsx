@@ -52,6 +52,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
           {delivery && p.status === "live" && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
           {delivery && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button className={BTN_QUIET}>Back to live</button></Do>}
           {money_ && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button className={BTN}>Close the project</button></Do>}
+          {(p.status === "delivered" || p.status === "closed") && me.role !== "finance" && <Do name="review_ask" back={back} params={{ project_id: id }}><button className={BTN_QUIET}>Ask for a review</button></Do>}
         </div>}
         {me.role === "admin" && !closed && p.status !== "delivered" && <Do name="project_status" back={back} params={{ id, status: "cancelled" }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Why it is cancelled (the client sees it)<input name="p.reason" className={INPUT} /></label><button className={BTN_QUIET}>Cancel the project</button>

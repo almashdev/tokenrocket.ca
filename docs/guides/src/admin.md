@@ -133,3 +133,10 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 | Under-paid tolerance | 0.5 percent | Less than this short counts as paid |
 | Over-paid flag | 1 percent | More than this over opens a to-do |
 | Digest hour | 8 | Each role's morning email |
+
+## Bug reports and KPIs {#bugs-kpis}
+> blurb: Triage what staff report and watch the week.
+
+1. Open **Bug reports**. New and triaged reports are listed. Open one to read what happened, the picture and the browser's last errors.
+2. Pick a status, write a note and press **Save**. Fixing or declining a report closes its urgent task.
+3. Open **KPIs** to see each person's week: leads claimed, first replies on time, wins and messages sent. Targets are in **Settings**.

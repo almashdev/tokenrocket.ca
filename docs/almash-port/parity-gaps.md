@@ -12,7 +12,7 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 | 5 | Reports and KPIs | Results stats (public numbers) only | `/staff/reports`, `/admin/kpis`, setting `kpi.reply_rate_target_pct` | done |
 | 6 | Money desk | Payments and Accounting, no overview | `/staff/money` (aging, received, refunds, transfers to match) | done |
 | 7 | Bug reports with pictures, logs, triage, urgent To do, hub inbox | One text box on Alerts | kit bug-report module, `/api/bug-report`, `/staff/bug-reports`, `/admin/bug-reports`, migration 0047 | done |
-| 8 | Referral partners, rewards | none | partners, client links `/r/CODE`, attribution on the lead, reward recorded once and marked sent by hand, `/staff/referrals`, migration 0048 | done; reward rate for clients is a Setting set to 0 until the owner chooses it |
+| 8 | Referral partners, rewards | none | partners, client links `/r/CODE`, attribution on the lead, reward recorded once and marked sent by hand, `/staff/referrals`, migration 0048 | done; client reward rate is a Setting, 5 percent since 0054 (owner: "5 or 10", Admin can raise it) |
 | 9 | Account Rewards page | none | `/account/rewards`: own link, counts, rewards | done |
 | 10 | Reviews: ask, review page, desk, publish | none | `/staff/reviews`, `/review/[token]`, "Ask for a review" on a delivered project, emails | done; showing published reviews and ratings on public pages waits for the SEO thread (setting `reviews.minimum_to_show`) |
 | 11 | Cancellation policy page | Only inside the statement of work | `/cancellation-policy` reading `billing.cancel_refund_pct` | done |

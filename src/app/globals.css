@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../packages/kit/src/fx/motion.css";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -222,3 +223,21 @@ button:active:not(:disabled) { transform: scale(0.98); }
 /* Guide me in the staff top row keeps its word on a phone: the row wraps, and the kit's visually hidden label measures
    past its button (labels-in-buttons e2e). */
 [data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+
+
+/* Hero launch sequence (REQ-069): four steps light up in turn along a line. Decorative. */
+.lt { position: relative; display: flex; justify-content: space-between; max-width: 28rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(255 255 255 / 0.5); }
+.lt li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.5rem; }
+.lt__dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: #0b0f1a; border: 2px solid rgb(255 255 255 / 0.3); }
+.lt__line { position: absolute; left: 0.4rem; right: 0.4rem; top: 0.4rem; height: 2px; background: rgb(255 255 255 / 0.15); overflow: hidden; }
+.lt__line i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #dc2626, #f87171); transform-origin: left; transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .lt__dot { background: #dc2626; border-color: #f87171; } .lt__name { color: #fff; } }
+html[data-motion="reduced"] .lt__dot { background: #dc2626; border-color: #f87171; } html[data-motion="reduced"] .lt__name { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .lt__dot { animation: lt-dot 8s ease-in-out infinite; animation-delay: calc(var(--k) * 1.6s); }
+  html:not([data-motion="reduced"]) .lt__name { animation: lt-name 8s ease-in-out infinite; animation-delay: calc(var(--k) * 1.6s); }
+  html:not([data-motion="reduced"]) .lt__line i { animation: lt-line 8s ease-in-out infinite; }
+  @keyframes lt-dot { 0%, 100% { background: #0b0f1a; border-color: rgb(255 255 255 / 0.3); transform: none; } 6%, 60% { background: #dc2626; border-color: #f87171; transform: scale(1.35); } 70% { transform: none; } }
+  @keyframes lt-name { 6%, 60% { color: #fff; } 0%, 100% { color: rgb(255 255 255 / 0.5); } }
+  @keyframes lt-line { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
+}

@@ -3,6 +3,7 @@
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { ChevronDown } from "lucide-react"
+import { LaunchTrack } from "./launch-track"
 
 export function HeroSection() {
   const scrollToSection = (id: string) => {
@@ -81,6 +82,7 @@ export function HeroSection() {
                 Explore Services
               </Button>
             </motion.div>
+            <LaunchTrack />
           </motion.div>
         </div>
       </div>

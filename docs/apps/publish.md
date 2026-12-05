@@ -1,3 +1,5 @@
+> Superseded: the store app is the Expo app, `apps/tokenrocket-native`. Follow docs/apps/native-publish.md. This list is for the older Capacitor shell and is kept until the first Expo build is approved.
+
 # Publishing the TokenRocket app: the owner's steps
 
 The app shell is built (`apps/tokenrocket`, release R2a prep, copied from the CarmaCars store app). What is left needs

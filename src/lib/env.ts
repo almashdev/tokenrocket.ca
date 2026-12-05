@@ -35,6 +35,8 @@ export const env = {
   /** The server's own model for the live chat (Ollama). No other AI service is used. */
   get llmUrl() { return v('LLM_URL'); },
   get llmModel() { return v('LLM_MODEL') ?? ''; },
+  /** Apple Wallet pass (the five values come from the Apple Developer account, docs/almash-port/wallet-pass-owner-steps.md in the almash repo). */
+  get wallet() { return { cert: v('WALLET_PASS_CERT'), key: v('WALLET_PASS_KEY'), wwdr: v('WALLET_WWDR_CERT'), passTypeId: v('WALLET_PASS_TYPE_ID'), teamId: v('WALLET_TEAM_ID') }; },
   get resendKey() { return v('RESEND_API_KEY'); },
   get snsTopicArn() { return v('SES_SNS_TOPIC_ARN'); },
   /** `fake` records mail in memory and marks it sent (local and CI). */

@@ -25,5 +25,5 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 | 18 | Company documents desk | Statements of work only | build with the shared documents work | done in 0053 (library, versions, archive; multi-signer e-sign not ported) |
 | 19a | On-site search | none | kit search (556ae1b): header dialog on every public page, `/api/search/index`, `tests/e2e/search.spec.ts` | done |
 | 19b | Live chat on the local AI | none | kit chat: migration 0051, `/api/chat`, widget, `/staff/chat` (Admin, Sales), tick job; the model address `LLM_URL` is a server step, without it every chat goes to a person | done |
-| 19c | Visitor map and pulse, portal sounds, what's new, gift cards, wallet card, Lighthouse CI template | none or part | kit modules not yet released | waiting for kit tags |
+| 19c | Visitor map and pulse (own thread, kit places), portal sounds (kit fx), gift cards, wallet card, Lighthouse CI template | none or part | What's new done in 0055 (kit 0.4.3); the rest wait on kit tags or owner choices | partly done |
 | 20 | Store app shell, push | R2a store app planned in BUILD_PLAN | port thread | owned by the port thread |

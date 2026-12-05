@@ -1,0 +1,68 @@
+# TokenRocket: notification registry (generated Dec 5 2026)
+
+Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
+
+- Portals: public site, customer account and pay pages, staff, admin, investor, native app
+- Push: FCM (src/server/jobs/push.ts)
+- SMS: none
+- In-app: staff notifications page; no rule table
+
+## Emails
+
+| Code | Goes to | Category | Moment | Wired in code |
+| --- | --- | --- | --- | --- |
+| `enquiry_received` | visitor | transactional | A visitor sends the enquiry form | yes |
+| `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
+| `staff_enquiry_new` | staff | staff | A new enquiry arrives | yes |
+| `staff_enquiry_waiting` | staff | staff | A lead has no owner after the setting's minutes | yes |
+| `staff_site_alert` | staff | staff | A site alert is raised | yes |
+| `staff_ledger_statement` | staff | staff | The 1st of each month, to Finance and the Admins, once | yes |
+| `push_stopped` | client | transactional | The phone service says every registered phone is gone, once a day at most | yes |
+| `notify_digest` | client | transactional | A client chose a daily or weekly digest: one email of what was held, at 08:00 Toronto time | yes |
+| `staff_notify_digest` | staff | staff | A staff member chose a daily or weekly digest: one email of what was held | yes |
+| `admin_digest` | staff | staff | From 07:00 Toronto, to each Admin with staff emails held back the day before (0043) | yes |
+| `staff_site_recovered` | staff | staff | A site alert clears | yes |
+| `proposal_ready` | client | transactional | Staff send a proposal for an enquiry | yes |
+| `proposal_reminder` | client | transactional | Two days before a sent proposal expires (setting) | yes |
+| `proposal_expired` | client | transactional | A proposal passes its date without being accepted | yes |
+| `proposal_withdrawn` | client | transactional | Staff withdraw a sent proposal | yes |
+| `proposal_accepted` | client | transactional | The client accepts a proposal (the project is booked) | yes |
+| `sow_signed` | client | transactional | The client signs the statement of work | yes |
+| `invoice_ready` | client | transactional | A balance, change or other invoice is issued | yes |
+| `payment_receipt` | client | transactional | An invoice is paid in full (its transfers confirmed on the network) | yes |
+| `crypto_awaiting` | client | transactional | The client picks a coin on the payment page (once per invoice and coin in 6 hours) | yes |
+| `crypto_seen` | client | transactional | The watcher sees the client's transfer on the network | yes |
+| `crypto_underpaid` | client | transactional | A confirmed transfer is below the amount asked (beyond the tolerance) | yes |
+| `crypto_overpaid` | client | transactional | A confirmed transfer is above the amount asked (beyond the tolerance) or the invoice was already paid | yes |
+| `crypto_quote_expired` | client | transactional | The held amount expires with no transfer seen | yes |
+| `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
+| `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
+| `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
+| `milestone_done` | client | transactional | Delivery marks a milestone done | yes |
+| `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
+| `project_started` | client | transactional | Work starts on a project | yes |
+| `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
+| `project_cancelled` | client | transactional | An Admin cancels a project | yes |
+| `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
+| `client_sign_in_link` | client | transactional | A client asks for a sign-in link | yes |
+| `staff_proposal_accepted` | staff | staff | A client accepts a proposal | yes |
+| `staff_payment_received` | staff | staff | An invoice is paid in full | yes |
+| `staff_approval_needed` | staff | staff | A refund above the Finance limit waits for an Admin | yes |
+| `staff_client_message` | staff | staff | A client writes on a project | yes |
+| `staff_change_request` | staff | staff | A client asks for a scope change | yes |
+| `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
+| `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
+| `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
+| `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
+| `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
+| `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
+
+## Gaps against the CarmaCars standard
+
+- Candidate: payment_failed to the customer (payments have status failed, db/migrations; no *_payment_failed template)
+- Candidate: feedback request after a project is delivered; account_security_notice
+- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
+- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from Abbas, so texts cannot reach phones yet.
+- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
+- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
+- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).

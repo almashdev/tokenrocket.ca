@@ -126,3 +126,7 @@ Text check, learn check, lint, types, migration guard, unit 99, store app, DB su
 Text check, learn check, lint, types, migration guard, unit 81, store app, DB suite 336, generated types, build, smoke 196 (with the proposal page, client portal door, webhook signature and replay, invoice PDF, CSV), end to end 67 at 375 and 1440 (with the proposal to paid deposit flow and the client account), npm audit: all passed.
 
 Earlier (2026-11-13, R2 first cut): text check, lint (zero warnings), typecheck, migration guard, unit tests, store app check, database suite (260 assertions), generated types, `next build`, smoke (pages, enquiry flow, emails, staff sign-in, Search Console fixtures, search pages, `/app`, contract, SEO audit over 14 sitemap pages), end to end at 375 and 1440 with axe and the crawl as every role, `npm audit --omit=dev`: all passed.
+
+## SEO grid (2026-12-05, REQ-071)
+
+Programmatic pages take a stage, a use case and a place, plus comparisons and place hubs; sitemaps are an index by family. Design, rules and counts: docs/seo/grid.md. Open: jurisdiction facts (coming soon on every place page), IndexNow for variants (base pages only), owner step: submit /sitemap.xml again in Search Console after deploy.

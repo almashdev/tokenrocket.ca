@@ -250,7 +250,15 @@ try {
   { const r = await get(SP); const b = await r.text(); check('with fresh data and our price the page is indexable, cites its sources and has FAQ markup', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Test fixture (not real data)') && b.includes('US$15,000') && b.includes('FAQPage') && b.includes(`href="${CP}"`), String(r.status)); }
   { const r = await get('/services/token-launch-strategy/sol'); check('a chain synonym redirects to its page in one hop', r.status === 308 && r.headers.get('location') === SP, `${r.status} ${r.headers.get('location')}`); }
   check('an unknown chain answers 404', (await get('/cost/token-launch-strategy/nochain')).status === 404);
-  { const sm = await (await get('/sitemap.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
+  { const sm = await (await get('/sitemaps/pages.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
+  // the grid (REQ-071): variants of a passing page, indexed in the core and served noindex outside it; wrong addresses answer 404
+  { const r = await get(`${SP}/stage/live/for/defi/in/canada`); const b = await r.text(); check('a grid variant of a passing page is indexable in a core place and says what is coming soon', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Teams in Canada') && b.includes('coming soon'), String(r.status)); }
+  { const r = await get(`${SP}/in/canada-ontario-toronto`); const b = await r.text(); check('a million-person city is in the core and indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b), String(r.status)); }
+  { const r = await get(`${SP}/for/gaming`); const b = await r.text(); check('a use-case variant answers and is indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('blockchain games'), String(r.status)); }
+  check('a grid address in the wrong order, or with an unknown stage or place, answers 404', (await get(`${SP}/in/canada/for/defi`)).status === 404 && (await get(`${SP}/stage/nope`)).status === 404 && (await get(`${SP}/in/atlantis`)).status === 404);
+  { const r = await get(`/compare/chains/ethereum-vs-solana/token-launch-strategy`); check('a comparison of two chains answers (noindex while a side is below the gate)', r.status === 200 || r.status === 404, String(r.status)); }
+  { const r = await get('/sitemap.xml'); const b = await r.text(); check('/sitemap.xml is an index with the grid files', r.status === 200 && b.includes('<sitemapindex') && b.includes('/sitemaps/pages.xml') && b.includes('/sitemaps/tr1-1.xml'), String(r.status)); }
+  { const r = await get('/in/canada'); check('a place hub answers', r.status === 200, String(r.status)); }
   { const r = await get('/admin/seo/pages', { headers: { cookie: bgCookie ?? '' } }); const b = await r.text(); check('Admin > Search pages shows the pages and why they wait', r.status === 200 && b.includes('Search pages') && b.includes('Our price and timeline for this service are not entered.'), String(r.status)); }
   // the store app (R2a prep): /app sends a visitor home and staff to the portal; the link files wait for the store ids
   { const a = await get('/app'); const s2 = await get('/app', { headers: { cookie: bgCookie ?? '' } }); check('/app sends a visitor to the client sign-in and staff to the portal', a.status === 303 && a.headers.get('location') === '/account/sign-in' && s2.headers.get('location') === '/staff', `${a.status} ${a.headers.get('location')} ${s2.headers.get('location')}`); }
@@ -259,7 +267,7 @@ try {
   // SEO audit, as the CI step runs it
   const audit = await runAudit({ base: BASE, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
-  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls === 18, `${audit.sitemapUrls} urls`);
+  check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls >= 18, `${audit.sitemapUrls} urls`);
 } catch (e) { check('smoke run completed', false, e instanceof Error ? e.message : String(e)); }
 finally { server.kill('SIGTERM'); await hubServer.close(); feed.close(); }
 

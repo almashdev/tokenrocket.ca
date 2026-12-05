@@ -32,6 +32,9 @@ export const env = {
   get turnstileSiteKey() { return v('TURNSTILE_SITE_KEY'); },
   get turnstileSecret() { return v('TURNSTILE_SECRET'); },
   get unsubscribeSecret() { return v('UNSUBSCRIBE_SECRET') ?? v('SESSION_SECRET'); },
+  /** The server's own model for the live chat (Ollama). No other AI service is used. */
+  get llmUrl() { return v('LLM_URL'); },
+  get llmModel() { return v('LLM_MODEL') ?? ''; },
   get resendKey() { return v('RESEND_API_KEY'); },
   get snsTopicArn() { return v('SES_SNS_TOPIC_ARN'); },
   /** `fake` records mail in memory and marks it sent (local and CI). */

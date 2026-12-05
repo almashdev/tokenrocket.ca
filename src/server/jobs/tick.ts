@@ -32,6 +32,8 @@ export const JOBS: Job[] = [
   // digests of held notices, stale and failed mail, and next month's social plan (from the 20th)
   { name: 'digests', every: 15, run: async () => { await rpc('notify_digest_sweep'); await rpc('comms_sweep'); await rpc('social_plan_sweep'); } },
   { name: 'push', every: 1, run: pushJob },
+  // live chats the visitor left close by themselves
+  { name: 'chat_close', every: 1, run: () => rpc('job_chat_auto_close') },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

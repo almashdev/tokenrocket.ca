@@ -7,6 +7,15 @@ export interface RpcFunctions {
   admin_email_rules_read: ['p_by'];
   agreement_current: ['p_kind'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
+  chat_ai_reply: ['p_token', 'p'];
+  chat_contact: ['p_token', 'p'];
+  chat_handoff: ['p_token', 'p_reason', 'p_message'];
+  chat_link_lead: ['p_token', 'p_ref'];
+  chat_open: ['p'];
+  chat_poll: ['p_token', 'p_after'];
+  chat_staff_note: ['p_token', 'p_note'];
+  chat_typing: ['p_token'];
+  chat_visitor_message: ['p_token', 'p_body'];
   client_checks: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
@@ -76,6 +85,7 @@ export interface RpcFunctions {
   internal_approvals: [];
   investor: ['p_name', 'p'];
   invoice_doc: ['p_client', 'p_staff', 'p_invoice'];
+  job_chat_auto_close: ['p_now'];
   job_heal: ['p_now'];
   job_report: ['p_name', 'p_ok', 'p_error'];
   learn_admin: ['p_staff'];

@@ -20,6 +20,7 @@ export interface RpcFunctions {
   client_notify_set: ['p_client', 'p'];
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
+  client_referral: ['p_client'];
   client_session_client: ['p_sid'];
   client_session_end: ['p_sid'];
   client_session_start: ['p_client'];
@@ -110,6 +111,8 @@ export interface RpcFunctions {
   push_due: ['p_limit'];
   r2_jobs: [];
   rate_check: ['p_key', 'p_max', 'p_window'];
+  review_submit: ['p_token_sha256', 'p', 'p_rate_key'];
+  review_view: ['p_token_sha256'];
   seo_feed_begin: [];
   seo_feed_save: ['p'];
   seo_page: ['p_family', 'p_service', 'p_chain'];

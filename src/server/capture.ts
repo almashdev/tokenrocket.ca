@@ -20,5 +20,7 @@ export async function captureEnquiry(body: unknown, headers: Headers): Promise<C
   if (Array.isArray(b.services)) p.services = b.services.filter((x): x is string => typeof x === 'string').slice(0, 12);
   if (b.utm && typeof b.utm === 'object' && !Array.isArray(b.utm)) p.utm = Object.fromEntries(Object.entries(b.utm as Record<string, unknown>).filter(([k, v]) => /^[a-z]{3,10}$/.test(k) && typeof v === 'string').slice(0, 5).map(([k, v]) => [k, (v as string).slice(0, 120)]));
   p.consent_marketing = b.consent_marketing === true;
+  const ref = /(?:^|;\s*)tr_ref=([A-Z0-9]{6,12})(?:;|$)/.exec(headers.get('cookie') ?? '')?.[1];
+  if (ref) p.ref = ref;
   return rpc<CaptureResult>('capture_enquiry', { p, p_rate_key: await rateKey(headers), p_country: countryOf(headers) });
 }

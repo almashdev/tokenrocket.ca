@@ -21,7 +21,16 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Leads** | Sales | People who asked about a project |
 | **Enquiries** | Everyone | Each project enquiry and its status |
 | **Visitors** | Sales | Who is on the site now and the live map |
-| **Alerts** | Everyone | Your alerts, your quiet hours and problem reports |
+| **Tasks** | Everyone | Every to-do you may see, and a form to add one |
+| **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
+| **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
+| **Live now** | Everyone | What is happening this minute |
+| **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
+| **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
+| **Reviews** | Admin, Delivery, Sales | Ask for reviews and read them |
+| **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
+| **Bug reports** | Everyone | Problems you reported and where they stand |
+| **Alerts** | Everyone | Your alerts and your quiet hours |
 | **Activity** | Everyone | What happened recently |
 
 > Good to know: TokenRocket never promises token prices, listings or returns. Not in a call, a message or an email.
@@ -57,7 +66,7 @@ Won or lost | The client said yes or no.
 
 1. Open **Alerts**. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
-3. Something broken? Write it under Report a problem and press **Send report**.
+3. Something broken? Press **Report a problem** at the bottom right of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -68,7 +77,7 @@ Won or lost | The client said yes or no.
 | The email and phone show dots | You do not hold the lead. Press **Claim this lead**, or **Ask an Admin to show the number**. |
 | **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
-| A page shows an error | Reload the page once. If it stays, use **Send report** on **Alerts**. |
+| A page shows an error | Reload the page once. If it stays, press **Report a problem** at the bottom right. |
 
 ## Write and send a proposal {#proposals}
 > blurb: For Sales: one proposal per enquiry, from the price list.
@@ -156,3 +165,25 @@ Won or lost | The client said yes or no.
 1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
 2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
 3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**.
+
+## Tasks, unanswered and messages {#desks}
+> blurb: One list of what needs doing and who is waiting.
+
+1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
+2. Press **Done** on a task when it is finished, or **Tomorrow** to move it.
+3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
+4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
+5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
+
+> Good to know: the reply targets are settings an Admin can change.
+
+## Referrals and reviews {#referrals-reviews}
+> blurb: Partners who send projects, and reviews of delivered ones.
+
+1. Open **Referrals**. Press **Add partner** to give a partner a link code. Share it as tokenrocket.ca/r/CODE. Each lead the link brings is counted.
+2. When a referred client has paid, Finance or an Admin presses **Record reward**. The reward is the partner's rate times what the client has paid.
+3. Send the reward by hand, then write how and when under the reward and press **Mark sent**. The partner gets an email.
+4. When a project is delivered, press **Ask for a review** on the project or on **Reviews**. The client gets a link.
+5. A low rating makes an urgent task. An Admin presses **Publish** or **Hide** on each review.
+
+> Important: a reward is only recorded here. The transfer is made by hand, outside the site.

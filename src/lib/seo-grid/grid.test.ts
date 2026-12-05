@@ -50,10 +50,11 @@ test('every indexed address of a family is unique, parses back, and the count is
   assert.equal(variantAt(0, [], true), '/for/defi');
   assert.equal(addressable({ tr: 2, compare: 1, places: 10 }), 2 * 24 * 11 + 1 * 6 * 11);
 });
-test('places: the core is countries and million-person cities, all else is served but not indexed', () => {
+test('places: the core is countries, million-person cities and Canadian neighbourhoods with a census population, all else is served but not indexed', () => {
   assert.ok(placeCount() > 200_000);
   assert.ok(isCore('canada') && isCore('canada-ontario-toronto'));
-  assert.ok(!isCore('canada-ontario') && !isCore('canada-alberta-abbottsfield') && placeBySlug('canada-alberta-abbottsfield'));
+  assert.ok(!isCore('canada-ontario') && isCore('canada-alberta-abbottsfield') && !isCore('canada-alberta-alberta-park-industrial') && placeBySlug('canada-alberta-alberta-park-industrial') && !isCore('australia-new-south-wales-enmore-11978235') && placeBySlug('australia-new-south-wales-enmore-11978235'));
+  assert.equal(corePlaces().filter((p) => p.feature === 'neighbourhood').length, 1475);
   assert.equal(placeBySlug('atlantis'), null); assert.equal(placeBySlug('../etc/passwd'), null);
   assert.ok(corePlaces().length > 600 && corePlaces().every((p) => p.population !== null));
   const t = placeBySlug('canada-ontario-toronto')!; assert.ok(nearby(t, 6).length > 0); assert.ok(childrenOf(placeBySlug('canada')!, 30).length > 0);

@@ -12,7 +12,7 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 | 5 | Reports and KPIs | Results stats (public numbers) only | `/staff/reports`, `/admin/kpis`, setting `kpi.reply_rate_target_pct` | done |
 | 6 | Money desk | Payments and Accounting, no overview | `/staff/money` (aging, received, refunds, transfers to match) | done |
 | 7 | Bug reports with pictures, logs, triage, urgent To do, hub inbox | One text box on Alerts | kit bug-report module, `/api/bug-report`, `/staff/bug-reports`, `/admin/bug-reports`, migration 0047 | done |
-| 8 | Referral partners, rewards | none | partners, client links `/r/CODE`, attribution on the lead, reward recorded once and marked sent by hand, `/staff/referrals`, migration 0048 | done; reward rate for clients is a Setting set to 0 until the owner chooses it |
+| 8 | Referral partners, rewards | none | partners, client links `/r/CODE`, attribution on the lead, reward recorded once and marked sent by hand, `/staff/referrals`, migration 0048 | done; client reward rate is a Setting, 5 percent since 0054 (owner: "5 or 10", Admin can raise it) |
 | 9 | Account Rewards page | none | `/account/rewards`: own link, counts, rewards | done |
 | 10 | Reviews: ask, review page, desk, publish | none | `/staff/reviews`, `/review/[token]`, "Ask for a review" on a delivered project, emails | done; showing published reviews and ratings on public pages waits for the SEO thread (setting `reviews.minimum_to_show`) |
 | 11 | Cancellation policy page | Only inside the statement of work | `/cancellation-policy` reading `billing.cancel_refund_pct` | done |
@@ -22,7 +22,7 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 | 15 | Hiring desk | hub | none | not applicable: hiring lives in the hub |
 | 16 | Reconciliation desk | Payments "transfers to match" and Accounting month close | linked from Money | not applicable: covered |
 | 17 | Link expired and two-step pages | Each link page explains itself and offers sign-in; staff two-step is the hub's | none | not applicable |
-| 18 | Company documents desk | Statements of work only | build with the shared documents work | open |
+| 18 | Company documents desk | Statements of work only | build with the shared documents work | done in 0053 (library, versions, archive; multi-signer e-sign not ported) |
 | 19a | On-site search | none | kit search (556ae1b): header dialog on every public page, `/api/search/index`, `tests/e2e/search.spec.ts` | done |
 | 19b | Live chat on the local AI | none | kit chat: migration 0051, `/api/chat`, widget, `/staff/chat` (Admin, Sales), tick job; the model address `LLM_URL` is a server step, without it every chat goes to a person | done |
 | 19c | Visitor map and pulse, portal sounds, what's new, gift cards, wallet card, Lighthouse CI template | none or part | kit modules not yet released | waiting for kit tags |

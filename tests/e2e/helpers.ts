@@ -6,7 +6,7 @@ export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy'
 export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/projects', '/staff/alerts', '/staff/activity', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/bug-reports'];
 export const MONEY_PAGES = ['/staff/payments', '/staff/approvals', '/staff/money'];
 export const SALES_PAGES = ['/staff/leads', '/staff/visitors', '/staff/reports', '/staff/referrals', '/staff/reviews'];
-export const ADMIN_PAGES = ['/admin/kpis', '/admin/bug-reports', '/admin/settings', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health', '/admin/self-healing'];
+export const ADMIN_PAGES = ['/admin/kpis', '/admin/bug-reports', '/admin/settings', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/company-documents', '/admin/clients', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health', '/admin/self-healing'];
 
 /** One h1, nothing wider than the screen, no serious accessibility problem, no request to another host. */
 export async function checkPage(page: Page, path: string, o: { thirdParty?: boolean } = {}): Promise<void> {

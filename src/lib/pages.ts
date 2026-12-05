@@ -12,6 +12,7 @@ export const FIXED_PAGES: PageInfo[] = [
   { path: '/how-we-work', label: 'How we work', title: 'How a TokenRocket Project Works', description: 'From enquiry to delivery: the proposal, the statement of work you sign online, the deposit, milestones you approve, changes and invoices in your client account.' },
   { path: '/guide', label: 'Client guide', title: 'Client Guide to Working With TokenRocket', description: 'Step by step for clients: send an enquiry, save it and finish later, what happens after you send it and how the proposal and the work are run.' },
   { path: '/careers', label: 'Careers', title: 'Careers at TokenRocket', description: 'Open roles at TokenRocket. Every application goes through the central Almash careers page, with the role already selected for you.' },
+  { path: '/cancellation-policy', label: 'Cancellation policy', title: 'TokenRocket Cancellation and Refund Policy', description: 'What happens to your deposit and your payments if you cancel a TokenRocket project: before work starts, after it starts, and how a refund is sent.' },
   { path: '/privacy', label: 'Privacy Policy', title: 'TokenRocket Privacy Policy', description: 'What TokenRocket collects through this website, why we collect it, who sees it, how long we keep it and the choices you have.' },
   { path: '/terms', label: 'Terms of Use', title: 'TokenRocket Terms of Use', description: 'The terms for using the TokenRocket website, including our notice that nothing here is financial, investment or legal advice.' }
 ];

@@ -73,6 +73,10 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   crypto_quote_expired: (d, c) => mail(d, c, { subject: `The amount for ${s(d.invoice)} has expired`, title: 'Your held amount expired', preview: 'Open the invoice for a fresh amount.',
     lines: [`The amount we held for invoice ${s(d.invoice)} (${s(d.amount)} ${s(d.coin)}) has expired before we saw a transfer.`, 'If you already sent it, it still reaches us and we email you when we see it. If not, open the invoice for a fresh amount at today\'s rate.'],
     facts: [['Invoice amount', money(d.amount_cents, d.currency)]], cta: ['Get a fresh amount', projectUrl(d, c)] }),
+  crypto_dropped: (d, c) => mail(d, c, { subject: `The transfer for ${s(d.invoice)} did not complete`, title: 'Your transfer did not complete', preview: 'It left the network, so it did not count. Open the invoice to pay again.',
+    lines: [`The transfer we saw for invoice ${s(d.invoice)} on ${chainName(d.chain)} was replaced or dropped by the network before it was confirmed, so it does not count as a payment.`,
+      'Nothing was taken from us and nothing was lost on our side. Check your wallet: the coins are normally still with you. Then open the invoice for a fresh amount.'],
+    facts: [['Invoice', s(d.invoice)], ['Still due', money(d.amount_cents, d.currency)], ['Transaction', s(d.tx_hash)]], cta: ['Pay again', projectUrl(d, c)] }),
   refund_issued: (d, c) => mail(d, c, { subject: `Refund on ${num(d)}: ${money(d.amount_cents, d.currency)}`, title: 'Refund sent', preview: 'It is on the network now.',
     lines: [`We have sent a refund of ${money(d.amount_cents, d.currency)}${s(d.amount) ? ` (${s(d.amount)} ${s(d.coin)})` : ` in ${s(d.coin)}`} on ${chainName(d.chain)} to the address you gave us.`, 'It usually arrives within minutes. The transaction is below so you can follow it.'],
     facts: [['Invoice', s(d.invoice)], ['To', s(d.to_address)], ['Transaction', s(d.tx_hash)]], cta: ['Open my project', projectUrl(d, c)] }),
@@ -103,6 +107,11 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   client_sign_in_link: (d, c) => mail(d, c, { subject: 'Your TokenRocket sign-in link', title: 'Sign in to your account', preview: `The link works once, for ${s(d.minutes) || '20'} minutes.`,
     lines: ['Press the button to sign in to your TokenRocket client account.'], cta: ['Sign in', `${c.appUrl}/account/verify?t=${encodeURIComponent(s(d.token))}`],
     after: [`The link works once, for ${s(d.minutes) || '20'} minutes. If you did not ask for it, ignore this email: nobody can sign in without it.`] }),
+  account_security_notice: (d, c) => {
+    const what = s(d.event) === 'second_contact' ? 'The second contact on your account was changed.' : s(d.event) === 'delete_asked' ? 'Someone asked to delete your account.' : 'Someone signed in to your account.';
+    return mail(d, c, { subject: 'Security notice for your TokenRocket account', title: 'A change on your account', preview: what, lines: [what, `It happened on ${timeOf(d.at)}.`,
+      'If this was you, nothing more to do. If it was not, sign out everywhere from your account and reply to this email so we can lock it.'], cta: ['Open my account', `${c.appUrl}/account`] });
+  },
   // ---- staff
   staff_proposal_accepted: (d, c) => mail(d, c, { hello: false, subject: `Accepted: ${num(d)} ${name(d)}`, title: `Proposal accepted: ${num(d)}`, preview: 'The project is booked.',
     lines: ['The client accepted the proposal. The project is booked; the statement of work and the deposit follow on the same page.', 'An Admin assigns the delivery lead.'],

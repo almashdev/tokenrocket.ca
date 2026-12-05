@@ -9,9 +9,9 @@ export const PROMISES: RegExp[] = [/guarantee/i, /\b\d+x\b/i, /risk[- ]free/i, /
   /get (you|your token) listed/i, /(returns?|profits?|gains?) (of|up to) \d/i, /will (list|be listed) on/i, /investment advice you/i];
 export const promises = (text: string): string[] => PROMISES.filter((re) => re.test(text)).map((re) => re.source);
 
-function hash(s: string): number { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const pick = <T>(path: string, slot: string, xs: readonly T[]): T => xs[hash(`${path}|${slot}`) % xs.length]!;
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+export function hash(s: string): number { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+export const pick = <T>(path: string, slot: string, xs: readonly T[]): T => xs[hash(`${path}|${slot}`) % xs.length]!;
+export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Service titles keep their own capitals inside a sentence only for names (KOL, Zealy, Galxe); the rest reads as words. */
 export const inSentence = (title: string): string => title.split(' ').map((w) => (/^(KOL|Zealy|Galxe|&)$/.test(w) ? w : w.toLowerCase())).join(' ');
 

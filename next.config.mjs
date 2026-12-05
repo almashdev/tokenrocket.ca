@@ -6,6 +6,8 @@ const nextConfig = {
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
   outputFileTracingRoot: import.meta.dirname,
+  // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
+  outputFileTracingIncludes: Object.fromEntries(['/services/[slug]/[chain]/[...rest]', '/cost/[service]/[chain]/[...rest]', '/compare/[...slug]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./packages/kit/data/world-places/*']])),
   // the store app's universal links and app links files (src/app/api/app-links, 404 until the store ids are set)
   async rewrites() {
     return [

@@ -27,6 +27,8 @@ export const env = {
   get googleKeys() { const id = v('GOOGLE_OAUTH_CLIENT_ID'), secret = v('GOOGLE_OAUTH_CLIENT_SECRET'); return id && secret ? { id, secret } : null; },
   /** `fake` answers Search Console and the chain feed from fixtures (local and CI only; refused in production). */
   get dataMode() { const m = v('DATA_MODE'); return m === 'fake' && !this.isProd ? 'fake' : 'live'; },
+  /** Firebase service account JSON for phone alerts (docs/apps/publish.md). Without it, production queues wait. */
+  get fcmServiceAccount() { return v('FCM_SERVICE_ACCOUNT'); },
   get tickSecret() { return v('TICK_SECRET'); },
   get rateSalt() { return v('RATE_SALT') ?? 'dev-only-salt'; },
   get turnstileSiteKey() { return v('TURNSTILE_SITE_KEY'); },

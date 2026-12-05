@@ -9,6 +9,7 @@ on:
     tags: ['r*']
   workflow_dispatch:
     inputs:
+      lighthouse: { description: Also record Lighthouse mobile scores (a few minutes; recorded, not gated), type: boolean, default: false }
       action: { description: deploy or rollback, type: choice, options: [deploy, rollback], default: deploy }
       break_glass: { description: Local admin sign-in, type: choice, options: [keep, 'on', 'off'], default: keep }
 permissions:
@@ -65,10 +66,20 @@ jobs:
         with: { name: standalone, path: .next/standalone, retention-days: 3, include-hidden-files: true }
       # 7. the built server against a fresh database and the kit's fake hub: health, headers, every page, the enquiry
       #    flow and its emails, staff sign-in, break-glass, the v1 contract (conformance) and the SEO audit
+      - run: npx playwright install --with-deps chromium
+      - name: Lighthouse tools (kept out of the app's own dependencies)
+        if: github.event_name == 'workflow_dispatch' && inputs.lighthouse
+        run: |
+          mkdir -p /tmp/lh && cd /tmp/lh && npm init -y >/dev/null && npm i --no-audit --no-fund lighthouse@13 chrome-launcher
+          echo "LIGHTHOUSE=1" >> "$GITHUB_ENV"; echo "LH_DIR=/tmp/lh" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$(cd "$GITHUB_WORKSPACE" && node -e "console.log(require('@playwright/test').chromium.executablePath())")" >> "$GITHUB_ENV"
       - name: Smoke, sign-in, contract and SEO audit
         run: npm run smoke
+      - name: Lighthouse scores (recorded)
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.lighthouse
+        run: |
+          test -f reports/lighthouse.json && jq -r 'to_entries[] | "::notice title=lighthouse::\(.key) performance \(.value.performance), accessibility \(.value.accessibility), best practices \(.value.bestPractices), SEO \(.value.seo); LCP \(.value.lcp), CLS \(.value.cls), TBT \(.value.tbt)"' reports/lighthouse.json || echo "no lighthouse report"
       # 8. end to end at 375 and 1440 with axe, and the crawl as every role (tests/e2e; its own fresh database and fake hub)
-      - run: npx playwright install --with-deps chromium
       - name: End to end
         run: npm run e2e
       # 9.

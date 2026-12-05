@@ -7,8 +7,8 @@ import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 
 // Every request passes here first: framework paths we do not use, writes from other sites, crawlers on portal pages,
 // the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
-const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|account)(\/|$)/];
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
+const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|r|account)(\/|$)/];
 const COOKIE = cookieName(SLUG);
 const LOCAL_FN = 'break_glass';
 

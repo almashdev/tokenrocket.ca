@@ -27,7 +27,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
           <Link href="/" className="font-sans font-bold text-white">Token<span className="text-red-500">Rocket</span> <span className="text-white/50 font-mono text-xs">client account</span></Link>
           <div className="flex-1" />
           {c && <nav aria-label="Account" className="flex flex-wrap gap-1">
-            <Link href="/account" className={link}>Projects</Link><Link href="/account/updates" className={link}>Updates</Link><Link href="/account/notifications" className={link}>Notifications</Link><Link href="/account/profile" className={link}>Profile</Link>
+            <Link href="/account" className={link}>Projects</Link><Link href="/account/updates" className={link}>Updates</Link><Link href="/account/notifications" className={link}>Notifications</Link><Link href="/account/rewards" className={link}>Rewards</Link><Link href="/account/profile" className={link}>Profile</Link>
             <form action={signOut}><button className={link}>Sign out</button></form>
           </nav>}
         </div>

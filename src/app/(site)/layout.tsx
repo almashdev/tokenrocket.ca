@@ -4,6 +4,8 @@ import { Footer } from "@/features/site/footer"
 import { Beacon } from "@/features/site/beacon"
 import { CookieNotice } from "@/features/site/cookie-notice"
 import "@almash/kit/search/search.css"
+import "@almash/kit/chat/chat.css"
+import { ChatWidget } from "@almash/kit/chat/widget"
 import { setting, site, telegramUrl } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
@@ -15,6 +17,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       {children}
       <Footer telegram={telegramUrl(s)} note={setting(s, "compliance.footer_note")} legalName={setting(s, "brand.legal_name")} />
       <Beacon />
+      <ChatWidget brand="TokenRocket" />
       <CookieNotice />
     </>
   )

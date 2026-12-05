@@ -15,4 +15,6 @@ test('What\'s new never reopens by itself on a later visit and opens from its li
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('fx-mute')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add to Apple Wallet' })).toHaveCount(0);
 });

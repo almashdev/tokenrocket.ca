@@ -5,6 +5,7 @@ import { PayButton } from "@/features/pay/PayButton"
 import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
 import { requireClient } from "@/server/client-session"
+import { walletReady } from "@/server/wallet"
 
 interface P {
   id: string; number: string; project_name: string; status: string; currency: string; starts_on: string | null; signed_at: string | null; lead: string | null
@@ -34,7 +35,8 @@ export default async function ClientProject({ params, searchParams }: { params: 
     {p.proposal.token && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">Next: <Link href={`/proposal/${p.proposal.token}`} className="underline">sign the statement of work and pay the deposit</Link>.</p>}
 
     <section className={BOX} aria-labelledby="ms"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="ms" className={H2}>Milestones</h2>
-      <a href={`/account/projects/${p.id}/calendar`} className="underline text-red-400 font-mono text-sm">Add the dates to my calendar</a></div>
+      <span className="flex flex-wrap gap-4"><a href={`/account/projects/${p.id}/calendar`} className="underline text-red-400 font-mono text-sm">Add the dates to my calendar</a>
+        {walletReady() && <a href={`/account/projects/${p.id}/wallet`} className="underline text-red-400 font-mono text-sm">Add to Apple Wallet</a>}</span></div>
       {p.milestones.length ? <ol className="space-y-3">{p.milestones.map((m) => (
         <li key={m.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
           <p className="text-white">{m.title} <span className="text-white/60">. {MS[m.status]}{m.due_on ? ` . ${longDate(m.due_on)}` : ""}</span></p>

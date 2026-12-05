@@ -8,6 +8,8 @@ import { learn, LEARN } from "@/features/learn/server"
 import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
+import { AlertSound, MuteButton } from "@almash/kit/fx"
+import "@almash/kit/fx/motion.css"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
 import { BugReportButton } from "@almash/kit/bug-report/button"
 import "@almash/kit/bug-report/bug-report.css"
@@ -36,6 +38,8 @@ export async function PortalShell({ children, admin = false }: { children: React
           <Link href="/staff/alerts" className="text-sm font-mono text-white/70 hover:text-white" aria-label={`Alerts, ${alerts.unread} unread`}>Alerts{alerts.unread + alerts.site.length > 0 && <span className="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{alerts.unread + alerts.site.length}</span>}</Link>
           <span className="hidden sm:inline text-sm font-mono text-white/50">{me.name} ({me.role}{s.local ? ", local" : ""})</span>
           <StaffGuide role={s.role} />
+          <MuteButton />
+          <AlertSound count={alerts.unread + alerts.site.length} />
           <WhatsNew />
           <form method="post" action="/sso/logout"><button className="text-sm font-mono text-white/70 hover:text-white underline">Sign out</button></form>
         </div>

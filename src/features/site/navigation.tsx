@@ -5,10 +5,14 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
+import { SiteSearch } from "@almash/kit/search/widget"
 
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const router = useRouter()
+  const search = <SiteSearch brand="TokenRocket" groups={{ services: "Services", pages: "Pages", portals: "Sign in" }} navigate={router.push} placeholder="A service, a page, sign in" />
 
   useEffect(() => {
     const handleScroll = () => {
@@ -71,7 +75,9 @@ export function Navigation() {
               </Button>
             </div>
 
-            {/* Mobile Menu Button */}
+            {/* Search (one instance, every width) and the mobile menu button */}
+            <div className="flex items-center gap-1">
+            {search}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
@@ -80,6 +86,7 @@ export function Navigation() {
             >
               {isMobileMenuOpen ? <X className="h-6 w-6" aria-hidden="true" /> : <Menu className="h-6 w-6" aria-hidden="true" />}
             </button>
+            </div>
           </div>
         </div>
       </nav>

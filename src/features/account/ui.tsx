@@ -50,5 +50,8 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   project_started: () => "Work has started.",
   project_delivered: () => "Your project is delivered.",
   project_cancelled: () => "The project was cancelled.",
+  review_request: () => "Please tell us how the project went.",
+  referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,
+  referral_reward_paid: () => "Your referral reward was sent.",
   client_staff_message: (v) => `${String(v.from ?? "The team")} wrote to you.`
 }

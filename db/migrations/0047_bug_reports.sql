@@ -1,5 +1,5 @@
--- 0047 REQ-068: bug reports at CarmaCars level: a full report (what happened, expected, steps, how bad, page, the browser's last errors,
--- pictures), triage by an Admin, an urgent To do for "blocks my work", the staff's own list and the hub's Admin inbox.
+-- 0047 REQ-068: full bug reports: what happened, expected, steps, how bad, page, the browser's last errors, pictures; triage by an Admin;
+-- an urgent To do for "blocks my work", the staff's own list and the hub's Admin inbox.
 -- ported from carmacars web/src/app/admin/bug-reports (supabase 2340, 3900) through the kit's sql/bug-report.sql.tmpl (kit 0.2.1).
 -- The simple R1 table (body, status open/done) is kept as app.bug_report_v1 until its rows are copied, then dropped.
 -- docs/changes/0047_bug_reports.md.

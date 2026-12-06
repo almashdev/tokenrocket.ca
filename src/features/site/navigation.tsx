@@ -1,12 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, type CSSProperties } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { SiteSearch } from "@almash/kit/search/widget"
+import { SiteMenu } from "@almash/kit/site-menu"
+import { MENU } from "./menu"
 
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false)
@@ -31,13 +33,6 @@ export function Navigation() {
     }
   }
 
-  const navLinks = [
-    { label: "Services", id: "services" },
-    { label: "Process", id: "process" },
-    { label: "Results", id: "results" },
-    { label: "About", id: "about" },
-  ]
-
   return (
     <>
       <nav
@@ -59,17 +54,8 @@ export function Navigation() {
             </a>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={`/#${link.id}`}
-                  onClick={go(link.id)}
-                  className="text-sm text-gray-600 hover:text-red-600 transition-colors font-sans font-semibold tracking-wide"
-                >
-                  {link.label}
-                </a>
-              ))}
+            <div className="hidden lg:flex items-center gap-8">
+              <div className="font-sans font-semibold tracking-wide text-gray-600" style={{ "--sm-fg": "#4b5563", "--sm-hover": "#dc2626", "--sm-panel-bg": "#fff", "--sm-panel-fg": "#111827", "--sm-gap": "1.75rem", "--sm-size": ".875rem" } as CSSProperties}><SiteMenu items={MENU} /></div>
               <Button asChild size="sm" className="bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">
                 <a href="/contact" onClick={go("contact")} data-track="cta">Start a Project</a>
               </Button>
@@ -82,7 +68,7 @@ export function Navigation() {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
-              className="md:hidden p-2 -mr-2 text-gray-700 hover:text-red-600 transition-colors"
+              className="lg:hidden p-2 -mr-2 text-gray-700 hover:text-red-600 transition-colors"
             >
               {isMobileMenuOpen ? <X className="h-6 w-6" aria-hidden="true" /> : <Menu className="h-6 w-6" aria-hidden="true" />}
             </button>
@@ -99,7 +85,7 @@ export function Navigation() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 md:hidden"
+            className="fixed inset-0 z-40 lg:hidden"
           >
             <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
             <motion.div
@@ -109,16 +95,7 @@ export function Navigation() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               data-testid="mobile-menu" className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] space-y-2 max-h-[calc(100dvh-4rem)] overflow-y-auto [overflow-wrap:anywhere]"
             >
-              {navLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={`/#${link.id}`}
-                  onClick={go(link.id)}
-                  className="block w-full text-left text-gray-700 hover:text-red-600 transition-colors font-sans font-medium py-3 border-b border-gray-100"
-                >
-                  {link.label}
-                </a>
-              ))}
+              <div className="text-gray-700 font-sans" style={{ "--sm-fg": "#374151", "--sm-hover": "#dc2626", "--sm-border": "#e5e7eb" } as CSSProperties}><SiteMenu items={MENU} variant="stack" onNavigate={() => setIsMobileMenuOpen(false)} /></div>
               <Button asChild className="w-full bg-red-600 hover:bg-red-700 text-white font-sans mt-4">
                 <a href="/contact" onClick={go("contact")} data-track="cta">Start a Project</a>
               </Button>

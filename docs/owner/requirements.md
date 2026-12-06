@@ -269,3 +269,13 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
+
+### REQ-023 The most SEO pages after Ajar: every coin, every reason, every feature, every place (platform REQ-080)
+- Status: in progress
+- Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md
+- Test: src/lib/seo-grid/crypto.test.ts (grammar, counts, titles, text lint over a sample of every kind of page)
+- Asked: Dec 6 05:51
+- Owner: "Token Rocket and Piggy Bank should have a lot of pages because they work literally anywhere. And there's a lot of different types of cryptocurrency, so it can get indexed. Like another multiplier could be all of the different types of cryptocurrency. And then another multiplier could be all the reasons why you might want, our service. So for Token Rocket, it's crypto marketing. And for Piggy Bank, it's non-KYC'd charge cards or debit cards or credit cards, whatever you want to call it. And then another multiplier is one of our features maybe, or information about us or something like that. I'm sure you can figure it out, but that has to have the most indexed pages out of all of them because those ones rely the most on just organic traffic."
+- Owner (Dec 6 05:57): "Before you build all of the SEO pages, give me a layout of the different multipliers for each of them, like each of the businesses, and I will approve or deny the multipliers so that this doesn't go out of hand, because I think going into the tens of trillions would be problematic. Trillions is kind of questionable, but billions and hundreds of billions should be fine." Approved option B (about 400B each, sitemap a few million) through the coordinator, Dec 6 06:42.
+- Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
+- Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.

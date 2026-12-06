@@ -280,7 +280,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
 
-### REQ-084 No brand has more than about 50 billion SEO pages (platform REQ-084)
+### REQ-024 No brand has more than about 50 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
 - Proof: src/lib/seo-grid/places.ts (inCoinGrid), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
 - Test: crypto.test.ts asserts the coin grid addressable count is between 10 and 50 billion

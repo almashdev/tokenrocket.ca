@@ -50,10 +50,10 @@ export function Navigation() {
           <div className="flex items-center justify-between h-16">
             <a href="/" onClick={go("hero")} className="flex items-center group">
               <Image
-                src="/images/logo-tr-205.png"
+                src="/images/logo-tr-320.png"
                 alt="TokenRocket Web3 Growth Agency"
-                width={200}
-                height={50}
+                width={320}
+                height={186}
                 className="h-12 w-auto group-hover:opacity-80 transition-opacity"
               />
             </a>

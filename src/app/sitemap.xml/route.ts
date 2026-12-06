@@ -3,6 +3,7 @@ import { SITE } from "@/lib/site-seo"
 import { gridFamilies } from "@/server/seo-grid"
 import { familyFiles } from "@/lib/seo-grid/grid"
 import { corePlaces } from "@/lib/seo-grid/places"
+import { sitemapFiles } from "@/lib/seo-grid/crypto"
 import { guarded } from "@/lib/sitemap-guard"
 
 // /sitemap.xml is an index (REQ-071): the fixed pages and the base programmatic pages that pass the quality gate (as before, in
@@ -11,6 +12,6 @@ export const dynamic = "force-dynamic"
 const headers = { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
 export const GET = (): Promise<Response> => guarded(async () => {
   const fam = await gridFamilies(); const n = corePlaces().length
-  const files = [{ path: "/sitemaps/pages.xml" }, { path: "/sitemaps/places.xml" }, ...(["tr1", "tr4", "compare"] as const).flatMap((k) => Array.from({ length: familyFiles(fam[k], n) }, (_, i) => ({ path: `/sitemaps/${k}-${i + 1}.xml` })))]
+  const files = [{ path: "/sitemaps/pages.xml" }, { path: "/sitemaps/places.xml" }, ...(["tr1", "tr4", "compare"] as const).flatMap((k) => Array.from({ length: familyFiles(fam[k], n) }, (_, i) => ({ path: `/sitemaps/${k}-${i + 1}.xml` }))), ...Array.from({ length: sitemapFiles() }, (_, i) => ({ path: `/sitemaps/crypto-${i + 1}.xml` }))]
   return new Response(sitemapIndex(SITE.origin, files), { headers })
 }, "/sitemap.xml")

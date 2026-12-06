@@ -4,6 +4,7 @@ import { site } from "@/lib/site"
 import { seoSitemap } from "@/server/seo-pages"
 import { familyFiles, familyTotal, familyUrl, FILE_SIZE, perBase } from "@/lib/seo-grid/grid"
 import { corePlaces } from "@/lib/seo-grid/places"
+import { LETTERS, FILE_SIZE as CRYPTO_FILE, sitemapAt, sitemapFiles, sitemapTotal } from "@/lib/seo-grid/crypto"
 import { guarded } from "@/lib/sitemap-guard"
 import { SITE } from "@/lib/site-seo"
 import { gridFamilies } from "@/server/seo-grid"
@@ -17,9 +18,15 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
   const core = corePlaces().map((p) => p.slug)
   if (name === "pages.xml") {
     const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
-    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null }))]), { headers })
+    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers })
   }
   if (name === "places.xml") return new Response(urlset(SITE.origin, [{ path: "/in", lastmod: null }, ...core.map((s) => ({ path: `/in/${s}`, lastmod: null }))]), { headers })
+  const cm = /^crypto-(\d{1,6})\.xml$/.exec(name)
+  if (cm) { // REQ-080: coin pages with no place, 50,000 addresses a file
+    const n = Number(cm[1]); if (!n || n > sitemapFiles()) return new Response("Not found", { status: 404 })
+    const from = (n - 1) * CRYPTO_FILE, to = Math.min(from + CRYPTO_FILE, sitemapTotal())
+    return new Response(urlset(SITE.origin, Array.from({ length: to - from }, (_, i) => ({ path: sitemapAt(from + i), lastmod: null }))), { headers })
+  }
   const m = /^(tr1|tr4|compare)-(\d{1,6})\.xml$/.exec(name); if (!m) return new Response("Not found", { status: 404 })
   const fam = await gridFamilies(); const f = fam[m[1] as "tr1" | "tr4" | "compare"]; const n = Number(m[2])
   if (!n || n > familyFiles(f, core.length)) return new Response("Not found", { status: 404 })

@@ -14,7 +14,7 @@ export default async function LocalSignIn({ searchParams }: { searchParams: Prom
         {q.problem && <p role="alert" className="text-sm font-mono text-red-300">{PROBLEM[q.problem] ?? "Sign-in did not work."}</p>}
         <label className="block text-sm font-mono text-white/80 space-y-1"><span>Password</span><input name="password" type="password" autoComplete="current-password" required className="min-h-11 px-3 rounded-md bg-white/5 border border-white/15 text-white w-full" /></label>
         <label className="block text-sm font-mono text-white/80 space-y-1"><span>6-digit code</span><input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required className="min-h-11 px-3 rounded-md bg-white/5 border border-white/15 text-white w-full" /></label>
-        <button className="w-full min-h-11 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Sign in</button>
+        <button data-bm="primary" className="w-full min-h-11 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Sign in</button>
       </form>
     </main>)
 }

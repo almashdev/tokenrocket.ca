@@ -42,9 +42,9 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
         c.delivered_count ?? "",
         c.facts.length ? <span key="f">{c.facts.length}{c.facts.some((f) => f.stale) ? <> <Badge tone="warm">stale</Badge></> : null}</span> : "none",
         <Do key="s" admin name="seo_chain_save" back="/admin/seo/pages" params={{ slug: c.slug }} className="flex flex-wrap items-end gap-2">
-          <label className="text-xs font-mono text-white/50 flex items-center gap-2"><input type="checkbox" name="p.delivers" defaultChecked={c.delivers} className="h-5 w-5" /> Delivers</label>
+          <label className="text-xs font-mono text-white/50 flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="p.delivers" defaultChecked={c.delivers} /> Delivers</label>
           <label className="text-xs font-mono text-white/50">Delivered<input name="p.delivered_count" inputMode="numeric" pattern="[0-9]*" defaultValue={c.delivered_count ?? ""} aria-label={`Projects delivered on ${c.name}`} className={`${INPUT} w-24`} /></label>
-          <button className={BTN_QUIET}>Save {c.name}</button>
+          <button data-bm="ghost" className={BTN_QUIET}>Save {c.name}</button>
         </Do>])} />
       <p className="text-xs font-mono text-white/40">Switch a chain on only when we really deliver on it. Projects delivered is the number on our own records; leave it empty rather than estimate.</p>
     </Card>
@@ -58,14 +58,14 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
           <label className="text-xs font-mono text-white/50">Value<input name="p.value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={INPUT} /></label>
           <label className="text-xs font-mono text-white/50">Source<input name="p.source" required minLength={3} maxLength={120} placeholder="Who measured it" className={INPUT} /></label>
           <label className="text-xs font-mono text-white/50">Date it describes<input name="p.as_of" type="date" required max={today()} defaultValue={today()} className={INPUT} /></label>
-          <button className={BTN}>Save figure</button>
+          <button data-bm="primary" className={BTN}>Save figure</button>
         </Do>
         <p className="text-xs font-mono text-white/40">A typed figure ages like feed data: after {d.max_age_h} hours the chain&apos;s pages turn noindex until it is refreshed.</p>
       </>}
     </Card>
     <Card title={`Our prices (${d.currency})`}>
       {d.prices.length ? <Table head={["Service", "Chain", "From", "Weeks", "Updated", ""]} rows={d.prices.map((p) => [title(p.service), chainName(p.chain), Math.round(p.price_from_cents / 100).toLocaleString("en-CA"), p.weeks_min === p.weeks_max ? p.weeks_min : `${p.weeks_min} to ${p.weeks_max}`, when(p.updated_at),
-        <Do key="d" admin name="seo_price_delete" back="/admin/seo/pages" params={{ id: String(p.id) }}><button className={BTN_QUIET} aria-label={`Remove the price for ${title(p.service)} on ${chainName(p.chain)}`}>Remove</button></Do>])} />
+        <Do key="d" admin name="seo_price_delete" back="/admin/seo/pages" params={{ id: String(p.id) }}><button data-bm="ghost" className={BTN_QUIET} aria-label={`Remove the price for ${title(p.service)} on ${chainName(p.chain)}`}>Remove</button></Do>])} />
         : <Empty>No price is entered. Pages show no price until one is, and stay noindex.</Empty>}
       <Do admin name="seo_price_save" back="/admin/seo/pages" className="grid md:grid-cols-[1.5fr_1fr_1fr_0.7fr_0.7fr_auto] gap-3 items-end">
         <label className="text-xs font-mono text-white/50">Service<select name="p.service" required className={INPUT}>{d.services.map((s) => <option key={s.slug} value={s.slug} className="bg-gray-900">{s.title}</option>)}</select></label>
@@ -73,7 +73,7 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
         <label className="text-xs font-mono text-white/50">Starting price<input name="p.price_from" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">Weeks from<input name="p.weeks_min" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">Weeks to<input name="p.weeks_max" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
-        <button className={BTN}>Save price</button>
+        <button data-bm="primary" className={BTN}>Save price</button>
       </Do>
       <p className="text-xs font-mono text-white/40">The price shown is the smallest scope we take on; a price for one chain wins over the price for every chain.</p>
     </Card>

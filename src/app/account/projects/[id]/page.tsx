@@ -42,10 +42,10 @@ export default async function ClientProject({ params, searchParams }: { params: 
           <p className="text-white">{m.title} <span className="text-white/60">. {MS[m.status]}{m.due_on ? ` . ${longDate(m.due_on)}` : ""}</span></p>
           {m.note && <p className="text-white/70 whitespace-pre-line">{m.note}</p>}
           {m.status === "review" && <div className="flex flex-wrap gap-3 items-start">
-            <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "true" }}><button className={BTN}>Approve</button></Act>
+            <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "true" }}><button data-bm="primary" className={BTN}>Approve</button></Act>
             <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "false" }} className="flex-1 min-w-60 space-y-2">
               <label className="block text-white/80" htmlFor={`chg-${m.id}`}>What should we change?</label><textarea id={`chg-${m.id}`} name="body" rows={2} className={INPUT} />
-              <button className={BTN_QUIET}>Ask for changes</button></Act></div>}
+              <button data-bm="ghost" className={BTN_QUIET}>Ask for changes</button></Act></div>}
         </li>))}</ol> : <p className="font-mono text-sm text-white/60">Your lead adds the milestones and their dates here.</p>}
     </section>
 
@@ -66,18 +66,18 @@ export default async function ClientProject({ params, searchParams }: { params: 
         <p className="text-white whitespace-pre-line">{s.body}</p>
         <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${s.amount_cents ? `${money(s.amount_cents, p.currency)} before tax` : "no charge"}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.` : s.status === "accepted" ? "Accepted." : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
         {s.answer && <p className="text-white/80">{s.answer}</p>}
-        {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true" }}><button className={BTN}>Accept the change</button></Act>
-          <Act kind="change_answer" back={back} fields={{ id: s.id, accept: "false" }}><button className={BTN_QUIET}>Decline</button></Act></div>}
+        {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true" }}><button data-bm="primary" className={BTN}>Accept the change</button></Act>
+          <Act kind="change_answer" back={back} fields={{ id: s.id, accept: "false" }}><button data-bm="ghost" className={BTN_QUIET}>Decline</button></Act></div>}
       </div>))}
       {open && <Act kind="change" back={back} fields={{ project_id: p.id }} className="space-y-2">
         <label htmlFor="change" className="block font-mono text-sm text-white/80">Ask for a change: what should we add, drop or move?</label>
-        <textarea id="change" name="body" rows={3} required className={INPUT} /><button className={BTN_QUIET}>Send the change</button></Act>}
+        <textarea id="change" name="body" rows={3} required className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Send the change</button></Act>}
     </section>
 
     <section className={BOX} aria-labelledby="msg"><h2 id="msg" className={H2}>Messages</h2>
       <Act kind="message" back={back} fields={{ project_id: p.id }} className="space-y-2">
         <label htmlFor="message" className="block font-mono text-sm text-white/80">Write to the team</label>
-        <textarea id="message" name="body" rows={3} required className={INPUT} /><button className={BTN}>Send message</button></Act>
+        <textarea id="message" name="body" rows={3} required className={INPUT} /><button data-bm="primary" className={BTN}>Send message</button></Act>
       <ol className="space-y-2 font-mono text-sm">{p.messages.map((m, i) => <li key={i} className={`rounded-lg p-3 ${m.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}>
         <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line">{m.body}</p></li>)}</ol>
     </section>

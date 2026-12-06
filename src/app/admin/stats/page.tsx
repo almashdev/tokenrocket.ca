@@ -15,7 +15,7 @@ export default async function Stats({ searchParams }: { searchParams: Q }) {
           <span className="text-sm font-mono text-white/80">{x.label} <span className={x.source_note ? "text-emerald-300" : "text-amber-300"}>({x.source_note ? "shown" : "hidden"})</span></span>
           <input name="p.value" aria-label={`${x.label} value`} defaultValue={x.value} inputMode="numeric" className={INPUT} />
           <input name="p.source_note" aria-label={`${x.label} source`} defaultValue={x.source_note ?? ""} placeholder="Source and date" className={INPUT} maxLength={300} />
-          <button className={BTN_QUIET}>Save</button>
+          <button data-bm="ghost" className={BTN_QUIET}>Save</button>
         </Do>))}
     </Card>
   </>)

@@ -21,7 +21,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
     <Card title="To do">
       {t.todos.length ? <Table head={["Task", "Opened", ""]} rows={t.todos.map((d) => [
         <span key="t">{d.priority === 1 && <Badge tone="hot">urgent</Badge>} {d.url ? <Link href={d.url} className="underline text-white">{d.title}</Link> : d.title}{d.detail && <span className="block text-white/50">{d.detail}</span>}</span>, when(d.created_at),
-        <div key="a" className="flex gap-2"><Do name="todo_close" back="/staff" params={{ id: d.id }}><button className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>Nothing to do right now.</Empty>}
+        <div key="a" className="flex gap-2"><Do name="todo_close" back="/staff" params={{ id: d.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>Nothing to do right now.</Empty>}
     </Card>
     <Card title="Unanswered enquiries">
       {t.unanswered.length ? <Table head={["Project", "Intent", "Reply due", "Owner"]} rows={t.unanswered.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`} className="underline text-white">{l.project_name ?? l.name ?? "Lead"}</Link>, <Badge key="i" tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge>, when(l.reply_due_at), l.owner_name ?? "Open pool"])} /> : <Empty>Every enquiry has a first reply.</Empty>}

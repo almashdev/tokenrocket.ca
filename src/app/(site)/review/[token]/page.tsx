@@ -30,8 +30,8 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
         </fieldset>
         <label className="block space-y-2"><span className="text-white font-sans font-semibold">A few words (optional)</span>
           <textarea name="body" rows={5} maxLength={2000} className="w-full rounded-md bg-white/5 border border-white/15 px-3 py-2 text-white font-mono text-sm" /></label>
-        <label className="flex items-center gap-3 min-h-11 text-white/80 font-mono text-sm"><input type="checkbox" name="show_name" className="size-4 accent-red-600" />You may show my first name with my review</label>
-        <button className="min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Send my review</button>
+        <label className="flex items-center gap-3 min-h-11 text-white/80 font-mono text-sm"><input type="checkbox" role="switch" className="switch" name="show_name" />You may show my first name with my review</label>
+        <button data-bm="primary" className="min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Send my review</button>
         <p className="text-white/50 font-mono text-xs">We read every review. We publish only ones you wrote, and only after we check them.</p>
       </form>
     </InnerPage>)

@@ -16,7 +16,7 @@ export default async function Leads({ searchParams }: { searchParams: Q }) {
       {r.rows.length ? <Table head={["Project", "Contact", "Stage", "Budget", "Intent", "Status", "Received", "Owner"]} rows={r.rows.map((l) => [
         <Link key="p" href={`/staff/leads/${l.id}`} className="underline text-white">{l.project_name ?? (l.source === "missed_call" ? "Missed call" : "Lead")}</Link>, <span key="c">{l.name}<span className="block text-white/50">{l.email ?? l.phone}</span></span>, l.stage, l.budget_band,
         <Badge key="i" tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge>, <Badge key="s" tone={l.status === "won" ? "ok" : "muted"}>{l.status}</Badge>, when(l.created_at),
-        l.owner_id ? (l.mine ? "You" : l.owner_name) : <Do key="o" name="lead_claim" back={`/staff/leads/${l.id}`} params={{ id: l.id }}><button className={BTN}>Claim</button></Do>])} /> : <Empty>{tab === "pool" ? "The pool is empty. New enquiries land here first." : "No leads in this list yet."}</Empty>}
+        l.owner_id ? (l.mine ? "You" : l.owner_name) : <Do key="o" name="lead_claim" back={`/staff/leads/${l.id}`} params={{ id: l.id }}><button data-bm="primary" className={BTN}>Claim</button></Do>])} /> : <Empty>{tab === "pool" ? "The pool is empty. New enquiries land here first." : "No leads in this list yet."}</Empty>}
     </Card>
   </>)
 }

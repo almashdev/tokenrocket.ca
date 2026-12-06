@@ -17,7 +17,7 @@ export function AcceptSign({ token, signer, contentSha256, consentText, signOnly
       <label className="flex gap-3 items-start text-sm font-mono text-white/80"><input type="checkbox" name="terms" required className="mt-1 h-4 w-4" />
         <span>I accept this proposal, the statement of work above and the <Link href="/terms" className="underline text-red-400">TokenRocket terms</Link>.</span></label>
       <label className="flex gap-3 items-start text-sm font-mono text-white/80"><input type="checkbox" name="consent" required className="mt-1 h-4 w-4" /><span>{consentText}</span></label>
-      <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="inline-flex items-center justify-center min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold disabled:opacity-60">{pending ? 'Signing' : signOnly ? 'Sign the statement of work' : 'Accept and sign'}</button>
+      <button data-bm="primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="inline-flex items-center justify-center min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold disabled:opacity-60">{pending ? 'Signing' : signOnly ? 'Sign the statement of work' : 'Accept and sign'}</button>
       {s.message && <p role={s.ok ? 'status' : 'alert'} className={`text-sm font-mono ${s.ok ? 'text-emerald-300' : 'text-red-300'}`}>{s.message}</p>}
     </form>
   )

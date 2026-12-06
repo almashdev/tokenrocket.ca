@@ -22,10 +22,10 @@ export default async function CompanyDocument({ params, searchParams }: { params
         <label className="block text-sm font-mono text-white/70">Title<input name="p.title" defaultValue={d.title} required minLength={2} maxLength={160} className={INPUT} /></label>
         <label className="block text-sm font-mono text-white/70">Kind<select name="p.kind" defaultValue={d.kind} className={INPUT}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="block text-sm font-mono text-white/70">Notes<textarea name="p.notes" rows={2} maxLength={1000} defaultValue={d.notes ?? ""} className={`${INPUT} py-2`} /></label>
-        <button className={BTN}>Save details</button>
+        <button data-bm="primary" className={BTN}>Save details</button>
       </Do>
       <Do admin name="company_document_set" back={back} params={{ id, archived: d.archived_at ? "false" : "true" }}>
-        <button className={BTN_QUIET}>{d.archived_at ? "Restore this document" : "Archive this document"}</button>
+        <button data-bm="ghost" className={BTN_QUIET}>{d.archived_at ? "Restore this document" : "Archive this document"}</button>
       </Do>
     </Card>
     {!d.archived_at && <Card title={`Upload version ${d.current_version + 1}`}>
@@ -33,7 +33,7 @@ export default async function CompanyDocument({ params, searchParams }: { params
         <input type="hidden" name="id" value={id} />
         <label className="block text-sm font-mono text-white/70">What changed (optional)<input name="note" maxLength={500} className={INPUT} /></label>
         <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={INPUT} /></label>
-        <button className={BTN}>Upload new version</button>
+        <button data-bm="primary" className={BTN}>Upload new version</button>
       </form>
     </Card>}
     <Card title="Versions">

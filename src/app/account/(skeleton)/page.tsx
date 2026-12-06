@@ -21,7 +21,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
     <section className={BOX}>
       <p className="font-mono text-white/80 text-sm">We updated the TokenRocket terms (version {c.terms_version}). Read them, then accept them to open your account. Your signed statements of work stay as they were signed.</p>
       <p><Link href="/terms" className="underline text-red-400 font-mono text-sm">Read the terms</Link></p>
-      <Act kind="terms" back="/account"><button className={BTN}>I accept the updated terms</button></Act>
+      <Act kind="terms" back="/account"><button data-bm="primary" className={BTN}>I accept the updated terms</button></Act>
     </section>
   </>)
   const h = await rpc<Home>("client_home", { p_client: c.id })

@@ -241,3 +241,6 @@ html[data-motion="reduced"] .lt__dot { background: #dc2626; border-color: #f8717
   @keyframes lt-name { 6%, 60% { color: #fff; } 0%, 100% { color: rgb(255 255 255 / 0.5); } }
   @keyframes lt-line { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
 }
+
+/* REQ-075 button motion in TokenRocket red (html:root outranks the kit's :root defaults) */
+html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: rgb(255 255 255 / 0.08); --bm-switch-on: #22c55e; --bm-switch-off: rgb(255 255 255 / 0.22); --bm-focus: #f87171; }

@@ -47,10 +47,13 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot : 'button'
+  // REQ-075 button motion: the kit styles any element with data-bm (this brand has no .btn class)
+  const bm = size === 'sm' || size === 'icon-sm' ? 'sm' : variant === 'default' || variant === 'destructive' || variant == null ? 'primary' : variant === 'outline' || variant === 'secondary' ? 'ghost' : undefined
 
   return (
     <Comp
       data-slot="button"
+      data-bm={bm}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

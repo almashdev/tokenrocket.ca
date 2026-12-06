@@ -4,6 +4,8 @@ import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import { SITE } from "@/lib/site-seo"
 import "./globals.css"
+import "@almash/kit/ui/button-motion.css"
+import { ButtonMotion } from "@almash/kit/ui/button-motion"
 import { DomGuard } from "@/lib/client-error/DomGuard"
 import { searchVerification } from "@almash/kit/seo"
 
@@ -22,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-CA" className="dark">
       <head><DomGuard /></head>
-      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}<StaleBuildListener /></body>
+      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}<StaleBuildListener /><ButtonMotion /></body>
     </html>
   )
 }

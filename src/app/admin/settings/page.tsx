@@ -24,7 +24,7 @@ export default async function Settings({ searchParams }: { searchParams: Q }) {
             {typeof x.value === "string" || typeof x.value === "number" || typeof x.value === "boolean"
               ? <input id={x.key} name="p.value:json" defaultValue={JSON.stringify(x.value)} className={INPUT} />
               : <textarea id={x.key} name="p.value:json" rows={3} defaultValue={JSON.stringify(x.value, null, 1)} className={INPUT} />}
-            <button className={BTN_QUIET}>Save</button>
+            <button data-bm="ghost" className={BTN_QUIET}>Save</button>
           </Do>))}
         <p className="text-xs font-mono text-white/40">Text is written in double quotes, numbers plain, lists in square brackets.</p>
       </Card>))}

@@ -7,7 +7,7 @@ import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
 import { FEATURES, REASONS, coinBySlug, coinIndexable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
-import { isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { inCoinGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { seoSitemap } from "@/server/seo-pages"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
@@ -17,7 +17,7 @@ import { factsSection, linkSection, textSection } from "./viz"
 // when the coin passes the list gate and its place (if any) is in the core; every other address is served with noindex, follow.
 function build(slug: string, rest: string[]) {
   const coin = coinBySlug(slug), m = parseCrypto(rest); if (!coin || !m) return null
-  const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return null
+  const row = m.place ? placeBySlug(m.place) : null; if (m.place && (!row || !inCoinGrid(row))) return null
   const reason = reasonBySlug(m.reason), feature = featureBySlug(m.feature), place = row ? placeCtx(row) : null
   const indexable = coinIndexable(coin.slug) && (!place || isCore(place.slug))
   return { coin, m, reason, feature, place, row, path: cryptoPath(coin.slug, m), indexable }

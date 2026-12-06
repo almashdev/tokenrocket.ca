@@ -63,3 +63,8 @@ export function childrenOf(p: WorldPlace, n = 24): WorldPlace[] {
   return [...(index().children.get(p.slug) ?? [])].sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, n);
 }
 export const countries = (): WorldPlace[] => index().set.byFeature('country').sort((a, b) => (a.name < b.name ? -1 : 1));
+
+/** REQ-084 (Abbas Dec 6: no brand above about 50 billion pages): the coin grid serves only countries, regions and Canadian cities and
+ *  neighbourhoods. A foreign city or neighbourhood page is not built. */
+export const inCoinGrid = (r: WorldPlace): boolean => r.feature === 'country' || r.feature === 'region' || r.country === 'CA'
+export const coinGridPlaceCount = (): number => index().set.all().filter(inCoinGrid).length

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { similarity, wordCount, promises } from '../../features/seo-pages/text.ts';
 import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal } from './crypto.ts';
-import { corePlaces, placeBySlug, placeCount, placeCtx } from './places.ts';
+import { corePlaces, placeBySlug, placeCount, coinGridPlaceCount, placeCtx } from './places.ts';
 
 const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...indexableCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
 const PLACES = [null, 'canada', 'canada-ontario-toronto', 'canada-ontario'];
@@ -28,8 +28,8 @@ test('the coin list is large, clean, and counts are arithmetic', () => {
   assert.equal(cryptoAddressable(2, 10), 2 * PER_COIN * 11);
   const seen = new Set<string>(); for (let k = 0; k < PER_COIN * 3; k++) { const u = sitemapAt(k); assert.ok(!seen.has(u), u); seen.add(u); assert.ok(parseCrypto(u.split('/').slice(3)), u); }
   assert.ok(sitemapFiles() >= 28 && sitemapAt(sitemapTotal() - 1).startsWith('/crypto/'));
-  const addressable = cryptoAddressable(coinCount(), placeCount());
-  assert.ok(addressable > 330e9 && addressable < 500e9, String(addressable));
+  const addressable = cryptoAddressable(coinCount(), coinGridPlaceCount());
+  assert.ok(addressable > 10e9 && addressable < 50e9, String(addressable));
   for (const c of indexableCoins()) assert.deepEqual(promises(`${c.name} ${c.symbol}`), []);
 });
 test('every page of the sample: words enough, no unfilled slot, no promise, no filler, unique titles within 46 characters', () => {

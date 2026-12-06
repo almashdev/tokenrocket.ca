@@ -18,7 +18,7 @@ const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); retu
 export default async function Payments({ searchParams }: { searchParams: Q }) {
   const [p, q] = await Promise.all([door<Pay>("staff_read", "payments", { limit: 200 }), searchParams])
   return (<>
-    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">Payments</h1><a href="/staff/payments/export" className={BTN_QUIET}>Download payments (CSV)</a></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">Payments</h1><a href="/staff/payments/export" data-bm="ghost" className={BTN_QUIET}>Download payments (CSV)</a></div>
     <Notice q={q} />
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {Object.entries(p.totals ?? {}).map(([cur, cents]) => <Tile key={cur} label={`Received this month, ${cur.toUpperCase()}`} value={money(cents, cur)} />)}
@@ -28,8 +28,8 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
       <Table head={["When", "Amount", "Transaction", "From", "Status", "Link it", "Or ignore"]} rows={p.unmatched.map((t) => [when(t.at), `${t.amount} (${chainName(t.chain)})`, tx(t.chain, t.tx_hash), <span key="f" className="break-all">{t.from_address ?? ""}</span>, t.status,
         <Do key="l" name="crypto_transfer_link" back="/staff/payments" params={{ transfer_id: t.id }} className="flex flex-wrap gap-2">
           <select name="p.invoice_id" aria-label="Invoice" className={`${INPUT} w-44`}>{p.open.map((i) => <option key={i.id} value={i.id} className="bg-gray-900">{i.number} {i.client_name}</option>)}</select>
-          <input name="p.amount" aria-label="Worth, in the invoice currency" placeholder="Worth" inputMode="decimal" className={`${INPUT} w-24`} /><button className={BTN_QUIET} disabled={t.status !== "confirmed"} title={t.status !== "confirmed" ? 'Wait until the transfer is confirmed.' : undefined}>Link</button></Do>,
-        <Do key="i" name="crypto_transfer_ignore" back="/staff/payments" params={{ transfer_id: t.id }} className="flex gap-2"><input name="p.note" aria-label="Why it is not ours" placeholder="Why" className={`${INPUT} w-28`} /><button className={BTN_QUIET}>Ignore</button></Do>])} /></Card>}
+          <input name="p.amount" aria-label="Worth, in the invoice currency" placeholder="Worth" inputMode="decimal" className={`${INPUT} w-24`} /><button data-bm="ghost" className={BTN_QUIET} disabled={t.status !== "confirmed"} title={t.status !== "confirmed" ? 'Wait until the transfer is confirmed.' : undefined}>Link</button></Do>,
+        <Do key="i" name="crypto_transfer_ignore" back="/staff/payments" params={{ transfer_id: t.id }} className="flex gap-2"><input name="p.note" aria-label="Why it is not ours" placeholder="Why" className={`${INPUT} w-28`} /><button data-bm="ghost" className={BTN_QUIET}>Ignore</button></Do>])} /></Card>}
     <Card title="Being paid now">{p.watching.length ? <Table head={["Invoice", "Client", "Asked", "Received", "Status", "Held until"]} rows={p.watching.map((w) => [<Link key="n" href={`/staff/projects/${w.project_id}`} className="underline">{w.invoice}</Link>, w.client_name, w.amount, w.received,
       <Badge key="s" tone={["underpaid", "overpaid"].includes(w.status) ? "hot" : w.status === "seen" ? "warm" : "muted"}>{w.status}{w.late ? ", late" : ""}</Badge>, when(w.expires_at)])} /> : <Empty>No payment on its way.</Empty>}</Card>
     <Card title="Open invoices">{p.open.length ? <Table head={["Invoice", "Client", "For", "Due", "Still due", "Reminders"]} rows={p.open.map((i) => [<Link key="n" href={`/staff/projects/${i.project_id}`} className="underline">{i.number}</Link>, i.client_name, i.label,

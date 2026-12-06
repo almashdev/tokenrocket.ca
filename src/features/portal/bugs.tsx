@@ -32,7 +32,7 @@ export function BugDetail({ b, admin, back, shotBase }: { b: Bug; admin: boolean
         <label className="text-xs font-mono text-white/50">Status<select name="p.status" defaultValue={b.status} className={INPUT}>{(Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((k) => <option key={k} value={k} className="bg-gray-900">{STATUS_LABEL[k]}</option>)}</select></label>
         <label className="text-xs font-mono text-white/50">Fixed in (release)<input name="p.fixed_in" defaultValue={b.fixed_in ?? ""} maxLength={40} className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">Note<textarea name="p.note" rows={2} defaultValue={b.admin_notes ?? ""} maxLength={8000} className="min-h-10 px-3 py-2 rounded-md bg-white/5 border border-white/15 text-white text-sm font-mono w-full" /></label>
-        <button className={BTN_QUIET}>Save</button>
+        <button data-bm="ghost" className={BTN_QUIET}>Save</button>
       </Do>
     </Card>}
     {!!b.client_logs?.length && admin && <Card title={`The browser's last ${b.client_logs.length} errors`}><Table head={["Kind", "Message"]} rows={b.client_logs.map((l) => [l.kind, l.msg])} /></Card>}

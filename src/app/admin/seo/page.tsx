@@ -25,8 +25,8 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">SEO</h1>
     <Notice q={await searchParams} />
     <Card title="Google Search Console" action={connected
-      ? <div className="flex gap-2"><Do admin name="gsc_sync_now" back="/admin/seo"><button className={BTN_QUIET}>Sync on the next tick</button></Do><Do admin name="gsc_disconnect" back="/admin/seo"><button className={BTN_QUIET}>Disconnect</button></Do></div>
-      : <form method="post" action="/admin/seo/connect"><button className={BTN}>Connect Search Console</button></form>}>
+      ? <div className="flex gap-2"><Do admin name="gsc_sync_now" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Sync on the next tick</button></Do><Do admin name="gsc_disconnect" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Disconnect</button></Do></div>
+      : <form method="post" action="/admin/seo/connect"><button data-bm="primary" className={BTN}>Connect Search Console</button></form>}>
       {connected
         ? <p className="text-sm font-mono text-white/70"><Badge tone={g.status === "connected" ? "ok" : "hot"}>{g.status === "connected" ? "connected" : "needs reconnecting"}</Badge> {g.account_email}{g.property ? `, property ${g.property}` : ""}. {g.last_sync_at ? `Last sync ${when(g.last_sync_at)}.` : "The first sync runs within the hour."} {g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}.` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ""}{env.dataMode === "fake" ? " These are test fixtures, not real figures." : ""}</p>
         : <p className="text-sm font-mono text-white/70">Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
@@ -44,7 +44,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
     </Card>
     <Card title="Pages worth writing again">
       {d.striking.length ? <Table head={["Page", "Why", "Shown", "Position", "Top searches", ""]} rows={d.striking.map((x) => [x.path, x.reason === "position" ? "Close to the first results" : "Shown a lot, clicked little", x.impressions, pos(x.position), x.queries.slice(0, 3).map((q) => q.query).join(", "),
-        <div key="a" className="flex gap-2"><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "written" }}><button className={BTN_QUIET}>Written</button></Do><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "dropped" }}><button className={BTN_QUIET}>Drop</button></Do></div>])} />
+        <div key="a" className="flex gap-2"><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "written" }}><button data-bm="ghost" className={BTN_QUIET}>Written</button></Do><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "dropped" }}><button data-bm="ghost" className={BTN_QUIET}>Drop</button></Do></div>])} />
         : <Empty>{connected && g.last_sync_at ? "No page is close to the first results or shown often with few clicks." : "This list fills from Search Console once it is connected and has data."}</Empty>}
     </Card>
     <Card title="Top pages in search">{d.pages.length ? <Table head={["Page", "Clicks", "Shown", "Click rate", "Position"]} rows={d.pages.map((x) => [x.path, x.clicks, x.impressions, pct(x.ctr), pos(x.position)])} /> : <Empty>No search figures yet.</Empty>}</Card>

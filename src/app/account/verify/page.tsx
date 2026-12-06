@@ -8,7 +8,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
     <h1 className={H1}>Sign in</h1>
     <section className={BOX}>
       <p className="font-mono text-white/80 text-sm">Press the button to finish signing in to your TokenRocket client account.</p>
-      <form action={signInWithLink}><input type="hidden" name="t" value={t} /><button className={BTN}>Sign in now</button></form>
+      <form action={signInWithLink}><input type="hidden" name="t" value={t} /><button data-bm="primary" className={BTN}>Sign in now</button></form>
     </section>
   </>)
 }

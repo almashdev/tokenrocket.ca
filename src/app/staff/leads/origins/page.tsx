@@ -18,7 +18,7 @@ export default async function LeadOrigins({ searchParams }: { searchParams: Prom
         <select name="p.from" aria-label="Merge this one" className={`${INPUT} w-52`}>{g.ids.map((id, i) => <option key={id} value={id} className="bg-gray-900">{g.names[i] || "No name"} ({id.slice(0, 8)})</option>)}</select>
         <span className="font-mono text-sm text-white/60">into</span>
         <select name="p.into" aria-label="Keep this one" defaultValue={g.ids[0]} className={`${INPUT} w-52`}>{g.ids.map((id, i) => <option key={id} value={id} className="bg-gray-900">{g.names[i] || "No name"} ({id.slice(0, 8)})</option>)}</select>
-        <button className={BTN_QUIET}>Merge</button>
+        <button data-bm="ghost" className={BTN_QUIET}>Merge</button>
       </Do>)) : <Empty>No two leads share an email address.</Empty>}</Card>
   </>)
 }

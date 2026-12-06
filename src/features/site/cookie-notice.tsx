@@ -17,7 +17,7 @@ export function CookieNotice() {
         <p className="text-xs text-white/70 font-mono flex-1">Our own analytics, no ad trackers. Choose whether we may keep a visitor identifier in your browser. <a href="/privacy" className="underline hover:text-white">Privacy Policy</a></p>
         <div className="flex gap-2">
           <button onClick={() => choose("essential")} className="min-h-11 px-4 rounded-md border border-white/20 text-white text-sm font-sans font-semibold hover:bg-white/5">Essential only</button>
-          <button onClick={() => choose("analytics")} className="min-h-11 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold">Accept analytics</button>
+          <button data-bm="primary" onClick={() => choose("analytics")} className="min-h-11 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold">Accept analytics</button>
         </div>
       </div>
     </div>

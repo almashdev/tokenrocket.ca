@@ -21,8 +21,8 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         <p className="font-mono text-sm text-white/80">Pick what you want, by email and in the app. Locked items always reach you, because they are about money, agreements or your sign-in.</p>
         <div className="overflow-x-auto"><table className="w-full text-sm font-mono text-white/80"><thead><tr className="text-left text-white/60"><th className="py-2 pr-4">Topic</th><th className="py-2 pr-4">Email</th><th className="py-2">App</th></tr></thead>
           <tbody>{p.topics.map((t) => <tr key={t.topic} className="border-t border-white/10"><td className="py-2 pr-4">{t.label}{t.locked ? <span className="text-white/50"> (always sent)</span> : null}</td>
-            <td className="py-2 pr-4"><input type="checkbox" name="email" value={t.topic} defaultChecked={t.email || t.locked} disabled={t.locked} aria-label={`${t.label} by email`} className="size-5" /></td>
-            <td className="py-2"><input type="checkbox" name="push" value={t.topic} defaultChecked={t.push || t.locked} disabled={t.locked} aria-label={`${t.label} in the app`} className="size-5" /></td></tr>)}</tbody></table></div>
+            <td className="py-2 pr-4"><input type="checkbox" role="switch" className="switch" name="email" value={t.topic} defaultChecked={t.email || t.locked} disabled={t.locked} aria-label={`${t.label} by email`} /></td>
+            <td className="py-2"><input type="checkbox" role="switch" className="switch" name="push" value={t.topic} defaultChecked={t.push || t.locked} disabled={t.locked} aria-label={`${t.label} in the app`} /></td></tr>)}</tbody></table></div>
       </section>
       <section className={BOX} aria-labelledby="when"><h2 id="when" className={H2}>When</h2>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -31,7 +31,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
           <label className="space-y-1 font-mono text-sm text-white/80"><span>Quiet until</span><select name="quiet_to" defaultValue={p.quiet_to ?? ""} className={sel}><option value="" className="bg-gray-900">No quiet hours</option>{HOURS.map((h) => <option key={h} value={h} className="bg-gray-900">{hour(h)}</option>)}</select></label>
         </div>
         <p className="font-mono text-xs text-white/60">Times are Toronto time. A daily or weekly digest arrives at 08:00 (Mondays for weekly). Locked items ignore these settings.</p>
-        <button className={BTN}>Save notifications</button>
+        <button data-bm="primary" className={BTN}>Save notifications</button>
       </section>
     </form>
   </>)

@@ -11,7 +11,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <div className="max-w-lg text-center space-y-6">
         <h1 className="text-3xl font-sans font-extrabold text-white">Something went wrong on our side</h1>
         <p className="text-white/60 font-mono">Nothing you typed is lost if you go back. Reload the page in a moment.</p>
-        <button onClick={() => { reset(); window.location.reload() }} className="min-h-11 px-5 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Reload the page</button>
+        <button data-bm="primary" onClick={() => { reset(); window.location.reload() }} className="min-h-11 px-5 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Reload the page</button>
       </div>
     </main>
   )

@@ -13,7 +13,7 @@ export default async function Unsubscribe({ searchParams }: { searchParams: Prom
         : email ? (
           <form method="post" action={`/api/unsubscribe?e=${encodeURIComponent(q.e!)}&t=${encodeURIComponent(q.t!)}`} className="space-y-4">
             <p className="text-white/70 font-mono">Stop TokenRocket marketing email to this address. Messages about an open enquiry still arrive.</p>
-            <button className="min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Unsubscribe</button>
+            <button data-bm="primary" className="min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Unsubscribe</button>
           </form>)
         : <p className="text-white/70 font-mono">This unsubscribe link is not valid. Use the link at the bottom of the newest email we sent you.</p>}
     </InnerPage>)

@@ -13,6 +13,6 @@ export default async function Clients({ searchParams }: { searchParams: Q }) {
     <Card>{r.rows.length ? <Table head={["Client", "Email", "Projects", "Account", "Terms", "Last sign-in", ""]} rows={r.rows.map((c) => [`${c.name}${c.company ? `, ${c.company}` : ""}`, c.email, String(c.projects),
       <span key="s">{c.closed_at ? <Badge>closed</Badge> : c.activated_at ? <Badge tone="ok">open</Badge> : <Badge>proposal only</Badge>}{c.delete_asked_at && !c.closed_at && <> <Badge tone="hot">asked to close</Badge></>}</span>,
       <span key="t">{c.terms_version ? <>{c.terms_current ? <Badge tone="ok">current</Badge> : <Badge>older version</Badge>} {c.terms_version}, {when(c.terms_accepted_at)}</> : "not accepted yet"}</span>, when(c.last_sign_in_at),
-      !c.closed_at ? <Do key="x" admin name="client_close" back="/admin/clients" params={{ id: c.id }}><button className={BTN_QUIET}>Close the account</button></Do> : null])} /> : <Empty>No client accounts yet.</Empty>}</Card>
+      !c.closed_at ? <Do key="x" admin name="client_close" back="/admin/clients" params={{ id: c.id }}><button data-bm="ghost" className={BTN_QUIET}>Close the account</button></Do> : null])} /> : <Empty>No client accounts yet.</Empty>}</Card>
   </>)
 }

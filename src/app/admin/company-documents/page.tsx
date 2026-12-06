@@ -19,7 +19,7 @@ export default async function CompanyDocuments({ searchParams }: { searchParams:
         <label className="block text-sm font-mono text-white/70">Kind<select name="kind" className={INPUT} defaultValue="other">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="block text-sm font-mono text-white/70">Notes (optional)<textarea name="notes" rows={2} maxLength={1000} className={`${INPUT} py-2`} /></label>
         <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={INPUT} /></label>
-        <button className={BTN}>Upload</button>
+        <button data-bm="primary" className={BTN}>Upload</button>
       </form>
     </Card>
     <Card title={archived ? "All documents, archived too" : "Documents"} action={<Link href={archived ? "/admin/company-documents" : "/admin/company-documents?status=archived"} className="text-sm font-mono underline text-white/70">{archived ? "Hide archived" : "Show archived"}</Link>}>

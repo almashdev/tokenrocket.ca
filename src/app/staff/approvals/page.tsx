@@ -23,11 +23,11 @@ export default async function Approvals({ searchParams }: { searchParams: Q }) {
       <span key="t" className="break-all">{a.to_address} ({chainName(a.chain)})</span>, a.reason, a.asked_by,
       <Badge key="s" tone={a.status === "waiting" || a.status === "approved" ? "hot" : a.status === "done" ? "ok" : "muted"}>{a.status === "approved" ? "approved, to send" : a.status === "done" ? "sent" : a.status}{a.decided_by ? `, ${a.decided_by}` : ""}</Badge>,
       a.status === "waiting" && me.role === "admin" ? (a.mine ? <span key="m" className="text-white/50">Another Admin decides</span> : <div key="d" className="flex gap-2">
-        <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "true" }}><button className={BTN}>Approve</button></Do>
-        <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "false" }}><button className={BTN_QUIET}>Decline</button></Do></div>)
+        <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "true" }}><button data-bm="primary" className={BTN}>Approve</button></Do>
+        <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "false" }}><button data-bm="ghost" className={BTN_QUIET}>Decline</button></Do></div>)
       : a.status === "approved" && money_ ? <Do key="x" name="refund_sent" back="/staff/approvals" params={{ id: a.id }} className="flex flex-wrap gap-2 min-w-64">
           <input name="p.tx_hash" aria-label={`Transaction hash of the refund on ${a.number}`} placeholder="Transaction hash" className={`${INPUT} w-48`} />
-          <input name="p.units" aria-label={`${a.coin} amount sent`} placeholder={`${a.coin} sent`} inputMode="decimal" className={`${INPUT} w-28`} /><button className={BTN_QUIET}>Mark sent</button></Do>
+          <input name="p.units" aria-label={`${a.coin} amount sent`} placeholder={`${a.coin} sent`} inputMode="decimal" className={`${INPUT} w-28`} /><button data-bm="ghost" className={BTN_QUIET}>Mark sent</button></Do>
       : a.tx_hash ? (() => { const u = txUrl(a.chain, a.tx_hash!); return <span key="h" className="break-all">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline">{a.tx_hash.slice(0, 14)}...</a> : a.tx_hash}{a.sent_by ? `, ${a.sent_by}` : ""}</span> })() : null])} />
       : <Empty>No refunds asked.</Empty>}</Card>
   </>)

@@ -14,7 +14,7 @@ export default async function Sow({ searchParams }: { searchParams: Q }) {
       <Do admin name="sow_publish" back="/admin/sow" className="space-y-2">
         <label className="block text-sm font-mono text-white/70">Title<input name="p.title" defaultValue={a.title ?? "Statement of work"} className={INPUT} /></label>
         <label className="block text-sm font-mono text-white/70">Text<textarea name="p.body" rows={24} defaultValue={a.body ?? ""} className={`${INPUT} py-2`} /></label>
-        <button className={BTN}>Publish a new version</button>
+        <button data-bm="primary" className={BTN}>Publish a new version</button>
       </Do>
     </Card>
     <Card title="Versions"><Table head={["Version", "Published"]} rows={a.versions.map((v) => [String(v.version), when(v.published_at)])} /></Card>

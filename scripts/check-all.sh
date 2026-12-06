@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 : "${DATABASE_URL:?set DATABASE_URL (a throwaway database: it is reset)}"
 step() { echo; echo "== $1"; }
 step "text check";        bash scripts/check-text.sh
+step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording.mjs
 step "learn check";       npm run -s learn:check
 step "lint";              npm run -s lint
 step "types";             npm run -s typecheck

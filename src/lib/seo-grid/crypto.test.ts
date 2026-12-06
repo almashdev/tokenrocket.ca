@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { similarity, wordCount, promises } from '../../features/seo-pages/text.ts';
 import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal } from './crypto.ts';
-import { corePlaces, placeBySlug, placeCount, coinGridPlaceCount, placeCtx } from './places.ts';
+import { corePlaces, placeBySlug, coinGridPlaceCount, placeCtx } from './places.ts';
 
 const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...indexableCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
 const PLACES = [null, 'canada', 'canada-ontario-toronto', 'canada-ontario'];

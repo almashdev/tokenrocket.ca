@@ -5,11 +5,11 @@ import type { ReactNode } from "react"
 export function InnerPage({ title, kicker, crumbs, children }: { title: string; kicker?: string; crumbs: Array<[string, string?]>; children: ReactNode }) {
   return (
     <main className="relative z-10 min-h-screen pt-24 pb-20">
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 space-y-8">
+      <div className="max-w-4xl mx-auto px-6 lg:px-8 space-y-8 [overflow-wrap:anywhere]">
         <nav aria-label="Breadcrumb" className="text-sm font-mono text-white/50">
           <ol className="flex flex-wrap gap-x-2">
             {crumbs.map(([name, href], i) => (
-              <li key={name} className="flex gap-x-2">{i > 0 && <span aria-hidden="true">/</span>}{href ? <Link href={href} className="hover:text-red-500 underline-offset-4 hover:underline">{name}</Link> : <span aria-current="page" className="text-white/70">{name}</span>}</li>))}
+              <li key={name} className="flex gap-x-2 min-w-0">{i > 0 && <span aria-hidden="true">/</span>}{href ? <Link href={href} className="hover:text-red-500 underline-offset-4 hover:underline">{name}</Link> : <span aria-current="page" className="text-white/70">{name}</span>}</li>))}
           </ol>
         </nav>
         <header className="space-y-4">

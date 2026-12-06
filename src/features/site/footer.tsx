@@ -20,6 +20,7 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
             <Link href="/cancellation-policy" className="hover:text-red-500 transition-colors">Cancellation policy</Link>
             <Link href="/privacy" className="hover:text-red-500 transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-red-500 transition-colors">Terms of Use</Link>
+            <Link href="/notes" className="hover:text-red-500 transition-colors">Notes</Link>
             {telegram && <a href={telegram} target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">Telegram</a>}
           </nav>
         </div>

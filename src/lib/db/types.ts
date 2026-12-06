@@ -109,6 +109,9 @@ export interface RpcFunctions {
   local_admin_read: [];
   local_admin_step: ['p_step'];
   my_request: ['p_token'];
+  note_get: ['p_slug'];
+  note_list: [];
+  note_save: ['p'];
   notify_digest_sweep: [];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];

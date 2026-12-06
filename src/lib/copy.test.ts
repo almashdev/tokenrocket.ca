@@ -18,10 +18,13 @@ const BANNED: Array<[RegExp, string]> = [
 ];
 test('copy rules hold across pages, emails and seed content', () => {
   const hits: string[] = [];
+  // REQ-085: the quiet blog links the other Almash businesses on purpose (kit blog rules), and its config lists the banned words
+  const notes = (f: string) => f.includes('/src/features/notes/');
   for (const f of files) {
+    if (f.endsWith('/src/features/notes/config.ts')) continue;
     const lines = readFileSync(f, 'utf8').split('\n');
     // the brand list of the check itself and the porting notes may name the source
-    lines.forEach((line, i) => { if (/^\s*(--|\/\/).*ported from carmacars /.test(line) || /^const SISTERS = /.test(line)) return; for (const [re, why] of BANNED) if (re.test(line.replace(/postcard to the moon/gi, ''))) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
+    lines.forEach((line, i) => { if (/^\s*(--|\/\/).*ported from carmacars /.test(line) || /^const SISTERS = /.test(line)) return; for (const [re, why] of BANNED) if (!(notes(f) && why === 'another brand') && re.test(line.replace(/postcard to the moon/gi, ''))) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
   }
   assert.deepEqual(hits, []);
 });

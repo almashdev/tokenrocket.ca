@@ -39,7 +39,7 @@ test('every page of the sample: words enough, no unfilled slot, no promise, no f
     for (const r of [null, ...REASONS.filter((_, i) => i % 3 === 0)]) for (const f of r ? [null, ...FEATURES] : [null]) for (const pl of PLACES) {
       const place = pl ? placeCtx(placeBySlug(pl)!) : null, t = cryptoText(c, r, f, place), blocks = safeBlocks(t.blocks), key = cryptoPath(c.slug, { reason: r?.slug ?? null, feature: f?.slug ?? null, place: pl });
       const all = [...blocks.flatMap((b) => [b.heading, ...b.paragraphs]), ...t.faq.flatMap((q) => [q.q, q.a])].join(' ');
-      assert.ok(!/undefined|null|NaN|\{\w+\}|\[object| {2}/.test(all), key); assert.ok(!/[—–]/.test(all + cryptoH1(c, { reason: r, feature: f }, place)));
+      assert.ok(!/undefined|null|NaN|\{\w+\}|\[object| {2}/.test(all), key); assert.ok(!new RegExp('[\\u2014\\u2013]').test(all + cryptoH1(c, { reason: r, feature: f }, place)));
       assert.deepEqual(promises(all), [], key); assert.deepEqual(negativeHits(all).map((h) => h.phrase), [], key);
       assert.equal(safeBlocks(t.blocks).length, t.blocks.length, key);
       assert.ok(wordCount(blocks) >= 120, `${key} ${wordCount(blocks)}`);

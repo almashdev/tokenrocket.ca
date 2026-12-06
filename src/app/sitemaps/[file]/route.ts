@@ -8,6 +8,8 @@ import { LETTERS, FILE_SIZE as CRYPTO_FILE, sitemapAt, sitemapFiles, sitemapTota
 import { guarded } from "@/lib/sitemap-guard"
 import { SITE } from "@/lib/site-seo"
 import { gridFamilies } from "@/server/seo-grid"
+import { publishedNotes } from "@/server/notes"
+import { NOTES_PATH } from "@/features/notes/config"
 
 // REQ-071: the grid's sitemap files, decoded from their number (base page major, 50,000 addresses a file):
 // tr1-N.xml, tr4-N.xml (service and cost variants), compare-N.xml and places.xml (the place hubs of the core).
@@ -19,6 +21,10 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
   if (name === "pages.xml") {
     const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
     return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers })
+  }
+  if (name === "notes.xml") { // REQ-085: the quiet blog
+    const notes = await publishedNotes()
+    return new Response(urlset(SITE.origin, notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : []), { headers })
   }
   if (name === "places.xml") return new Response(urlset(SITE.origin, [{ path: "/in", lastmod: null }, ...core.map((s) => ({ path: `/in/${s}`, lastmod: null }))]), { headers })
   const cm = /^crypto-(\d{1,6})\.xml$/.exec(name)

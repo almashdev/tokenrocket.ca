@@ -9,6 +9,7 @@ import { chainFeedJob } from './chain-feed';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
+import { runNotes } from '../notes';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
@@ -45,6 +46,7 @@ export const JOBS: Job[] = [
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   { name: 'staff_digests', every: 15, run: staffDigests },
+  { name: 'notes', every: 60, run: () => runNotes() },
   // ported from carmacars release 50 (0043): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }

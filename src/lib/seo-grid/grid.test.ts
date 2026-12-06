@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { negativeHits } from '../../../packages/kit/src/seo/copy-lint.ts';
+import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { fixtureFacts } from '../../integrations/chain-feed/fake.ts';
 import { pageText, promises, similarity, wordCount } from '../../features/seo-pages/text.ts';
 import type { Family, SeoPage } from '../../features/seo-pages/types.ts';

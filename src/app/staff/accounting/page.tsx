@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Card, Do, Empty, INPUT, BTN, BTN_QUIET, Notice, Table } from "@/features/portal/ui"
-import { VIEWS, isDay, isView, ledgerTables } from "@almash/ledger"
+import { VIEWS, isDay, isView, ledgerTables } from "@almash/kit/ledger"
 import { door } from "@/server/staff-session"
 import { DbError } from "@/lib/db/repo"
 

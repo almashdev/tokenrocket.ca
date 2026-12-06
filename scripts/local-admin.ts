@@ -4,7 +4,7 @@
 // The password and the authenticator secret are shown once, here, and never stored in the repo.
 import { randomBytes } from 'node:crypto';
 import { hashPassword } from '../src/server/local-admin.ts';
-import { newSecret, otpauthUri } from '../packages/kit/src/auth/totp.ts';
+import { newSecret, otpauthUri } from '@almash/kit/src/auth/totp.ts';
 
 if (process.argv[2] === 'off') {
   console.log("select app.local_admin_set(null, null, false);");

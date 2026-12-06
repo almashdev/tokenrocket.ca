@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
-import { privateName } from '../packages/kit/src/seo/private-names.ts';
+import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
 const ctx = { appUrl: 'https://tokenrocket.example.test', legalName: 'TokenRocket', mailingAddress: '1 Test Street', deskEmail: 'desk@example.test', complianceNote: 'Not financial advice.' };

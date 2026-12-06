@@ -1,7 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { parseFcmAccount, sendFcm, type FcmDue, type FcmOutcome } from '@/lib/push/fcm';
+import { parseFcmAccount, sendFcm, type FcmDue, type FcmOutcome } from '@almash/kit/push';
 
 // Phone alerts for the native app, through Firebase Cloud Messaging (APNs for iPhone sits behind Firebase). The database
 // decides who is due (their push choice, quiet hours, a 6 hour freshness limit); this job sends and reports back. The
@@ -12,7 +12,7 @@ interface Due { notice_id: string; token: string; platform?: string; title: stri
 
 function sender(): ((d: FcmDue) => Promise<FcmOutcome>) | null {
   const acc = parseFcmAccount(env.fcmServiceAccount);
-  if (acc) return (d) => sendFcm(d, acc);
+  if (acc) return (d) => sendFcm(d, acc, { name: 'TokenRocket', color: '#EF4444' });
   if (env.isProd) return null;
   return async (d) => (d.token.startsWith('gone-') ? { outcome: 'gone' } : d.token.startsWith('refuse-') ? { outcome: 'refused', error: '400 INVALID_ARGUMENT' } : { outcome: 'sent' });
 }

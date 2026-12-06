@@ -16,4 +16,4 @@ WEB_PORT=3000 bash scripts/check-all.sh
 
 ## Layout
 
-`src/app` pages and routes, `src/features` UI by area, `src/server` server-only modules, `src/lib` shared code (`src/lib/db/repo.ts` is the only database driver import), `db/migrations` numbered migrations, `db/tests` database tests, `emails/` catalogue and checks, `packages/kit` the vendored `@almash/kit` (see `packages/kit/VENDORED_FROM`), `infra/` container and Caddy files, `docs/` knowledge base, releases, owner steps.
+`src/app` pages and routes, `src/features` UI by area, `src/server` server-only modules, `src/lib` shared code (`src/lib/db/repo.ts` is the only database driver import), `db/migrations` numbered migrations, `db/tests` database tests, `emails/` catalogue and checks, `infra/` container and Caddy files, `docs/` knowledge base, releases, owner steps.

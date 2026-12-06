@@ -3,7 +3,7 @@
 // role the fake hub signs in. Returns the teardown.
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 
 export const CONTROL_PORT = Number(process.env.E2E_CONTROL_PORT ?? 3995);
 export const STAFF_ID: Record<string, string> = { admin: '00000000-0000-4000-8000-0000000000e1', sales: '00000000-0000-4000-8000-0000000000e2', delivery: '00000000-0000-4000-8000-0000000000e3', finance: '00000000-0000-4000-8000-0000000000e4' };

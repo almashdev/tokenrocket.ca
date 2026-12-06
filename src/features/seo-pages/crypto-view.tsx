@@ -39,7 +39,9 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
   if (feature) crumbs.push(place ? [feature.short, cryptoPath(coin.slug, { reason: m.reason, feature: m.feature, place: null })] : [feature.short])
   if (place) crumbs.push([place.name])
   const h1 = cryptoH1(coin, x, place), description = cryptoDescription(coin, x, place)
-  const near = place ? nearby(x.row!, 6) : []
+  const around = place ? nearby(x.row!, 16) : []
+  const near = around.filter((q) => inCoinGrid(q)).slice(0, 6)
+  const alsoNear = around.filter((q) => !inCoinGrid(q)).slice(0, 8)
   const chainOption = links[0] ? settingList(s, "form.chains").find((c) => c.toLowerCase().replace(/\s+/g, "-") === links[0]!.chain || c === links[0]!.network) : undefined
   return (
     <InnerPage title={h1} kicker={reason ? "Crypto marketing" : "Coin"} crumbs={crumbs}>
@@ -56,6 +58,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
         ...(!reason ? [linkSection("reasons", "Why teams come to us", REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title })))] : []),
         ...(reason && !feature ? [linkSection("features", "What the work includes", FEATURES.map((f) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: f.slug, place: m.place }), label: f.title })))] : []),
         ...(reason ? [linkSection("related", "Related pages", [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `All TokenRocket work for ${coin.name}` }, ...(svc ? [{ href: `/services/${svc.slug}`, label: `${svc.title}: the full service` }] : []), ...links.map((l) => ({ href: `/services/${svc!.slug}/${l.chain}`, label: `${svc!.title} on ${l.network}` })), ...REASONS.filter((r) => r.service === reason.service && r.slug !== reason.slug).slice(0, 4).map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title }))])] : []),
+        ...(alsoNear.length ? [factsSection(`Also close to ${place!.name}`, [["Other places nearby", alsoNear.map((q) => q.name).join(", "), "GeoNames"]], ["These places have no page of their own; their names are here so the page holds what we know of the area."])] : []),
         ...(near.length ? [linkSection("near", `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), "globe")] : [])]} />
       {place && <p className="text-xs text-white/50 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0){place.kind === "neighbourhood" ? <>, <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
       <p className="text-xs text-white/50 font-mono">{coin.name} is named here only to describe the project we plan for. Nothing on this page is investment advice.</p>

@@ -64,7 +64,15 @@ export function childrenOf(p: WorldPlace, n = 24): WorldPlace[] {
 }
 export const countries = (): WorldPlace[] => index().set.byFeature('country').sort((a, b) => (a.name < b.name ? -1 : 1));
 
-/** REQ-084 (Abbas Dec 6: no brand above about 50 billion pages): the coin grid serves only countries, regions and Canadian cities and
- *  neighbourhoods. A foreign city or neighbourhood page is not built. */
-export const inCoinGrid = (r: WorldPlace): boolean => r.feature === 'country' || r.feature === 'region' || r.country === 'CA'
-export const coinGridPlaceCount = (): number => index().set.all().filter(inCoinGrid).length
+/** REQ-084 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business"): the coin grid serves every country, the
+ *  Canadian provinces and the 300 largest Canadian cities. 10,628 coins x 141 pages x 565 = 0.85 billion. Every other place answers not found. */
+export const COIN_GRID_CITIES = 300;
+let gridSet: Set<string> | null = null;
+function gridSlugs(): Set<string> {
+  if (gridSet) return gridSet;
+  const all = index().set.all();
+  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, COIN_GRID_CITIES);
+  return (gridSet = new Set([...all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA')), ...cities].map((r) => r.slug)));
+}
+export const inCoinGrid = (r: WorldPlace): boolean => gridSlugs().has(r.slug);
+export const coinGridPlaceCount = (): number => gridSlugs().size;

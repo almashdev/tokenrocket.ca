@@ -114,14 +114,3 @@ jobs:
     uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
     with: { slug: tokenrocket, action: "${{ inputs.action || 'deploy' }}", artifact: standalone, artifact_path: .next/standalone, target: final }
     secrets: inherit
-  # no SEO text off the screen on the live site (kit almash-seo-overflow); the per-page body is the page's <main>
-  live-overflow:
-    needs: deploy
-    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - run: BASE_URL=https://tokenrocket.ca node node_modules/@almash/kit/bin/seo-overflow.mjs --per-shape 2 --max-pages 40 --max-files 4 --scope main

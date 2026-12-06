@@ -279,3 +279,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner (Dec 6 05:57): "Before you build all of the SEO pages, give me a layout of the different multipliers for each of them, like each of the businesses, and I will approve or deny the multipliers so that this doesn't go out of hand, because I think going into the tens of trillions would be problematic. Trillions is kind of questionable, but billions and hundreds of billions should be fine." Approved option B (about 400B each, sitemap a few million) through the coordinator, Dec 6 06:42.
 - Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
+
+### REQ-024 No brand has more than about 50 billion SEO pages (platform REQ-084)
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/places.ts (inCoinGrid), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
+- Test: crypto.test.ts asserts the coin grid addressable count is between 10 and 50 billion
+- Asked: Dec 6 07:48 Toronto
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
+- Rule: the coin grid serves countries, regions and Canadian cities and neighbourhoods only (10,628 coins x 141 x 12,022 places = 18.0B, was 398B). Foreign cities and neighbourhoods are not built. No sitemap URL is dropped: sitemaps list pages with no place only.
+- Done when: the count is measured under 50B, the suite passes, and it is deployed.

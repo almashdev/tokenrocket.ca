@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkMeta } from '../../packages/kit/src/seo/meta.ts';
+import { checkMeta } from '@almash/kit/src/seo/meta.ts';
 import { FIXED_PAGES } from './pages.ts';
 
 test('every fixed page has a title of 20 to 60 and a description of 70 to 160 characters', () => {

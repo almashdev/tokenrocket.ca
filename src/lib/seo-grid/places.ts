@@ -11,7 +11,7 @@ export interface PlaceCtx { slug: string; name: string; label: string; kind: Wor
 /** Cities of at least this many people are in the indexed core with every country. Every other place is served noindex, follow. */
 export const CORE_CITY_POPULATION = 1_000_000;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const dir = () => join(process.cwd(), 'packages', 'kit', 'data', 'world-places');
+const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 
 interface Index {
   set: ReturnType<typeof loadWorldPlaces>; countryName: Map<string, string>; countryRow: Map<string, WorldPlace>; regionName: Map<string, WorldPlace>; core: WorldPlace[]; coreSet: Set<string>;

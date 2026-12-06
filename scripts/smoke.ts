@@ -3,10 +3,10 @@
 //   DATABASE_URL=postgres://... WEB_PORT=3105 node --experimental-strip-types scripts/smoke.ts
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { FakeHub } from '../packages/kit/src/sso/fake-hub.ts';
-import { runConformance } from '../packages/kit/src/internal/conformance.ts';
-import { runAudit } from '../packages/kit/src/seo/audit.ts';
-import { codeAt, newSecret } from '../packages/kit/src/auth/totp.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
+import { runConformance } from '@almash/kit/src/internal/conformance.ts';
+import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { codeAt, newSecret } from '@almash/kit/src/auth/totp.ts';
 import { hashPassword } from '../src/server/local-admin.ts';
 import { unsubscribeUrl } from '../src/server/unsubscribe-token.ts';
 
@@ -162,7 +162,7 @@ try {
   const money = await hub.actor({ aud: 'tokenrocket', staffId: STAFF.id, role: 'finance' }), noMoney = await hub.actor({ aud: 'tokenrocket', staffId: STAFF.id, role: 'sales' });
   const conf = await runConformance({ base: BASE, key: { id: 'ci', secret: 'ci-secret' }, otherKey: { id: 'other-biz', secret: 'other-secret' }, actors: { money, noMoney } });
   for (const c of conf) check(`contract: ${c.name}`, c.ok, c.detail);
-  const { signRequest } = await import('../packages/kit/src/internal/sign.ts');
+  const { signRequest } = await import('@almash/kit/src/internal/sign.ts');
   const signed = (method: string, path: string, body = '') => fetch(BASE + path, { method, body: body || undefined, headers: { 'content-type': 'application/json', ...signRequest({ keyId: 'ci', secret: 'ci-secret', method, pathAndQuery: path, body }) } });
   const lk = await (await signed('GET', '/internal/v1/customers/lookup?email=ada%40example.test')).json() as { data: { found: boolean; customers: Array<{ open_items: unknown[] }> } };
   check('customers lookup finds the lead with its open enquiry', lk.data.found && lk.data.customers[0]!.open_items.length === 1);

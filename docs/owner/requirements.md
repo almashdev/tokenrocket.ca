@@ -280,11 +280,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
 
-### REQ-024 No business has more than 1 billion SEO pages (platform REQ-084)
+### REQ-024 No business has more than 5 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_CITIES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
-- Test: crypto.test.ts asserts the coin grid addressable count is under 1 billion
-- Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically)
-- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
-- Rule: every coin, reason and feature stays (these are the searches); places shrink to the ones with demand: every country, the Canadian provinces and the 300 largest Canadian cities by population (565 places). 10,628 coins x 141 x 566 = 0.85B (was 398B). Foreign regions, cities and neighbourhoods and small Canadian places answer not found. No sitemap URL is dropped: sitemaps list pages with no place only.
+- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
+- Test: crypto.test.ts asserts the coin grid addressable count is between 3 and 5 billion
+- Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically." Then (08:14): "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
+- Rule (5B): places are every country, the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, 3,250 in all: 10,628 coins x 141 x 3,251 = 4.9B, the largest of the brands. Earlier cut: every coin, reason and feature stays (these are the searches); places shrink to the ones with demand: every country, the Canadian provinces and the 300 largest Canadian cities by population (565 places). 10,628 coins x 141 x 566 = 0.85B (was 398B). Foreign regions, cities and neighbourhoods and small Canadian places answer not found. No sitemap URL is dropped: sitemaps list pages with no place only.
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.

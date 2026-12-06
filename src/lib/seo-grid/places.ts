@@ -64,15 +64,19 @@ export function childrenOf(p: WorldPlace, n = 24): WorldPlace[] {
 }
 export const countries = (): WorldPlace[] => index().set.byFeature('country').sort((a, b) => (a.name < b.name ? -1 : 1));
 
-/** REQ-084 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business"): the coin grid serves every country, the
- *  Canadian provinces and the 300 largest Canadian cities. 10,628 coins x 141 pages x 565 = 0.85 billion. Every other place answers not found. */
-export const COIN_GRID_CITIES = 300;
+/** REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the coin grid serves every country,
+ *  the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, largest first, 3,250 places in all.
+ *  10,628 coins x 141 pages x 3,251 = 4.9 billion. Every other place answers not found. */
+export const COIN_GRID_PLACES = 3250;
 let gridSet: Set<string> | null = null;
 function gridSlugs(): Set<string> {
   if (gridSet) return gridSet;
   const all = index().set.all();
-  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, COIN_GRID_CITIES);
-  return (gridSet = new Set([...all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA')), ...cities].map((r) => r.slug)));
+  const bySize = (a: WorldPlace, b: WorldPlace) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1);
+  const top = all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA'));
+  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort(bySize);
+  const hoods = all.filter((r) => r.country === 'CA' && r.feature === 'neighbourhood' && r.population !== null).sort(bySize);
+  return (gridSet = new Set([...top, ...cities, ...hoods].slice(0, COIN_GRID_PLACES).map((r) => r.slug)));
 }
 export const inCoinGrid = (r: WorldPlace): boolean => gridSlugs().has(r.slug);
 export const coinGridPlaceCount = (): number => gridSlugs().size;

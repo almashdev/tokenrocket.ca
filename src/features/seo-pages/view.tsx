@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound, permanentRedirect } from "next/navigation"
 import { faq } from "@almash/kit/seo"
 import { EnquiryForm } from "@/features/site/enquiry-form"
@@ -8,6 +7,9 @@ import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
 import { seoPage, seoSitemap } from "@/server/seo-pages"
+import "@almash/kit/seo-viz/viz.css"
+import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
+import { factsSection, linkSection, textSection } from "./viz"
 import { cite, list, money, seconds, usd, weeks } from "./format"
 import { inSentence, pageFaq, pageText, promises } from "./text"
 import type { Family, SeoPage } from "./types"
@@ -102,44 +104,15 @@ export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { 
       <JsonLd json={pageGraph({ path: g.path, trail: trail as never, nodes: [serviceNode({ name: t.h1, path: g.path, description: t.description }), own.length >= 3 ? faq(qa.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
       {safe.filter((b) => b.id === "intro").map((b) => <div key={b.id} className="space-y-3">{b.paragraphs.map((p, i) => <p key={i} className={i === 0 ? "text-lg text-white/80 font-mono leading-relaxed" : "text-white/70 font-mono leading-relaxed"}>{p}</p>)}</div>)}
       {d.also_searched.length > 0 && <p className="text-sm text-white/60 font-mono">Also searched as: {d.also_searched.join(", ")}.</p>}
-      <section aria-labelledby="facts" className="space-y-4">
-        <h2 id="facts" className="text-2xl font-sans font-bold text-white">{family === "tr4" ? `What it costs on ${C}` : `${C} facts for this service`}</h2>
-        <div className="overflow-x-auto rounded-xl border border-white/10" tabIndex={0} role="group" aria-label={`${C} facts with their sources`}>
-          <table className="min-w-full text-sm font-mono">
-            <thead><tr><th scope="col" className="text-left px-4 py-2 text-white/60 font-semibold">Fact</th><th scope="col" className="text-left px-4 py-2 text-white/60 font-semibold">Value</th><th scope="col" className="text-left px-4 py-2 text-white/60 font-semibold">Source and date</th></tr></thead>
-            <tbody>{rows.map(([k, v, src]) => <tr key={k} className="border-t border-white/5"><th scope="row" className="text-left font-normal px-4 py-2 text-white/70">{k}</th><td className="px-4 py-2 text-white">{v}</td><td className="px-4 py-2 text-white/60">{src.replace(/^\(|\)$/g, "")}</td></tr>)}</tbody>
-          </table>
-        </div>
-        {!d.price && <p className="text-sm text-white/60 font-mono">Our price for this service on {C} is set in the proposal. The form below asks for a budget range so the proposal fits it.</p>}
-      </section>
-      {safe.filter((b) => b.id !== "intro" && b.id !== "next").map((b) => (
-        <section key={b.id} aria-labelledby={`b-${b.id}`} className="space-y-3">
-          <h2 id={`b-${b.id}`} className="text-2xl font-sans font-bold text-white">{b.heading}</h2>
-          {b.paragraphs.map((p, i) => <p key={i} className="text-white/70 font-mono leading-relaxed">{p}</p>)}
-        </section>))}
-      <section aria-labelledby="faq" className="space-y-4">
-        <h2 id="faq" className="text-2xl font-sans font-bold text-white">Questions about {inSentence(d.service.title)} on {C}</h2>
-        <dl className="space-y-4">{qa.map((q) => (<div key={q.q} className="p-4 rounded-xl bg-white/[0.02] border border-white/5"><dt className="font-sans font-semibold text-white">{q.q}</dt><dd className="text-sm text-white/60 font-mono mt-2 leading-relaxed">{q.a}</dd></div>))}</dl>
-      </section>
+      <VizBoard sections={[factsSection(family === "tr4" ? `What it costs on ${C}` : `${C} facts for this service`, rows, d.price ? [] : [`Our price for this service on ${C} is set in the proposal. The form below asks for a budget range so the proposal fits it.`]), ...safe.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection)]} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal for {C}</h2>
         {safe.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}
         <div className="grid"><EnquiryForm {...formProps(s, "service", d.service.slug, chainOption ? { chain: chainOption } : undefined)} /></div>
       </section>
-      {links.map((l) => (
-        <section key={l.title} aria-label={l.title} className="space-y-2">
-          <h2 className="text-lg font-sans font-bold text-white">{l.title}</h2>
-          <ul className="flex flex-wrap gap-3">{l.items.map((i) => <li key={i.href}><Link href={i.href} className="inline-block px-3 py-1.5 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{i.label}</Link></li>)}</ul>
-        </section>))}
       {c.place && <p className="text-xs text-white/50 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0){c.place.kind === "neighbourhood" ? <>, <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
-      <section aria-labelledby="related" className="space-y-3">
-        <h2 id="related" className="text-2xl font-sans font-bold text-white">Related pages</h2>
-        <ul className="flex flex-wrap gap-3">
-          <li><Link href={`/services/${d.service.slug}`} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{d.service.title}: the full service</Link></li>
-          {d.related.map((r) => <li key={r.path}><Link href={r.path} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{r.label}</Link></li>)}
-          <li><Link href="/services" className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">All TokenRocket services</Link></li>
-        </ul>
-      </section>
+      <VizFaq items={qa.map((q) => ({ question: q.q, answer: q.a }))} title={`Questions about ${inSentence(d.service.title)} on ${C}`} />
+      <VizBoard idPrefix="vz-links" sections={[...links.map((l, i) => linkSection(`l${i}`, l.title, l.items)), linkSection("related", "Related pages", [{ href: `/services/${d.service.slug}`, label: `${d.service.title}: the full service` }, ...d.related.map((r) => ({ href: r.path, label: r.label })), { href: "/services", label: "All TokenRocket services" }])]} />
     </InnerPage>
   )
 }

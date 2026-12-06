@@ -244,3 +244,10 @@ html[data-motion="reduced"] .lt__dot { background: #dc2626; border-color: #f8717
 
 /* REQ-075 button motion in TokenRocket red (html:root outranks the kit's :root defaults) */
 html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: rgb(255 255 255 / 0.08); --bm-switch-on: #22c55e; --bm-switch-off: rgb(255 255 255 / 0.22); --bm-focus: #f87171; }
+
+/* REQ-081 kit SEO board on the dark site: spacing and type tokens, and the dark surface for cards and questions (the glance band keeps its own gradient) */
+.vz, .vz-faq { --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --fs-2xs: 0.75rem; --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-d4: 1.125rem; --ui-r-card: 16px; --ui-r-tile: 12px; --ui-r-pill: 999px; --r-pill: 999px; --t-1: 120ms; --t-2: 220ms; --ui-ok: #4ade80; --header-h: 60px;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif; --font-text: var(--font-space-mono), ui-monospace, monospace; --vz-accent: #ef4444; --ui-shadow: none; --white: #fff; --grey-300: #c9c9c9; }
+.vz-card, .vz-faq { --white: #121214; --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --text: #fff; --text-2: rgb(255 255 255 / 0.68); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
+.vz-glance { --text: #fff; --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.18); --vz-tint: rgb(255 255 255 / 0.07); --grey-100: rgb(255 255 255 / 0.1); --text-2: rgb(255 255 255 / 0.7); }
+.vz-card a, .vz-faq a { color: #fff; }

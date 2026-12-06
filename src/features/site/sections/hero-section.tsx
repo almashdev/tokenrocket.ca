@@ -1,5 +1,8 @@
 "use client"
 
+// The tag, headline and sub-headline are visible in the server HTML (no opacity-0 start), so the first paint is the
+// largest content paint (Lighthouse: home LCP was 4 s). Only the buttons and the scroll cue animate in.
+
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { ChevronDown } from "lucide-react"
@@ -19,9 +22,7 @@ export function HeroSection() {
       <div className="w-full lg:ml-[35%] lg:w-[65%] min-h-[100dvh] flex items-center">
         <div className="w-full max-w-3xl mx-auto px-6 lg:px-12 pt-24 lg:pt-0 pb-12 lg:pb-0">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
+            initial={false}
             className="space-y-8"
           >
             <svg className="hero-logo" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true" focusable="false">
@@ -29,9 +30,7 @@ export function HeroSection() {
             </svg>
             {/* Tag */}
             <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
+              initial={false}
               className="inline-block px-4 py-1.5 bg-red-600/10 border border-red-600/20 rounded-full text-red-500 text-sm font-mono"
             >
               Web3 Growth Agency
@@ -39,9 +38,7 @@ export function HeroSection() {
 
             {/* Headline */}
             <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.8 }}
+              initial={false}
               className="text-3xl sm:text-5xl lg:text-6xl font-sans font-extrabold text-white leading-tight text-balance"
             >
               Launch Your Crypto Project{" "}
@@ -50,9 +47,7 @@ export function HeroSection() {
 
             {/* Subheadline */}
             <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.8 }}
+              initial={false}
               className="text-base sm:text-xl text-white/60 font-mono font-light max-w-xl leading-relaxed"
             >
               Marketing, community growth, and launch strategy for Web3 projects. 

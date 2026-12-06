@@ -17,12 +17,14 @@ const chrome = await chromeLauncher.launch({ chromePath: process.env.CHROME_PATH
 const out = {};
 try {
   for (const p of pages) {
+    await globalThis.fetch(base + p).then((r) => r.arrayBuffer()).catch(() => null); // warm the page: a cold first run can end with no LCP
     const r = await lighthouse(base + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'] });
     const c = r.lhr.categories, a = r.lhr.audits;
     out[p] = {
       performance: Math.round(c.performance.score * 100), accessibility: Math.round(c.accessibility.score * 100),
       bestPractices: Math.round(c['best-practices'].score * 100), seo: Math.round(c.seo.score * 100),
-      lcp: a['largest-contentful-paint'].displayValue, cls: a['cumulative-layout-shift'].displayValue, tbt: a['total-blocking-time'].displayValue
+      lcp: a['largest-contentful-paint'].displayValue, cls: a['cumulative-layout-shift'].displayValue, tbt: a['total-blocking-time'].displayValue,
+      lcpElement: a['lcp-breakdown-insight']?.details?.items?.find((x) => x.type === 'node')?.snippet?.slice(0, 120) ?? ''
     };
     console.log(p, JSON.stringify(out[p]));
   }

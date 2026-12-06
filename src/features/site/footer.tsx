@@ -7,7 +7,7 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-600/50 to-transparent" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Image src="/images/logo-tr-205.png" alt="TokenRocket" width={140} height={36} className="h-8 w-auto brightness-0 invert" />
+          <Image src="/images/logo-tr-320.png" alt="TokenRocket" width={320} height={186} className="h-8 w-auto brightness-0 invert" />
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-mono text-white/60">
             <Link href="/services" className="hover:text-red-500 transition-colors">Services</Link>
             <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>

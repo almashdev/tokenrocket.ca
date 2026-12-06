@@ -29,7 +29,7 @@ test('the coin list is large, clean, and counts are arithmetic', () => {
   const seen = new Set<string>(); for (let k = 0; k < PER_COIN * 3; k++) { const u = sitemapAt(k); assert.ok(!seen.has(u), u); seen.add(u); assert.ok(parseCrypto(u.split('/').slice(3)), u); }
   assert.ok(sitemapFiles() >= 28 && sitemapAt(sitemapTotal() - 1).startsWith('/crypto/'));
   const addressable = cryptoAddressable(coinCount(), coinGridPlaceCount());
-  assert.ok(addressable > 10e9 && addressable < 50e9, String(addressable));
+  assert.ok(addressable > 0.3e9 && addressable < 1e9, String(addressable));
   for (const c of indexableCoins()) assert.deepEqual(promises(`${c.name} ${c.symbol}`), []);
 });
 test('every page of the sample: words enough, no unfilled slot, no promise, no filler, unique titles within 46 characters', () => {

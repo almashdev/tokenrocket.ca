@@ -280,11 +280,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
 
-### REQ-024 No brand has more than about 50 billion SEO pages (platform REQ-084)
+### REQ-024 No business has more than 1 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (inCoinGrid), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
-- Test: crypto.test.ts asserts the coin grid addressable count is between 10 and 50 billion
-- Asked: Dec 6 07:48 Toronto
-- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
-- Rule: the coin grid serves countries, regions and Canadian cities and neighbourhoods only (10,628 coins x 141 x 12,022 places = 18.0B, was 398B). Foreign cities and neighbourhoods are not built. No sitemap URL is dropped: sitemaps list pages with no place only.
-- Done when: the count is measured under 50B, the suite passes, and it is deployed.
+- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_CITIES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
+- Test: crypto.test.ts asserts the coin grid addressable count is under 1 billion
+- Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
+- Rule: every coin, reason and feature stays (these are the searches); places shrink to the ones with demand: every country, the Canadian provinces and the 300 largest Canadian cities by population (565 places). 10,628 coins x 141 x 566 = 0.85B (was 398B). Foreign regions, cities and neighbourhoods and small Canadian places answer not found. No sitemap URL is dropped: sitemaps list pages with no place only.
+- Done when: the count is measured under 1B, the suite passes, and it is deployed.

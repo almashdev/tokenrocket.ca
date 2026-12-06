@@ -259,6 +259,11 @@ try {
   { const r = await get(`/compare/chains/ethereum-vs-solana/token-launch-strategy`); check('a comparison of two chains answers (noindex while a side is below the gate)', r.status === 200 || r.status === 404, String(r.status)); }
   { const r = await get('/sitemap.xml'); const b = await r.text(); check('/sitemap.xml is an index with the grid files', r.status === 200 && b.includes('<sitemapindex') && b.includes('/sitemaps/pages.xml') && b.includes('/sitemaps/tr1-1.xml'), String(r.status)); }
   { const r = await get('/in/canada'); check('a place hub answers', r.status === 200, String(r.status)); }
+  // no SEO text runs off the side of the screen (kit almash-seo-overflow, owner Dec 6): the sitemap pages at 375 and 1440, kit board included
+  // (async: the server's output pipe must keep draining while the check runs, or the server blocks on a full pipe)
+  { const r = await new Promise<{ status: number | null; out: string }>((done) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/seo-overflow.mjs', '--per-shape', '2', '--max-pages', '40', '--max-files', '4', '--scope', 'main'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (status) => done({ status, out })); });
+    if (r.status !== 0) console.log(r.out.split('\n').slice(-25).join('\n'));
+    check('no SEO page runs off the side of the screen (almash-seo-overflow prints 0 problems)', r.status === 0); }
   { const r = await get('/admin/seo/pages', { headers: { cookie: bgCookie ?? '' } }); const b = await r.text(); check('Admin > Search pages shows the pages and why they wait', r.status === 200 && b.includes('Search pages') && b.includes('Our price and timeline for this service are not entered.'), String(r.status)); }
   // the store app (R2a prep): /app sends a visitor home and staff to the portal; the link files wait for the store ids
   { const a = await get('/app'); const s2 = await get('/app', { headers: { cookie: bgCookie ?? '' } }); check('/app sends a visitor to the client sign-in and staff to the portal', a.status === 303 && a.headers.get('location') === '/account/sign-in' && s2.headers.get('location') === '/staff', `${a.status} ${a.headers.get('location')} ${s2.headers.get('location')}`); }

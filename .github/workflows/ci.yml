@@ -100,7 +100,8 @@ jobs:
         working-directory: apps/tokenrocket-native
       - run: npm test
         working-directory: apps/tokenrocket-native
-      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Install the shared kit (the contract check lives in it)
+        run: npm ci --no-audit --no-fund
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
   # The Almash server's one deploy (almashdev/almash .github/workflows/deploy-brand.yml, docs/server/RUNBOOK.md): the image

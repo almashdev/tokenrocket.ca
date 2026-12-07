@@ -1,0 +1,134 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as B from './account-build.ts';
+import type { Block, ViewDoc } from './types.ts';
+
+// One test per view builder: the ViewDoc shape from fake data (REQ-094).
+const flat = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b]));
+const acts = (d: ViewDoc): string[] => flat(d).flatMap((b) => (b.t === 'form' ? [b.submit.act] : b.t === 'button' && b.act ? [b.act.act] : []));
+const text = (d: ViewDoc) => JSON.stringify(d);
+const clean = (d: ViewDoc) => assert.ok(!new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`).test(text(d)) && !/undefined|\[object/.test(text(d)), 'no long dashes, no undefined');
+
+const me: B.Me = { id: 'c1', name: 'Ada Example', email: 'ada@example.test', company: null, country: null, second_name: null, second_email: null, terms_ok: true, terms_version: '2', delete_asked_at: null };
+const empty: B.Home = { projects: [], proposals: [], invoices: [], updates: [] };
+
+test('home: hello, empty states, invoices to pay, the terms gate', () => {
+  const d = B.homeDoc(me, empty, []);
+  assert.equal(d.title, 'Hello Ada');
+  assert.ok(text(d).includes('Your projects appear here once you accept a proposal.') && text(d).includes('Nothing yet.'));
+  const h: B.Home = { ...empty, projects: [{ id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', next: null, open_cents: 500, to_answer: 1 }],
+    invoices: [{ id: 'i1', number: 'TR-1-1', label: 'Deposit', status: 'open', total_cents: 1000, paid_cents: 0, currency: 'usd', due_on: '2026-12-01', project_id: 'p1', overdue: true }],
+    proposals: [{ number: 'TR-2', project_name: 'Nova', expires_at: '2026-12-20T00:00:00Z', token: 'tok', total_cents: 100, currency: 'usd' }] };
+  const d2 = B.homeDoc(me, h, [{ code: 'x', severity: 'block', message: 'Add your company.', fix: '/account/profile' }]);
+  assert.ok(acts(d2).includes('pay') && text(d2).includes('(overdue)') && text(d2).includes('/proposal/tok') && text(d2).includes('Fix it now'));
+  assert.ok(d2.blocks.some((b) => b.t === 'card' && b.to === '/account/projects/p1'));
+  const g = B.homeDoc({ ...me, terms_ok: false }, empty, []);
+  assert.equal(g.title, 'Our terms have changed');
+  assert.deepEqual(acts(g), ['terms']);
+  clean(d2);
+});
+
+test('project: milestones to approve, invoices with PDF and pay, changes, messages, files', () => {
+  const p: B.Project = { id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', starts_on: null, signed_at: '2026-11-01', lead: 'Sam',
+    proposal: { summary: 'Launch.', lines: [{ name: 'Plan', detail: null, qty: 2, amount_cents: 1000 }], subtotal_cents: 1000, tax_cents: 130, total_cents: 1130, token: null },
+    milestones: [{ id: 'm1', title: 'Strategy', due_on: '2026-12-01', status: 'review', note: null, needs_approval: true, done_at: null }],
+    invoices: [{ id: 'i1', number: 'TR-1-1', kind: 'balance', label: 'Balance', status: 'open', total_cents: 500, paid_cents: 0, due_on: '2026-12-02', issued_at: '2026-11-02' }],
+    changes: [{ id: 's1', body: 'Add an AMA', status: 'quoted', amount_cents: 100, weeks: 1, answer: null, asked_by: 'client', created_at: '2026-11-03' }],
+    messages: [{ author: 'staff', from: 'Sam', body: 'Hi', at: '2026-11-04' }], documents: [] };
+  const d = B.projectDoc(p, false);
+  for (const a of ['milestone_answer', 'change_answer', 'change', 'message', 'pay', 'file']) assert.ok(acts(d).includes(a), a);
+  assert.ok(text(d).includes('Plan x 2') && text(d).includes('with HST') && !text(d).includes('Apple Wallet'));
+  assert.ok(B.projectDoc(p, true).blocks.some((b) => b.t === 'button' && b.label === 'Add to Apple Wallet'));
+  assert.ok(!acts(B.projectDoc({ ...p, status: 'closed', changes: [] }, false)).includes('change'), 'a closed project takes no new change');
+  clean(d);
+});
+
+test('updates and rewards: lists with empty states, a copyable link', () => {
+  assert.equal((B.updatesDoc([]).blocks[0] as Extract<Block, { t: 'list' }>).empty, 'Nothing yet. Each step of your project shows here and arrives by email.');
+  const r = B.rewardsDoc({ code: 'ABC123', active: true, reward_bp: 500, sent: 2, won: 1, rewards: [] }, 'https://tokenrocket.ca/r/ABC123');
+  assert.ok(r.blocks.some((b) => b.t === 'code' && b.copy && b.text.endsWith('/r/ABC123')) && text(r).includes('you earn 5% of what they pay'));
+  clean(r);
+});
+
+test('profile: the details form, then Delete my account (typed DELETE) or the reason it cannot yet', () => {
+  const d = B.profileDoc(me, { blocker: null, email: me.email, sent_at: null, minutes: 20 });
+  assert.deepEqual(acts(d), ['profile', 'delete_begin']);
+  const f = flat(d).find((b) => b.t === 'form' && b.submit.act === 'delete_begin') as Extract<Block, { t: 'form' }>;
+  assert.equal(f.fields[0]!.label, 'Type DELETE to confirm');
+  assert.equal(f.submit.kind, 'danger');
+  const blocked = B.profileDoc(me, { blocker: 'You have an unpaid invoice.', email: me.email, sent_at: null, minutes: 20 });
+  assert.deepEqual(acts(blocked), ['profile']);
+  assert.ok(text(blocked).includes('You have an unpaid invoice.'));
+  assert.ok(text(B.profileDoc(me, { blocker: null, email: me.email, sent_at: '2026-12-07T15:00:00Z', minutes: 20 })).includes('Email me a new link'));
+  const del = B.deleteDoc();
+  assert.deepEqual(acts(del), ['finish']);
+  clean(d);
+});
+
+test('unsubscribe, review and my request: valid, used and broken links', () => {
+  assert.deepEqual(acts(B.unsubscribeDoc(true, false)), ['unsubscribe']);
+  assert.equal(B.unsubscribeDoc(false, false).blocks.length, 1);
+  assert.equal(B.unsubscribeDoc(true, true).title, 'You are unsubscribed');
+  const r = B.reviewDoc({ ok: true, project: 'Orbit' }, 'tok');
+  assert.equal(r.title, 'How did Orbit go?');
+  assert.deepEqual(acts(r), ['submit']);
+  assert.equal(B.reviewDoc({ ok: true, done: true, project: 'Orbit' }, 'tok').title, 'Thank you');
+  assert.equal(B.reviewDoc({ ok: false }, 'tok').title, 'This review link does not work');
+  const q = B.myRequestDoc({ number: 'TR-1', status: 'new', project_name: 'Orbit', stage: 'pre', budget_band: null, timeline: null, chain: 'Base', services: [], created_at: '2026-11-01T12:00:00Z' }, (_k, id) => (id === 'pre' ? 'Pre-launch' : id));
+  assert.ok(text(q).includes('Pre-launch') && !text(q).includes('Budget range'));
+  assert.equal(B.myRequestDoc(null, () => null).title, 'This link has no request');
+});
+
+const quote: B.Quote = { asset_code: 'usdc-base', symbol: 'USDC', chain: 'base', name: 'USD Coin', decimals: 6, address: '0xabc', amount_units: '6000370000', amount: '6000.37', received: '0', derived: false,
+  rate: '1', rate_source: 'peg', currency: 'usd', due_cents: 600000, status: 'open', late: false, expires_at: '2026-12-07T15:30:00Z', confirmations: 12, transfers: [] };
+const payv: B.PayView = { number: 'TR-1-1', label: 'Deposit', kind: 'deposit', project: 'TR-1', project_name: 'Orbit', project_id: 'p1', currency: 'usd', subtotal_cents: 600000, tax_cents: 0, total_cents: 600000,
+  paid_cents: 0, due_cents: 600000, status: 'open', link_expired: false, offered: [{ code: 'usdc-base', chain: 'base', symbol: 'USDC' }], quote: null, proposal_token: null };
+
+test('pay: pick a coin, then amount, address and network with copy buttons, a QR code and live refresh', () => {
+  const pick = B.payDoc(payv, 'tok', null, false);
+  assert.deepEqual(acts(pick), ['coin']);
+  assert.equal(pick.live, undefined);
+  const live = B.payDoc({ ...payv, quote }, 'tok', ['101', '010', '101'], false);
+  assert.equal(live.live, 20);
+  const codes = flat(live).filter((b) => b.t === 'code') as Array<Extract<Block, { t: 'code' }>>;
+  assert.deepEqual(codes.map((c) => [c.text, c.copy]), [['6000.37', true], ['0xabc', true]]);
+  assert.ok(flat(live).some((b) => b.t === 'qr') && text(live).includes('Only send USDC on this network'));
+  assert.ok(text(live).includes('Fresh amount: USDC on Base'));
+  const seen = B.payDoc({ ...payv, quote: { ...quote, status: 'seen', transfers: [{ tx_hash: '0xfeed', amount: '6000.37', confirmations: 3, status: 'seen' }] } }, 'tok', null, true);
+  assert.ok(text(seen).includes('3 of 12 confirmations') && acts(seen).includes('test'));
+  assert.ok(flat(seen).some((b) => b.t === 'list' && b.items[0]!.to === 'https://basescan.org/tx/0xfeed'));
+  const paid = B.payDoc({ ...payv, status: 'paid', quote: { ...quote, status: 'paid' } }, 'tok', null, false);
+  assert.equal(paid.title, 'Invoice paid');
+  assert.equal(B.payDoc({ ...payv, offered: [] }, 'tok', null, false).blocks.some((b) => b.t === 'note'), true);
+  clean(live);
+});
+
+test('proposal: the three steps, sign form, the deposit, booked', () => {
+  const v: B.Proposal = { number: 'TR-1', project_name: 'Orbit', status: 'sent', live: true, currency: 'usd', summary: 'Launch.', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000,
+    expires_at: '2026-12-20T00:00:00Z', lines: [{ name: 'Plan', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [{ title: 'Strategy', week: 1 }], client: { name: 'Ada Example' }, sow: { x: '1' }, project: null };
+  const sow = { blocks: [{ t: 'title', text: 'Statement of work' }, { t: 'li', text: 'One' }], contentSha256: 'abc' };
+  const d = B.proposalDoc(v, 'tok', sow, 'I agree to sign.');
+  const f = flat(d).find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
+  assert.equal(f.submit.act, 'sign');
+  assert.equal(f.submit.params?.content_sha256, 'abc');
+  assert.deepEqual(f.fields.map((x) => x.id), ['signed_name', 'terms', 'consent']);
+  const pay = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'open', total_cents: 500, currency: 'usd' }, document_id: null } }, 'tok', sow, 'x');
+  assert.ok(acts(pay).includes('pay') && !acts(pay).includes('sign'));
+  const done = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'live', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'paid', total_cents: 500, currency: 'usd' }, document_id: 'd1' } }, 'tok', sow, 'x');
+  assert.ok(text(done).includes('You are booked') && text(done).includes('/account/projects/p1'));
+  assert.ok(text(B.proposalDoc({ ...v, live: false, status: 'withdrawn' }, 'tok', sow, 'x')).includes('This proposal was withdrawn.'));
+  assert.equal(B.proposalDoc(null, 'tok', null, 'x').title, 'This link has no proposal');
+  clean(d);
+});
+
+test('investor portal: documents with open, empty library, the release feed, notices', () => {
+  const me2: B.InvMe = { id: 'i', name: 'Ivy Investor', email: 'ivy@example.test', unread: 1, notices: [{ item: 'd1', version: 2, title: 'Plan', at: '2026-11-01T00:00:00Z', read: false }] };
+  const lib: B.InvLibrary = { kinds: [{ key: 'plan', label: 'Business plan', items: [{ id: 'd1', title: 'Plan', version: 2, file_kind: 'pdf', updated_on: '2026-11-01', size_bytes: 2 * 1024 * 1024 }] }] };
+  const h = B.investorHomeDoc('TokenRocket', me2, lib, [{ id: 'r1', title: 'Accounts', date: '2026-11-02', points: ['Clients sign in.'] }]);
+  assert.equal(h.title, 'Hello Ivy');
+  assert.ok(acts(h).includes('open') && acts(h).includes('sign_out') && text(h).includes('2.0 MB'));
+  assert.ok(text(B.investorDocsDoc({ kinds: [] })).includes('The documents are being prepared.'));
+  const u = B.investorUpdatesDoc('TokenRocket', me2, []);
+  assert.ok(text(u).includes('New: Plan, version 2') && text(u).includes('The first release notes appear here'));
+  clean(h);
+});

@@ -1,2 +1,171 @@
 import 'server-only';
-// Views for the account area (REQ-094). Register each with view({ route, auth, get, acts }).
+import qrcode from 'qrcode-generator';
+import { CONSENT_TEXT, prepareContent } from '@almash/kit/esign';
+import { downloadName, signInPost, validLink, type Library } from '@almash/kit/investor';
+import { signFileUrl } from '@almash/kit/storage';
+import { rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { isLinkToken, linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { walletUri } from '@/lib/crypto/amount';
+import { options, site } from '@/lib/site';
+import { DONE } from '@/features/account/words';
+import { readUnsubscribe } from '../unsubscribe-token';
+import { walletReady } from '../wallet';
+import { acceptAndSign, chooseCoin, payDeposit, payTest, type PayState } from '../actions/pay';
+import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
+import { refuse, view, type Ctx } from './index';
+import type { ActResult } from './types';
+import * as B from './account-build';
+import { deleteBegin, deleteFinish, deleteState } from './account-delete';
+import { clientFileLink, isFileKind } from './account-files';
+import { investorExchange } from './account-investor';
+
+// Views for the account area (REQ-094): the client portal, the investor portal and the emailed-link pages (pay,
+// proposal, review, my request, unsubscribe). Each reads what its website page reads and writes through the same
+// database call or server action as the page's form.
+const me = (c: Ctx) => c.client!;
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+const yes = (v: unknown) => v === true || v === 'true' || v === 'on';
+const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
+const said = (s: PayState): ActResult => (s.ok ? { message: s.message || undefined, ...(s.go ? { to: s.go } : {}) } : refuse('refused', s.message));
+const token = (c: Ctx, k = 'token') => { const t = c.params[k] ?? ''; return isLinkToken(t) ? t : refuse('not_found', 'That link does not work.', 404); };
+
+// ---------------------------------------------------------------- client writes (the website's clientAct, the same client_post)
+function post(kind: string) {
+  return async (c: Ctx): Promise<ActResult> => {
+    const p: Record<string, unknown> = { kind };
+    for (const k of ['id', 'body', 'company', 'second_name', 'second_email']) if (typeof c.body[k] === 'string') p[k] = str(c.body[k], 4000);
+    if (c.params.id) p.project_id = c.params.id;
+    if ('accept' in c.body) p.accept = yes(c.body.accept);
+    if ('approve' in c.body) p.approve = yes(c.body.approve);
+    await rpc('client_post', { p_client: me(c), p });
+    return { message: DONE[kind] ?? 'Saved.' };
+  };
+}
+/** Any open invoice from the account: a fresh pay link, then the payment screen (the website's payInvoice). */
+async function pay(c: Ctx): Promise<ActResult> {
+  const invoice = str(c.body.invoice_id, 36);
+  if (!/^[0-9a-f-]{36}$/.test(invoice)) refuse('bad_request', 'That invoice was not found.');
+  if ((await rpc<boolean>('rate_check', { p_key: `pay:${c.ip}`, p_max: 20, p_window: '1 hour' }).catch(() => false)) === false) refuse('rate', 'That is a lot of tries in a short time. Wait a little and try again.', 429);
+  const link = newLinkToken();
+  await rpc('crypto_pay_begin', { p: { invoice_id: invoice, client_id: me(c), token_sha256: await linkTokenHash(link) } });
+  return { to: `/pay/${link}` };
+}
+/** A file of the client's own: a 5-minute signed link the phone opens (PDF, calendar, Wallet pass). */
+async function file(c: Ctx): Promise<ActResult> {
+  const kind = c.body.kind, id = str(c.body.id, 36);
+  if (!isFileKind(kind) || !/^[0-9a-f-]{36}$/.test(id)) return refuse('bad_request', 'That file was not found.');
+  return { to: await clientFileLink(kind, me(c), id) };
+}
+const client = async (c: Ctx) => rpc<B.Me>('client_me', { p_client: me(c) });
+
+view({ route: '/account', auth: 'client', acts: { terms: post('terms'), pay },
+  get: async (c) => { const [m, h, k] = await Promise.all([client(c), rpc<B.Home>('client_home', { p_client: me(c) }), rpc<B.Check[]>('client_checks', { p_client: me(c) }).catch(() => [])]); return B.homeDoc(m, h, k); } });
+view({ route: '/account/projects/:id', auth: 'client',
+  acts: { milestone_answer: post('milestone_answer'), change_answer: post('change_answer'), change: post('change'), message: post('message'), pay, file },
+  get: async (c) => {
+    const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await rpc<B.Project | null>('client_project', { p_client: me(c), p_project: c.params.id }) : null;
+    return p ? B.projectDoc(p, walletReady()) : refuse('not_found', 'That project was not found.', 404);
+  } });
+view({ route: '/account/updates', auth: 'client', get: async (c) => B.updatesDoc((await rpc<B.Home>('client_home', { p_client: me(c) })).updates) });
+view({ route: '/account/rewards', auth: 'client', get: async (c) => { const r = await rpc<B.Rewards>('client_referral', { p_client: me(c) }); return B.rewardsDoc(r, `${env.appUrl}/r/${r.code}`); } });
+view({ route: '/account/profile', auth: 'client',
+  acts: { profile: post('profile'), delete_begin: async (c) => { await deleteBegin(me(c), str(c.body.typed, 20)); return { message: 'We emailed you a link. Open it on this phone to delete the account.' }; } },
+  get: async (c) => { const [m, d] = await Promise.all([client(c), deleteState(me(c))]); return B.profileDoc(m, d); } });
+// the emailed link: the token is the key (the client may have no session on this phone)
+view({ route: '/account/delete', auth: 'public', get: async () => B.deleteDoc(),
+  acts: { finish: async (c) => { await deleteFinish(c.query.get('t') ?? ''); return { message: 'Your account is deleted. We sent a confirmation by email.', reload: false }; } } });
+
+// ---------------------------------------------------------------- emailed-link pages
+view({ route: '/unsubscribe', auth: 'public',
+  get: async (c) => B.unsubscribeDoc(!!readUnsubscribe(c.query.get('e'), c.query.get('t'), env.unsubscribeSecret), c.query.get('done') === '1'),
+  acts: { unsubscribe: async (c) => {
+    const email = readUnsubscribe(c.query.get('e'), c.query.get('t'), env.unsubscribeSecret);
+    if (!email) return refuse('refused', 'This unsubscribe link is not valid.');
+    await rpc('unsubscribe', { p_email: email });
+    return { to: '/unsubscribe?done=1' };
+  } } });
+view({ route: '/review/:token', auth: 'public',
+  get: async (c) => { const t = c.params.token ?? ''; return B.reviewDoc(isLinkToken(t) ? await rpc<{ ok: boolean; done?: boolean; project?: string }>('review_view', { p_token_sha256: await linkTokenHash(t) }) : { ok: false }, t); },
+  acts: { submit: async (c) => {
+    await rpc('review_submit', { p_token_sha256: await linkTokenHash(token(c)), p: { rating: Number(c.body.rating) || null, body: str(c.body.body, 2000), show_name: yes(c.body.show_name) }, p_rate_key: c.ip });
+    return { message: 'Thank you. Your review is with us.' };
+  } } });
+view({ route: '/my-request/:token', auth: 'public', get: async (c) => {
+  const t = c.params.token ?? '';
+  const [r, s] = await Promise.all([/^[0-9a-f]{64}$/.test(t) ? rpc<B.Req | null>('my_request', { p_token: t }) : null, site()]);
+  return B.myRequestDoc(r, (key, id) => options(s, key).find((o) => o.id === id)?.label ?? id);
+} });
+
+/** The wallet address as QR rows, the same text the website's code holds. */
+function qrRows(q: B.Quote): string[] {
+  const code = qrcode(0, 'M');
+  code.addData(walletUri(q.chain, q.address, BigInt(q.amount_units), q.decimals));
+  code.make();
+  const n = code.getModuleCount();
+  return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (code.isDark(y, x) ? '1' : '0')).join(''));
+}
+view({ route: '/pay/:token', auth: 'public',
+  get: async (c) => {
+    const t = token(c);
+    const v = await rpc<B.PayView | null>('crypto_pay_view', { p_token_sha256: await linkTokenHash(t) });
+    if (!v) return refuse('not_found', 'That payment link was not found.', 404);
+    return B.payDoc(v, t, v.quote ? qrRows(v.quote) : null, env.dataMode === 'fake');
+  },
+  acts: {
+    coin: async (c) => said(await chooseCoin({ ok: true, message: '' }, form({ link: token(c), asset: str(c.body.asset, 30) }))),
+    test: async (c) => said(await payTest({ ok: true, message: '' }, form({ link: token(c), step: str(c.body.step, 10) })))
+  } });
+view({ route: '/proposal/:token', auth: 'public',
+  get: async (c) => {
+    const t = c.params.token ?? '';
+    const v = isLinkToken(t) ? await rpc<B.Proposal | null>('proposal_view', { p_token_sha256: await linkTokenHash(t) }) : null;
+    const agreement = v?.sow ? await rpc<{ title: string; version: number; body: string } | null>('agreement_current', { p_kind: 'sow' }) : null;
+    const sow = agreement && v?.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null;
+    return B.proposalDoc(v, t, sow, CONSENT_TEXT);
+  },
+  acts: {
+    // the website's acceptAndSign: the signer's name comes from the proposal, never from the phone
+    sign: async (c) => {
+      const t = token(c);
+      const v = await rpc<B.Proposal | null>('proposal_view', { p_token_sha256: await linkTokenHash(t) });
+      if (!v) return refuse('not_found', 'This proposal link is not valid.', 404);
+      const f = form({ token: t, signer_name: v.client.name, signed_name: str(c.body.signed_name, 120), content_sha256: str(c.body.content_sha256, 64) });
+      if (yes(c.body.terms)) f.set('terms', 'on');
+      if (yes(c.body.consent)) f.set('consent', 'on');
+      return said(await acceptAndSign({ ok: true, message: '' }, f));
+    },
+    pay: async (c) => said(await payDeposit({ ok: true, message: '' }, form({ token: token(c), invoice_id: str(c.body.invoice_id, 36) })))
+  } });
+
+// ---------------------------------------------------------------- investor portal (kit investor; the app's investor token)
+const inv = (c: Ctx) => c.investor!;
+const library = (c: Ctx) => investorDeps().call<Library>('library', { session: inv(c).session }) as Promise<B.InvLibrary>;
+/** Open a library document: the database checks the session; a PDF gets the portal's 5-minute signed link. */
+async function open(c: Ctx): Promise<ActResult> {
+  const item = str(c.body.item, 36);
+  const f = /^[0-9a-f-]{36}$/.test(item) ? await investorDeps().call<{ version_id: string; version: number; file_kind: string; link_url: string | null; title: string }>('library_file', { session: inv(c).session, item }).catch(() => null) : null;
+  if (!f) return refuse('not_found', 'That document was not found.', 404);
+  if (f.file_kind === 'link') return f.link_url && validLink(f.link_url) ? { to: f.link_url } : refuse('not_found', 'That document was not found.', 404);
+  return { to: `${env.appUrl}${await signFileUrl(investorDeps().fileSecret, 'GET', f.version_id, { ttlSeconds: 300, filename: downloadName(f.title, f.version), base: '/investor/file' })}` };
+}
+const signOut = async (c: Ctx): Promise<ActResult> => { await investorDeps().call('sign_out', { session: inv(c).session }); return { message: 'You are signed out.', reload: false }; };
+view({ route: '/investor', auth: 'investor', acts: { open, sign_out: signOut }, get: async (c) => B.investorHomeDoc(BUSINESS, inv(c).me, await library(c), investorFeedItems()) });
+view({ route: '/investor/documents', auth: 'investor', acts: { open }, get: async (c) => B.investorDocsDoc(await library(c)) });
+view({ route: '/investor/updates', auth: 'investor', acts: { open },
+  get: async (c) => { await investorDeps().call('notices_read', { session: inv(c).session }).catch(() => undefined); return B.investorUpdatesDoc(BUSINESS, inv(c).me, investorFeedItems()); } });
+view({ route: '/investor/sign-in', auth: 'public',
+  get: async () => ({ title: `${BUSINESS} investor portal`, blocks: [{ t: 'quiet', text: 'No password: each sign-in is a one-time link sent to the address on your invitation.' }] }),
+  acts: { send: async (c) => {
+    const email = str(c.body.email, 254).trim();
+    if (!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(email)) return refuse('bad_request', 'Enter the email address your invitation went to.');
+    // the kit's own sign-in form handler: the same email, link and database call as the website
+    await signInPost(investorDeps(), new Request(`${env.appUrl}/investor/send-link`, { method: 'POST', body: form({ email }) }));
+    return { message: 'If that address belongs to an investor, a sign-in link is on its way. It works once, for 30 minutes.' };
+  } } });
+view({ route: '/investor/in/:token', auth: 'public', get: async () => ({ title: 'Signing you in', blocks: [] }),
+  acts: { exchange: async (c) => {
+    const t = await investorExchange(c.params.token ?? '');
+    if (!t) return refuse('refused', 'That sign-in link was used or has expired. Ask for a new one.');
+    return Object.assign({ message: 'Signed in.' }, { token: t });
+  } } });

@@ -28,7 +28,9 @@ export type Block =
   | { t: 'steps'; items: { title: string; text: string }[] }
   | { t: 'stats'; items: { label: string; value: string; tone?: Tone }[] }
   | { t: 'faq'; items: { q: string; a: string }[] }
-  | { t: 'code'; text: string; copy?: boolean };
+  | { t: 'code'; text: string; copy?: boolean }
+  /** A QR code drawn from its rows of modules ('1' dark), made on the server (the pay page's wallet address). */
+  | { t: 'qr'; rows: string[]; alt: string };
 
 export type PullAct = { id: string; label: string; to?: To; act?: Act };
 export type ViewDoc = {

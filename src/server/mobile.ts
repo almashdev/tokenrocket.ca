@@ -7,6 +7,7 @@ import { clientOfToken, endClientToken, newClientToken } from './client-session'
 import { rateKey } from './request';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
+import { mobileInvestor } from './mobile-views/account-investor';
 import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
 import './mobile-views/all';
 
@@ -46,6 +47,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       if (!hit) throw new ApiRefusal('not_found', 'That does not exist.', 404);
       const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip };
       if (hit.def.auth === 'client') ctx.client = await client(req);
+      if (hit.def.auth === 'investor') { const iv = await mobileInvestor(req); if (!iv) throw new ApiRefusal('auth', 'Sign in again.', 401); ctx.investor = iv; }
       if (hit.def.auth === 'staff' || hit.def.auth === 'admin') {
         const st = await mobileStaff(req);
         if (!st || (hit.def.auth === 'admin' && st.role !== 'admin')) throw new ApiRefusal('auth', 'Sign in again.', 401);
@@ -67,6 +69,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         if (cid && (await rpc('client_me', { p_client: cid }))) roles.push('client');
         const st = await mobileStaff(req).catch(() => null);
         if (st) roles.push(`staff`, st.role);
+        if (await mobileInvestor(req).catch(() => null)) roles.push('investor');
         data = { roles }; break;
       }
       case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.appUrl, help: `${env.appUrl}/contact`, privacy: `${env.appUrl}/privacy`, terms: `${env.appUrl}/terms` }; break;

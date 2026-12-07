@@ -1,8 +1,22 @@
 import { useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, Clipboard, Switch, Text, View } from 'react-native';
 import type { Act, Block, Field as F, Tone } from './view';
 import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Reveal, Row, space, type, useTheme } from './ui';
 
+/** Copies a value exactly (an amount, an address). React Native's own Clipboard, so no extra package. */
+function CopyButton({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  return <Button kind="quiet" title={done ? 'Copied' : 'Copy'} onPress={() => { Clipboard.setString(value); setDone(true); setTimeout(() => setDone(false), 2000); }} />;
+}
+/** A QR code from its module rows, drawn with plain views on white (scanners need the light border). */
+function QrBlock({ rows, alt }: { rows: string[]; alt: string }) {
+  const cell = Math.max(2, Math.floor(176 / Math.max(rows.length, 1)));
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={alt} style={{ alignSelf: 'flex-start', backgroundColor: '#FFFFFF', padding: cell * 2, borderRadius: 8 }}>
+      {rows.map((r, y) => <View key={y} style={{ flexDirection: 'row' }}>{[...r].map((m, x) => <View key={x} style={{ width: cell, height: cell, backgroundColor: m === '1' ? '#000000' : '#FFFFFF' }} />)}</View>)}
+    </View>
+  );
+}
 export type Run = (a: Act, values?: Record<string, unknown>) => Promise<{ ok: boolean; message?: string }>;
 const tone = (t?: Tone): 'accent' | 'ok' | 'warn' | 'bad' => t ?? 'accent';
 
@@ -61,7 +75,8 @@ export function Blocks({ blocks, go, run, busy }: { blocks: Block[]; go: (to: st
       case 'steps': return <View key={i} style={{ gap: space.m }}>{b.items.map((x, j) => <Card key={j}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '700' }}>{String(j + 1).padStart(2, '0')}</Text><Text style={{ color: c.text, fontSize: type.h3, fontWeight: '600' }}>{x.title}</Text><P quiet>{x.text}</P></Card>)}</View>;
       case 'stats': return <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((x, j) => <Card key={j}><Text style={{ color: x.tone ? c[x.tone === 'accent' ? 'ink' : x.tone] : c.text, fontSize: type.h2, fontWeight: '700' }}>{x.value}</Text><Text style={{ color: c.text2, fontSize: type.small }}>{x.label}</Text></Card>)}</View>;
       case 'faq': return <View key={i} style={{ gap: space.m }}>{b.items.map((x, j) => <Card key={j}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{x.q}</Text><P quiet>{x.a}</P></Card>)}</View>;
-      case 'code': return <Card key={i}><Text selectable style={{ color: c.text, fontFamily: 'Courier', fontSize: type.small }}>{b.text}</Text></Card>;
+      case 'code': return <Card key={i}><Text selectable style={{ color: c.text, fontFamily: 'Courier', fontSize: type.small }}>{b.text}</Text>{b.copy ? <CopyButton value={b.text} /> : null}</Card>;
+      case 'qr': return <QrBlock key={i} rows={b.rows} alt={b.alt} />;
     }
   };
   return <View style={{ gap: space.m }}>{blocks.map(draw)}</View>;

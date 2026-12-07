@@ -9,6 +9,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { kickEmail } from '../email-pipeline';
 import { currentClient, endClientSession, startClientSession } from '../client-session';
 import { rateKey } from '../request';
+import { deleteBegin, deleteFinish } from '../mobile-views/account-delete';
 
 // The client portal's writes. The database checks that the project is the client's own and rate-limits every write.
 export interface ClientState { ok: boolean; message: string }
@@ -39,7 +40,7 @@ export async function signOut(): Promise<void> {
   redirect('/account/sign-in?out=1');
 }
 
-const KINDS = new Set(['message', 'change', 'change_answer', 'milestone_answer', 'terms', 'profile', 'delete']);
+const KINDS = new Set(['message', 'change', 'change_answer', 'milestone_answer', 'terms', 'profile']);
 /** One form shape for every client write: kind plus the fields it needs. Returns to `back` with the result. */
 export async function clientAct(f: FormData): Promise<void> {
   const back = safeNext(String(f.get('back') ?? ''), '/account');
@@ -70,4 +71,21 @@ export async function notifySave(f: FormData): Promise<void> {
   try { await rpc('client_notify_set', { p_client: c.id, p }); } catch (e) { back = `/account/notifications?error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not save. Try again.')}`; }
   revalidatePath('/account/notifications');
   redirect(back);
+}
+
+/** Delete my account, step 1 (profile): the client typed DELETE; the one-time link is emailed. The same path as the app. */
+export async function deleteAsk(f: FormData): Promise<void> {
+  const c = await currentClient();
+  if (!c) redirect('/account/sign-in?next=/account/profile');
+  let back = '/account/profile?done=delete_sent';
+  try { await deleteBegin(c.id, String(f.get('typed') ?? '')); } catch (e) { back = `/account/profile?error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not work. Try again in a moment.')}`; }
+  redirect(back);
+}
+
+/** Delete my account, step 2: the emailed link's button. The account is deleted, then this browser is signed out too. */
+export async function deleteConfirm(f: FormData): Promise<void> {
+  const t = String(f.get('t') ?? '');
+  try { await deleteFinish(t); } catch (e) { redirect(`/account/delete?t=${encodeURIComponent(t)}&error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not work. Try again in a moment.')}`); }
+  await endClientSession();
+  redirect('/account/sign-in?deleted=1');
 }

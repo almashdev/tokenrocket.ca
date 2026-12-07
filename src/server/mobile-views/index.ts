@@ -1,11 +1,12 @@
 import 'server-only';
 import type { ActResult, ViewDoc } from './types';
 import { ApiRefusal } from '../mobile';
+import type { MobileInvestor } from './account-investor';
 
 // One registry for every mobile view. A view file calls `view(...)` once per website route it covers; the app asks
 // GET /api/m/v1/v/<path> and POST /api/m/v1/v/<path>?act=<act>. Auth levels: public (no token), client (account token),
-// staff (staff token), admin (staff token of an admin).
-export type Auth = 'public' | 'client' | 'staff' | 'admin';
+// investor (investor token), staff (staff token), admin (staff token of an admin).
+export type Auth = 'public' | 'client' | 'investor' | 'staff' | 'admin';
 export interface Ctx {
   /** The matched path segments after the leading route, with :name params filled. */
   params: Record<string, string>;
@@ -15,6 +16,8 @@ export interface Ctx {
   client?: string;
   /** Set for staff and admin views. */
   staff?: { id: string; role: string; sid: string };
+  /** Set for investor views (the app's investor token, src/server/mobile-views/account-investor.ts). */
+  investor?: MobileInvestor;
   ip: string;
 }
 export interface ViewDef { route: string; auth: Auth; get: (c: Ctx) => Promise<ViewDoc>; acts?: Record<string, (c: Ctx) => Promise<ActResult>> }

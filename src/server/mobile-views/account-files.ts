@@ -1,0 +1,35 @@
+import 'server-only';
+import { checkFileUrl, signFileUrl } from '@almash/kit/storage';
+import { env } from '@/lib/env';
+import { investorDeps } from '../investor';
+import { currentClient } from '../client-session';
+
+// The client's own files (invoice PDF, signed documents, the calendar file, the Wallet pass) for the app (REQ-094). The
+// web pages read the session cookie; the app has none, so after the app's token is checked the server hands out a
+// 5-minute signed link that names the client, the kind and the file. The file route still asks the database whether the
+// file is that client's own (the same call as with the cookie).
+export type FileKind = 'invoice' | 'document' | 'calendar' | 'wallet';
+const PATHS: Record<FileKind, (id: string) => string> = {
+  invoice: (id) => `/account/invoices/${id}`, document: (id) => `/account/documents/${id}`,
+  calendar: (id) => `/account/projects/${id}/calendar`, wallet: (id) => `/account/projects/${id}/wallet`
+};
+const secret = () => investorDeps().fileSecret;
+const key = (kind: FileKind, client: string, id: string) => `client-file/${kind}/${client}/${id}`;
+export const isFileKind = (k: unknown): k is FileKind => typeof k === 'string' && k in PATHS;
+
+/** An absolute https link to the file, good for 5 minutes, for the client the app's token named. */
+export async function clientFileLink(kind: FileKind, client: string, id: string): Promise<string> {
+  const q = new URL(await signFileUrl(secret(), 'GET', key(kind, client, id), { ttlSeconds: 300, base: '/x' }), env.appUrl).searchParams;
+  q.set('c', client);
+  return `${env.appUrl}${PATHS[kind](id)}?${q}`;
+}
+/** The client a signed file link names, or null (no link, a changed part or past its time). */
+export async function clientOfFileLink(req: Request, kind: FileKind, id: string): Promise<string | null> {
+  const q = new URL(req.url).searchParams, c = q.get('c') ?? '';
+  if (!/^[0-9a-f-]{36}$/.test(c) || !/^[0-9a-f-]{36}$/.test(id)) return null;
+  return (await checkFileUrl(secret(), 'GET', key(kind, c, id), q)) ? c : null;
+}
+/** The client a file route serves: the web session's, or the one the app's signed link names. */
+export async function fileClient(req: Request, kind: FileKind, id: string): Promise<string | null> {
+  return (await currentClient())?.id ?? clientOfFileLink(req, kind, id);
+}

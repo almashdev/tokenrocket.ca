@@ -17,6 +17,9 @@ export interface RpcFunctions {
   chat_typing: ['p_token'];
   chat_visitor_message: ['p_token', 'p_body'];
   client_checks: ['p_client'];
+  client_delete_begin: ['p_client', 'p_typed', 'p_token', 'p_token_sha256'];
+  client_delete_finish: ['p_token_sha256'];
+  client_delete_state: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
   client_home: ['p_client'];

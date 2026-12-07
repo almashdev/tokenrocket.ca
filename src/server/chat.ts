@@ -1,7 +1,6 @@
 import 'server-only';
-import { runAgent, localModel, STEP_SCHEMA, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { rpc } from '@/lib/db/repo';
-import { env } from '@/lib/env';
 import { site } from '@/lib/site';
 import { tokenRocketChat } from '@/features/chat/brand';
 import { door } from './staff-session';
@@ -20,15 +19,13 @@ export const chatDb: ChatDb = {
   staffNote: (token, note) => rpc<J>('chat_staff_note', { p_token: token, p_note: note })
 };
 
-/** The assistant: the server's own model only. With no model address set, every chat goes to a person (a hand-over with a note). */
+/** The assistant: plain code (kit rulesAgent, REQ-086), no model. What it cannot answer goes to a person. */
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.',
   async answer(st, text) {
     const s = await site();
-    const model = localModel({ base: env.llmUrl ?? '', model: env.llmModel, schema: STEP_SCHEMA });
-    if (!env.llmUrl || !env.llmModel) return { ok: false, error: 'unavailable: no local model is set', usage: { inputTokens: 0, outputTokens: 0 }, handoff: { reason: 'the assistant is not available' }, meta: { tools: [] } };
-    return runAgent(tokenRocketChat(s), model, { ...st, text });
+    return rulesAgent(tokenRocketChat(s), { ...st, text });
   }
 };
 

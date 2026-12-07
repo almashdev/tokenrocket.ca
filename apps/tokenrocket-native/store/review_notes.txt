@@ -1,0 +1,5 @@
+TokenRocket is a services agency for Web3 teams. The app shows a client's project, proposal, invoices and messages. It has no crypto trading, wallet or token feature, and gives no investment advice. Payment for services happens on the website.
+
+Native features to try: Projects, Updates, Support, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings, Delete my account, which opens the account page).
+
+A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).

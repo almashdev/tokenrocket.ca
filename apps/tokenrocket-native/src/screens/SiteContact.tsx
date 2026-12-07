@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import type { ViewDoc } from '../view';
+import { Blocks } from '../Blocks';
+import { views } from '../session';
+import { go } from '../nav';
+import { Button, H1, Note, Skeleton, space, useTheme } from '../ui';
+import { EnquiryForm } from './SiteEnquiry';
+
+// /contact: the enquiry form, native. The server view (GET /v/contact) holds the intro, the links and the form fields; a link from the
+// "Save and finish later" email (/contact?continue=...) fills the form from the saved draft. The form itself is SiteEnquiry.
+export function SiteContact({ path }: { path: string }) {
+  const { c } = useTheme();
+  const [doc, setDoc] = useState<ViewDoc | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await views.get<ViewDoc>(`/v${path}`);
+    if (r.ok) { setDoc(r.data); setErr(null); } else setErr(r.error);
+  }, [path]);
+  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  if (!doc) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l, gap: space.m }}>{err ? <><Note kind="bad">{err}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</View>;
+  const items = [{ k: 'h', t: 'h1' as const }, ...doc.blocks.map((b, i) => ({ k: String(i), b }))];
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <PullActionsList
+        data={items}
+        keyExtractor={(x) => x.k}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>
+            {'t' in item ? <H1>{doc.title}</H1> : item.b.t === 'form' ? <EnquiryForm form={item.b} kind="contact" path="/contact" /> : <Blocks blocks={[item.b]} go={go} run={async () => ({ ok: false })} busy={false} />}
+          </View>)}
+        actions={(doc.pull ?? []).map((a) => ({ id: a.id, label: a.label }))}
+        onAction={(id) => { const a = doc.pull?.find((x) => x.id === id); if (a?.to) go(a.to); }}
+        onRefresh={load}
+        header={err ? <View style={{ padding: space.l }}><Note kind="bad">You are offline. Showing the last answer.</Note></View> : null}
+        contentContainerStyle={{ paddingBottom: space.xxl }}
+      />
+    </View>
+  );
+}

@@ -1,4 +1,17 @@
+import { createElement } from 'react';
 import type { Portal } from '@almash/kit/native-app/PortalShell';
 
-// The public portal's tabs (REQ-094). Each tab renders a ViewScreen or a named screen from src/screens.
-export const publicPortal: Portal[] = [];
+// The public portal: what a visitor sees before and without signing in. Home is the website's home page (animated); the other tabs are
+// server views of the same pages. More holds contact, chat, search, about, the guide, careers, legal and the sign-in entry.
+// Screens load on first use (require at render), so this file imports under node --test.
+const view = (path: string) => () => createElement(require('../screens/SiteView').SiteView, { path });
+export const publicPortal: Portal[] = [{
+  id: 'site', label: 'TokenRocket', role: 'public',
+  tabs: [
+    { id: 'home', label: 'Home', render: () => createElement(require('../screens/SiteHome').SiteHome) },
+    { id: 'services', label: 'Services', render: view('/services') },
+    { id: 'crypto', label: 'Crypto', render: view('/crypto') },
+    { id: 'notes', label: 'Notes', render: view('/notes') },
+    { id: 'more', label: 'More', render: view('/more') }
+  ]
+}];

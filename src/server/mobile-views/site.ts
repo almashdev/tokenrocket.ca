@@ -1,2 +1,127 @@
 import 'server-only';
-// Views for the site area (REQ-094). Register each with view({ route, auth, get, acts }).
+// The public website as mobile views (REQ-094). Every view reads what the page reads (site(), pageInfo, seo-pages, seo-grid, notes,
+// careers, learn) and hands it to the pure builders in site-pages.ts and site-family.ts. The enquiry form's writes are here too.
+import { rankItems } from '@almash/kit/search';
+import { rpc } from '@/lib/db/repo';
+import { site, setting } from '@/lib/site';
+import { CENTRAL_CAREERS } from '@/features/careers/feed';
+import { NOTES } from '@/features/notes/config';
+import { GROUPS, searchItems } from '@/features/search/items';
+import { learn } from '@/features/learn/server';
+import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
+import { openRoles } from '@/server/careers';
+import { publishedNote, publishedNotes } from '@/server/notes';
+import { kickEmail } from '@/server/email-pipeline';
+import { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } from '@/lib/seo-grid/crypto';
+import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { parseMods } from '@/lib/seo-grid/grid';
+import type { Family, SeoPage } from '@/features/seo-pages/types';
+import { refuse, view, type Ctx } from './index';
+import { aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
+import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
+
+const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
+const q = (c: Ctx) => (c.query.get('q') ?? '').slice(0, 80);
+const rest = (c: Ctx): string[] => (par(c, 'rest') ? par(c, 'rest').split('/').filter(Boolean) : []);
+const par = (c: Ctx, k: string): string => c.params[k] ?? '';
+const gone = (): never => refuse('not_found', 'That page does not exist.', 404);
+
+pub('/', async () => homeDoc(await site()));
+pub('/services', async () => servicesDoc(await site()));
+pub('/services/:slug', async (c) => {
+  const s = await site(), v = s.services.find((x) => x.slug === par(c, 'slug'));
+  if (!v) return gone();
+  return serviceDoc(s, v, await seoSpokes(v.slug).catch(() => []));
+});
+pub('/about', async () => aboutDoc(await site()));
+pub('/faq', async () => faqDoc(await site()));
+pub('/how-we-work', async () => howDoc());
+pub('/privacy', async () => legalDoc((await site()).legal.find((l) => l.code === 'privacy')) ?? gone());
+pub('/terms', async () => legalDoc((await site()).legal.find((l) => l.code === 'terms')) ?? gone());
+pub('/cancellation-policy', async () => cancelDoc(setting(await site(), 'billing.cancel_refund_pct')));
+pub('/careers', async () => { const r = await openRoles(); return careersDoc(r.roles, r.reachable, CENTRAL_CAREERS); });
+pub('/more', async () => moreDoc());
+pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch(() => null); return g ? guideDoc(g, c.query.get('s') ?? '') : gone(); });
+pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
+pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });
+pub('/search', async (c) => { const s = await site(), term = q(c); return searchDoc(term, term ? rankItems(searchItems(s), term, 20) : [], GROUPS); });
+
+// ---- the programmatic families ----------------------------------------------------------------------------------------------
+const passing = async (): Promise<string[]> => (await seoSitemap().catch(() => [])).map((r) => r.path);
+async function seoView(family: Family, c: Ctx, service: string, chain: string) {
+  const mods = parseMods(rest(c));
+  if (!mods) return gone();
+  const d = await seoPage(family, service, chain);
+  if (!d) return gone();
+  if ('redirect' in d) return gone();
+  return seoDoc(d, mods, family === 'tr1' ? await passing() : []) ?? gone();
+}
+pub('/services/:slug/:chain/*', (c) => seoView('tr1', c, par(c, 'slug'), par(c, 'chain')));
+pub('/cost/:service/:chain/*', (c) => seoView('tr4', c, par(c, 'service'), par(c, 'chain')));
+pub('/compare/*', async (c) => {
+  const slug = rest(c), needs = compareNeeds(slug);
+  if (!needs) return gone();
+  const sides = await Promise.all(needs.map(async (n): Promise<SeoPage | null> => { const d = await seoPage('tr1', n.service, n.chain); return d && !('redirect' in d) ? d : null; }));
+  return compareDoc(slug, sides) ?? gone();
+});
+pub('/crypto', async (c) => {
+  const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];
+  const t = q(c).toLowerCase(), all = indexableCoins();
+  const found = t ? all.filter((x) => `${x.name} ${x.symbol}`.toLowerCase().includes(t)).slice(0, 60) : [];
+  return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
+});
+pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c)); });
+pub('/crypto/:coin/*', async (c) => {
+  const s = await site(), pass = await passing();
+  return coinDoc(par(c, 'coin'), rest(c), { services: s.services.map((v) => ({ slug: v.slug, title: v.title })), passing: pass, chainOptions: (s.settings['form.chains'] as string[] | undefined) ?? [] }) ?? gone();
+});
+pub('/in', async (c) => placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), q(c)));
+pub('/in/:place', async (c) => {
+  const row = placeBySlug(par(c, 'place'));
+  if (!row) return gone();
+  const p = placeCtx(row), services = (await passing()).filter((x) => x.startsWith('/services/'));
+  return placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: row.feature === 'neighbourhood' }, { services, kids: childrenOf(row, 30), near: nearby(row, 8) });
+});
+
+// ---- the enquiry form: contact, and the home page's own copy -----------------------------------------------------------------
+// The website checks a person with Turnstile, which cannot run in an app. The app's path is a public POST (no token) protected by:
+// the dispatcher's per-address limit, app.rate_check per install (5 an hour, the install id is a random id the app keeps in its
+// Keychain or Keystore), and capture_enquiry's own per-address limit (10 an hour, the same key as the website uses).
+const FIELDS = ['name', 'email', 'project_name', 'stage', 'budget_band', 'timeline', 'launch_date', 'chain', 'message', 'telegram', 'heard_from'] as const;
+const INSTALL = /^[0-9a-f-]{36}$/;
+const country = (c: Ctx): string | null => (c as Ctx & { country?: string | null }).country ?? null;
+function enquiryParams(b: Record<string, unknown>): Record<string, unknown> {
+  const p: Record<string, unknown> = {};
+  for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = (b[k] as string).slice(0, 4000);
+  p.services = Object.keys(b).filter((k) => k.startsWith(FORM_SERVICE_PREFIX) && b[k] === true).map((k) => k.slice(FORM_SERVICE_PREFIX.length)).slice(0, 12);
+  if (typeof b.service_slug === 'string') p.service_slug = b.service_slug.slice(0, 80);
+  return p;
+}
+async function gate(c: Ctx, what: string, max: number): Promise<void> {
+  const install = typeof c.body.install === 'string' && INSTALL.test(c.body.install) ? c.body.install : '';
+  if (!install) refuse('bad_request', 'Close the app and open it again, then try once more.', 400);
+  const ok = await rpc<boolean>('rate_check', { p_key: `${what}:${install}`, p_max: max, p_window: '1 hour' }).catch(() => false);
+  if (!ok) refuse('rate', 'Too many tries from this phone. Try again in an hour, or write to us on Telegram.', 429);
+}
+pub('/contact', async (c) => {
+  const s = await site(), t = c.query.get('continue') ?? '';
+  const draft = /^[0-9a-f]{64}$/.test(t) ? await rpc<Record<string, unknown> | null>('draft_read', { p_token: t }).catch(() => null) : null;
+  return contactDoc(s, { draft, token: !!t, service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
+}, {
+  send: async (c) => {
+    await gate(c, 'enq', 5);
+    const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';
+    const p = { ...enquiryParams(c.body), form, path: typeof c.body.path === 'string' ? c.body.path.slice(0, 200) : '/contact', referrer: 'tokenrocket-app', consent_marketing: c.body.consent === true };
+    const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>('capture_enquiry', { p, p_rate_key: c.ip, p_country: country(c) });
+    if (!r.ok) return refuse(r.code === 'rate' ? 'rate' : 'refused', r.message ?? 'We could not save your enquiry just now. Your answers are still here: try again.', r.code === 'rate' ? 429 : 422);
+    if (!r.duplicate) await kickEmail();
+    return { message: `Sent! We'll be in touch. ${r.number && r.number !== 'TR-0' ? `Your reference is ${r.number}. ` : ''}We have emailed you a confirmation with a link to view your request.`, reload: false };
+  },
+  save: async (c) => {
+    await gate(c, 'draft', 6);
+    const r = await rpc<{ ok: boolean; code?: string; message?: string }>('draft_save', { p: { ...enquiryParams(c.body) }, p_rate_key: c.ip, p_country: country(c) });
+    if (!r.ok) return refuse(r.code === 'rate' ? 'rate' : 'refused', r.message ?? 'We could not save your answers. They are still here: try again.', r.code === 'rate' ? 429 : 422);
+    await kickEmail();
+    return { message: 'Saved. We emailed you a link to pick this up again.', reload: false };
+  }
+});

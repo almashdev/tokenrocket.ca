@@ -3,8 +3,8 @@ import { Linking, ScrollView, Switch, Text, View } from 'react-native';
 import type { NotifyPrefs } from '../api';
 import { api, biometricOn, setBiometric, setToken } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success, useTheme, space } from '../ui';
+
 
 const CHANNEL = { email: 'Email', push: 'Alert' } as const;
 export function Settings({ signedOut }: { signedOut: () => void }) {
@@ -40,7 +40,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         </Card>
         <Card>
           <P>What we send you</P>
-          {p === null ? <Skeleton rows={3} height={40} /> : <>
+          {p === null ? <Skeleton lines={3} /> : <>
             {p.topics.map((t) => (
               <View key={t.topic} style={{ gap: space.xs }}>
                 <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}</Text>

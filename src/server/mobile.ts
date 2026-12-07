@@ -5,6 +5,9 @@ import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { kickEmail } from './email-pipeline';
 import { clientOfToken, endClientToken, newClientToken } from './client-session';
 import { rateKey } from './request';
+import { find, type Ctx } from './mobile-views';
+import { mobileStaff } from './mobile-views/staff-auth';
+import './mobile-views/all';
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
 // the same signed client id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days;
@@ -36,9 +39,35 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
     const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
     let data: unknown;
+    const vp = /^(GET|POST) \/v(\/.*)?$/.exec(route);
+    if (vp) {
+      const hit = find(vp[2] ?? '/');
+      if (!hit) throw new ApiRefusal('not_found', 'That does not exist.', 404);
+      const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip };
+      if (hit.def.auth === 'client') ctx.client = await client(req);
+      if (hit.def.auth === 'staff' || hit.def.auth === 'admin') {
+        const st = await mobileStaff(req);
+        if (!st || (hit.def.auth === 'admin' && st.role !== 'admin')) throw new ApiRefusal('auth', 'Sign in again.', 401);
+        ctx.staff = st;
+      }
+      const act = ctx.query.get('act');
+      if (act && vp[1] === 'POST') { const fn = hit.def.acts?.[act]; if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400); data = await fn(ctx); }
+      else if (vp[1] === 'GET') data = await hit.def.get(ctx);
+      else throw new ApiRefusal('bad_request', 'Unknown action.', 400);
+    } else {
     const proj = /^(GET|POST) \/projects\/([0-9a-f-]{36})$/.exec(route);
     if (proj && proj[1] === 'GET') { const id = await client(req); data = await rpc('client_project', { p_client: id, p_project: proj[2] }); if (!data) throw new ApiRefusal('not_found', 'That project was not found.', 404); }
     else switch (route) {
+      case 'GET /session': {
+        // who this token is: roles decide which portals the app shows. No token is a visitor (public portal only).
+        const bearer = /^Bearer ([\x21-\x7e]{40,400})$/.exec(req.headers.get('authorization') ?? '');
+        const roles: string[] = [];
+        const cid = bearer ? await clientOfToken(bearer[1]) : null;
+        if (cid && (await rpc('client_me', { p_client: cid }))) roles.push('client');
+        const st = await mobileStaff(req).catch(() => null);
+        if (st) roles.push(`staff`, st.role);
+        data = { roles }; break;
+      }
       case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.appUrl, help: `${env.appUrl}/contact`, privacy: `${env.appUrl}/privacy`, terms: `${env.appUrl}/terms` }; break;
       case 'POST /auth/link': {
         // same answer for every address, so nobody learns who has an account
@@ -87,6 +116,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         data = {}; break;
       }
       default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+    }
     }
     return { status: 200, body: { ok: true, data } };
   } catch (e) {

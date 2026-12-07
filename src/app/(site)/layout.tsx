@@ -5,6 +5,7 @@ import { Beacon } from "@/features/site/beacon"
 import { CookieNotice } from "@/features/site/cookie-notice"
 import "@almash/kit/search/search.css"
 import "@almash/kit/chat/chat.css"
+import "@almash/kit/ui/float.css"
 import { ChatWidget } from "@almash/kit/chat/widget"
 import { setting, site, telegramUrl } from "@/lib/site"
 

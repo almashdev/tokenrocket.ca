@@ -8,16 +8,16 @@ env, never into the repository. `apps/tokenrocket/scripts/check-app.mjs` refuses
 
 | What | Cost | Time |
 | --- | --- | --- |
-| D-U-N-S number for Almash Corp (if Almash does not have one yet) | Free | Up to 5 business days |
-| Apple Developer Program, organisation (Almash Corp, shared by every Almash app) | US$99 a year | 1 to 3 days |
-| Google Play Console, organisation (Almash Corp, shared) | US$25 once | A few days |
+| D-U-N-S number for Almash Inc. (if Almash does not have one yet) | Free | Up to 5 business days |
+| Apple Developer Program, organisation (Almash Inc., shared by every Almash app) | US$99 a year | 1 to 3 days |
+| Google Play Console, organisation (Almash Inc., shared) | US$25 once | A few days |
 | Firebase project for TokenRocket (push alerts) | Free | 15 minutes |
 | Builds (GitHub Actions, run by hand) | Free | About 30 minutes a build |
 
-Apple shows the legal name of the enrolled company as the seller (Almash Corp). Google Play shows the developer name
+Apple shows the legal name of the enrolled company as the seller (Almash Inc.). Google Play shows the developer name
 typed at sign-up.
 
-## 1. Apple (once Almash Corp is enrolled)
+## 1. Apple (once Almash Inc. is enrolled)
 
 1. developer.apple.com/account, **Membership details**: the **Team ID** goes to GitHub as the variable
    `APP_APPLE_TEAM_ID` and to the server env under the same name (step 5).
@@ -32,7 +32,7 @@ typed at sign-up.
 
 ## 2. Google Play
 
-1. Play Console (Almash Corp organisation), **Create app**: `TokenRocket`, English (Canada), App, Free.
+1. Play Console (Almash Inc. organisation), **Create app**: `TokenRocket`, English (Canada), App, Free.
 2. After the first upload (step 6): **App integrity**, **App signing**: the SHA-256 fingerprints of the app signing key
    and the upload key go to GitHub and the server env as `APP_ANDROID_CERT_SHA256`, comma separated.
 3. Optional: a service account with **Release to testing tracks** for TokenRocket; its JSON is the secret
@@ -50,7 +50,7 @@ typed at sign-up.
 ## 4. Android upload key
 
 ```
-keytool -genkeypair -v -keystore tokenrocket-upload.jks -alias tokenrocket-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=TokenRocket, O=Almash Corp, L=Toronto, ST=Ontario, C=CA"
+keytool -genkeypair -v -keystore tokenrocket-upload.jks -alias tokenrocket-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=TokenRocket, O=Almash Inc., L=Toronto, ST=Ontario, C=CA"
 ```
 
 Keep the file and its password in the password manager. Google signs the published app with its own key.

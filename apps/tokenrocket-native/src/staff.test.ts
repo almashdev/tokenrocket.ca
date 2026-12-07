@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { STAFF_NAV, navFor } from './portals/staff-nav.ts';
+import { screenFor } from './routes.ts';
 import { PENDING_MS, RELOCK_MS, needsUnlock, pendingFor, readCallback } from './staff-signin.ts';
 
 test('staff callback: code and state, a known problem, anything else is a failed sign-in', () => {
@@ -25,4 +28,16 @@ test('staff unlock: first open, and again after a minute away', () => {
   assert.equal(needsUnlock(1, null, 10 * RELOCK_MS), false);
   assert.equal(needsUnlock(1, 100, 100 + RELOCK_MS), false);
   assert.equal(needsUnlock(1, 100, 101 + RELOCK_MS), true);
+});
+
+test('staff menu: same list and roles as the website portal', () => {
+  const m = /const STAFF_NAV: [^=]+= (\[\[.*\]\])\n/.exec(readFileSync('../../src/features/portal/shell.tsx', 'utf8'));
+  assert.ok(m);
+  assert.deepEqual(JSON.parse(m[1]!), STAFF_NAV);
+  assert.ok(navFor('finance').some(([, h]) => h === '/staff/payments'));
+  assert.ok(!navFor('delivery').some(([, h]) => h === '/staff/payments'));
+});
+test('staff routes: every staff page and the sign-in open a screen', () => {
+  for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback']) assert.ok(screenFor(p), p);
+  assert.equal(screenFor('/sign-in/local'), null);
 });

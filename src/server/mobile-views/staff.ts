@@ -1,2 +1,170 @@
 import 'server-only';
-// Views for the staff area (REQ-094). Register each with view({ route, auth, get, acts }).
+import { HALF_HOURS, clock } from '@almash/kit/alerts';
+import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
+import { learnError } from '@almash/kit/learn';
+import { staffAction } from '@almash/kit/chat';
+import { DbError } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { learn } from '@/features/learn/server';
+import { staffDb } from '../chat';
+import { kickEmail } from '../email-pipeline';
+import { refuse, view, type Ctx } from './index';
+import type { ActResult, ViewDoc } from './types';
+import { mobileDoor } from './staff-auth';
+import * as V from './staff-views';
+import { doorParams } from './staff-views';
+
+// Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
+// act is one of the page's Do forms: the same door name, call (staff_do, or admin_do where the page says admin) and
+// params. The database decides who may do what; a refusal comes back in its own words.
+
+type Call = 'staff_do' | 'admin_do';
+const me = (c: Ctx) => c.staff!;
+const read = <T>(c: Ctx, name: string, params: Record<string, unknown> = {}) => mobileDoor<T>(me(c), 'staff_read', name, params);
+const act = (name: string, o: { call?: Call; ints?: string[]; to?: (c: Ctx) => string; params?: (c: Ctx) => Record<string, unknown> } = {}) => async (c: Ctx): Promise<ActResult> => {
+  await mobileDoor(me(c), o.call ?? 'staff_do', name, o.params ? o.params(c) : doorParams(c.body, o.ints));
+  return { message: 'Saved.', ...(o.to ? { to: o.to(c) } : {}) };
+};
+const UUID = /^[0-9a-f-]{36}$/;
+const uuid = (c: Ctx) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return id; };
+const todo = { todo_close: act('todo_close'), todo_snooze: act('todo_snooze', { ints: ['days'] }) };
+
+// the academy gate (src/features/portal/shell.tsx): until a gated person's path is passed, only the academy and the guide open
+const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<ViewDoc> => {
+  if ((await learn.gate(me(c).id).catch(() => null))?.blocked) return { title: 'Academy first', path: '/staff/academy', blocks: [{ t: 'p', text: 'Pass your academy path first. Until then only the academy and the guide open.' }, { t: 'button', label: 'Open the academy', to: '/staff/academy', kind: 'primary' }] };
+  return get(c);
+};
+const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => view({ route, auth: 'staff', get: open ? get : gate(get), acts });
+
+staff('/staff', async (c) => V.today(await read<V.Today>(c, 'today').catch(() => null)), todo);
+staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
+staff('/staff/academy', async (c) => V.academy(await learn.home(me(c).id) as unknown as V.AcademyHome), undefined, true);
+staff('/staff/academy/:slug', async (c) => {
+  const slug = c.params.slug ?? '';
+  let s: V.StudySection | null = null, refused: string | null = null;
+  try { s = await learn.section(me(c).id, slug) as unknown as V.StudySection; } catch (e) { refused = learnError(e); }
+  return V.study(s, refused, env.appUrl, slug);
+}, {
+  seen: async (c) => { const l = c.body.lesson; if (typeof l !== 'string') refuse('bad_request', 'That lesson was not found.'); try { await learn.seen(me(c).id, l as string); } catch (e) { refuse('refused', learnError(e)); } return {}; },
+  quiz: async (c) => {
+    const total = Number(c.body.total), slug = String(c.params.slug ?? '');
+    const answers = Number.isInteger(total) && total > 0 && total <= 200 ? Array.from({ length: total }, (_, i) => String(c.body[`q${i}`] ?? '')) : [];
+    if (!answers.length || answers.some((v) => !/^\d{1,2}$/.test(v))) refuse('bad_request', 'Answer every question, then send your answers.');
+    try { await learn.attempt(me(c).id, slug, answers.map(Number)); } catch (e) { refuse('refused', learnError(e)); }
+    return {};
+  }
+}, true);
+staff('/staff/accounting', async (c) => {
+  const g = (k: string) => c.query.get(k) ?? '';
+  const view = isView(g('view')) ? g('view') : 'tb';
+  const q = { view, ...(isDay(g('from')) ? { from: g('from') } : {}), ...(isDay(g('to')) ? { to: g('to') } : {}), ...(/^\d{4}$/.test(g('account')) ? { account: g('account') } : {}) };
+  let d: Record<string, unknown> | null = null, error = '';
+  try { d = await read<Record<string, unknown>>(c, 'accounting', q); } catch (e) { error = e instanceof DbError ? e.message : 'The books could not be read.'; }
+  return V.accounting({ d, error, view, views: VIEWS, tables: d ? ledgerTables(d, false, { party: 'Client', payee: 'Client' }) : [], account: g('account') });
+}, {
+  show: async (c) => {
+    const s = (k: string) => (typeof c.body[k] === 'string' ? (c.body[k] as string) : '');
+    const view = isView(s('view')) ? s('view') : 'tb';
+    return { to: `/staff/accounting?${new URLSearchParams({ view, ...(isDay(s('from')) ? { from: s('from') } : {}), ...(isDay(s('to')) ? { to: s('to') } : {}), ...(/^\d{4}$/.test(s('account')) ? { account: s('account') } : {}) })}` };
+  },
+  ledger_entry: act('ledger_entry'), ledger_period: act('ledger_period')
+});
+staff('/staff/alerts', async (c) => {
+  const [r, pr] = await Promise.all([read<Parameters<typeof V.alerts>[0]>(c, 'alerts', { limit: 100 }), read<V.AlertPrefs>(c, 'alert_prefs')]);
+  return V.alerts(r, pr, HALF_HOURS, clock);
+}, { alert_read: act('alert_read'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
+staff('/staff/approvals', async (c) => V.approvals(await read(c, 'approvals', {}), me(c).role), {
+  refund_decide: act('refund_decide', { call: 'admin_do' }), refund_sent: act('refund_sent')
+});
+staff('/staff/bug-reports', async (c) => {
+  const s = c.query.get('status') ?? '';
+  const st = ['new', 'triaged', 'fixed', 'wont_fix', 'open'].includes(s) ? s : 'open';
+  return V.bugReports(await read(c, 'bug_reports', { status: st, mine: true }), st);
+});
+staff('/staff/bug-reports/:id', async (c) => {
+  const b = await read<V.Bug | null>(c, 'bug_reports', { id: uuid(c) }).catch(() => null);
+  return b ? V.bugReport(b) : refuse('not_found', 'That report was not found.', 404);
+});
+
+const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDb, me(c).id, body) as Promise<Record<string, unknown>>;
+const chatAct = (action: string) => async (c: Ctx): Promise<ActResult> => {
+  const id = String(c.body.id ?? '');
+  const r = await chatCall(c, { action, id, ...(typeof c.body.body === 'string' ? { body: c.body.body.slice(0, 4000) } : {}) });
+  if (r.ok === false) refuse('refused', String(r.error ?? 'That did not work.'));
+  return {};
+};
+staff('/staff/chat', async (c) => {
+  const id = c.query.get('id') ?? '';
+  const s = c.query.get('status') ?? '';
+  const filter = ['open', 'waiting', 'mine', 'closed'].includes(s) ? s : 'open';
+  const inbox = await chatCall(c, { action: 'inbox', status: filter });
+  const thread = UUID.test(id) ? await chatCall(c, { action: 'thread', id }) : null;
+  const err = (thread && !thread.id ? thread.error : null) ?? (inbox.ok === false ? inbox.error : null);
+  return V.chat(Array.isArray(inbox.chats) ? (inbox.chats as V.ChatRow[]) : [], filter, thread?.id ? (thread as unknown as V.ChatThread) : null, err ? String(err) : undefined);
+}, {
+  take: chatAct('take'), release: chatAct('release'), close: chatAct('close'), reopen: chatAct('reopen'),
+  send: async (c) => chatAct(c.body.note === true ? 'note' : 'reply')(c)
+});
+staff('/staff/enquiries', async (c) => V.enquiries(await read(c, 'enquiries', { limit: 100 })), { enquiry_status: act('enquiry_status') });
+staff('/staff/guide', async (c) => V.guide(await learn.guides(me(c).id) as unknown as V.GuideRead[], c.query.get('portal') ?? undefined), undefined, true);
+
+const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${String(c.body.id ?? '')}` }) };
+staff('/staff/leads', async (c) => {
+  const tab = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') });
+  const status = c.query.get('status') ?? '';
+  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab);
+}, leadActs);
+staff('/staff/leads/origins', async (c) => {
+  const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);
+  return V.leadOrigins(o, d);
+}, { lead_merge: act('lead_merge') });
+staff('/staff/leads/:id', async (c) => {
+  const l = await read<V.Lead | null>(c, 'lead', { id: uuid(c) });
+  return l ? V.lead(l) : refuse('not_found', 'That lead was not found.', 404);
+}, {
+  ...leadActs, lead_release: act('lead_release'), lead_hold: act('lead_hold', { ints: ['minutes'] }), lead_phone_ask: act('lead_phone_ask'),
+  lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
+  lead_status: act('lead_status'), lead_note: act('lead_note')
+});
+staff('/staff/live', async (c) => V.live(await read(c, 'live')));
+staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
+staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
+staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
+staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore') });
+staff('/staff/projects', async (c) => {
+  const s = c.query.get('status') ?? '';
+  const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
+  return V.projects(await read(c, 'projects', { ...q, limit: 200 }), q);
+});
+staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }), me(c).role), {
+  project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'),
+  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), project_message: act('project_message')
+});
+staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }), id); }, {
+  // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls
+  save: act('proposal_save', { params: (c) => V.proposalParams(uuid(c), c.body) }),
+  send: async (c) => {
+    const token = newLinkToken();
+    await mobileDoor(me(c), 'staff_do', 'proposal_send', { id: String(c.body.id ?? ''), token, token_sha256: await linkTokenHash(token) });
+    await kickEmail();
+    return { message: 'Saved.' };
+  },
+  proposal_withdraw: act('proposal_withdraw'), proposal_reopen: act('proposal_reopen')
+});
+staff('/staff/referrals', async (c) => {
+  const [r, w] = await Promise.all([read<V.Ref>(c, 'referrals'), read<{ role: string }>(c, 'whoami')]);
+  return V.referrals(r, w.role === 'admin');
+}, { referral_partner_add: act('referral_partner_add', { ints: ['reward_bp'] }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
+staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
+staff('/staff/reviews', async (c) => V.reviews(await read(c, 'reviews')), { review_ask: act('review_ask'), review_decide: act('review_decide', { call: 'admin_do' }) });
+staff('/staff/social', async (c) => {
+  const m = c.query.get('month') ?? '';
+  return V.social(await read(c, 'social', /^\d{4}-\d{2}(-\d{2})?$/.test(m) ? { month: m } : {}));
+}, { social_decide: act('social_decide') });
+staff('/staff/tasks', async (c) => { const mine = c.query.get('mine') === '1'; return V.tasks(await read(c, 'tasks', { mine, limit: 200 }), mine); }, { ...todo, task_add: act('task_add', { ints: ['priority'] }) });
+staff('/staff/unanswered', async (c) => V.unanswered(await read(c, 'unanswered')));
+staff('/staff/visitors', async (c) => {
+  const [r, m] = await Promise.all([read<Parameters<typeof V.visitors>[0]>(c, 'visitors', { limit: 100 }), read<Parameters<typeof V.visitors>[1]>(c, 'visitors_map')]);
+  return V.visitors(r, m);
+});

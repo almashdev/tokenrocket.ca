@@ -10,6 +10,8 @@ import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton, P } from './src/
 import { api, getToken, setToken, unlock, views } from './src/session';
 import { refreshAlerts } from './src/push';
 import { navRef } from './src/nav';
+import { onSessionChange as onAccountChange } from './src/account-paths';
+import { onSessionChange as onStaffChange } from './src/staff-signin';
 import { screenFor } from './src/routes';
 import { ViewScreen } from './src/ViewScreen';
 import { publicPortal } from './src/portals/public';
@@ -52,6 +54,8 @@ function Root() {
     setState('ready');
   }, []);
   useEffect(() => { Promise.resolve().then(check); }, [check]);
+  // signing in, signing out or deleting the account (client, investor or staff) refreshes the portals at once
+  useEffect(() => { const a = onAccountChange(check), s = onStaffChange(check); return () => { a(); s(); }; }, [check]);
   // coming back to the app asks for Face ID or fingerprint again, when it is on
   useEffect(() => {
     if (state !== 'ready' || !roles.length) return;

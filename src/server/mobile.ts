@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { kickEmail } from './email-pipeline';
 import { clientOfToken, endClientToken, newClientToken } from './client-session';
-import { rateKey } from './request';
+import { countryOf, rateKey } from './request';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
 import { mobileInvestor } from './mobile-views/account-investor';
@@ -45,7 +45,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     if (vp) {
       const hit = find(vp[2] ?? '/');
       if (!hit) throw new ApiRefusal('not_found', 'That does not exist.', 404);
-      const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip };
+      const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip, country: countryOf(req.headers) };
       if (hit.def.auth === 'client') ctx.client = await client(req);
       if (hit.def.auth === 'investor') { const iv = await mobileInvestor(req); if (!iv) throw new ApiRefusal('auth', 'Sign in again.', 401); ctx.investor = iv; }
       if (hit.def.auth === 'staff' || hit.def.auth === 'admin') {

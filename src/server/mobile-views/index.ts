@@ -19,6 +19,8 @@ export interface Ctx {
   /** Set for investor views (the app's investor token, src/server/mobile-views/account-investor.ts). */
   investor?: MobileInvestor;
   ip: string;
+  /** Two-letter country from the edge, when known (the website's region block uses it). */
+  country?: string | null;
 }
 export interface ViewDef { route: string; auth: Auth; get: (c: Ctx) => Promise<ViewDoc>; acts?: Record<string, (c: Ctx) => Promise<ActResult>> }
 
@@ -33,9 +35,10 @@ export function matchRoute(route: string, path: string): Record<string, string> 
   if (star ? b.length < a.length - 1 : a.length !== b.length) return null;
   const p: Record<string, string> = {};
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '*') { p.rest = b.slice(i).join('/'); break; }
-    if (a[i].startsWith(':')) p[a[i].slice(1)] = decodeURIComponent(b[i]);
-    else if (a[i] !== b[i]) return null;
+    const seg = a[i] ?? '', got = b[i] ?? '';
+    if (seg === '*') { p.rest = b.slice(i).join('/'); break; }
+    if (seg.startsWith(':')) p[seg.slice(1)] = decodeURIComponent(got);
+    else if (seg !== got) return null;
   }
   return p;
 }

@@ -52,9 +52,18 @@ export async function staffSignOut(req: Request): Promise<Record<string, never>>
   return {};
 }
 
-/** GET /sso/app?f=<flow>: the browser hands the fresh hub sign-in to the app. Always answers a redirect into the app. */
+const esc = (v: string) => v.replace(/[^A-Za-z0-9_.~-]/g, '');
+/** GET /sso/app?f=<flow>: a plain confirm page. Nothing is minted or cleared until the person taps the button. */
+export async function confirmPage(req: Request): Promise<Response> {
+  const f = esc(new URL(req.url).searchParams.get('f') ?? '');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign in to the TokenRocket app</title></head><body style="font-family:system-ui;background:#0A0A0A;color:#F4F3F7;padding:24px"><h1 style="font-size:22px">Sign in to the TokenRocket app on this phone?</h1><p>Only continue if you just tapped Sign in in the TokenRocket app.</p><form method="post" action="/sso/app?f=${f}"><button style="font-size:18px;padding:14px 20px;border-radius:12px;border:0;background:#EF4444;color:#14060D">Continue to the app</button></form></body></html>`;
+  return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } });
+}
+
+/** POST /sso/app?f=<flow>: the browser hands the fresh hub sign-in to the app. Always answers a redirect into the app. */
 export async function appHandoff(req: Request): Promise<Response> {
   const h = new Headers({ 'cache-control': 'no-store' });
+  if (req.method !== 'POST' || (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin)) return new Response(null, { status: 303, headers: { location: '/sign-in', 'cache-control': 'no-store' } });
   const to = (q: Record<string, string>) => { h.set('location', `tokenrocket://staff-callback?${new URLSearchParams(q)}`); return new Response(null, { status: 302, headers: h }); };
   const s = env.sessionSecret;
   const flow = openFlow(new URL(req.url).searchParams.get('f'), s);

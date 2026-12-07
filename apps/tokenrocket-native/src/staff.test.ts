@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { STAFF_NAV, navFor } from './portals/staff-nav.ts';
+import { screenFor } from './routes.ts';
+import { PENDING_MS, RELOCK_MS, needsUnlock, pendingFor, readCallback } from './staff-signin.ts';
+
+test('staff callback: code and state, a known problem, anything else is a failed sign-in', () => {
+  const code = 'eyJzIjoic2lkIn0.abcDEF_-123456789012';
+  assert.deepEqual(readCallback(`tokenrocket://staff-callback?code=${code}&state=abcdefghij12`), { code, state: 'abcdefghij12' });
+  assert.deepEqual(readCallback('tokenrocket://staff-callback?problem=two_step'), { problem: 'two_step' });
+  assert.deepEqual(readCallback('tokenrocket://staff-callback?problem=whatever'), { problem: 'assertion' });
+  assert.deepEqual(readCallback('tokenrocket://staff-callback?code=short&state=x'), { problem: 'assertion' });
+  assert.equal(readCallback('https://tokenrocket.ca/account/verify?t=abc'), null);
+  assert.equal(readCallback('tokenrocket://verify?t=abc'), null);
+  assert.equal(readCallback(null), null);
+});
+test('staff callback: only the sign-in this phone started, within 10 minutes', () => {
+  const raw = JSON.stringify({ verifier: 'v1', state: 'st1', at: 1000 });
+  assert.deepEqual(pendingFor(raw, { state: 'st1' }, 2000), { ok: true, verifier: 'v1' });
+  assert.deepEqual(pendingFor(raw, { state: 'other' }, 2000), { ok: false, problem: 'mismatch' });
+  assert.deepEqual(pendingFor(raw, { state: 'st1' }, 1000 + PENDING_MS + 1), { ok: false, problem: 'state' });
+  assert.deepEqual(pendingFor(null, { state: 'st1' }), { ok: false, problem: 'none' });
+  assert.deepEqual(pendingFor('{bad', { state: 'st1' }), { ok: false, problem: 'none' });
+});
+test('staff unlock: first open, and again after a minute away', () => {
+  assert.equal(needsUnlock(null, null, 5), true);
+  assert.equal(needsUnlock(1, null, 10 * RELOCK_MS), false);
+  assert.equal(needsUnlock(1, 100, 100 + RELOCK_MS), false);
+  assert.equal(needsUnlock(1, 100, 101 + RELOCK_MS), true);
+});
+
+test('staff menu: same list and roles as the website portal', () => {
+  const m = /const STAFF_NAV: [^=]+= (\[\[.*\]\])\n/.exec(readFileSync('../../src/features/portal/shell.tsx', 'utf8'));
+  assert.ok(m);
+  assert.deepEqual(JSON.parse(m[1]!), STAFF_NAV);
+  assert.ok(navFor('finance').some(([, h]) => h === '/staff/payments'));
+  assert.ok(!navFor('delivery').some(([, h]) => h === '/staff/payments'));
+});
+test('staff routes: every staff page and the sign-in open a screen', () => {
+  for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback']) assert.ok(screenFor(p), p);
+  assert.equal(screenFor('/sign-in/local'), null);
+});

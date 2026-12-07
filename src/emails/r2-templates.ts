@@ -112,6 +112,13 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     return mail(d, c, { subject: 'Security notice for your TokenRocket account', title: 'A change on your account', preview: what, lines: [what, `It happened on ${timeOf(d.at)}.`,
       'If this was you, nothing more to do. If it was not, sign out everywhere from your account and reply to this email so we can lock it.'], cta: ['Open my account', `${c.appUrl}/account`] });
   },
+  client_delete_confirm: (d, c) => mail(d, c, { subject: 'Confirm: delete your TokenRocket account', title: 'Delete your account', preview: `The link works once, for ${s(d.minutes) || '20'} minutes.`,
+    lines: ['You asked to delete your TokenRocket client account. Press the button to delete it now. This cannot be undone.', 'We remove your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires.'],
+    cta: ['Delete my account', `${c.appUrl}/account/delete?t=${encodeURIComponent(s(d.token))}`],
+    after: [`The link works once, for ${s(d.minutes) || '20'} minutes. If you did not ask for this, ignore this email: your account stays as it is.`] }),
+  client_deleted: (d, c) => mail(d, c, { subject: 'Your TokenRocket account is deleted', title: 'Your account is deleted', preview: 'You are signed out everywhere.',
+    lines: ['Your TokenRocket client account is deleted and you are signed out on every device.', d.kept ? 'We keep your invoices, payments and signed statements of work with your billing name, as the law requires. Everything else about you is removed.' : 'Your personal details are removed.',
+      'This is the last email we send to this address. To work with us again, send a new enquiry.'], cta: ['Start a project', `${c.appUrl}/contact`] }),
   // ---- staff
   staff_proposal_accepted: (d, c) => mail(d, c, { hello: false, subject: `Accepted: ${num(d)} ${name(d)}`, title: `Proposal accepted: ${num(d)}`, preview: 'The project is booked.',
     lines: ['The client accepted the proposal. The project is booked; the statement of work and the deposit follow on the same page.', 'An Admin assigns the delivery lead.'],

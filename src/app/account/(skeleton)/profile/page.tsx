@@ -1,10 +1,12 @@
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Said } from "@/features/account/ui"
-import { longDate } from "@/lib/money"
+import { longWhen } from "@/lib/dates"
+import { deleteAsk } from "@/server/actions/client"
+import { deleteState } from "@/server/mobile-views/account-delete"
 import { requireClient } from "@/server/client-session"
 
 export default async function Profile({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const c = await requireClient("/account/profile")
-  const q = await searchParams
+  const [q, d] = await Promise.all([searchParams, deleteState(c.id)])
   return (<>
     <h1 className={H1}>Profile</h1>
     <Said q={q} />
@@ -18,10 +20,14 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         <div className="sm:col-span-2"><button data-bm="primary" className={BTN}>Save profile</button></div>
       </Act>
     </section>
-    <section className={BOX} aria-labelledby="del"><h2 id="del" className={H2}>Close my account</h2>
-      {c.delete_asked_at ? <p className="font-mono text-sm text-white/80">You asked on {longDate(c.delete_asked_at)}. We close it and confirm by email.</p> : <>
-        <p className="font-mono text-sm text-white/80">We close the account and remove what the law lets us remove. Invoices and signed statements of work are kept as business records. A project in progress is finished or cancelled first.</p>
-        <Act kind="delete" back="/account/profile"><button data-bm="ghost" className={BTN_QUIET}>Ask to close my account</button></Act></>}
+    <section className={BOX} aria-labelledby="del"><h2 id="del" className={H2}>Delete my account</h2>
+      <p className="font-mono text-sm text-white/80">We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.</p>
+      {d.blocker ? <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">{d.blocker}</p> : <>
+        {d.sent_at && <p role="status" className="font-mono text-sm text-emerald-200">We emailed a link to {d.email} on {longWhen(d.sent_at)}. Open it to delete the account. It works once, for {d.minutes} minutes.</p>}
+        <form action={deleteAsk} className="space-y-2">
+          <label className="block space-y-1 font-mono text-sm text-white/80"><span>Type DELETE to confirm</span><input name="typed" required autoComplete="off" pattern="DELETE" className={INPUT} /></label>
+          <button data-bm="ghost" className={BTN_QUIET}>{d.sent_at ? "Email me a new link" : "Email me the link to delete"}</button>
+        </form></>}
     </section>
   </>)
 }

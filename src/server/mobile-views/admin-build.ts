@@ -1,0 +1,219 @@
+// Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
+// the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
+import type { Act, Block, Field, Item, PullAct, ViewDoc } from './types.ts';
+import { money } from '../../lib/money.ts';
+import { chainName } from '../../lib/crypto/chains.ts';
+import { shortWhen as when } from '../../lib/dates.ts';
+
+export const KINDS: Array<[string, string]> = [['terms', 'Terms'], ['policy', 'Policy'], ['insurance', 'Insurance'], ['registration', 'Registration'], ['contract', 'Contract'], ['other', 'Other']];
+export const CHAINS = ['bitcoin', 'ethereum', 'base', 'tron', 'solana'];
+export const ROLES = ['admin', 'sales', 'delivery', 'finance'];
+export const TIERS: Array<[string, string]> = [['urgent', 'Urgent'], ['normal', 'Alert'], ['digest', 'For the digest']];
+
+export const txt = (id: string, label: string, value?: string | number | null, o: { required?: boolean; hint?: string } = {}): Field => ({ id, kind: 'text', label, value: value === null || value === undefined ? '' : String(value), ...o });
+export const num = (id: string, label: string, value?: string | number | null, o: { required?: boolean; hint?: string } = {}): Field => ({ id, kind: 'number', label, value: value === null || value === undefined ? '' : String(value), ...o });
+export const long = (id: string, label: string, value?: string | null, o: { required?: boolean; hint?: string } = {}): Field => ({ id, kind: 'long', label, value: value ?? '', ...o });
+export const pick = (id: string, label: string, value: string, options: Array<[string, string]>, required = false): Field => ({ id, kind: 'select', label, value, required, options: options.map(([v, l]) => ({ value: v, label: l })) });
+export const flag = (id: string, label: string, value: boolean): Field => ({ id, kind: 'switch', label, value });
+export const act = (a: string, label: string, o: { confirm?: string; kind?: Act['kind']; params?: Act['params'] } = {}): Act => ({ act: a, label, ...o });
+export const form = (id: string, fields: Field[], submit: Act): Block => ({ t: 'form', id, fields, submit });
+export const list = (items: Item[], empty: string, title?: string): Block => ({ t: 'list', title, items, empty });
+export const note = (text: string, tone: 'ok' | 'warn' | 'bad' | 'accent' = 'accent'): Block => ({ t: 'note', tone, text });
+export const stats = (items: Array<[string, string | number, ('ok' | 'warn' | 'bad' | 'accent')?]>): Block => ({ t: 'stats', items: items.map(([label, value, tone]) => ({ label, value: String(value), tone })) });
+export const has = (q: string | null | undefined, ...parts: Array<string | number | null | undefined>): boolean => !q || parts.some((p) => String(p ?? '').toLowerCase().includes(q.toLowerCase()));
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '' : `${(Number(v) * 100).toFixed(1)}%`);
+export const pos = (v: number | null | undefined) => (v === null || v === undefined ? '' : Number(v).toFixed(1));
+export const usd = (c: number | null) => (c ? String(c / 100) : '');
+export { when, money, chainName, pct };
+
+// ---------------------------------------------------------------- hubs and overview
+export const PAGES: Record<string, Array<[string, string, string]>> = {
+  overview: [['/admin/settings', 'Settings', 'Everything an Admin may change without a deploy'], ['/admin/investors', 'Investors', 'Documents library and the people let into the investor portal'], ['/admin/academy', 'Academy setup', 'Pass mark, gate, lessons and quizzes'], ['/admin/deck', 'Investor deck', 'The slides and updates'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
+  money: [['/admin/wallets', 'Wallets', 'Where clients pay, and which coins are offered'], ['/admin/prices', 'Prices', 'Packages and add-ons that proposals are written from']],
+  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
+  team: [['/admin/team', 'Team', 'People and roles'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
+  health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
+};
+const TITLE: Record<string, string> = { overview: 'Overview', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
+export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { site_url?: string } | null; schema: number }
+
+export function hubDoc(group: string, h: Health | null): ViewDoc {
+  const pages = PAGES[group] ?? [];
+  const blocks: Block[] = [];
+  if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.site_url ? 'Connected' : 'Not connected', h.gsc?.site_url ? 'ok' : 'warn']]));
+  blocks.push(list(pages.map(([to, title, detail]) => ({ id: to, title, detail, to })), 'Nothing here.'));
+  return { title: TITLE[group] ?? 'Admin', blocks, path: group === 'overview' ? '/admin' : undefined };
+}
+
+// ---------------------------------------------------------------- clients
+export interface Client { id: string; name: string; email: string; company: string | null; created_at: string; activated_at: string | null; last_sign_in_at: string | null; delete_asked_at: string | null; closed_at: string | null; terms_version: string | null; terms_accepted_at: string | null; terms_current: boolean; projects: number }
+export function clientsDoc(rows: Client[], q: string | null): ViewDoc {
+  const shown = rows.filter((c) => has(q, c.name, c.email, c.company));
+  const blocks: Block[] = [];
+  if (!shown.length) blocks.push(list([], q ? 'No client matches that search.' : 'No client accounts yet.'));
+  for (const c of shown) {
+    const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
+    if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
+    const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
+      { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_current ? 'current' : 'older version'} ${c.terms_version}, ${when(c.terms_accepted_at)}` : 'not accepted yet'], ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
+    if (!c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
+    blocks.push({ t: 'card', blocks: inner });
+  }
+  return { title: 'Clients', blocks, search: true, path: '/admin/clients' };
+}
+
+// ---------------------------------------------------------------- emails
+export interface Outbox { id: string; code: string | null; to: string; subject: string; category: string; status: string; attempts: number; provider: string | null; last_error: string | null; created_at: string; sent_at: string | null }
+export function emailsDoc(r: { rows: Outbox[]; suppressed: number }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((o) => has(q, o.code, o.subject, o.to, o.status));
+  return { title: 'Emails', search: true, live: 60, path: '/admin/emails', blocks: [
+    { t: 'h2', text: 'Outbox' }, { t: 'quiet', text: `${r.suppressed} suppressed addresses (bounces, complaints, unsubscribes).` },
+    list(rows.map((o) => ({ id: o.id, title: `${o.code ?? ''}${o.code ? ': ' : ''}${o.subject}`, detail: [`To ${o.to}`, o.provider ? `sender ${o.provider}` : '', `${o.attempts} ${o.attempts === 1 ? 'try' : 'tries'}`, o.last_error ?? ''].filter(Boolean).join(', '), trailing: when(o.created_at), badge: { text: o.status, tone: o.status === 'sent' ? 'ok' : o.status === 'failed' ? 'bad' : 'accent' } })), q ? 'No email matches that search.' : 'No email has been queued yet.')] };
+}
+
+// ---------------------------------------------------------------- stats
+export interface Stat { code: string; value: number; suffix: string; label: string; source_note: string | null }
+export function statsDoc(rows: Stat[]): ViewDoc {
+  const blocks: Block[] = [{ t: 'quiet', text: 'A stat shows on the home page only when it has a source note of at least ten characters: where the number comes from and the date it was counted. Clear the note to hide it.' }];
+  if (!rows.length) blocks.push(list([], 'No stat yet.'));
+  for (const x of rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.label }, { t: 'badges', items: [{ text: x.source_note ? 'shown' : 'hidden', tone: x.source_note ? 'ok' : 'warn' }] },
+    form(`stat-${x.code}`, [num('value', `${x.label} value`, x.value), txt('source_note', `${x.label} source`, x.source_note ?? '', { hint: 'Source and date' })], act('stat_save', 'Save', { params: { code: x.code } }))] });
+  return { title: 'Results stats', blocks, path: '/admin/stats' };
+}
+export function statsChart(rows: Stat[]): Block[] {
+  const shown = rows.filter((x) => x.source_note).length;
+  return [{ t: 'list', title: 'Shown on the home page', items: [{ id: 'part:shown', title: 'Shown', trailing: String(shown), badge: { text: 'ok', tone: 'ok' } }, { id: 'part:hidden', title: 'Hidden', trailing: String(rows.length - shown), badge: { text: 'warn', tone: 'warn' } }] }];
+}
+
+// ---------------------------------------------------------------- team and audit
+export function teamDoc(r: { rows: Array<{ id: string; name: string; role: string; owner: boolean; active: boolean; last_sign_in_at: string | null }> }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((p) => has(q, p.name, p.role));
+  return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and roles are managed at the Almash hub. Suspending someone there ends their access here at once.' },
+    list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
+}
+export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((a) => has(q, a.actor, a.action, a.subject));
+  return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.action.replace(/_/g, ' '), detail: [a.actor, a.subject].filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
+}
+
+// ---------------------------------------------------------------- redirects
+export function redirectsDoc(r: { rows: Array<{ from: string; to: string; code: number; created_at: string }> }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((x) => has(q, x.from, x.to));
+  const blocks: Block[] = [{ t: 'h2', text: 'Add or change a redirect' },
+    form('redirect-new', [txt('from', 'Old address', '', { required: true, hint: '/old-page' }), txt('to', 'Goes to', '', { required: true, hint: '/services' }), pick('code', 'Kind', '301', [['301', 'Permanent (301)'], ['302', 'Temporary (302)']])], act('redirect_save', 'Save redirect')),
+    { t: 'quiet', text: 'A new redirect starts working within five minutes. Saving an old address that is already listed changes where it goes.' },
+    { t: 'h2', text: `Redirects (${r.rows.length})` }];
+  if (!rows.length) blocks.push(list([], q ? 'No redirect matches that search.' : 'No redirects yet.'));
+  for (const x of rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.from }, { t: 'kv', rows: [['Goes to', x.to], ['Kind', x.code === 301 ? 'Permanent' : 'Temporary'], ['Added', when(x.created_at)]] }, { t: 'button', label: 'Remove', kind: 'quiet', act: act('redirect_delete', 'Remove', { kind: 'danger', params: { from: x.from }, confirm: `Remove the redirect from ${x.from}?` }) }] });
+  return { title: 'Redirects', blocks, search: true, path: '/admin/redirects' };
+}
+
+// ---------------------------------------------------------------- wallets
+export interface Wallets { assets: Array<{ code: string; chain: string; symbol: string; name: string; contract: string | null; stable: string | null; confirmations: number; enabled: boolean; offered: boolean }>;
+  wallets: Array<{ id: string; chain: string; label: string | null; address: string | null; xpub: string | null; next_index: number; active: boolean; created_at: string; created_by: string | null; retired_at: string | null }>; settings: Record<string, unknown> }
+export function walletsDoc(w: Wallets): ViewDoc {
+  const active = w.wallets.filter((x) => x.active), old = w.wallets.filter((x) => !x.active);
+  const blocks: Block[] = [note('Paste public receiving addresses only. Never a private key, a seed or recovery phrase, or a key file: nobody at TokenRocket ever needs one here, and the site refuses them. Copy each address from the wallet itself and check the first and last characters.', 'warn'),
+    { t: 'h2', text: 'Receiving wallets in use' }];
+  if (!active.length) blocks.push(list([], 'No wallet yet, so no coin is offered to clients. Add one below.'));
+  for (const x of active) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: `${chainName(x.chain)}${x.label ? `, ${x.label}` : ''}` }, { t: 'code', text: x.xpub ? `${x.xpub.slice(0, 14)}...${x.xpub.slice(-6)} (a new address per invoice, ${x.next_index} used)` : x.address ?? '', copy: !x.xpub },
+    { t: 'quiet', text: `Since ${when(x.created_at)}${x.created_by ? `, ${x.created_by}` : ''}` },
+    { t: 'button', label: 'Stop using', kind: 'quiet', act: act('wallet_retire', 'Stop using', { kind: 'danger', params: { id: x.id }, confirm: `Stop using this ${chainName(x.chain)} wallet? Transfers still on their way to it are matched by hand under Payments.` }) }] });
+  blocks.push({ t: 'h2', text: 'Add or replace a wallet' },
+    form('wallet-new', [pick('chain', 'Network', 'bitcoin', CHAINS.map((c) => [c, chainName(c)])), txt('address', 'Receiving address'), txt('label', 'Label (optional)'), txt('xpub', 'Bitcoin only: account xpub or zpub', '', { hint: 'Instead of one address. Each invoice gets its own address; set your wallet gap limit to 200.' })], act('wallet_save', 'Save', { confirm: 'Save this receiving wallet? Saving a network that has a wallet replaces it.' })),
+    { t: 'quiet', text: 'Saving a network that has a wallet replaces it. The old one is kept on record and transfers still on their way to it are matched by hand under Payments.' },
+    { t: 'h2', text: 'Coins' });
+  if (!w.assets.length) blocks.push(list([], 'No coin is set up.'));
+  for (const a of w.assets) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: `${a.symbol} (${a.name})` }, { t: 'badges', items: [{ text: a.offered ? 'offered' : a.enabled ? 'no wallet' : 'off', tone: a.offered ? 'ok' : undefined }] }, { t: 'kv', rows: [['Network', chainName(a.chain)], ['Contract', a.contract ?? 'native coin']] },
+    form(`asset-${a.code}`, [num('confirmations', `Confirmations for ${a.symbol} on ${chainName(a.chain)}`, a.confirmations), pick('enabled', `Offer ${a.symbol} on ${chainName(a.chain)}`, String(a.enabled), [['true', 'On'], ['false', 'Off']])], act('asset_save', 'Save', { params: { code: a.code } }))] });
+  blocks.push({ t: 'quiet', text: 'Rate hold, late-payment watch and tolerances are under Settings, Crypto.' });
+  if (old.length) blocks.push(list(old.map((x) => ({ id: x.id, title: `${chainName(x.chain)}${x.label ? `, ${x.label}` : ''}`, detail: x.address ?? 'xpub', trailing: `Retired ${when(x.retired_at)}` })), '', 'Wallets no longer used'));
+  return { title: 'Wallets', blocks, path: '/admin/wallets' };
+}
+
+// ---------------------------------------------------------------- prices
+export interface PriceItem { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null; active: boolean; sort: number }
+const priceForm = (i: PriceItem | null, services: Array<{ slug: string; title: string }>): Block => form(i ? `price-${i.id}` : 'price-new', [
+  pick('service', 'Service', i?.service_slug ?? '', [['', 'Any service'], ...services.map((s): [string, string] => [s.slug, s.title])]),
+  txt('name', 'Name', i?.name ?? '', { required: true }), pick('kind', 'Kind', i?.kind ?? 'package', [['package', 'Package'], ['addon', 'Add-on']]),
+  num('usd', 'USD', usd(i?.usd_cents ?? null)), num('cad', 'CAD', usd(i?.cad_cents ?? null)), num('weeks', 'Weeks', i?.weeks ? String(i.weeks) : ''),
+  ...(i ? [pick('active', 'Shown', String(i.active), [['true', 'On'], ['false', 'Off']])] : []),
+  long('detail', 'What is included (shown on the proposal)', i?.detail ?? '')], act('price_save', i ? 'Save' : 'Add', { params: i ? { id: i.id } : undefined }));
+export function pricesDoc(r: { items: PriceItem[]; services: Array<{ slug: string; title: string }> }): ViewDoc {
+  const blocks: Block[] = [{ t: 'h2', text: 'Add a package or add-on' }, priceForm(null, r.services), { t: 'h2', text: 'Price list' }];
+  if (!r.items.length) blocks.push(list([], 'No prices yet. Proposals can still be written line by line until our prices are entered here.'));
+  for (const i of r.items) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: i.name }, { t: 'badges', items: [{ text: i.active ? i.kind : 'off', tone: i.active ? 'ok' : undefined }] }, { t: 'quiet', text: [money(i.usd_cents, 'usd'), money(i.cad_cents, 'cad')].filter(Boolean).join(' / ') }, priceForm(i, r.services)] });
+  return { title: 'Prices', blocks, path: '/admin/prices' };
+}
+
+// ---------------------------------------------------------------- statement of work
+export function sowDoc(a: { title?: string; version?: number; body?: string; versions: Array<{ version: number; published_at: string }> }): ViewDoc {
+  return { title: 'Statement of work', path: '/admin/sow', blocks: [{ t: 'h2', text: `Current wording, version ${a.version ?? 1}` },
+    { t: 'quiet', text: 'Fields: number, provider, client_name, client_company, project_name, date, summary, lines, milestones, subtotal, tax, total, deposit, deposit_pct, balance_days, cancel_pct. Lines starting with # are the title, ## a heading, - a list item. Have counsel review any change.' },
+    form('sow', [txt('title', 'Title', a.title ?? 'Statement of work'), long('body', 'Text', a.body ?? '')], act('sow_publish', 'Publish a new version', { confirm: 'Publish a new version? It applies to proposals sent from now on.' })),
+    list(a.versions.map((v) => ({ id: String(v.version), title: `Version ${v.version}`, trailing: when(v.published_at) })), 'No version yet.', 'Versions')] };
+}
+
+// ---------------------------------------------------------------- alert rules
+export interface Rule { rule: string; label: string; grp: string; who: string[]; tier: string; topic: string; enabled: boolean; fixed: boolean; hint: string | null }
+export function alertsDoc(r: { rows: Rule[] }): ViewDoc {
+  const blocks: Block[] = [{ t: 'h2', text: 'Staff alerts' }, { t: 'quiet', text: 'Urgent alerts show at once, even in a person\'s quiet hours. Ordinary alerts wait until their quiet hours end. Every change is in the audit log.' }];
+  if (!r.rows.length) blocks.push(list([], 'No alert rule yet.'));
+  for (const x of r.rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.label }, ...(x.hint ? [{ t: 'quiet', text: x.hint } as Block] : []),
+    form(`rule-${x.rule}`, [...(x.fixed ? [] : [flag('enabled', 'On', x.enabled), pick('tier', 'How loud', x.tier, TIERS)]), ...ROLES.map((role) => flag(`who_${role}`, `Alert ${role}`, x.who.includes(role)))], act('alert_rule_save', 'Save', { params: { rule: x.rule, fixed: x.fixed, tier_fixed: x.tier } }))] });
+  return { title: 'Alert rules', blocks, path: '/admin/alerts' };
+}
+/** The door params for alert_rule_save, as the website form sends them: a ticked switch is "on", ticked roles are one comma list. */
+export function alertParams(b: Record<string, unknown>): Record<string, unknown> {
+  const fixed = b.fixed === true || b.fixed === 'true';
+  const p: Record<string, unknown> = { rule: String(b.rule ?? ''), enabled: fixed || b.enabled === true ? 'on' : undefined, tier: fixed ? String(b.tier_fixed ?? '') : String(b.tier ?? '') };
+  const who = ROLES.filter((r) => b[`who_${r}`] === true);
+  if (who.length) p.who = who.join(',');
+  return p;
+}
+
+// ---------------------------------------------------------------- settings
+export interface SettingRow { key: string; value: unknown; grp: string; label: string; is_public: boolean }
+export interface EmailRule { template: string; label: string | null; default: 'now' | 'digest' | 'off'; mine: 'now' | 'digest' | 'off' | null; locked: boolean }
+const WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
+export function settingsDoc(rows: SettingRow[], rules: EmailRule[], q: string | null): ViewDoc {
+  const blocks: Block[] = [{ t: 'h2', text: 'Emails to you' }, { t: 'quiet', text: 'Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.' }];
+  if (!rules.length) blocks.push(list([], 'No staff emails yet.'));
+  for (const r of rules) {
+    const name = r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' ');
+    blocks.push(r.locked ? { t: 'card', blocks: [{ t: 'p', text: name }, { t: 'quiet', text: 'Always at once' }] }
+      : { t: 'card', blocks: [{ t: 'p', text: name }, form(`mail-${r.template}`, [pick('mode', 'How it comes', r.mine ?? '', [['', `Default (${WORD[r.default]})`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]])], act('email_rule_set', 'Save', { params: { template: r.template } }))] });
+  }
+  const shown = rows.filter((x) => has(q, x.label, x.key, x.grp));
+  const groups = [...new Set(shown.map((x) => x.grp))];
+  if (!groups.length) blocks.push(list([], 'No setting matches that search.'));
+  for (const g of groups) {
+    blocks.push({ t: 'h2', text: g.charAt(0).toUpperCase() + g.slice(1) });
+    for (const x of shown.filter((s) => s.grp === g)) {
+      const scalar = typeof x.value === 'string' || typeof x.value === 'number' || typeof x.value === 'boolean';
+      blocks.push({ t: 'card', blocks: [...(x.is_public ? [{ t: 'badges', items: [{ text: 'shown on the site' }] } as Block] : []),
+        form(`set-${x.key}`, [scalar ? txt('value', x.label, JSON.stringify(x.value)) : long('value', x.label, JSON.stringify(x.value, null, 1))], act('setting_set', 'Save', { params: { key: x.key } }))] });
+    }
+    blocks.push({ t: 'quiet', text: 'Text is written in double quotes, numbers plain, lists in square brackets.' });
+  }
+  return { title: 'Settings', blocks, search: true, path: '/admin/settings' };
+}
+
+// ---------------------------------------------------------------- company documents
+export interface CompanyDoc { id: string; kind: string; title: string; current_version: number; archived_at: string | null; updated_at: string }
+export function companyDocsDoc(documents: CompanyDoc[], archived: boolean, q: string | null): ViewDoc {
+  const rows = documents.filter((d) => has(q, d.title, d.kind));
+  const pull: PullAct[] = [{ id: 'arch', label: archived ? 'Hide archived' : 'Show archived', to: archived ? '/admin/company-documents' : '/admin/company-documents?status=archived' }];
+  return { title: 'Company documents', search: true, pull, path: '/admin/company-documents', blocks: [
+    note('Adding a PDF needs a file picker, which the app does not have yet. Use the website to upload a new document or a new version. Everything else on this page works here.', 'warn'),
+    { t: 'quiet', text: archived ? 'Showing all documents, archived too.' : 'Showing current documents.' },
+    list(rows.map((d) => ({ id: d.id, title: d.title, detail: `${KINDS.find(([k]) => k === d.kind)?.[1] ?? d.kind}, version ${d.current_version}`, trailing: when(d.updated_at), badge: { text: d.archived_at ? 'Archived' : 'Current', tone: d.archived_at ? 'accent' : 'ok' }, to: `/admin/company-documents/${d.id}` })), q ? 'No document matches that search.' : 'No documents yet.')] };
+}
+export interface CompanyDocFull { id: string; kind: string; title: string; notes: string | null; current_version: number; archived_at: string | null; versions: Array<{ version: number; bytes: number; sha256: string; note: string | null; uploaded_by: string | null; created_at: string }> }
+export function companyDocDoc(d: CompanyDocFull): ViewDoc {
+  return { title: d.title, path: `/admin/company-documents/${d.id}`, blocks: [
+    form('doc-details', [txt('title', 'Title', d.title, { required: true }), pick('kind', 'Kind', d.kind, KINDS), long('notes', 'Notes', d.notes ?? '')], act('company_document_set', 'Save details', { params: { id: d.id } })),
+    { t: 'button', label: d.archived_at ? 'Restore this document' : 'Archive this document', kind: 'quiet', act: act('company_document_set', d.archived_at ? 'Restore this document' : 'Archive this document', { params: { id: d.id, archived: d.archived_at ? 'false' : 'true' }, confirm: d.archived_at ? undefined : 'Archive this document?' }) },
+    ...(d.archived_at ? [] : [note(`Uploading version ${d.current_version + 1} needs a file picker, which the app does not have yet. Use the website for it.`, 'warn')]),
+    list(d.versions.map((v) => ({ id: String(v.version), title: `v${v.version}`, detail: [v.note, v.uploaded_by].filter(Boolean).join(', '), trailing: `${Math.max(1, Math.round(v.bytes / 1024))} KB, ${when(v.created_at)}` })), 'No version yet.', 'Versions')] };
+}

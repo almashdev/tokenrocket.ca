@@ -1,75 +1,85 @@
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import type { NotifyPrefs } from '../api';
 import { api, biometricOn, setBiometric, setToken } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { sessionChanged } from '../account-paths';
+import { Button, Card, Field, H1, H2, Note, P, Reveal, Screen, Skeleton, success, useTheme, space } from '../ui';
 
-const CHANNEL = { email: 'Email', push: 'Alert' } as const;
-export function Settings({ signedOut }: { signedOut: () => void }) {
+// The client's Notifications tab (the website's /account/notifications) plus what only a phone has: app alerts on this
+// phone and Face ID or fingerprint unlock. Invoices, receipts, payment instructions, agreements and sign-in links are
+// locked: they always arrive. Sign out ends this phone's session in the database.
+const CHANNEL = { email: 'Email', push: 'App' } as const;
+const FREQ = [['instant', 'As it happens'], ['daily', 'One email a day'], ['weekly', 'One email a week']] as const;
+export function Settings(_: { path?: string }) {
   const { c } = useTheme();
   const [p, setP] = useState<NotifyPrefs | null>(null); const [bio, setBio] = useState(false);
   const [qf, setQf] = useState(''); const [qt, setQt] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [busy, setBusy] = useState(false);
-  useEffect(() => { api.notifications().then((r) => { if (r.ok) { setP(r.data); setQf(r.data.quiet_from === null ? '' : String(r.data.quiet_from)); setQt(r.data.quiet_to === null ? '' : String(r.data.quiet_to)); } }); biometricOn().then(setBio); }, []);
+  useEffect(() => {
+    api.notifications().then((r) => { if (r.ok) { setP(r.data); setQf(r.data.quiet_from === null ? '' : String(r.data.quiet_from)); setQt(r.data.quiet_to === null ? '' : String(r.data.quiet_to)); } else setMsg({ kind: 'bad', text: r.error }); });
+    biometricOn().then(setBio);
+  }, []);
   const flip = (topic: string, ch: keyof typeof CHANNEL) => setP((x) => x && { ...x, topics: x.topics.map((t) => (t.topic === topic ? { ...t, [ch]: !t[ch] } : t)) });
+  const hr = (v: string) => (/^([0-9]|1[0-9]|2[0-3])$/.test(v.trim()) ? Number(v.trim()) : null);
+  const bad = [qf, qt].some((v) => v.trim() !== '' && hr(v) === null);
   async function save() {
     if (!p) return;
     setBusy(true);
-    const hr = (v: string) => (/^([0-9]|1[0-9]|2[0-3])$/.test(v) ? Number(v) : null);
     const r = await api.saveNotifications({ frequency: p.frequency, quiet_from: hr(qf), quiet_to: hr(qt), email: p.topics.filter((t) => t.email).map((t) => t.topic), push: p.topics.filter((t) => t.push).map((t) => t.topic) });
     setBusy(false);
-    setMsg(r.ok ? { kind: 'ok', text: 'Saved. Locked notices always come at once.' } : { kind: 'bad', text: r.error });
+    setMsg(r.ok ? { kind: 'ok', text: 'Saved.' } : { kind: 'bad', text: r.error });
     if (r.ok) success();
   }
+  const row = { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m } as const;
   return (
-    <ScrollView>
-      <Screen>
-        <H1>Settings</H1>
-        <Card>
-          <P>Phone alerts</P>
-          <Button title="Turn alerts on" onPress={async () => { const r = await turnOnAlerts(); setMsg({ kind: r.ok ? 'ok' : 'bad', text: r.message }); }} />
-          <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
-        </Card>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-            <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
-            <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
-          </View>
-        </Card>
-        <Card>
-          <P>What we send you</P>
-          {p === null ? <Skeleton rows={3} height={40} /> : <>
-            {p.topics.map((t) => (
-              <View key={t.topic} style={{ gap: space.xs }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}</Text>
-                {t.locked ? <P quiet>Always sent: it is about money, agreements or your sign-in.</P> : null}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
-                  {(Object.keys(CHANNEL) as Array<keyof typeof CHANNEL>).map((ch) => (
-                    <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                      <Switch value={t[ch] || t.locked} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} by ${CHANNEL[ch]}`} />
-                      <Text style={{ color: c.text2 }}>{CHANNEL[ch]}</Text>
-                    </View>
-                  ))}
+    <Screen>
+      <H1>Notifications</H1>
+      <Reveal i={0}><Card>
+        <H2>What we tell you about</H2>
+        <P quiet>Pick what you want, by email and in the app. Locked items always reach you, because they are about money, agreements or your sign-in.</P>
+        {p === null ? <Skeleton lines={4} /> : p.topics.map((t) => (
+          <View key={t.topic} style={{ gap: space.xs }}>
+            <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}{t.locked ? <Text style={{ color: c.text2, fontWeight: '400' }}> (always sent)</Text> : null}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
+              {(Object.keys(CHANNEL) as Array<keyof typeof CHANNEL>).map((ch) => (
+                <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                  <Switch value={t[ch] || t.locked} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} ${ch === 'email' ? 'by email' : 'in the app'}`} />
+                  <Text style={{ color: c.text2 }}>{CHANNEL[ch]}</Text>
                 </View>
-              </View>
-            ))}
-            <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>How often</Text>
-            <View style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
-              {(['instant', 'daily', 'weekly'] as const).map((f) => <Button key={f} kind={p.frequency === f ? 'primary' : 'quiet'} title={f === 'instant' ? 'Straight away' : f === 'daily' ? 'Daily' : 'Weekly'} onPress={() => setP({ ...p, frequency: f })} />)}
+              ))}
             </View>
-            <Field label="Quiet from (hour, 0 to 23, Toronto time)" value={qf} onChangeText={setQf} keyboardType="number-pad" maxLength={2} />
-            <Field label="Quiet until (hour, 0 to 23)" value={qt} onChangeText={setQt} keyboardType="number-pad" maxLength={2} />
-          </>}
-          <Button title="Save choices" onPress={save} busy={busy} disabled={!p} />
-        </Card>
+          </View>
+        ))}
+      </Card></Reveal>
+      <Reveal i={1}><Card>
+        <H2>When</H2>
+        {p ? <>
+          <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>How often</Text>
+          <View style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
+            {FREQ.map(([f, label]) => <Button key={f} kind={p.frequency === f ? 'primary' : 'quiet'} title={label} onPress={() => setP({ ...p, frequency: f })} />)}
+          </View>
+          <Field label="Quiet from (hour, 0 to 23)" value={qf} onChangeText={setQf} keyboardType="number-pad" maxLength={2} placeholder="No quiet hours" />
+          <Field label="Quiet until (hour, 0 to 23)" value={qt} onChangeText={setQt} keyboardType="number-pad" maxLength={2} placeholder="No quiet hours" />
+          <P quiet>Times are Toronto time. A daily or weekly digest arrives at 08:00 (Mondays for weekly). Locked items ignore these settings.</P>
+        </> : <Skeleton lines={2} />}
+        {bad ? <Text style={{ color: c.text2 }}>Still needed: an hour from 0 to 23, or leave it empty</Text> : null}
+        <Button title="Save notifications" onPress={save} busy={busy} disabled={!p || bad} />
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
-        <Card>
-          <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL('https://tokenrocket.ca/account/profile')} />
-          <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut().catch(() => null); await setToken(null); signedOut(); }} />
-        </Card>
-      </Screen>
-    </ScrollView>
+      </Card></Reveal>
+      <Reveal i={2}><Card>
+        <H2>This phone</H2>
+        <Button title="Turn alerts on" onPress={async () => { const r = await turnOnAlerts(); setMsg({ kind: r.ok ? 'ok' : 'bad', text: r.message }); }} />
+        <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
+        <View style={row}>
+          <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
+          <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
+        </View>
+      </Card></Reveal>
+      <Reveal i={3}><Card>
+        <P quiet>To delete your account, open Profile.</P>
+        <Button kind="quiet" title="Sign out" onPress={async () => { await turnOffAlerts().catch(() => null); await api.signOut().catch(() => null); await setToken(null); sessionChanged(); }} />
+      </Card></Reveal>
+    </Screen>
   );
 }

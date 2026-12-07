@@ -17,7 +17,9 @@ import { challengeOf, newVerifier, openCode, openFlow, openToken, sameText, seal
 //    records staff_sign_in. Nothing is checked twice in two ways: the app path reuses that route as it is.
 // 3. /sso/app (appHandoff below) needs that fresh session (made after the flow began, never an older cookie), signs a
 //    2 minute one-time code bound to the verifier's hash and the session id, removes the browser's staff cookie and sends
-//    the browser to tokenrocket://staff-callback?code=...&state=....
+//    the browser to the universal link https://tokenrocket.ca/app/staff-callback?code=...&state=....
+//    (iOS universal link, Android App Link; the page there is only a fallback for a phone without the app). The old
+//    tokenrocket:// callback is accepted by the app for one release but the server never issues it.
 // 4. App: POST /auth/staff/exchange { code, verifier }. A code is used once (app.sso_jti_remember) and only with the
 //    verifier from step 1, so a code caught by another app on the phone is worthless. The answer is the bearer token.
 // 5. App: POST /auth/staff/sign-out revokes the hub session id (app.session_revoke); the token stops at once.
@@ -64,7 +66,7 @@ export async function confirmPage(req: Request): Promise<Response> {
 export async function appHandoff(req: Request): Promise<Response> {
   const h = new Headers({ 'cache-control': 'no-store' });
   if (req.method !== 'POST' || (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin)) return new Response(null, { status: 303, headers: { location: '/sign-in', 'cache-control': 'no-store' } });
-  const to = (q: Record<string, string>) => { h.set('location', `tokenrocket://staff-callback?${new URLSearchParams(q)}`); return new Response(null, { status: 302, headers: h }); };
+  const to = (q: Record<string, string>) => { h.set('location', `${env.appUrl}/app/staff-callback?${new URLSearchParams(q)}`); return new Response(null, { status: 302, headers: h }); };
   const s = env.sessionSecret;
   const flow = openFlow(new URL(req.url).searchParams.get('f'), s);
   if (!s || !flow) return to({ problem: 'state' });

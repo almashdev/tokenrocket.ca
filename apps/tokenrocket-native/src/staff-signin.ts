@@ -10,10 +10,10 @@ export const PROBLEM: Record<string, string> = {
 };
 
 export type Callback = { code: string; state: string } | { problem: string };
-/** What came back in tokenrocket://staff-callback?..., or null when the link is something else. */
+/** What came back in https://tokenrocket.ca/app/staff-callback?... (universal link / App Link), or the old tokenrocket://staff-callback?... (accepted for one release), or null when the link is something else. */
 export function readCallback(url: string | null | undefined): Callback | null {
   if (!url) return null;
-  const m = /^tokenrocket:\/\/\/?staff-callback\?([^#]*)/.exec(url);
+  const m = /^(?:https:\/\/(?:www\.)?tokenrocket\.ca\/app\/staff-callback|tokenrocket:\/\/\/?staff-callback)\?([^#]*)/.exec(url);
   if (!m) return null;
   const q = new URLSearchParams(m[1]);
   const code = q.get('code'), state = q.get('state'), problem = q.get('problem');

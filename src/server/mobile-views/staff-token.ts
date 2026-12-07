@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 // the client token, which uses the label "client"). No JWT, so there is no algorithm to confuse.
 //
 //   flow  : made by POST /auth/staff/start, rides through the browser in /sso/app?f=..., lives 10 minutes.
-//   code  : made by /sso/app after the hub sign-in, sent to the app in tokenrocket://staff-callback, lives 2 minutes, used once.
+//   code  : made by /sso/app after the hub sign-in, sent to the app in https://tokenrocket.ca/app/staff-callback, lives 2 minutes, used once.
 //   token : the app's bearer token, bound to the hub session id (sid), lives at most 12 hours.
 
 export const FLOW_S = 600;

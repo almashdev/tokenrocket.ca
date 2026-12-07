@@ -3,5 +3,7 @@
 import { nativeShell } from '@almash/kit/native/shell';
 export type { AppPlatform, AppShell } from '@almash/kit/native/shell';
 
-const shell = nativeShell({ uaName: 'TokenRocketApp', appId: 'ca.tokenrocket.app', hosts: ['tokenrocket.ca', 'www.tokenrocket.ca'] });
+const shell = nativeShell({ uaName: 'TokenRocketApp', appId: 'ca.tokenrocket.app', hosts: ['tokenrocket.ca', 'www.tokenrocket.ca'],
+  // downloads stay in the browser so the file opens; /app/* (the staff sign-in callback) opens in the app
+  excludePaths: ['/account/documents/*', '/account/invoices/*', '/account/projects/*/wallet', '/account/projects/*/calendar', '/investor/file/*', '/investor/documents/*'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

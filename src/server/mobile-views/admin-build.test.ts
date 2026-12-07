@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as B from './admin-build.ts';
+import * as H from './admin-build-health.ts';
+import * as L from './admin-build-learn.ts';
+import type { Block, ViewDoc } from './types.ts';
+
+const forms = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b])).filter((b) => b.t === 'form');
+const acts = (d: ViewDoc): string[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b])).flatMap((b) => (b.t === 'form' ? [b.submit.act] : b.t === 'button' && b.act ? [b.act.act] : []));
+const noDash = (d: ViewDoc) => assert.ok(!JSON.stringify(d).match(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)), 'no long dashes');
+
+test('clients: a card per client, close act with confirm, empty state', () => {
+  const d = B.clientsDoc([{ id: 'c1', name: 'Ada', email: 'ada@example.test', company: 'Acme', created_at: '2026-01-01T00:00:00Z', activated_at: '2026-01-02T00:00:00Z', last_sign_in_at: null, delete_asked_at: '2026-02-01T00:00:00Z', closed_at: null, terms_version: 'v2', terms_accepted_at: null, terms_current: true, projects: 2 }], null);
+  assert.deepEqual(acts(d), ['client_close']);
+  const btn = (d.blocks[0] as Extract<Block, { t: 'card' }>).blocks.find((b) => b.t === 'button') as Extract<Block, { t: 'button' }>;
+  assert.equal(btn.act?.params?.id, 'c1'); assert.ok(btn.act?.confirm);
+  const e = B.clientsDoc([], null).blocks[0] as Extract<Block, { t: 'list' }>;
+  assert.equal(e.empty, 'No client accounts yet.'); noDash(d);
+});
+test('wallets: warning first, same door names as the website', () => {
+  const d = B.walletsDoc({ assets: [{ code: 'btc', chain: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', contract: null, stable: null, confirmations: 3, enabled: true, offered: true }], wallets: [{ id: 'w1', chain: 'bitcoin', label: null, address: 'bc1qexample', xpub: null, next_index: 0, active: true, created_at: '2026-01-01T00:00:00Z', created_by: null, retired_at: null }], settings: {} });
+  assert.equal(d.blocks[0]!.t, 'note');
+  assert.deepEqual([...new Set(acts(d))].sort(), ['asset_save', 'wallet_retire', 'wallet_save']); noDash(d);
+});
+test('alerts: params match the website form (switch is on, roles are one list)', () => {
+  assert.deepEqual(B.alertParams({ rule: 'r', enabled: true, tier: 'urgent', who_admin: true, who_sales: true, who_finance: false }), { rule: 'r', enabled: 'on', tier: 'urgent', who: 'admin,sales' });
+  assert.equal(B.alertParams({ rule: 'r', enabled: false, tier: 'normal' }).enabled, undefined);
+  assert.deepEqual(B.alertParams({ rule: 'r', fixed: true, tier_fixed: 'urgent', who_admin: true }), { rule: 'r', enabled: 'on', tier: 'urgent', who: 'admin' });
+});
+test('settings: scalar is one line, list is a long field, email rules listed', () => {
+  const d = B.settingsDoc([{ key: 'a', value: 'x', grp: 'seo', label: 'A', is_public: true }, { key: 'b', value: [1], grp: 'seo', label: 'B', is_public: false }], [{ template: 'staff_x', label: null, default: 'digest', mine: null, locked: false }], null);
+  const f = forms(d).map((b) => (b as Extract<Block, { t: 'form' }>).fields[0]!.kind);
+  assert.deepEqual(f, ['select', 'text', 'long']); assert.equal(d.search, true);
+});
+test('kpis: bars carry the target tone, week chips', () => {
+  const b: H.Board = { week: '2026-11-30', prev: '2026-11-23', next: null, target_min: 5, rate_target_pct: 80, people: [{ id: '1', name: 'A', role: 'sales', claimed: 4, replied: 4, replied_on_time: 2, won: 1, messages_sent: 3, milestones_delivered: 0 }] };
+  const ch = H.kpisChart(b)[0] as Extract<Block, { t: 'list' }>;
+  assert.equal(ch.items[0]!.id, 'bar:0'); assert.equal(ch.items[0]!.trailing, '50'); assert.equal(ch.items[0]!.badge?.tone, 'warn');
+  assert.equal(H.kpisDoc(b).pull?.length, 1);
+});
+test('bugs: detail has the triage form with the website door name', () => {
+  const d = H.bugDoc({ id: 'b', number: 'BUG-1', status: 'new', severity: 'annoying', portal: 'staff', page_path: '/staff', happened: 'It broke', created_at: '2026-01-01T00:00:00Z', fixed_in: null, screenshot_count: 0, reporter: null });
+  assert.deepEqual(acts(d), ['bug_report_update']); noDash(d);
+});
+test('self-healing: money incidents get no save-as-fix; toggle sends a boolean', () => {
+  const inc = (money: boolean) => ({ id: 'i', number: 1, title: 'T', detail: null, status: 'escalated' as const, money, last_seen: '', attempts: 0, healed_at: null, healed_by: null, escalation_reason: 'why', resolution_note: null, tried: [] });
+  const s = (money: boolean): H.Heal => ({ enabled: true, counts: { open: 0, escalated: 1, healed_7d: 0, healed_by_playbook_7d: 0, attempts_7d: 0 }, incidents: [inc(money)], playbooks: [{ id: 'p', title: 'P', action_label: 'x', enabled: true, successes: 0, failures: 0, disabled_reason: null }], actions: [{ key: 'k', label: 'K' }], server: { reported_at: null, web_tag: null, web_health: null, disk_pct: null, cert_days: null }, note: 'n' });
+  assert.ok(acts(H.healDoc(s(false))).includes('heal_save_fix')); assert.ok(!acts(H.healDoc(s(true))).includes('heal_save_fix'));
+  assert.ok(acts(H.healDoc(s(true))).includes('heal_playbook_toggle'));
+  assert.equal(H.healChart(s(false))[0]!.t, 'list');
+});
+test('seo: not connected shows the plain refusal, no connect button', () => {
+  const link = { status: 'not_connected', account_email: null, property: null, last_sync_at: null, last_error: null, window_start: null, window_end: null, clicks: 0, impressions: 0, ctr: null, position: null, sitemap_path: null, sitemap_at: null, sitemap_error: null };
+  const d = H.seoDoc({ link, pages: [], queries: [], striking: [], coverage: {}, wanted: 0, not_indexed: [], runs: [], indexnow: { key_set: false, waiting: 0, sent: 0, failed: 0, last_sent: null }, scope: '' }, false, null);
+  assert.ok(d.blocks.some((b) => b.t === 'note')); assert.deepEqual(acts(d), []); noDash(d);
+});
+test('deck and academy build native blocks', () => {
+  const d = L.deckDoc({ business: 'T', title: 'Deck', slides: [{ kind: 'title', title: 'T', subtitle: 's' }, { kind: 'figures', title: 'F', figures: [{ label: 'a', value: '1', source: 'x' }] }, { kind: 'updates', title: 'U' }] }, [{ id: 'u', title: 'R', date: null, summary: 's', points: ['p'] }]);
+  assert.equal(d.title, 'Deck'); assert.ok(d.blocks.filter((b) => b.t === 'card').length >= 4);
+  const a = L.academyDoc({ settings: { pass_bps: 8000, gate: true, updated_at: '' }, paths: [], progress: [], sections: [{ slug: 's-one', title: 'One', blurb: '', edited: false, edited_at: null, lessons: [{ id: 'l', sort: 0, title: 'L', scenes: [{ caption: 'c', points: ['p'] }] }], questions: [{ id: 'q', sort: 0, prompt: 'P', options: ['a', 'b'], answer: 1, explain: '' }] }] } as never);
+  assert.ok(acts(a).includes('academy_save')); const f = forms(a)[0] as Extract<Block, { t: 'form' }>; assert.equal(f.fields[0]!.value, '80');
+});
+test('hubs list the pages of each tab', () => {
+  for (const g of ['money', 'content', 'team', 'health']) assert.ok((B.hubDoc(g, null).blocks[0] as Extract<Block, { t: 'list' }>).items.length >= 2);
+});

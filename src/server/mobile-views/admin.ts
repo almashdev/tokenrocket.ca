@@ -1,2 +1,119 @@
 import 'server-only';
-// Views for the admin area (REQ-094). Register each with view({ route, auth, get, acts }).
+// Views for the admin area (REQ-094): every /admin page as a server view with auth 'admin'. Each GET reads what the website
+// page reads (same app.door call, through mobileDoor); each act is the same door name or rpc as the website's server action.
+// Step-up: the website runs every Admin write at aal2 and has no second check; mobileDoor also sends aal2, and the mobile
+// sign-in issues a token only after the hub's two-step check, so the rule is the same. The database checks the role again.
+import type { ActResult, Block, ViewDoc } from './types';
+import { refuse, view, type Ctx } from './index';
+import { mobileDoor } from './staff-auth';
+import { rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { deck } from '@/content/deck';
+import updates from '@/content/deck-updates.json';
+import type { DeckUpdate } from '@almash/kit/learn';
+import { parseAdminChange, learnError } from '@almash/kit/learn';
+import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink } from '@almash/kit/investor';
+import { learn } from '@/features/learn/server';
+import { investorDeps } from '@/server/investor';
+import * as B from './admin-build';
+import * as H from './admin-build-health';
+import * as L from './admin-build-learn';
+
+type St = NonNullable<Ctx['staff']>;
+const me = (c: Ctx): St => c.staff as St;
+const q = (c: Ctx) => c.query.get('q');
+const read = <T>(c: Ctx, name: string, p: Record<string, unknown> = {}, call: 'admin_read' | 'staff_read' = 'admin_read') => mobileDoor<T>(me(c), call, name, p);
+const UUID = /^[0-9a-f-]{36}$/;
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** The door params a website form would send: a ticked switch is "on", an unticked one is left out, empty values stay. */
+export function plain(b: Record<string, unknown>): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(b)) { if (v === true) o[k] = 'on'; else if (v !== false && v !== null && v !== undefined) o[k] = v; }
+  return o;
+}
+/** Like the website's setting form: the value is JSON; text in double quotes, numbers plain, lists in square brackets. */
+export function settingParams(b: Record<string, unknown>): Record<string, unknown> {
+  try { return { key: str(b.key), value: JSON.parse(str(b.value)) }; } catch { return refuse('bad_request', 'That value is not valid. Check the format and try again.'); }
+}
+const door = (name: string, fix: (b: Record<string, unknown>) => Record<string, unknown> = plain, message = 'Saved.') => async (c: Ctx): Promise<ActResult> => {
+  await mobileDoor(me(c), 'admin_do', name, fix(c.body));
+  return { message };
+};
+const run = (fn: 'heal_resolve' | 'heal_save_fix' | 'heal_playbook_toggle', p: (b: Record<string, unknown>) => Record<string, unknown>, done: (b: Record<string, unknown>) => string) => async (c: Ctx): Promise<ActResult> => {
+  await rpc(fn, { p_by: me(c).id, p: p(c.body) });
+  return { message: done(c.body) };
+};
+const form = (b: Record<string, unknown>): FormData => { const f = new FormData(); for (const [k, v] of Object.entries(b)) f.set(k, v === true ? 'on' : v === false || v == null ? '' : String(v)); return f; };
+const investor = (fn: typeof adminSaveInvestor) => async (c: Ctx): Promise<ActResult> => {
+  const r = await fn(investorDeps(), me(c).id, form(c.body));
+  if (!r.ok) return refuse('refused', r.message, 422);
+  return { message: r.message };
+};
+
+/** A page with a chart strip: `?chart=1` answers the chart blocks only (the app draws them above the page). */
+function charted<T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T, c: Ctx) => ViewDoc, chart: (d: T) => Block[], acts?: Record<string, (c: Ctx) => Promise<ActResult>>) {
+  view({ route, auth: 'admin', acts, get: async (c) => { const d = await load(c); return c.query.get('chart') === '1' ? { title: '', blocks: chart(d) } : build(d, c); } });
+}
+const plainView = <T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T, c: Ctx) => ViewDoc, acts?: Record<string, (c: Ctx) => Promise<ActResult>>) => view({ route, auth: 'admin', acts, get: async (c) => build(await load(c), c) });
+
+// ---- overview and the tab hubs
+plainView('/admin', (c) => read<B.Health>(c, 'health'), (h) => B.hubDoc('overview', h));
+plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
+
+// ---- clients, money, content, team
+plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c)), { client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
+plainView('/admin/emails', (c) => read<{ rows: B.Outbox[]; suppressed: number }>(c, 'outbox', { limit: 100 }), (r, c) => B.emailsDoc(r, q(c)));
+plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));
+plainView('/admin/audit', (c) => read<Parameters<typeof B.auditDoc>[0]>(c, 'audit', { limit: 200 }), (r, c) => B.auditDoc(r, q(c)));
+plainView('/admin/redirects', (c) => read<Parameters<typeof B.redirectsDoc>[0]>(c, 'redirects'), (r, c) => B.redirectsDoc(r, q(c)), {
+  redirect_save: door('redirect_save', (b) => ({ from: str(b.from), to: str(b.to), code: Number.parseInt(str(b.code) || '301', 10) })),
+  redirect_delete: door('redirect_delete', (b) => ({ from: str(b.from) }), 'The redirect is removed.') });
+plainView('/admin/wallets', (c) => read<B.Wallets>(c, 'wallets', {}), (w) => B.walletsDoc(w), {
+  wallet_save: door('wallet_save', (b) => ({ chain: str(b.chain), address: str(b.address), label: str(b.label), xpub: str(b.xpub) })),
+  wallet_retire: door('wallet_retire', (b) => ({ id: str(b.id) }), 'The wallet is no longer used.'),
+  asset_save: door('asset_save', (b) => ({ code: str(b.code), confirmations: str(b.confirmations), enabled: str(b.enabled) })) });
+plainView('/admin/prices', (c) => read<Parameters<typeof B.pricesDoc>[0]>(c, 'prices'), (r) => B.pricesDoc(r), { price_save: door('price_save') });
+plainView('/admin/sow', (c) => read<Parameters<typeof B.sowDoc>[0]>(c, 'sow'), (a) => B.sowDoc(a), { sow_publish: door('sow_publish', (b) => ({ title: str(b.title), body: str(b.body) }), 'Published as a new version.') });
+plainView('/admin/alerts', (c) => read<{ rows: B.Rule[] }>(c, 'alert_rules'), (r) => B.alertsDoc(r), { alert_rule_save: door('alert_rule_save', B.alertParams) });
+plainView('/admin/settings', async (c) => ({ r: await read<{ rows: B.SettingRow[] }>(c, 'settings'), rules: await rpc<B.EmailRule[]>('admin_email_rules_read', { p_by: me(c).id }) }), (d, c) => B.settingsDoc(d.r.rows, d.rules, q(c)), {
+  setting_set: door('setting_set', settingParams),
+  email_rule_set: async (c) => { await rpc('admin_email_rule_set', { p_by: me(c).id, p: { template: str(c.body.template), mode: str(c.body.mode) || null } }); return { message: 'Saved.' }; } });
+plainView('/admin/company-documents', (c) => read<{ documents: B.CompanyDoc[] }>(c, 'company_documents', { archived: c.query.get('status') === 'archived' }), (r, c) => B.companyDocsDoc(r.documents, c.query.get('status') === 'archived', q(c)));
+plainView('/admin/company-documents/:id', async (c) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return read<B.CompanyDocFull>(c, 'company_documents', { id }).catch(() => refuse('not_found', 'That does not exist.', 404)); }, (d) => B.companyDocDoc(d), {
+  company_document_set: door('company_document_set', (b) => (b.archived !== undefined ? { id: str(b.id), archived: str(b.archived) } : { id: str(b.id), title: str(b.title), kind: str(b.kind), notes: str(b.notes) })) });
+
+// ---- health, stats, kpis, bug reports, seo, self-healing (with a chart strip)
+charted('/admin/health', (c) => read<B.Health>(c, 'health'), (h) => H.healthDoc(h, SCHEMA_MARKER), H.healthChart);
+charted('/admin/stats', (c) => read<{ rows: B.Stat[] }>(c, 'stats'), (r) => B.statsDoc(r.rows), (r) => B.statsChart(r.rows), { stat_save: door('stat_save', (b) => ({ code: str(b.code), value: str(b.value), source_note: str(b.source_note) })) });
+charted('/admin/kpis', (c) => { const w = c.query.get('week'); return read<H.Board>(c, 'kpis', { week: w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? w : null }); }, (b) => H.kpisDoc(b), H.kpisChart);
+view({ route: '/admin/bug-reports', auth: 'admin', get: async (c) => {
+  const s = c.query.get('status');
+  const st = s && ['new', 'triaged', 'fixed', 'wont_fix', 'open'].includes(s) ? s : 'open';
+  return H.bugsDoc(await read<{ reports: H.Bug[]; counts: Record<string, number> }>(c, 'bug_reports', { status: st, mine: false }, 'staff_read'), st, q(c));
+} });
+view({ route: '/admin/bug-reports/:id', auth: 'admin', acts: { bug_report_update: door('bug_report_update', (b) => ({ id: str(b.id), status: str(b.status), fixed_in: str(b.fixed_in), note: str(b.note) })) }, get: async (c) => {
+  const id = c.params.id ?? '';
+  if (!UUID.test(id)) return refuse('not_found', 'That does not exist.', 404);
+  return H.bugDoc(await read<H.Bug>(c, 'bug_reports', { id }, 'staff_read').catch(() => refuse('not_found', 'That does not exist.', 404)));
+} });
+charted('/admin/seo', (c) => read<H.Seo>(c, 'seo'), (d, c) => H.seoDoc(d, env.dataMode === 'fake', q(c)), H.seoChart, { gsc_sync_now: door('gsc_sync_now', () => ({}), 'The next tick will sync.'), gsc_disconnect: door('gsc_disconnect', () => ({}), 'Search Console is disconnected.'), rewrite_done: door('rewrite_done', (b) => ({ id: str(b.id), status: str(b.status) })) });
+plainView('/admin/seo/pages', (c) => read<H.Pages>(c, 'seo_pages'), (d, c) => H.seoPagesDoc(d, env.dataMode === 'fake', new Date().toISOString().slice(0, 10), q(c)), {
+  seo_chain_save: door('seo_chain_save'), seo_fact_save: door('seo_fact_save'), seo_price_save: door('seo_price_save'), seo_price_delete: door('seo_price_delete', (b) => ({ id: str(b.id) })) });
+charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).id }), (s) => H.healDoc(s), H.healChart, {
+  heal_resolve: run('heal_resolve', (b) => ({ incident: str(b.incident), note: str(b.note) }), () => 'Resolved.'),
+  heal_save_fix: run('heal_save_fix', (b) => ({ incident: str(b.incident), action: str(b.action) }), () => 'Saved to the fix library and resolved.'),
+  heal_playbook_toggle: run('heal_playbook_toggle', (b) => ({ id: str(b.id), enabled: b.enabled === true || b.enabled === 'true' }), (b) => (b.enabled === true || b.enabled === 'true' ? 'Switched on.' : 'Switched off.')) });
+
+// ---- investors, academy, deck
+plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {
+  investor_save: investor(adminSaveInvestor), investor_send_link: investor(adminSendLink), investor_save_document: investor(adminSaveDocument), investor_archive: investor(adminArchive) });
+plainView('/admin/academy', (c) => learn.admin(me(c).id), (d) => L.academyDoc(d), {
+  academy_save: async (c) => {
+    const change = parseAdminChange(form(c.body));
+    if (!change) return refuse('bad_request', 'That change was not understood.');
+    try { await learn.save(me(c).id, change); } catch (e) { return refuse('refused', learnError(e), 422); }
+    return { message: 'Saved.' };
+  } });
+plainView('/admin/deck', async () => null, () => L.deckDoc(deck, updates as DeckUpdate[]));

@@ -7,6 +7,7 @@ import { clientOfToken, endClientToken, newClientToken } from './client-session'
 import { rateKey } from './request';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
+import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
 import './mobile-views/all';
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
@@ -115,6 +116,10 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         if (!m || !(await endClientToken(m[1]))) throw new ApiRefusal('auth', 'Sign in again.', 401);
         data = {}; break;
       }
+      // staff sign-in through the hub (two-step), see mobile-views/staff-signin.ts
+      case 'POST /auth/staff/start': data = staffStart(); break;
+      case 'POST /auth/staff/exchange': data = await staffExchange(body); break;
+      case 'POST /auth/staff/sign-out': data = await staffSignOut(req); break;
       default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
     }
     }

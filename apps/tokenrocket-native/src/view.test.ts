@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { matches } from './routes.ts';
 import { split } from './path.ts';
 
 test('the view contract is the same file on the server and in the app', () => {
-  assert.equal(readFileSync(fileURLToPath(new URL('./view.ts', import.meta.url)), 'utf8'), readFileSync(fileURLToPath(new URL('../../../src/server/mobile-views/types.ts', import.meta.url)), 'utf8'));
+  assert.equal(readFileSync('src/view.ts', 'utf8'), readFileSync('../../src/server/mobile-views/types.ts', 'utf8'));
 });
 test('route patterns match like the server', () => {
   assert.equal(matches('/staff/leads/:id', '/staff/leads/abc'), true);

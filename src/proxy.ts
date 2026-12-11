@@ -28,7 +28,10 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const path = url.pathname;
   const base = { 'x-almash-schema': SCHEMA_MARKER };
   if (unusedFrameworkPath(path)) return new Response('Not found', { status: 404, headers: base });
-  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/api/webhooks/', '/api/tick', '/api/unsubscribe', '/internal/', '/api/m/'])) return crossSiteRefusal(base);
+  // Behind Caddy the request's own address is the container's: the host the visitor used is X-Forwarded-Host. Comparing the
+  // Origin with the container address refused every browser POST.
+  const seenHost = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
+  if (crossSiteWriteRefused(req.method, `${url.protocol}//${seenHost}${path}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/api/webhooks/', '/api/tick', '/api/unsubscribe', '/internal/', '/api/m/'])) return crossSiteRefusal(base);
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 

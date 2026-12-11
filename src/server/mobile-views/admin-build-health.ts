@@ -53,12 +53,13 @@ export function bugsDoc(r: { reports: Bug[]; counts: Record<string, number> }, s
     { t: 'quiet', text: `Showing ${status === 'open' ? 'new and triaged' : status.replace('_', ' ')} reports.` },
     list(rows.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [b.page_path, b.reporter?.name].filter(Boolean).join(', '), trailing: when(b.created_at), badge: { text: `${SEV_LABEL[b.severity]}, ${STATUS_LABEL[b.status]}`, tone: b.status === 'fixed' ? 'ok' : sevTone(b.severity) }, to: `/admin/bug-reports/${b.id}` })), q ? 'No report matches that search.' : 'No reports here.')] };
 }
-export function bugDoc(b: Bug): ViewDoc {
+/** `shots`: signed links to the report's pictures (made on the server, 5 minutes), in order. */
+export function bugDoc(b: Bug, shots: string[] = []): ViewDoc {
   const blocks: Block[] = [{ t: 'badges', items: [{ text: SEV_LABEL[b.severity], tone: sevTone(b.severity) }, { text: STATUS_LABEL[b.status], tone: b.status === 'fixed' ? 'ok' : undefined }, { text: b.portal }, ...(b.fixed_in ? [{ text: `fixed in ${b.fixed_in}`, tone: 'ok' as const }] : [])] },
     { t: 'quiet', text: `Sent ${when(b.created_at)} by ${b.reporter?.name ?? 'someone who has left'} on ${b.page_path}` }, { t: 'h3', text: 'What happened' }, { t: 'p', text: b.happened }];
   if (b.expected) blocks.push({ t: 'h3', text: 'What was expected' }, { t: 'p', text: b.expected });
   if (b.steps) blocks.push({ t: 'h3', text: 'Steps' }, { t: 'p', text: b.steps });
-  if (b.screenshots?.length) blocks.push({ t: 'note', tone: 'accent', text: `${b.screenshots.length} picture${b.screenshots.length === 1 ? '' : 's'} attached. The app cannot show them yet.` });
+  blocks.push(...shots.map((src, i): Block => ({ t: 'image', src, alt: `Picture ${i + 1} of ${b.number}`, fit: 'contain' })));
   if (b.admin_notes) blocks.push({ t: 'h3', text: 'Notes from the Admin' }, { t: 'p', text: b.admin_notes });
   blocks.push({ t: 'h2', text: 'Triage' }, form('triage', [pick('status', 'Status', b.status, (Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((k): [string, string] => [k, STATUS_LABEL[k]])), txt('fixed_in', 'Fixed in (release)', b.fixed_in ?? ''), long('note', 'Note', b.admin_notes ?? '')], act('bug_report_update', 'Save', { params: { id: b.id } })));
   if (b.client_logs?.length) blocks.push(list(b.client_logs.map((l, i) => ({ id: `l${i}`, title: l.msg, detail: l.kind })), '', `The browser's last ${b.client_logs.length} errors`));
@@ -88,7 +89,7 @@ export function seoDoc(d: Seo, fake: boolean, q: string | null): ViewDoc {
       { t: 'button', label: 'Sync on the next tick', kind: 'quiet', act: act('gsc_sync_now', 'Sync on the next tick') },
       { t: 'button', label: 'Disconnect', kind: 'quiet', act: act('gsc_disconnect', 'Disconnect', { kind: 'danger', confirm: 'Disconnect Search Console?' }) });
   } else blocks.push({ t: 'p', text: 'Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.' },
-    { t: 'note', tone: 'warn', text: 'Connecting asks for a Google sign-in page, which the app does not do yet. Connect it from the website; everything below then shows here.' });
+    { t: 'button', label: 'Connect Search Console', kind: 'primary', act: act('gsc_connect', 'Connect Search Console') });
   if (g.last_error) blocks.push({ t: 'note', tone: 'warn', text: g.last_error });
   blocks.push(stats([[g.window_start ? `Clicks, ${g.window_start} to ${g.window_end}` : 'Clicks (28 days)', synced ? g.clicks : 'n/a'], ['Times shown in search', synced ? g.impressions : 'n/a'], ['Average position', synced ? pos(g.position) : 'n/a'], [`Indexed, of ${inspected} checked (${d.wanted} pages wanted)`, inspected ? b.indexed : 'n/a']]));
   blocks.push({ t: 'h2', text: 'Index coverage' });

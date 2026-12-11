@@ -13,6 +13,7 @@ import { refuse, view, type Ctx } from './index';
 import type { ActResult, ViewDoc } from './types';
 import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
+import { bugShots, staffFile } from './staff-files';
 import { doorParams } from './staff-views';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
@@ -68,7 +69,7 @@ staff('/staff/accounting', async (c) => {
     const view = isView(s('view')) ? s('view') : 'tb';
     return { to: `/staff/accounting?${new URLSearchParams({ view, ...(isDay(s('from')) ? { from: s('from') } : {}), ...(isDay(s('to')) ? { to: s('to') } : {}), ...(/^\d{4}$/.test(s('account')) ? { account: s('account') } : {}) })}` };
   },
-  ledger_entry: act('ledger_entry'), ledger_period: act('ledger_period')
+  ledger_entry: act('ledger_entry'), ledger_period: act('ledger_period'), file: staffFile
 });
 staff('/staff/alerts', async (c) => {
   const [r, pr] = await Promise.all([read<Parameters<typeof V.alerts>[0]>(c, 'alerts', { limit: 100 }), read<V.AlertPrefs>(c, 'alert_prefs')]);
@@ -84,7 +85,7 @@ staff('/staff/bug-reports', async (c) => {
 });
 staff('/staff/bug-reports/:id', async (c) => {
   const b = await read<V.Bug | null>(c, 'bug_reports', { id: uuid(c) }).catch(() => null);
-  return b ? V.bugReport(b) : refuse('not_found', 'That report was not found.', 404);
+  return b ? V.bugReport(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0)) : refuse('not_found', 'That report was not found.', 404);
 });
 
 const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDb, me(c).id, body) as Promise<Record<string, unknown>>;
@@ -131,7 +132,7 @@ staff('/staff/live', async (c) => V.live(await read(c, 'live')));
 staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
-staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore') });
+staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), file: staffFile });
 staff('/staff/projects', async (c) => {
   const s = c.query.get('status') ?? '';
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
@@ -139,7 +140,7 @@ staff('/staff/projects', async (c) => {
 });
 staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }), me(c).role), {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'),
-  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), project_message: act('project_message')
+  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), project_message: act('project_message'), file: staffFile
 });
 staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }), id); }, {
   // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls

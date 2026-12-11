@@ -27,12 +27,13 @@ const nowS = (now: number) => Math.floor(now / 1000);
 const UUID = /^[0-9a-f-]{36}$/;
 const SID = /^[A-Za-z0-9_-]{8,128}$/;
 
-function seal(kind: string, o: unknown, secret: string): string {
+/** Sign a small object under a kind label (exported for the app's Search Console hand-off, kind 'gsc'). */
+export function seal(kind: string, o: unknown, secret: string): string {
   if (!secret || secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
   const p = b64(o);
   return `${p}.${mac(kind, p, secret)}`;
 }
-function open<T>(kind: string, value: string | null | undefined, secret: string | undefined): T | null {
+export function open<T>(kind: string, value: string | null | undefined, secret: string | undefined): T | null {
   if (!value || !secret || secret.length < 32 || value.length > 600) return null;
   const parts = value.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;

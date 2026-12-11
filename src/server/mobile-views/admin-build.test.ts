@@ -49,16 +49,43 @@ test('self-healing: money incidents get no save-as-fix; toggle sends a boolean',
   assert.ok(acts(H.healDoc(s(true))).includes('heal_playbook_toggle'));
   assert.equal(H.healChart(s(false))[0]!.t, 'list');
 });
-test('seo: not connected shows the plain refusal, no connect button', () => {
+test('seo: not connected shows the Connect button (the app hand-off act)', () => {
   const link = { status: 'not_connected', account_email: null, property: null, last_sync_at: null, last_error: null, window_start: null, window_end: null, clicks: 0, impressions: 0, ctr: null, position: null, sitemap_path: null, sitemap_at: null, sitemap_error: null };
   const d = H.seoDoc({ link, pages: [], queries: [], striking: [], coverage: {}, wanted: 0, not_indexed: [], runs: [], indexnow: { key_set: false, waiting: 0, sent: 0, failed: 0, last_sent: null }, scope: '' }, false, null);
-  assert.ok(d.blocks.some((b) => b.t === 'note')); assert.deepEqual(acts(d), []); noDash(d);
+  assert.deepEqual(acts(d), ['gsc_connect']); noDash(d);
+});
+test('company documents: upload forms carry a PDF field, every version downloads', () => {
+  const l = B.companyDocsDoc([], false, null);
+  const f = forms(l)[0] as Extract<Block, { t: 'form' }>;
+  assert.equal(f.submit.act, 'company_document_upload');
+  const file = f.fields.find((x) => x.kind === 'file') as Extract<typeof f.fields[number], { kind: 'file' }>;
+  assert.equal(file.accept, 'application/pdf'); assert.equal(file.maxBytes, 20 * 1024 * 1024); assert.equal(file.required, true);
+  const d = B.companyDocDoc({ id: 'd1', kind: 'policy', title: 'Privacy', notes: null, current_version: 2, archived_at: null, versions: [{ version: 2, bytes: 2048, sha256: 'x', note: 'new', uploaded_by: 'A', created_at: '2026-01-02T00:00:00Z' }, { version: 1, bytes: 1024, sha256: 'y', note: null, uploaded_by: null, created_at: '2026-01-01T00:00:00Z' }] });
+  assert.deepEqual(acts(d).sort(), ['company_document_set', 'company_document_set', 'company_document_upload', 'file', 'file']);
+  const dl = d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b])).find((b) => b.t === 'button' && b.act?.act === 'file') as Extract<Block, { t: 'button' }>;
+  assert.deepEqual(dl.act?.params, { kind: 'company', id: 'd1', v: 2, name: 'Privacy' }); noDash(d);
+  assert.ok(!forms(B.companyDocDoc({ id: 'd1', kind: 'policy', title: 'P', notes: null, current_version: 1, archived_at: '2026-01-01', versions: [] })).some((b) => (b as Extract<Block, { t: 'form' }>).submit.act === 'company_document_upload'));
+});
+test('bugs: pictures come as signed image links, whole picture shown', () => {
+  const d = H.bugDoc({ id: 'b', number: 'BUG-2', status: 'new', severity: 'cosmetic', portal: 'staff', page_path: '/staff', happened: 'x', created_at: '2026-01-01T00:00:00Z', fixed_in: null, screenshot_count: 2, reporter: null, screenshots: [{ path: 'a' }, { path: 'b' }] }, ['https://tokenrocket.ca/staff/bug-reports/shot?id=b&n=0&sig=s', 'https://tokenrocket.ca/staff/bug-reports/shot?id=b&n=1&sig=s']);
+  const imgs = d.blocks.filter((b) => b.t === 'image') as Array<Extract<Block, { t: 'image' }>>;
+  assert.equal(imgs.length, 2); assert.equal(imgs[1]!.fit, 'contain'); assert.equal(imgs[0]!.alt, 'Picture 1 of BUG-2');
+});
+test('investors: a PDF or a link per document, every version opens', () => {
+  const d = L.investorsDoc({ investors: [], library: { kinds: [{ key: 'deck', label: 'Deck', items: [{ id: 'i1', title: 'Deck', kind: 'deck', version: 2, file_kind: 'pdf', updated_at: '', updated_on: '2026-01-02', link_url: null, history: [{ id: 'v2', version: 2, created_at: '2026-01-02', file_kind: 'pdf', link_url: null, uploaded_by: 'A', note: null }] }] }] } } as never);
+  const deep = (bs: Block[]): Block[] => bs.flatMap((b) => (b.t === 'card' ? [b, ...deep(b.blocks)] : [b]));
+  const all = deep(d.blocks);
+  const open = all.find((b) => b.t === 'button' && b.act?.act === 'file') as Extract<Block, { t: 'button' }>;
+  assert.deepEqual(open.act?.params, { kind: 'investor', id: 'v2', name: 'Deck-v2' });
+  const fs = all.filter((b) => b.t === 'form') as Array<Extract<Block, { t: 'form' }>>;
+  assert.ok(fs.filter((f) => f.submit.act === 'investor_save_document').every((f) => f.fields.some((x) => x.kind === 'file' && !x.required)));
+  assert.ok(!JSON.stringify(d).includes('cannot be chosen')); noDash(d);
 });
 test('deck and academy build native blocks', () => {
   const d = L.deckDoc({ business: 'T', title: 'Deck', slides: [{ kind: 'title', title: 'T', subtitle: 's' }, { kind: 'figures', title: 'F', figures: [{ label: 'a', value: '1', source: 'x' }] }, { kind: 'updates', title: 'U' }] }, [{ id: 'u', title: 'R', date: null, summary: 's', points: ['p'] }]);
   assert.equal(d.title, 'Deck'); assert.ok(d.blocks.filter((b) => b.t === 'card').length >= 4);
   const a = L.academyDoc({ settings: { pass_bps: 8000, gate: true, updated_at: '' }, paths: [], progress: [], sections: [{ slug: 's-one', title: 'One', blurb: '', edited: false, edited_at: null, lessons: [{ id: 'l', sort: 0, title: 'L', scenes: [{ caption: 'c', points: ['p'] }] }], questions: [{ id: 'q', sort: 0, prompt: 'P', options: ['a', 'b'], answer: 1, explain: '' }] }] } as never);
-  assert.ok(acts(a).includes('academy_save')); const f = forms(a)[0] as Extract<Block, { t: 'form' }>; assert.equal(f.fields[0]!.value, '80');
+  assert.ok(acts(a).includes('academy_save')); const f = forms(a)[0] as Extract<Block, { t: 'form' }>; assert.equal((f.fields[0] as { value?: unknown }).value, '80');
 });
 test('hubs list the pages of each tab', () => {
   for (const g of ['money', 'content', 'team', 'health']) assert.ok((B.hubDoc(g, null).blocks[0] as Extract<Block, { t: 'list' }>).items.length >= 2);

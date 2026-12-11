@@ -127,6 +127,7 @@ Only write new code when no row covers the feature, and say so in the change rec
 
 - `.github/workflows/ci.yml` from the kit: check job (text check, gitleaks, lint, types, migration guard, unit, DB suite, generated types, build, smoke + contract test, SEO audit, e2e at 375 and 1440 with axe, `npm audit`) then deploy only after the check passes, with a post-deploy live check that fails the deploy on 5xx or a broken sign-in.
 - One combined CI run per release. No scheduled workflows (health runs on the server).
+- A change to `src/` merged with `[skip ci]` must first pass a local `npm run build` (a circular import broke the production build once, and unit tests and tsc did not see it).
 - Flaky is failure. No focused tests. Crawl as every role before a release.
 
 ## Look and copy

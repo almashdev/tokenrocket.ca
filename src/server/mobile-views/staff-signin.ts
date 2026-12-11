@@ -3,7 +3,7 @@ import { SESSION_LIFETIME_S, clearCookieHeader } from '@almash/kit/sso';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { SLUG } from '@/lib/schema-marker';
-import { ApiRefusal } from '../mobile';
+import { ApiRefusal } from './refusal';
 import { LOCAL_FN, currentStaff } from '../staff-session';
 import { challengeOf, newVerifier, openCode, openFlow, openToken, sameText, sealCode, sealFlow, sealToken } from './staff-token';
 

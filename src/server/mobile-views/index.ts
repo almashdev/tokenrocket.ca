@@ -1,6 +1,6 @@
 import 'server-only';
 import { createRegistry, matchRoute, type ViewDef as KitViewDef } from '@almash/kit/native-app/view-registry';
-import { ApiRefusal } from '../mobile';
+import { ApiRefusal } from './refusal';
 import type { MobileInvestor } from './account-investor';
 
 // One registry for every mobile view. A view file calls `view(...)` once per website route it covers; the app asks

@@ -10,6 +10,8 @@ import { mobileStaff } from './mobile-views/staff-auth';
 import { mobileInvestor } from './mobile-views/account-investor';
 import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
 import './mobile-views/all';
+import { ApiRefusal } from './mobile-views/refusal';
+export { ApiRefusal };
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
 // the same signed client id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days;
@@ -17,8 +19,6 @@ import './mobile-views/all';
 // per caller. Answers are { ok: true, data } or { ok: false, code, error }.
 export const API_VERSION = 1;
 export const MIN_BUILD = 1;
-type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
-export class ApiRefusal extends Error { constructor(public code: Code, message: string, public status: number) { super(message); } }
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
 const UUID = /^[0-9a-f-]{36}$/;

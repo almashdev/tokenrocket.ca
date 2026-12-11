@@ -1,6 +1,6 @@
 // Pure text helpers for the site views (REQ-094): the site stores legal texts, notes and the client guide as Markdown or
 // safe HTML; the app draws blocks, so both are turned into blocks here. No import, so node --test can run it.
-import type { Block } from './types.ts';
+import type { Block } from '@almash/kit/native-app/view';
 
 const ENT: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ', '&rsquo;': "'", '&lsquo;': "'", '&ldquo;': '"', '&rdquo;': '"' };
 /** Tags and entities off a line of HTML. */

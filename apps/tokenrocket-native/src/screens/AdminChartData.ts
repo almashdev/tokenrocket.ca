@@ -1,4 +1,4 @@
-import type { Block } from '../view';
+import type { Block } from '@almash/kit/native-app/view';
 
 // Chart data from the server (src/server/mobile-views/admin-build-health.ts): a list block whose item ids start with
 // bar:, spark: or part:. Pure, so it is tested without the app.

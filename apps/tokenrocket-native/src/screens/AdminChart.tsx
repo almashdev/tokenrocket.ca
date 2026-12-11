@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, Text, View } from 'react-native';
-import type { ViewDoc } from '../view';
+import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Card, Skeleton, space, type, useTheme } from '../ui';
 import { views } from '../session';
 import { charts, share, wholes, type Chart } from './AdminChartData';

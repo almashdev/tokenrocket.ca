@@ -10,7 +10,7 @@ import { learn } from '@/features/learn/server';
 import { staffDb } from '../chat';
 import { kickEmail } from '../email-pipeline';
 import { refuse, view, type Ctx } from './index';
-import type { ActResult, ViewDoc } from './types';
+import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
 import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
 import { bugShots, staffFile } from './staff-files';

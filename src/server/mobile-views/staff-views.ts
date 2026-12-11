@@ -2,7 +2,7 @@
 // reads and returns the ViewDoc the app draws. Pure (no database, no server-only import), so node --test covers every one.
 // Text is the website page's own text. Every button names the same door action the page's Do form names; the database
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
-import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from './types.ts';
+import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { money } from '../../lib/money.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';

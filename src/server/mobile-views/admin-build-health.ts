@@ -1,7 +1,7 @@
 // Admin pages as view documents (REQ-094), part 2: health, KPIs, bug reports, SEO and self-healing. Pure, see admin-build.ts.
 // Chart data is a list block whose item ids start with bar:, spark: or part:. The app draws those as bars, sparklines and a
 // split bar (src/screens/AdminChart.tsx); any other reader still sees a plain list.
-import type { Block, ViewDoc } from './types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { act, flag, form, has, list, long, num, pct, pick, pos, stats, txt, when, type Health } from './admin-build.ts';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'accent';

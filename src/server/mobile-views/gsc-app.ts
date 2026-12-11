@@ -5,7 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { gscFinish } from '../gsc-connect';
 import { refuse, type Ctx } from './index';
-import type { ActResult } from './types';
+import type { ActResult } from '@almash/kit/native-app/view';
 import { gscFlowFor, openGscFlow, sealGscFlow } from './gsc-flow';
 
 // Admin > SEO > Connect Search Console in the app (REQ-094), the same safe hand-off as the staff sign-in. Google's consent

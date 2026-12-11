@@ -2,7 +2,7 @@
 // the comparisons. Pure: the data comes in, the ViewDoc comes out. The text and the figures are built by the same functions the
 // website pages call (features/seo-pages/text.ts, lib/seo-grid/*), so the app says what the page says. The few glue functions
 // (titles, the page's address) mirror src/features/seo-pages/view.tsx, which is a React file the server cannot load here.
-import type { Block, ViewDoc } from './types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { PULL, faqBlock, vizBlocks, type VizLike } from './site-pages.ts';
 import { cite, list, money, seconds, usd, weeks } from '../../features/seo-pages/format.ts';
 import { inSentence, pageFaq, pageText, promises } from '../../features/seo-pages/text.ts';

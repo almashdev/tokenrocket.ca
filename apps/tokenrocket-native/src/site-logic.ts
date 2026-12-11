@@ -1,5 +1,5 @@
 // Pure logic for the public site screens (REQ-094): no React Native import, so node --test runs it.
-import type { Block, Field } from './view';
+import type { Block, Field } from '@almash/kit/native-app/view';
 
 /** The home document is a run of sections; each starts with a `badges` block (its tag). Section 0 is the hero, the last holds the form. */
 export function splitSections(blocks: Block[]): { sections: Block[][]; form: Extract<Block, { t: 'form' }> | null } {

@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
+import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
+import { Button, Field, Note, Skeleton, space, type, useTheme } from '../ui';
+import { installId } from './SiteEnquiry';
+
+// Live chat, native: the website widget's own calls (POST /api/chat: open, poll, typing, send, contact, person) with the same
+// assistant and the same hand-off to a person. The conversation's secret lives in the Keychain or Keystore on this phone only.
+const KEY = 'tokenrocket.chat';
+const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string };
+const ENDPOINT = `${(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1').replace(/\/api\/m\/v1\/?$/, '')}/api/chat`;
+async function post(body: Record<string, unknown>): Promise<Poll> {
+  const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
+  return (await r.json()) as Poll;
+}
+
+export function SiteChat() {
+  const { c } = useTheme();
+  const [s, setS] = useState<ChatState>(chatStart);
+  const [ready, setReady] = useState(false);
+  const [text, setText] = useState('');
+  const [contact, setContact] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ref = useRef<ScrollView>(null);
+  const live = useRef(s); live.current = s;
+  const fold = useCallback((p: Poll) => {
+    if (!p.ok && p.error === 'not_found') SecureStore.deleteItemAsync(KEY).catch(() => {});
+    setS((x) => mergePoll(p.token ? { ...x, token: p.token } : x, p));
+  }, []);
+  useEffect(() => { SecureStore.getItemAsync(KEY).then((t) => { if (chatToken(t)) setS((x) => ({ ...x, token: t })); }).catch(() => {}).finally(() => setReady(true)); }, []);
+  useEffect(() => {
+    if (!s.token) return;
+    let stop = false;
+    const tick = async () => { try { const p = await post({ action: 'poll', token: live.current.token, after: live.current.last }); if (!stop) fold(p); } catch { /* next time */ } };
+    tick();
+    const t = setInterval(tick, 3000);
+    return () => { stop = true; clearInterval(t); };
+  }, [s.token, fold]);
+  useEffect(() => { ref.current?.scrollToEnd({ animated: true }); }, [s.msgs.length, s.typing]);
+
+  const ensure = async (): Promise<string | null> => {
+    if (live.current.token) return live.current.token;
+    try {
+      const p = await post({ action: 'open', vid: await installId(), page: '/app', greet: true });
+      if (!p.ok || !chatToken(p.token)) { setError('Chat is not available right now. Please try again in a moment.'); return null; }
+      await SecureStore.setItemAsync(KEY, p.token).catch(() => {});
+      live.current = { ...live.current, token: p.token }; fold(p);
+      return p.token;
+    } catch { setError('Chat is not available right now. Please try again in a moment.'); return null; }
+  };
+  const send = async () => {
+    const t = text.trim();
+    if (!t || busy) return;
+    setBusy(true); setError('');
+    const tok = await ensure();
+    if (!tok) { setBusy(false); return; }
+    setS((x) => ({ ...x, msgs: [...x.msgs, { id: -Date.now(), sender: 'visitor', body: t }] })); setText('');
+    try { fold(await post({ action: 'send', token: tok, text: t, after: live.current.last })); } catch { setError('Your message did not send. Please try again.'); setText(t); }
+    setBusy(false);
+  };
+  const person = async () => { const tok = await ensure(); if (tok) try { fold(await post({ action: 'person', token: tok, after: live.current.last })); } catch { setError('We could not reach the server. Try again.'); } };
+  const leave = async () => {
+    const v = contact.trim();
+    if (!v || !s.token) return;
+    try { const p = await post(v.includes('@') ? { action: 'contact', token: s.token, email: v } : { action: 'contact', token: s.token, phone: v }); if (p.ok) { setS((x) => ({ ...x, hasContact: true })); setContact(''); } else setError('That did not look like a phone number or an email.'); } catch { setError('We could not reach the server. Try again.'); }
+  };
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l }}><Skeleton lines={4} /></View>;
+  const shown = s.msgs.filter((m) => m.sender !== 'system');
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h2, fontWeight: '700', padding: space.l }}>{s.agent ? `${s.agent} from TokenRocket` : 'Chat with TokenRocket'}</Text>
+      <ScrollView ref={ref} accessibilityLabel="Messages" contentContainerStyle={{ padding: space.l, gap: space.s }}>
+        {!shown.length ? <Text style={{ color: c.text2, fontSize: type.body }}>Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.</Text> : null}
+        {shown.map((m) => (
+          <View key={m.id} style={{ alignSelf: m.sender === 'visitor' ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.sender === 'visitor' ? c.ink : c.card, borderRadius: 14, paddingVertical: space.s, paddingHorizontal: space.m, borderWidth: m.sender === 'visitor' ? 0 : 1, borderColor: c.line }}>
+            <Text selectable style={{ color: m.sender === 'visitor' ? c.onInk : c.text, fontSize: type.body }}>{m.body}</Text>
+          </View>))}
+        {s.typing ? <Text accessibilityLabel="Typing" style={{ color: c.text2 }}>...</Text> : null}
+        {s.status === 'waiting' ? <Text style={{ color: c.text2, fontSize: type.small }}>A team member will join soon.</Text> : null}
+        {s.status === 'closed' ? <Text style={{ color: c.text2, fontSize: type.small }}>This chat is closed. Write a message to start again.</Text> : null}
+      </ScrollView>
+      <View style={{ padding: space.l, gap: space.s, borderTopWidth: 1, borderColor: c.line }}>
+        {!s.hasContact && s.token && shown.length > 1 ? <View style={{ gap: space.xs }}><Field label="Phone or email, in case we get cut off" value={contact} onChangeText={setContact} autoCapitalize="none" autoComplete="email" /><Button kind="quiet" title="Save" onPress={leave} /></View> : null}
+        {error ? <Note kind="bad">{error}</Note> : null}
+        <Field label="Your message" value={text} multiline numberOfLines={2} maxLength={2000} placeholder="Ask about launches, community or campaigns"
+          onChangeText={(x) => { setText(x); if (s.token) post({ action: 'typing', token: s.token }).catch(() => {}); }} />
+        <Button title="Send" onPress={send} busy={busy} disabled={!text.trim()} />
+        {s.status === 'ai' ? <Button kind="quiet" title="Talk to a person" onPress={person} /> : null}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

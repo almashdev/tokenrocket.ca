@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic"
 // The client portal's frame: the sign-in gate, the brand, the account menu and sign out. The gate runs here, above the
 // account skeleton's Suspense boundary, so a visitor gets a real 307 to sign-in (the proxy turns away visitors with no
 // client cookie before this); a redirect from inside the boundary would stream as a 200 meta refresh.
-const OPEN = /^\/account\/(sign-in|verify)(\/|$)/
+const OPEN = /^\/account\/(sign-in|verify|delete)(\/|$)/
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const [c, h] = await Promise.all([currentClient(), headers()])
   const path = h.get("x-pathname") ?? "/account"

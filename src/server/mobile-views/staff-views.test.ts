@@ -1,0 +1,131 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import type { Block, ViewDoc } from './types.ts';
+import * as V from './staff-views.ts';
+
+// One test per staff view builder: the ViewDoc shape from fake data, the website's own words, and the door action names
+// the page's Do forms use. Fake data only (example.test, made-up names).
+const ID = '00000000-0000-4000-8000-0000000000a1';
+const AT = '2026-12-01T15:00:00Z';
+const flat = (bs: Block[]): Block[] => bs.flatMap((b) => (b.t === 'card' ? [b, ...flat(b.blocks)] : [b]));
+const acts = (d: ViewDoc) => flat(d.blocks).flatMap((b) => (b.t === 'button' && b.act ? [b.act.act] : b.t === 'form' ? [b.submit.act] : []));
+const text = (d: ViewDoc) => JSON.stringify(d);
+const shape = (d: ViewDoc, path: string) => { assert.equal(typeof d.title, 'string'); assert.ok(d.title.length > 0); assert.equal(d.path?.split('?')[0], path); assert.ok(Array.isArray(d.blocks)); assert.ok(!/\u2014|\u2013/.test(text(d)), 'no long dashes'); };
+const lead = { id: ID, created_at: AT, status: 'new', name: 'Sam Example', project_name: 'Moon Test', source: 'form', stage: 'idea', budget_band: '10k', intent_score: 70, intent_level: 'hot', owner_id: null, owner_name: null, mine: null, email: 'sam@example.test', phone: null, reply_due_at: AT };
+
+test('bug words: same as the website', () => {
+  const src = readFileSync(new URL('../../features/portal/bugs.tsx', import.meta.url), 'utf8');
+  for (const v of [...Object.values(V.BUG_STATUS), ...Object.values(V.BUG_SEV)]) assert.ok(src.includes(`"${v}"`), v);
+});
+test('door params: names only, ints as numbers, nothing nested', () => {
+  assert.deepEqual(V.doorParams({ id: 'x', 'p.bad': 1, quiet_from: '60', note: true, deep: { a: 1 }, Bad: 'y' }, ['quiet_from']), { id: 'x', quiet_from: 60, note: true });
+  assert.deepEqual(V.doorParams({ priority: '' }, ['priority']), { priority: null });
+});
+
+test('today', () => {
+  const d = V.today({ new_leads: 2, pool: 1, my_leads: 0, open_enquiries: 3, live_visitors: 4, unanswered: [lead], todos: [{ id: 't1', kind: 'x', title: 'Call back', detail: null, priority: 1, url: null, created_at: AT, role: null }], alerts: { rows: [], site: [], unread: 0 } });
+  shape(d, '/staff');
+  assert.deepEqual(acts(d), ['todo_close', 'todo_snooze']);
+  assert.ok(text(d).includes('Open pool') && text(d).includes('/staff/leads/' + ID));
+  assert.ok(text(V.today(null)).includes('The counts could not load just now'));
+});
+test('activity', () => { const d = V.activity({ rows: [] }); shape(d, '/staff/activity'); assert.ok(text(d).includes('Nothing has happened yet.')); });
+test('academy and a section', () => {
+  shape(V.academy({ pass_bps: 8000, gate: false, admin: false, role: 'sales', paths: [{ code: 'p', title: 'Sales path', blurb: '', mine: true, sections: [{ slug: 'intro', title: 'Intro', blurb: '', status: 'open', best_bps: null, lessons: 2, questions: 3 }] }] }), '/staff/academy');
+  const s = V.study({ slug: 'intro', title: 'Intro', blurb: '', status: 'open', pass_bps: 8000, lessons: [{ id: 'l1', title: 'One', scenes: [{ caption: 'Hi', image: { src: '/learn/a.png', alt: 'A' } }], seen: false }], questions: [{ id: 'q', prompt: 'Two?', options: ['1', '2'] }], last: null }, null, 'https://tokenrocket.ca', 'intro');
+  shape(s, '/staff/academy/intro');
+  assert.deepEqual(acts(s), ['seen', 'quiz']);
+  assert.ok(text(s).includes('https://tokenrocket.ca/learn/a.png'));
+  assert.ok(text(V.study(null, 'Locked.', 'https://tokenrocket.ca', 'x')).includes('Locked.'));
+});
+test('accounting', () => {
+  const tb = { title: 'Trial balance', head: ['Account', 'Name', 'Debit', 'Credit'], rows: [['1000', 'Cash', 'CA$1.00', ''], ['', 'Total', 'CA$1.00', 'CA$0.00']] };
+  assert.deepEqual(V.tableRows(tb)[1], { id: '1', title: 'Total', detail: 'Debit: CA$1.00', trailing: 'CA$0.00' });
+  const d = V.accounting({ d: { view: 'journal', from: '2026-11-01', to: '2026-11-30', currency: 'CAD', accounts: [{ code: '1000', name: 'Cash' }], periods: [], problems: 0 }, error: '', view: 'journal', views: { tb: 'Trial balance', journal: 'Manual entries' }, tables: [tb] });
+  shape(d, '/staff/accounting');
+  assert.deepEqual(acts(d), ['show', 'ledger_entry', 'ledger_entry', 'ledger_period']);
+});
+test('alerts', () => {
+  const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
+  shape(d, '/staff/alerts'); assert.equal(d.live, 10);
+  assert.deepEqual(acts(d), ['alert_read', 'alert_prefs_save']);
+  assert.ok(text(d).includes('The site is healthy.'));
+});
+test('approvals: admin decides, finance records the hash', () => {
+  const row = { id: 'r', project_id: ID, number: 'TR-1', client_name: 'Ex Co', amount_cents: 1000, currency: 'usd', reason: 'r', status: 'waiting', asked_by: 'Ana', mine: false, decided_by: null, created_at: AT, coin: 'USDC', chain: 'base', to_address: '0xabc', tx_hash: null, sent_by: null, sent_at: null };
+  assert.deepEqual(acts(V.approvals({ rows: [row] }, 'admin')), ['refund_decide', 'refund_decide']);
+  assert.deepEqual(acts(V.approvals({ rows: [row] }, 'finance')), []);
+  assert.deepEqual(acts(V.approvals({ rows: [{ ...row, status: 'approved' }] }, 'finance')), ['refund_sent']);
+  shape(V.approvals({ rows: [] }, 'sales'), '/staff/approvals');
+});
+test('bug reports and one report', () => {
+  const b = { id: ID, number: 'BUG-1', status: 'new' as const, severity: 'annoying' as const, portal: 'staff', page_path: '/staff', happened: 'It broke', created_at: AT, fixed_in: null, screenshot_count: 1, reporter: { id: 'x', name: 'Ana' } };
+  shape(V.bugReports({ reports: [b], counts: { new: 1 } }, 'open'), '/staff/bug-reports');
+  const d = V.bugReport(b); shape(d, '/staff/bug-reports/' + ID); assert.ok(text(d).includes('What happened'));
+});
+test('chat inbox and a thread', () => {
+  const d = V.chat([{ id: ID, number: 'C-1', status: 'waiting', name: null, last_body: 'hi', unread: 2, needs_reply: true }], 'open', null);
+  shape(d, '/staff/chat'); assert.equal(d.live, 4);
+  const t = V.chat([], 'open', { id: ID, number: 'C-1', status: 'waiting', name: 'Vis', email: null, phone: null, page: '/', reason: null, visitor_online: true, visitor_typing: false, messages: [{ id: 1, sender: 'visitor', body: 'hi', staff: null, staff_only: false }] });
+  assert.deepEqual(acts(t), ['take', 'close', 'send']);
+});
+test('enquiries', () => {
+  const d = V.enquiries({ rows: [{ id: ID, number: 'E-1', status: 'new', project_name: 'Moon', stage: null, budget_band: null, chain: null, services: [], created_at: AT, lead_id: ID, assignee_name: null }] });
+  shape(d, '/staff/enquiries'); assert.deepEqual(acts(d), ['enquiry_status']);
+  assert.ok(text(V.enquiries({ rows: [] })).includes('No enquiries yet.'));
+});
+test('guide', () => { const d = V.guide([{ portal: 'staff', title: 'Staff guide', blurb: '', sections: [{ slug: 's', kind: 'how', title: 'Start', blurb: '', html: '<p>Hello there.</p>' }] }]); shape(d, '/staff/guide'); assert.ok(text(d).includes('Hello there.')); });
+test('leads and one lead', () => {
+  assert.equal(V.leadsTab({ status: 'new' }), 'all');
+  const d = V.leads({ rows: [lead], pool: 1 }, 'pool'); shape(d, '/staff/leads'); assert.deepEqual(acts(d), ['lead_claim']);
+  const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
+  shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_status', 'lead_note']);
+  shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
+});
+test('live, messages, money', () => {
+  const l = V.live({ visitors: [], leads_today: null, unanswered: null, proposals_out: null, projects_live: 1, milestones_late: 0, invoices_overdue: null, urgent_todos: 0, unread_alerts: 0 });
+  shape(l, '/staff/live'); assert.equal(l.live, 10); assert.ok(!text(l).includes('Visitors on the site'));
+  shape(V.messages({ rows: [] }), '/staff/messages');
+  shape(V.moneyDesk({ aging: [], received: [], refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 0, open_invoices: 0, overdue_invoices: 0, last_close: null }), '/staff/money');
+});
+test('notifications: switches become the comma lists the website sends', () => {
+  const d = V.notifications({ topics: [{ topic: 'leads', label: 'Leads', locked: false, email: true, push: false }, { topic: 'digest', label: 'Daily digest', locked: true, email: true, push: true }], quiet_from: null, quiet_to: 7, frequency: 'daily' });
+  shape(d, '/staff/notifications'); assert.deepEqual(acts(d), ['notify_prefs_set']);
+  assert.deepEqual(V.notifyParams({ 'email:leads': true, 'push:leads': false, 'email:other': true, frequency: 'daily', quiet_from: '', quiet_to: '7' }), { email_topics: 'leads,other', push_topics: '', frequency: 'daily', quiet_from: null, quiet_to: 7 });
+});
+test('payments', () => {
+  const d = V.payments({ rows: [], open: [], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
+  shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['crypto_transfer_link', 'crypto_transfer_ignore']);
+});
+test('projects and one project', () => {
+  const d = V.projects({ rows: [], counts: null }, { status: 'now', q: '', mine: false }); shape(d, '/staff/projects'); assert.equal(d.search, true);
+  const p: V.Project = { id: ID, number: 'TR-1', status: 'live', project_name: 'Moon', currency: 'usd', created_at: AT, client_name: 'Ex', sales_name: null, delivery_name: null, delivery_id: null, total_cents: 100, paid_cents: 0, open_cents: 100, overdue: false, signed_at: null, starts_on: null, delivered_at: null, cancel_reason: null, lead_id: ID, enquiry_id: ID,
+    client: { name: 'Ex', company: null, country: null, email: 'ex@example.test', phone: null, activated: false, last_sign_in_at: null, second_name: null, second_email: null },
+    milestones: [], invoices: [{ id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 }], payments: [], quotes: [], assets: [{ code: 'usdc_base', symbol: 'USDC', chain: 'base' }], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [], refund_limit_cents: 0, cancel_refund_pct: 50 };
+  shape(V.project(p, 'delivery'), '/staff/projects/' + ID);
+  assert.deepEqual(acts(V.project(p, 'delivery')), ['project_status', 'milestone_save', 'change_quote', 'project_message']);
+  assert.deepEqual(acts(V.project(p, 'finance')), ['invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
+  assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
+});
+test('proposal editor', () => {
+  const e: V.Editor = { enquiry: { id: ID, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
+  const d = V.proposal(e, ID); shape(d, '/staff/proposals/' + ID); assert.deepEqual(acts(d), ['save']);
+  assert.deepEqual(V.proposalParams(ID, { summary: 'S', line_name_0: 'Audit', line_amount_0: '100', ms_title_0: 'Kickoff', canadian: true, currency: 'usd' }),
+    { enquiry_id: ID, summary: 'S', weeks: '', deposit_pct: '', canadian: true, currency: 'usd', lines: [{ item_id: '', name: 'Audit', amount: '100', qty: '1', detail: '' }], milestones: [{ title: 'Kickoff', week: '0' }] });
+});
+test('referrals, reports, reviews, social', () => {
+  const r = V.referrals({ money: true, default_client_bp: 500, partners: [{ id: 'p', code: 'ABC', kind: 'partner', name: 'Pat', email: null, reward_bp: 500, active: true, sent: 1, won: 0, owed_cents: 0, paid_cents: 0 }], ready: [], rewards: [] }, true);
+  shape(r, '/staff/referrals'); assert.deepEqual(acts(r), ['referral_partner_add', 'referral_partner_set']);
+  shape(V.reports({ weeks: [], sources: [], money: [] }), '/staff/reports');
+  const rv = V.reviews({ admin: true, average: null, counts: {}, rows: [{ id: 'x', project: 'Moon', number: 'TR-1', client: 'Ex', status: 'received', rating: 5, body: 'Great', show_name: false, asked_at: AT, received_at: AT }], ready: [] });
+  assert.deepEqual(acts(rv), ['review_decide', 'review_decide']);
+  const s = V.social({ month: '2026-12-01', rows: [{ id: 's', channel: 'X', planned_on: '2026-12-02', title: 'T', body: 'B', status: 'draft', approved_by: null }] });
+  shape(s, '/staff/social'); assert.deepEqual(acts(s), ['social_decide', 'social_decide', 'social_decide']);
+  assert.equal(s.pull?.[0]?.to, '/staff/social?month=2026-11-01');
+});
+test('tasks, unanswered, visitors', () => {
+  const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);
+  const u = V.unanswered({ leads: [], messages: [], target_min: 60, message_target_min: 240 }); shape(u, '/staff/unanswered'); assert.equal(u.live, 10);
+  const v = V.visitors({ rows: [] }, { rows: [{ country: 'CA', live: 1, day: 3, hot: 0 }], unknown: 0 }); shape(v, '/staff/visitors'); assert.ok(text(v).includes('Canada'));
+});

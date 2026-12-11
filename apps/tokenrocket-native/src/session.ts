@@ -3,6 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi } from './api';
+import { createClient } from '@almash/kit/native-app/api-core';
 
 // The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
 const KEY = 'tokenrocket.token';
@@ -14,6 +15,8 @@ export async function setToken(t: string | null): Promise<void> { cached = t; if
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const api = createApi(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, getToken);
+/** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views). */
+export const views = createClient(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, 'x-tr-build', getToken);
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** Face ID or fingerprint unlock, when the member turned it on in Settings. */

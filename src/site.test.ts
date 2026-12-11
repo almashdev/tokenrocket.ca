@@ -1,0 +1,173 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fixtureFacts } from './integrations/chain-feed/fake.ts';
+import type { SeoPage } from './features/seo-pages/types.ts';
+import type { Block, ViewDoc } from './server/mobile-views/types.ts';
+import { htmlBlocks, mdBlocks, plain } from './server/mobile-views/site-text.ts';
+import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
+import { coinDoc, compareDoc, compareNeeds, seoDoc } from './server/mobile-views/site-family.ts';
+import type { SiteData } from './lib/site-types.ts';
+
+const S: SiteData = {
+  settings: { 'brand.telegram_handle': '@tokenrocket_x', 'contact.reply_promise': 'within one business day', 'contact.desk_email': 'desk@example.test', 'compliance.form_note': 'We use your details only to reply.',
+    'form.stages': [{ id: 'idea', label: 'Idea' }, { id: 'live', label: 'Live' }], 'form.budget_bands': [{ id: '10k', label: '10k to 25k' }], 'form.chains': ['Solana', 'Base'], 'form.heard_from': ['Search'], 'billing.cancel_refund_pct': '80' },
+  services: [{ slug: 'community-growth', title: 'Community Growth', summary: 'Grow it.', outcome: 'More members.', icon: 'users', intro: 'Intro text.', includes: ['Rules', 'Moderation'], steps: [{ title: 'Discover', text: 'Look.' }], faq: [{ q: 'Q1?', a: 'A1.' }], seo_title: 'Community Growth', seo_description: 'Grow a community for a crypto project.', sort: 1, updated_at: '2026-11-01T00:00:00Z' },
+    { slug: 'token-launch-strategy', title: 'Token Launch Strategy', summary: 'Launch it.', outcome: 'A plan.', icon: 'rocket', intro: 'x', includes: [], steps: [], faq: [], seo_title: 'Token Launch', seo_description: 'Launch plan.', sort: 2, updated_at: '2026-11-01T00:00:00Z' }],
+  stats: [{ code: 'a', value: 1500, suffix: '+', label: 'Members' }, { code: 'b', value: 12, suffix: '', label: 'Launches' }], legal: [{ code: 'privacy', title: 'Privacy Policy', published_at: '2026-11-30T15:00:00Z', body: '# Privacy\n\nWe keep **little**.\n\n## What we collect\n\n- Your name\n- Your email\n\nSee [the policy](https://x.test).' }], redirects: [], content_at: '2026-11-01T00:00:00Z'
+};
+const tos = (bs: Block[]): string[] => bs.flatMap((b): string[] => b.t === 'button' || b.t === 'card' ? [b.to ?? ''] : b.t === 'list' ? b.items.map((i) => i.to ?? '') : b.t === 'chips' ? b.items.map((i) => i.to) : []).concat(bs.flatMap((b) => (b.t === 'card' ? tos(b.blocks) : [])));
+/** Every document: a title or none, no em dash, every link is an in-app path, https or mailto, no empty text. */
+function sound(d: ViewDoc, name: string) {
+  const json = JSON.stringify(d);
+  assert.ok(!json.includes(String.fromCharCode(8212)), `${name}: em dash`);
+  for (const to of tos(d.blocks)) if (to) assert.match(to, /^(\/[^/]|\/$|https:\/\/|mailto:)/, `${name}: link ${to}`);
+  assert.ok(d.blocks.length > 0, name);
+  assert.ok(d.pull && d.pull.some((p) => p.to === '/contact') && d.pull.some((p) => p.to === '/chat'), `${name}: pull tray`);
+}
+const secs = (d: ViewDoc) => d.blocks.filter((b) => b.t === 'badges').length;
+
+test('markdown and html become blocks', () => {
+  const b = mdBlocks(S.legal[0]!.body, { dropH1: true });
+  assert.deepEqual(b.map((x) => x.t), ['p', 'h2', 'list', 'p']);
+  assert.equal((b[0] as { text: string }).text, 'We keep little.');
+  assert.equal((b[3] as { text: string }).text, 'See the policy.');
+  assert.deepEqual(htmlBlocks('<h2>Hi &amp; bye</h2><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul>').map((x) => x.t), ['h2', 'p', 'list']);
+  assert.equal(plain('a&nbsp;<br>b &#39;c&#39;'), "a b 'c'");
+});
+
+test('the home page has the website sections in order and ends with the enquiry form', () => {
+  const d = homeDoc(S);
+  sound(d, 'home');
+  assert.equal(secs(d), 6, 'hero, services, process, results, about, contact');
+  const tags = d.blocks.filter((b): b is Extract<Block, { t: 'badges' }> => b.t === 'badges').map((b) => b.items[0]!.text);
+  assert.deepEqual(tags, ['Web3 Growth Agency', 'Services', 'How It Works', 'Results', 'About', 'Contact']);
+  assert.equal(d.blocks.filter((b) => b.t === 'card').length, 2);
+  assert.ok(d.blocks.some((b) => b.t === 'stats' && b.items[0]!.value === '2k+'), 'count formatted like the site (1500 -> 2k)');
+  assert.equal(d.blocks.find((b) => b.t === 'form')?.t, 'form');
+  assert.ok(d.blocks.some((b) => b.t === 'button' && b.to === 'https://t.me/tokenrocket_x'));
+  const empty = homeDoc({ ...S, stats: [] });
+  assert.ok(empty.blocks.some((b) => b.t === 'list' && b.items.length === REPORTED.length), 'no stats: the three reported lines');
+});
+
+test('the home copy is the website copy', () => {
+  const read = (f: string) => readFileSync(new URL(`./features/site/sections/${f}`, import.meta.url), 'utf8').replace(/\{"'"\}/g, "'").replace(/\s+/g, ' ');
+  const j = JSON.stringify(homeDoc(S));
+  const hero = read('hero-section.tsx'), about = read('about-section.tsx'), process = read('process-section.tsx'), results = read('results-section.tsx');
+  for (const t of ['Web3 Growth Agency', 'Start a Project', 'Explore Services']) assert.ok(hero.includes(t) && j.includes(t), t);
+  assert.ok(hero.includes('Marketing, community growth, and launch strategy for Web3 projects.') && j.includes('Marketing, community growth, and launch strategy for Web3 projects. No fluff. No guesswork.'));
+  for (const p of PROCESS) assert.ok(process.includes(p.title) && process.includes(p.text), p.title);
+  for (const r of REPORTED) assert.ok(results.includes(r), r);
+  for (const m of j.match(/TokenRocket was founded[^"]*|We know what works[^"]*|Whether you're launching[^"]*/g) ?? []) assert.ok(about.replace(/\s+/g, ' ').includes(m.replace(/ +/g, ' ').slice(0, 60)), m.slice(0, 40));
+  const how = readFileSync(new URL('./app/(site)/how-we-work/page.tsx', import.meta.url), 'utf8');
+  for (const [t, d] of [...HOW_STEPS, ...HOW_FAQ]) assert.ok(how.includes(t) && how.includes(d), t);
+  assert.equal(howDoc().blocks.filter((b) => b.t === 'steps')[0] && (howDoc().blocks.find((b) => b.t === 'steps') as { items: unknown[] }).items.length, 7);
+});
+
+test('the enquiry form has the same fields and the same required ones as the website form', () => {
+  const f = enquiryForm(S, { name: 'Ann', services: ['community-growth'] });
+  const ids = f.fields.map((x) => x.id);
+  assert.deepEqual(ids, ['name', 'email', 'project_name', 'stage', 'budget_band', 'chain', 'launch_date', 'timeline', 'svc:community-growth', 'svc:token-launch-strategy', 'telegram', 'heard_from', 'message', 'consent']);
+  assert.deepEqual(f.fields.filter((x) => 'required' in x && x.required).map((x) => x.id), ['name', 'email', 'project_name', 'stage', 'budget_band']);
+  assert.equal((f.fields[0] as { value?: string }).value, 'Ann');
+  assert.equal((f.fields.find((x) => x.id === 'svc:community-growth') as { value?: boolean }).value, true);
+  assert.equal((f.fields.find((x) => x.id === 'svc:token-launch-strategy') as { value?: boolean }).value, false);
+  const web = readFileSync(new URL('./features/site/enquiry-form.tsx', import.meta.url), 'utf8');
+  for (const label of ['Project Name', 'Project Stage', 'Budget Range', 'Chain (optional)', 'Launch date (optional)', 'Telegram handle (optional)', 'How did you hear about us? (optional)', 'Message', 'Start a Project']) assert.ok(web.includes(label) && JSON.stringify(f).includes(label), label);
+  assert.equal(f.submit.act, 'send');
+});
+
+test('contact: intro, links, form, a saved draft, an expired link', () => {
+  const d = contactDoc(S, { draft: { name: 'Bo', service_slug: 'community-growth' }, token: true });
+  sound(d, 'contact');
+  assert.ok(d.blocks.some((b) => b.t === 'note' && b.tone === 'ok'));
+  assert.ok(d.blocks.some((b) => b.t === 'p' && b.text.includes('within one business day')));
+  assert.ok(d.blocks.some((b) => b.t === 'button' && b.to === 'mailto:desk@example.test'));
+  const form = d.blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
+  assert.equal((form.fields.find((x) => x.id === 'name') as { value?: string }).value, 'Bo');
+  assert.equal((form.fields.find((x) => x.id === 'svc:community-growth') as { value?: boolean }).value, true);
+  assert.ok(contactDoc(S, { draft: null, token: true }).blocks.some((b) => b.t === 'note' && b.tone === 'warn'));
+  assert.equal((contactDoc(S, { draft: null, token: false, service: 'token-launch-strategy' }).blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).fields.find((x) => x.id === 'svc:token-launch-strategy')?.kind, 'switch');
+});
+
+test('service pages, lists, plain pages', () => {
+  const list = servicesDoc(S); sound(list, 'services');
+  assert.equal(list.blocks.filter((b) => b.t === 'card').length, 2);
+  const one = serviceDoc(S, S.services[0]!, [{ path: '/services/community-growth/solana', label: 'Solana' }]); sound(one, 'service');
+  assert.equal(one.title, 'Community Growth');
+  assert.ok(one.blocks.some((b) => b.t === 'faq') && one.blocks.some((b) => b.t === 'chips'));
+  assert.ok(JSON.stringify(one).includes('/contact?service=community-growth'));
+  for (const [n, d] of [['about', aboutDoc(S)], ['faq', faqDoc(S)], ['how', howDoc()], ['cancel', cancelDoc('80')], ['more', moreDoc()]] as const) sound(d, n);
+  assert.ok(faqDoc(S).blocks.filter((b) => b.t === 'faq').length >= 2);
+  assert.ok(JSON.stringify(cancelDoc('')).includes('80 percent'));
+  assert.ok(JSON.stringify(moreDoc()).includes('/account/sign-in'));
+});
+
+test('legal, careers, notes, guide, search', () => {
+  const l = legalDoc(S.legal[0]); assert.ok(l); sound(l, 'privacy'); assert.ok(JSON.stringify(l).includes('November 30, 2026'));
+  assert.equal(legalDoc(undefined), null);
+  const c = careersDoc([], true, 'https://almash.ca/careers'); sound(c, 'careers'); assert.ok(JSON.stringify(c).includes('No open roles right now'));
+  const r = careersDoc([{ id: 'a', title: 'Writer', location: 'Remote', type: 'Full time', summary: 'Write.', applyUrl: 'https://almash.ca/apply/a' }], true, 'x'); assert.ok(JSON.stringify(r).includes('Apply for Writer'));
+  const posts = [{ slug: 'a-note', title: 'A note', description: 'About notes.', bodyMd: '# A note\n\nBody text.', personaId: 'desk', publishedAt: '2026-11-02T10:00:00Z' }];
+  const pe = [{ id: 'desk', byline: 'TokenRocket, from the proposals desk' }];
+  const n = notesDoc(posts, pe, ''); sound(n, 'notes'); assert.equal(n.search, true);
+  assert.equal((notesDoc(posts, pe, 'zzz').blocks[0] as Extract<Block, { t: 'list' }>).items.length, 0);
+  assert.ok((notesDoc([], pe, '').blocks[0] as Extract<Block, { t: 'list' }>).empty);
+  sound(noteDoc(posts[0]!, pe), 'note');
+  const g = { title: 'Client guide', blurb: 'Steps.', sections: [{ slug: 'start', kind: 'start', title: 'Start here', blurb: 'First.', html: '<h2>Hi</h2><p>Text</p>' }] };
+  sound(guideDoc(g, ''), 'guide'); assert.equal(guideDoc(g, 'start').title, 'Start here');
+  const s = searchDoc('faq', [{ t: 'FAQ', s: 'Questions', h: '/faq', g: 'pages' }], { services: 'Services', pages: 'Pages' }); sound(s, 'search'); assert.equal(s.search, true);
+  assert.ok(JSON.stringify(searchDoc('zzz', [], { pages: 'Pages' })).includes('Nothing matches'));
+});
+
+test('crypto index, letters, places', async () => {
+  const { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } = await import('./lib/seo-grid/crypto.ts');
+  const { countries, placeBySlug, placeCtx, childrenOf, nearby } = await import('./lib/seo-grid/places.ts');
+  const major = ['bitcoin', 'ethereum'].map((s) => coinBySlug(s)!);
+  const d = cryptoIndexDoc({ reasons: REASONS.length, total: indexableCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
+  assert.ok(JSON.stringify(cryptoIndexDoc({ reasons: 1, total: 1, major, letters: LETTERS, q: 'zzz', found: [] })).includes('No coin matches'));
+  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); assert.ok((lt.blocks[1] as Extract<Block, { t: 'list' }>).items.length > 100);
+  const pl = placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), ''); sound(pl, 'places'); assert.ok(JSON.stringify(pl).includes('/in/canada'));
+  const row = placeBySlug('canada-ontario-toronto')!, p = placeCtx(row);
+  const hub = placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: false }, { services: ['/services/community-growth/solana'], kids: childrenOf(row, 5), near: nearby(row, 4) }); sound(hub, 'place');
+  assert.ok(hub.title.includes('Toronto') && JSON.stringify(hub).includes('/services/community-growth/solana/in/canada-ontario-toronto'));
+});
+
+const fake = (family: 'tr1' | 'tr4', service: string, chain: string, name: string): SeoPage => ({ family, path: family === 'tr1' ? `/services/${service}/${chain}` : `/cost/${service}/${chain}`, lastmod: null, score: { facts: 11, fresh: true, priced: true, indexable: true, reasons: [] },
+  service: { slug: service, title: service === 'community-growth' ? 'Community Growth' : 'Token Launch Strategy', summary: 'Grow it.', outcome: 'More.', includes: ['Rules'], steps: [{ title: 'Discover', text: 'Look.' }] },
+  chain: { slug: chain, name, vm: 'EVM', token_standard: 'ERC-20', explorers: ['Etherscan'], wallets: ['MetaMask'], delivered_count: null },
+  facts: fixtureFacts(chain, '2026-11-13').facts as SeoPage['facts'], price: { from_cents: 900000, currency: 'USD', weeks_min: 3, weeks_max: 8, updated_at: '2026-11-13T00:00:00Z' }, also_searched: [], related: [{ path: '/services/token-launch-strategy/base', label: 'Token launch on Base' }] });
+test('service on a chain, cost on a chain, with and without variants', () => {
+  const NO = { stage: null, use: null, place: null };
+  const a = seoDoc(fake('tr1', 'community-growth', 'base', 'Base'), NO, ['/services/community-growth/base', '/services/community-growth/solana']); assert.ok(a); sound(a, 'tr1');
+  assert.equal(a.title, 'Community Growth on Base');
+  assert.ok(JSON.stringify(a).includes('Median transaction fee') && JSON.stringify(a).includes('/contact?service=community-growth&chain=Base'));
+  const c = seoDoc(fake('tr4', 'community-growth', 'base', 'Base'), NO, []); assert.ok(c); assert.ok(c.title.startsWith('Cost of community growth on Base'));
+  const v = seoDoc(fake('tr1', 'community-growth', 'base', 'Base'), { stage: 'live', use: null, place: 'canada' }, []); assert.ok(v); sound(v, 'variant');
+  assert.ok(v.title.includes('Canada') && v.path === '/services/community-growth/base/stage/live/in/canada');
+  assert.equal(seoDoc(fake('tr1', 'community-growth', 'base', 'Base'), { stage: null, use: null, place: 'nowhere-land' }, []), null);
+  assert.ok(!JSON.stringify(a).match(/guarantee/i));
+});
+test('comparisons', () => {
+  assert.equal(compareNeeds(['nope']), null);
+  assert.deepEqual(compareNeeds(['chains', 'base-vs-solana', 'community-growth']), [{ service: 'community-growth', chain: 'base' }, { service: 'community-growth', chain: 'solana' }]);
+  const sides = [fake('tr1', 'community-growth', 'base', 'Base'), fake('tr1', 'community-growth', 'solana', 'Solana')];
+  const d = compareDoc(['chains', 'base-vs-solana', 'community-growth'], sides); assert.ok(d); sound(d, 'compare');
+  assert.ok(JSON.stringify(d).includes('Base') && JSON.stringify(d).includes('Solana'));
+  assert.equal(compareDoc(['chains', 'base-vs-solana', 'community-growth'], [sides[0]!, null]), null);
+  assert.equal(compareDoc(['chains', 'solana-vs-base', 'community-growth'], sides), null, 'a pair out of order is a 404 like the site');
+  const ih = compareDoc(['in-house-vs-agency', 'community-growth', 'base'], [sides[0]!]); assert.ok(ih); sound(ih, 'in-house');
+});
+test('coin pages: coin, reason, feature, place, and a wrong address', () => {
+  const ctx = { services: S.services.map((v) => ({ slug: v.slug, title: v.title })), passing: ['/services/community-growth/base'], chainOptions: ['Base'] };
+  const d = coinDoc('bitcoin', [], ctx); assert.ok(d); sound(d, 'coin'); assert.ok(d.title.includes('Bitcoin'));
+  const r = coinDoc('ethereum', ['grow-a-telegram-group'], ctx); assert.ok(r); sound(r, 'coin reason'); assert.ok(JSON.stringify(r).includes('Request a proposal'));
+  const p = coinDoc('bitcoin', ['grow-a-telegram-group', 'in', 'canada'], ctx); assert.ok(p); sound(p, 'coin place');
+  assert.equal(coinDoc('bitcoin', ['nope'], ctx), null);
+  assert.equal(coinDoc('not-a-coin-xyz', [], ctx), null);
+});
+test('vizBlocks: tables become rows, tiles stand in when there is no table, links become a list', () => {
+  const b = vizBlocks([{ id: 'a', heading: 'H', paras: ['p1'], table: { head: ['Fact', 'Value', 'Source'], rows: [['Fee', '$1', 'Src']] }, stats: [{ value: '$1', label: 'Fee' }] }, { id: 'b', heading: '', paras: [], stats: [{ value: '1', label: 'x' }], links: [{ href: '/a', label: 'A' }] }]);
+  assert.deepEqual(b.map((x) => x.t), ['h2', 'p', 'kv', 'stats', 'list']);
+  assert.deepEqual((b[2] as Extract<Block, { t: 'kv' }>).rows, [['Fee', '$1 · Src']]);
+});

@@ -1,0 +1,82 @@
+import { useRef, useState } from 'react';
+import { Switch, Text, View } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import type { ActResult, Block } from '../view';
+import { views } from '../session';
+import { isId, newId, stillNeeded } from '../site-logic';
+import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
+
+// The enquiry form, native: the website's fields, the same missing-field words, "Save and finish later", and the same server write
+// (POST /v/contact?act=send). Turnstile cannot run in an app, so the write carries this install's id instead (see src/server/mobile-views/site.ts).
+type Form = Extract<Block, { t: 'form' }>;
+const KEY = 'tokenrocket.install';
+export async function installId(): Promise<string> {
+  const have = await SecureStore.getItemAsync(KEY).catch(() => null);
+  if (isId(have)) return have;
+  const id = newId();
+  await SecureStore.setItemAsync(KEY, id).catch(() => {});
+  return id;
+}
+
+export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | 'contact' | 'service'; path: string }) {
+  const { c } = useTheme();
+  const [v, setV] = useState<Record<string, unknown>>(() => Object.fromEntries(form.fields.map((f) => [f.id, f.kind === 'switch' ? !!f.value : (f as { value?: string }).value ?? ''])));
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [saved, setSaved] = useState<'' | 'saving' | 'sent'>('');
+  const [problem, setProblem] = useState('');
+  const [done, setDone] = useState('');
+  const set = (id: string, x: unknown) => setV((o) => ({ ...o, [id]: x }));
+  const busy = useRef(false);
+  const body = async () => ({ ...v, form: kind, path, install: await installId() });
+  async function send() {
+    const missing = stillNeeded(form.fields, v);
+    if (missing.length) { setProblem(`Still needed: ${missing.join(', ')}.`); return; }
+    if (busy.current) return;
+    busy.current = true; setStatus('sending'); setProblem('');
+    const r = await views.post<ActResult>('/v/contact?act=send', await body());
+    busy.current = false;
+    if (r.ok) { setDone(r.data.message ?? "Sent! We'll be in touch."); setStatus('sent'); success(); }
+    else { setProblem(r.error); setStatus('idle'); }
+  }
+  async function saveLater() {
+    if (!String(v.email ?? '').trim()) { setProblem('Add your email address first, so we know where to send the link.'); return; }
+    setSaved('saving'); setProblem('');
+    const r = await views.post<ActResult>('/v/contact?act=save', await body());
+    if (r.ok) setSaved('sent'); else { setSaved(''); setProblem(r.error); }
+  }
+  if (status === 'sent') return <Card><Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h2, fontWeight: '700' }}>Sent! We'll be in touch.</Text><P quiet>{done.replace(/^Sent! We'll be in touch\.\s*/, '')}</P></Card>;
+  const services = form.fields.filter((f) => f.id.startsWith('svc:'));
+  const one = (f: Form['fields'][number]) => {
+    if (f.kind === 'switch') return null;
+    if (f.kind === 'select') return (
+      <View key={f.id} style={{ gap: space.xs }}>
+        <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{f.label}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {f.options.map((o) => <Button key={o.value} kind={v[f.id] === o.value ? 'primary' : 'quiet'} title={o.label} onPress={() => set(f.id, v[f.id] === o.value && !f.required ? '' : o.value)} />)}
+        </View>
+      </View>);
+    const k = f.kind;
+    return <Field key={f.id} label={f.label} value={String(v[f.id] ?? '')} onChangeText={(x) => set(f.id, x)} multiline={k === 'long'} numberOfLines={k === 'long' ? 4 : 1}
+      keyboardType={k === 'email' ? 'email-address' : 'default'} autoCapitalize={k === 'email' ? 'none' : 'sentences'} autoComplete={k === 'email' ? 'email' : f.id === 'name' ? 'name' : 'off'}
+      maxLength={f.id === 'message' ? 4000 : f.id === 'email' ? 254 : 200} placeholder={k === 'date' ? 'YYYY-MM-DD' : 'hint' in f ? f.hint : undefined} />;
+  };
+  const sw = (f: Form['fields'][number]) => f.kind === 'switch' ? (
+    <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44 }}>
+      <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{f.label}</Text>
+      <Switch value={!!v[f.id]} onValueChange={(x) => set(f.id, x)} accessibilityLabel={f.label} />
+    </View>) : null;
+  const before = form.fields.filter((f) => !f.id.startsWith('svc:') && f.id !== 'consent' && !['telegram', 'heard_from', 'message'].includes(f.id));
+  const after = form.fields.filter((f) => ['telegram', 'heard_from', 'message'].includes(f.id));
+  return (
+    <View style={{ gap: space.m }}>
+      {before.map(one)}
+      {services.length ? <View style={{ gap: space.xs }}><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>Services you want help with (optional)</Text>{services.map(sw)}</View> : null}
+      {after.map(one)}
+      {form.fields.filter((f) => f.id === 'consent').map(sw)}
+      <Button title={status === 'sending' ? 'Sending...' : form.submit.label} onPress={send} busy={status === 'sending'} />
+      <Button kind="quiet" title={saved === 'saving' ? 'Saving...' : 'Save and finish later'} onPress={saveLater} disabled={saved === 'saving'} />
+      {saved === 'sent' ? <Note kind="ok">Saved. We emailed you a link to pick this up again.</Note> : null}
+      {problem ? <Note kind="bad">{problem}</Note> : null}
+    </View>
+  );
+}

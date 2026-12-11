@@ -1,42 +1,48 @@
-import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
-import { Button, Field, H1, Note, P, Screen, success } from '../ui';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Card, Field, H1, Note, P, Reveal, Screen, success } from '../ui';
 import { api, setToken } from '../session';
-import { linkToken } from '../api';
+import { go, navRef } from '../nav';
+import { queryToken, sessionChanged } from '../account-paths';
 
-// Sign-in is the emailed link, like the site: ask for the link, open it on this phone (it opens the app), done. No password
-// to remember or lose. The link works once, for 20 minutes.
-export function SignIn({ onDone }: { onDone: () => void }) {
+// Sign in to the client account with the emailed link, like the site: ask for the link, open it on this phone (the
+// link /account/verify?t=... opens this screen), done. No password to remember or lose. The link works once, for 20 minutes.
+export function SignIn({ path = '/account/sign-in' }: { path?: string }) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
-  const finish = async (url: string | null) => {
-    const t = url ? linkToken(url) : null;
-    if (!t) return;
-    setBusy(true);
-    const r = await api.exchange(t);
-    setBusy(false);
-    if (r.ok) { await setToken(r.data.token); success(); onDone(); } else setMsg({ kind: 'bad', text: r.error });
-  };
+  const t = queryToken(path), used = useRef(false);
   useEffect(() => {
-    Linking.getInitialURL().then(finish).catch(() => {});
-    const s = Linking.addEventListener('url', (e) => { finish(e.url); });
-    return () => s.remove();
-  }, []);
+    if (!t || used.current) return;
+    used.current = true;
+    (async () => {
+      setBusy(true);
+      const r = await api.exchange(t);
+      setBusy(false);
+      if (!r.ok) return setMsg({ kind: 'bad', text: 'That link was used already or ran out. Ask for a new one below.' });
+      await setToken(r.data.token);
+      success();
+      sessionChanged();
+      if (navRef.isReady()) navRef.navigate('Portals');
+    })();
+  }, [t]);
   const send = async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setMsg({ kind: 'bad', text: 'Enter your email address.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setMsg({ kind: 'bad', text: 'Enter the email address your proposal was sent to.' });
     setBusy(true);
     const r = await api.sendLink(email.trim());
     setBusy(false);
-    setMsg(r.ok ? { kind: 'ok', text: 'If that address can sign in, a link is on its way. Open it on this phone. It works once, for 20 minutes.' } : { kind: 'bad', text: r.error });
+    setMsg(r.ok ? { kind: 'ok', text: 'If that address has a client account, a sign-in link is on its way. Open it on this phone. It works once, for 20 minutes.' } : { kind: 'bad', text: r.error });
   };
   return (
     <Screen>
-      <H1>TokenRocket</H1>
-      <P quiet>Sign in with the link we email you.</P>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
-      <Button title="Email me a sign-in link" onPress={send} busy={busy} />
-      {msg && <Note kind={msg.kind}>{msg.text}</Note>}
+      <H1>{t ? 'Sign in' : 'Sign in to your client account'}</H1>
+      <Reveal i={0}><Card>
+        <P quiet>Enter the email address your proposal was sent to. We email you a link that signs you in: no password to remember.</P>
+        <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
+        <Button title={busy ? 'Sending' : 'Email me a sign-in link'} onPress={send} busy={busy} />
+        {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+      </Card></Reveal>
+      <Reveal i={1}><P quiet>No account yet? Your account opens when you accept a proposal.</P></Reveal>
+      <Button kind="quiet" title="Start a project" onPress={() => go('/contact')} />
     </Screen>
   );
 }

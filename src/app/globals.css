@@ -252,3 +252,6 @@ html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-g
 .vz-card, .vz-faq { --white: #121214; --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --text: #fff; --text-2: rgb(255 255 255 / 0.68); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
 .vz-glance { --text: #fff; --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.18); --vz-tint: rgb(255 255 255 / 0.07); --grey-100: rgb(255 255 255 / 0.1); --text-2: rgb(255 255 255 / 0.7); }
 .vz-card a, .vz-faq a { color: #fff; }
+
+/* the kit cookie bar (REQ-096) takes the brand colours */
+:root { --ck-bg: #0a1628; --ck-fg: #fff; --ck-accent: #dc2626; --ck-accent-fg: #fff; }

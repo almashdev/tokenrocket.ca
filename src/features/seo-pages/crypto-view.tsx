@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
+import { retiredSlug } from "@/lib/seo-grid/retired"
 import { faq } from "@almash/kit/seo"
 import { EnquiryForm } from "@/features/site/enquiry-form"
 import { formProps } from "@/features/site/form-props"
@@ -28,7 +30,7 @@ export async function cryptoMetadata(slug: string, rest: string[]): Promise<Meta
   return meta({ title: cryptoTitle(x.coin, x, x.place), description: cryptoDescription(x.coin, x, x.place), path: x.path, noindex: !x.indexable })
 }
 export async function CryptoView({ slug, rest }: { slug: string; rest: string[] }) {
-  const x = build(slug, rest); if (!x) notFound()
+  const x = build(slug, rest); if (!x) { redirectIfRetired(`/crypto/${slug}/${rest.join("/")}`, retiredSlug); notFound() }
   const { coin, reason, feature, place, m } = x
   const s = await site(), t = cryptoText(coin, reason, feature, place), blocks = safeBlocks(t.blocks)
   const passing = new Set((await seoSitemap().catch(() => [])).map((r) => r.path))

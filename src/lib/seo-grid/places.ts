@@ -44,6 +44,8 @@ export function isCoreRow(r: WorldPlace): boolean {
 export const placeBySlug = (slug: string): WorldPlace | null => (SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null);
 export const isCore = (slug: string): boolean => index().coreSet.has(slug);
 export const corePlaces = (): WorldPlace[] => index().core;
+/** Every row of the world place set, for the removed-place lookup. */
+export const worldRows = (): WorldPlace[] => index().set.all();
 export const placeCount = (): number => index().set.all().length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);

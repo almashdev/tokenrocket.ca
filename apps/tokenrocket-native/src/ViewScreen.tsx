@@ -8,6 +8,9 @@ import { views } from './session';
 import { go } from './nav';
 import { split } from './path';
 import { query } from '@almash/kit/native-app/api-core';
+import { hasFile } from './files-logic';
+import { saveAndShare, upload } from './files';
+import { startHandoff } from './handoff';
 
 // The one screen every website page and portal screen renders through (REQ-094): it asks /api/m/v1/v/<path>, draws the
 // answer with the app's own components, refreshes by pulling down, searches on a short pull, opens the actions tray on a
@@ -32,9 +35,13 @@ export function ViewScreen({ path, extra }: { path: string; extra?: Record<strin
   const run: Run = async (a: Act, values = {}) => {
     if (!(await confirmAct(a))) return { ok: false };
     setBusy(true);
-    const r = await views.post<ActResult>(`/v${p}${query({ ...Object.fromEntries(qs.current), act: a.act })}`, { ...a.params, ...values });
+    const url = `/v${p}${query({ ...Object.fromEntries(qs.current), act: a.act })}`, body = { ...a.params, ...values };
+    // a form with a picked file goes as multipart; a file answer is saved and shared; a hand-off opens the phone's browser
+    const r = hasFile(body) ? await upload(url, body) : await views.post<ActResult>(url, body);
+    const side = r.ok && r.data.file ? await saveAndShare(r.data.file) : r.ok && r.data.handoff ? await startHandoff(r.data.handoff) : null;
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return { ok: false, message: r.error }; }
+    if (side) { if (!side.ok) setMsg({ ok: false, text: side.message ?? 'That did not work. Try again.' }); return { ok: side.ok, message: side.message }; }
     if (r.data.message) setMsg({ ok: true, text: r.data.message });
     if (r.data.to) go(r.data.to); else if (r.data.reload !== false) await load();
     return { ok: true, message: r.data.message };

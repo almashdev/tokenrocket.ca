@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Alert, Clipboard, Switch, Text, View } from 'react-native';
+import { Alert, Clipboard, Image, Switch, Text, View } from 'react-native';
 import type { Act, Block, Field as F, Tone } from './view';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Reveal, Row, space, type, useTheme } from './ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Reveal, Row, radius, space, type, useTheme } from './ui';
+import { isPicked, sizeText } from './files-logic';
+import { pickFile } from './files';
+import { VisitorMap } from './VisitorMap';
 
 /** Copies a value exactly (an amount, an address). React Native's own Clipboard, so no extra package. */
 function CopyButton({ value }: { value: string }) {
@@ -18,6 +21,26 @@ function QrBlock({ rows, alt }: { rows: string[]; alt: string }) {
   );
 }
 export type Run = (a: Act, values?: Record<string, unknown>) => Promise<{ ok: boolean; message?: string }>;
+/** A PDF (or other file) from the phone's document picker, checked for size and type before it is kept in the form. */
+function FileField({ f, value, set }: { f: Extract<F, { kind: 'file' }>; value: unknown; set: (v: unknown) => void }) {
+  const { c } = useTheme();
+  const [problem, setProblem] = useState<string | null>(null);
+  const choose = async () => {
+    const r = await pickFile(f.accept, f.maxBytes);
+    if (!r) return;
+    if ('problem' in r) { setProblem(r.problem); return; }
+    setProblem(null); set(r.file);
+  };
+  return (
+    <View style={{ gap: space.xs }}><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{f.label}</Text>
+      {isPicked(value) ? <Text style={{ color: c.text, fontSize: type.body }}>{value.name}, {sizeText(value.size)}</Text> : f.hint ? <Text style={{ color: c.text2, fontSize: type.small }}>{f.hint}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        <Button kind="quiet" title={isPicked(value) ? 'Choose another file' : f.accept === 'application/pdf' ? 'Choose a PDF' : 'Choose a file'} onPress={choose} />
+        {isPicked(value) ? <Button kind="quiet" title="Remove" onPress={() => set('')} /> : null}
+      </View>
+      {problem ? <Note kind="bad">{problem}</Note> : null}
+    </View>);
+}
 const tone = (t?: Tone): 'accent' | 'ok' | 'warn' | 'bad' => t ?? 'accent';
 
 function FormBlock({ b, run, busy }: { b: Extract<Block, { t: 'form' }>; run: Run; busy: boolean }) {
@@ -28,9 +51,12 @@ function FormBlock({ b, run, busy }: { b: Extract<Block, { t: 'form' }>; run: Ru
   const send = async () => {
     const r = await run(b.submit, v);
     setMsg(r.message ? { ok: r.ok, text: r.message } : null);
+    // a file that went up is not sent twice; everything typed stays
+    if (r.ok) setV((x) => Object.fromEntries(Object.entries(x).map(([k, y]) => [k, isPicked(y) ? '' : y])));
   };
   const one = (f: F) => {
     if (f.kind === 'switch') return <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}><Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{f.label}</Text><Switch value={!!v[f.id]} onValueChange={(x) => setV({ ...v, [f.id]: x })} accessibilityLabel={f.label} /></View>;
+    if (f.kind === 'file') return <FileField key={f.id} f={f} value={v[f.id]} set={(x) => setV({ ...v, [f.id]: x })} />;
     if (f.kind === 'select') return (
       <View key={f.id} style={{ gap: space.xs }}><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{f.label}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{f.options.map((o) => <Button key={o.value} kind={v[f.id] === o.value ? 'primary' : 'quiet'} title={o.label} onPress={() => setV({ ...v, [f.id]: o.value })} />)}</View></View>);
@@ -67,7 +93,9 @@ export function Blocks({ blocks, go, run, busy }: { blocks: Block[]; go: (to: st
           {b.items.length ? b.items.map((x) => (
             <Row key={x.id} title={x.title} detail={x.detail} trailing={x.badge ? x.badge.text : x.trailing} onPress={x.to ? () => go(x.to!) : undefined} />)) : <Empty title={b.empty ?? 'Nothing here yet'} />}
         </View>);
-      case 'image': return <Photo key={i} uri={b.src} alt={b.alt} ratio={b.ratio} />;
+      case 'image': return b.fit === 'contain'
+        ? <View key={i} style={{ aspectRatio: b.ratio ?? 4 / 3, backgroundColor: c.surface, borderRadius: radius.inner, overflow: 'hidden' }}><Image source={{ uri: b.src }} accessibilityLabel={b.alt} style={{ flex: 1 }} resizeMode="contain" /></View>
+        : <Photo key={i} uri={b.src} alt={b.alt} ratio={b.ratio} />;
       case 'button': return <Button key={i} title={b.label} kind={b.kind === 'quiet' ? 'quiet' : 'primary'} onPress={() => (b.act ? run(b.act) : b.to ? go(b.to) : undefined)} busy={busy && !!b.act} />;
       case 'form': return <FormBlock key={i} b={b} run={run} busy={busy} />;
       case 'card': return <Reveal key={i} i={i}><Card onPress={b.to ? () => go(b.to!) : undefined}>{b.blocks.map(draw)}</Card></Reveal>;
@@ -77,6 +105,7 @@ export function Blocks({ blocks, go, run, busy }: { blocks: Block[]; go: (to: st
       case 'faq': return <View key={i} style={{ gap: space.m }}>{b.items.map((x, j) => <Card key={j}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{x.q}</Text><P quiet>{x.a}</P></Card>)}</View>;
       case 'code': return <Card key={i}><Text selectable style={{ color: c.text, fontFamily: 'Courier', fontSize: type.small }}>{b.text}</Text>{b.copy ? <CopyButton value={b.text} /> : null}</Card>;
       case 'qr': return <QrBlock key={i} rows={b.rows} alt={b.alt} />;
+      case 'map': return <VisitorMap key={i} b={b} />;
     }
   };
   return <View style={{ gap: space.m }}>{blocks.map(draw)}</View>;

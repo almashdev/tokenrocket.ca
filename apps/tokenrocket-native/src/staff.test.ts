@@ -11,6 +11,11 @@ test('staff callback: code and state, a known problem, anything else is a failed
   assert.deepEqual(readCallback('tokenrocket://staff-callback?problem=two_step'), { problem: 'two_step' });
   assert.deepEqual(readCallback('tokenrocket://staff-callback?problem=whatever'), { problem: 'assertion' });
   assert.deepEqual(readCallback('tokenrocket://staff-callback?code=short&state=x'), { problem: 'assertion' });
+  const u = 'https://tokenrocket.ca/app/staff-callback';
+  assert.deepEqual(readCallback(`${u}?code=${code}&state=abcdefghij12`), { code, state: 'abcdefghij12' });
+  assert.deepEqual(readCallback(`${u}?problem=state`), { problem: 'state' });
+  assert.equal(readCallback('https://evil.example/app/staff-callback?problem=state'), null);
+  assert.equal(readCallback('http://tokenrocket.ca/app/staff-callback?problem=state'), null);
   assert.equal(readCallback('https://tokenrocket.ca/account/verify?t=abc'), null);
   assert.equal(readCallback('tokenrocket://verify?t=abc'), null);
   assert.equal(readCallback(null), null);
@@ -38,6 +43,6 @@ test('staff menu: same list and roles as the website portal', () => {
   assert.ok(!navFor('delivery').some(([, h]) => h === '/staff/payments'));
 });
 test('staff routes: every staff page and the sign-in open a screen', () => {
-  for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback']) assert.ok(screenFor(p), p);
+  for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback', '/app/staff-callback']) assert.ok(screenFor(p), p);
   assert.equal(screenFor('/sign-in/local'), null);
 });

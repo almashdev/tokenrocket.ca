@@ -19,6 +19,9 @@ import { investorDeps } from '@/server/investor';
 import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
+import { bugShots, staffFile } from './staff-files';
+import { gscConnect, gscFinishApp } from './gsc-app';
+import { saveCompanyDocument } from '@/server/company-documents';
 
 type St = NonNullable<Ctx['staff']>;
 const me = (c: Ctx): St => c.staff as St;
@@ -47,7 +50,10 @@ const run = (fn: 'heal_resolve' | 'heal_save_fix' | 'heal_playbook_toggle', p: (
 };
 const form = (b: Record<string, unknown>): FormData => { const f = new FormData(); for (const [k, v] of Object.entries(b)) f.set(k, v === true ? 'on' : v === false || v == null ? '' : String(v)); return f; };
 const investor = (fn: typeof adminSaveInvestor) => async (c: Ctx): Promise<ActResult> => {
-  const r = await fn(investorDeps(), me(c).id, form(c.body));
+  const f = form(Object.fromEntries(Object.entries(c.body).filter(([, v]) => !(v instanceof Blob))));
+  // a PDF picked on the phone arrives as a File (multipart); the kit reads it exactly as from the website form
+  if (c.body.file instanceof Blob && c.body.file.size > 0) f.set('file', c.body.file);
+  const r = await fn(investorDeps(), me(c).id, f);
   if (!r.ok) return refuse('refused', r.message, 422);
   return { message: r.message };
 };
@@ -56,6 +62,11 @@ const investor = (fn: typeof adminSaveInvestor) => async (c: Ctx): Promise<ActRe
 function charted<T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T, c: Ctx) => ViewDoc, chart: (d: T) => Block[], acts?: Record<string, (c: Ctx) => Promise<ActResult>>) {
   view({ route, auth: 'admin', acts, get: async (c) => { const d = await load(c); return c.query.get('chart') === '1' ? { title: '', blocks: chart(d) } : build(d, c); } });
 }
+/** A company document or a new version of one, from the phone: the website's own upload (src/server/company-documents.ts). */
+const companyUpload = async (c: Ctx): Promise<ActResult> => {
+  const b = c.body, r = await saveCompanyDocument(me(c).id, { id: str(b.id), title: str(b.title), kind: str(b.kind), notes: str(b.notes), note: str(b.note) }, b.file);
+  return r.ok ? { message: 'Saved.' } : refuse('refused', r.message, 422);
+};
 const plainView = <T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T, c: Ctx) => ViewDoc, acts?: Record<string, (c: Ctx) => Promise<ActResult>>) => view({ route, auth: 'admin', acts, get: async (c) => build(await load(c), c) });
 
 // ---- overview and the tab hubs
@@ -80,9 +91,10 @@ plainView('/admin/alerts', (c) => read<{ rows: B.Rule[] }>(c, 'alert_rules'), (r
 plainView('/admin/settings', async (c) => ({ r: await read<{ rows: B.SettingRow[] }>(c, 'settings'), rules: await rpc<B.EmailRule[]>('admin_email_rules_read', { p_by: me(c).id }) }), (d, c) => B.settingsDoc(d.r.rows, d.rules, q(c)), {
   setting_set: door('setting_set', settingParams),
   email_rule_set: async (c) => { await rpc('admin_email_rule_set', { p_by: me(c).id, p: { template: str(c.body.template), mode: str(c.body.mode) || null } }); return { message: 'Saved.' }; } });
-plainView('/admin/company-documents', (c) => read<{ documents: B.CompanyDoc[] }>(c, 'company_documents', { archived: c.query.get('status') === 'archived' }), (r, c) => B.companyDocsDoc(r.documents, c.query.get('status') === 'archived', q(c)));
+plainView('/admin/company-documents', (c) => read<{ documents: B.CompanyDoc[] }>(c, 'company_documents', { archived: c.query.get('status') === 'archived' }), (r, c) => B.companyDocsDoc(r.documents, c.query.get('status') === 'archived', q(c)), { company_document_upload: companyUpload });
 plainView('/admin/company-documents/:id', async (c) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return read<B.CompanyDocFull>(c, 'company_documents', { id }).catch(() => refuse('not_found', 'That does not exist.', 404)); }, (d) => B.companyDocDoc(d), {
-  company_document_set: door('company_document_set', (b) => (b.archived !== undefined ? { id: str(b.id), archived: str(b.archived) } : { id: str(b.id), title: str(b.title), kind: str(b.kind), notes: str(b.notes) })) });
+  company_document_set: door('company_document_set', (b) => (b.archived !== undefined ? { id: str(b.id), archived: str(b.archived) } : { id: str(b.id), title: str(b.title), kind: str(b.kind), notes: str(b.notes) })),
+  company_document_upload: companyUpload, file: staffFile });
 
 // ---- health, stats, kpis, bug reports, seo, self-healing (with a chart strip)
 charted('/admin/health', (c) => read<B.Health>(c, 'health'), (h) => H.healthDoc(h, SCHEMA_MARKER), H.healthChart);
@@ -96,9 +108,10 @@ view({ route: '/admin/bug-reports', auth: 'admin', get: async (c) => {
 view({ route: '/admin/bug-reports/:id', auth: 'admin', acts: { bug_report_update: door('bug_report_update', (b) => ({ id: str(b.id), status: str(b.status), fixed_in: str(b.fixed_in), note: str(b.note) })) }, get: async (c) => {
   const id = c.params.id ?? '';
   if (!UUID.test(id)) return refuse('not_found', 'That does not exist.', 404);
-  return H.bugDoc(await read<H.Bug>(c, 'bug_reports', { id }, 'staff_read').catch(() => refuse('not_found', 'That does not exist.', 404)));
+  const b = await read<H.Bug>(c, 'bug_reports', { id }, 'staff_read').catch(() => refuse('not_found', 'That does not exist.', 404));
+  return H.bugDoc(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0));
 } });
-charted('/admin/seo', (c) => read<H.Seo>(c, 'seo'), (d, c) => H.seoDoc(d, env.dataMode === 'fake', q(c)), H.seoChart, { gsc_sync_now: door('gsc_sync_now', () => ({}), 'The next tick will sync.'), gsc_disconnect: door('gsc_disconnect', () => ({}), 'Search Console is disconnected.'), rewrite_done: door('rewrite_done', (b) => ({ id: str(b.id), status: str(b.status) })) });
+charted('/admin/seo', (c) => read<H.Seo>(c, 'seo'), (d, c) => H.seoDoc(d, env.dataMode === 'fake', q(c)), H.seoChart, { gsc_connect: gscConnect, gsc_finish: gscFinishApp, gsc_sync_now: door('gsc_sync_now', () => ({}), 'The next tick will sync.'), gsc_disconnect: door('gsc_disconnect', () => ({}), 'Search Console is disconnected.'), rewrite_done: door('rewrite_done', (b) => ({ id: str(b.id), status: str(b.status) })) });
 plainView('/admin/seo/pages', (c) => read<H.Pages>(c, 'seo_pages'), (d, c) => H.seoPagesDoc(d, env.dataMode === 'fake', new Date().toISOString().slice(0, 10), q(c)), {
   seo_chain_save: door('seo_chain_save'), seo_fact_save: door('seo_fact_save'), seo_price_save: door('seo_price_save'), seo_price_delete: door('seo_price_delete', (b) => ({ id: str(b.id) })) });
 charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).id }), (s) => H.healDoc(s), H.healChart, {
@@ -108,7 +121,7 @@ charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).i
 
 // ---- investors, academy, deck
 plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {
-  investor_save: investor(adminSaveInvestor), investor_send_link: investor(adminSendLink), investor_save_document: investor(adminSaveDocument), investor_archive: investor(adminArchive) });
+  investor_save: investor(adminSaveInvestor), investor_send_link: investor(adminSendLink), investor_save_document: investor(adminSaveDocument), investor_archive: investor(adminArchive), file: staffFile });
 plainView('/admin/academy', (c) => learn.admin(me(c).id), (d) => L.academyDoc(d), {
   academy_save: async (c) => {
     const change = parseAdminChange(form(c.body));

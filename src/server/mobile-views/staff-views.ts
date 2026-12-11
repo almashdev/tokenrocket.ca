@@ -7,7 +7,7 @@ import { money } from '../../lib/money.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { waitWords } from '../../features/portal/wait.ts';
-import { countryName } from '../../features/visitors/countries.ts';
+import { countryName, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { htmlBlocks } from './site-text.ts';
 
 type R = Record<string, unknown>;
@@ -130,6 +130,7 @@ export function accounting(x: Accounting): ViewDoc {
     { t: 'chips', items: Object.entries(x.views).map(([k, label]) => ({ label, to: qs(k), on: k === view })) },
     form('range', [...(asOf ? [] : [{ id: 'from', kind: 'date' as const, label: 'From', value: from }]), { id: 'to', kind: 'date', label: asOf ? 'As of' : 'To', value: to },
       ...(view === 'gl' ? [txt('account', 'Account (blank: all)', { value: x.account ?? '', kind: 'number', hint: '2100' })] : [])], a('show', 'Show', { view }, 'primary')),
+    ...(d ? (['csv', 'pdf'] as const).map((f) => btn(a('file', `Download ${f.toUpperCase()}`, { kind: 'ledger', view, format: f, from, to, ...(x.account ? { account: x.account } : {}) }))) : []),
     ...errorNote(x.error),
     ...(d && view === 'journal' && Number(d.problems) > 0 ? [{ t: 'note', tone: 'warn', text: `${Number(d.problems)} money events could not be posted. They are on the to do list.` } as Block] : []),
     ...x.tables.map((t) => section(t.title, [list(tableRows(t), 'Nothing in this period.')])),
@@ -201,15 +202,15 @@ export function bugReports(r: { reports: Bug[]; counts: Record<string, number> }
     list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [BUG_STATUS[b.status], b.page_path, b.reporter?.name, when(b.created_at)].filter(Boolean).join(', '), badge: { text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, to: `/staff/bug-reports/${b.id}` })), 'No reports here.')
   ], { pull: [{ id: 'open', label: 'Open', to: '/staff/bug-reports' }, { id: 'fixed', label: 'Fixed', to: '/staff/bug-reports?status=fixed' }] });
 }
-export function bugReport(b: Bug): ViewDoc {
-  const n = b.screenshots?.length ?? b.screenshot_count ?? 0;
+/** `shots`: signed links to the report's pictures (made on the server, 5 minutes), in order. */
+export function bugReport(b: Bug, shots: string[] = []): ViewDoc {
   return doc(`${b.number}: ${BUG_SEV[b.severity].toLowerCase()}`, `/staff/bug-reports/${b.id}`, [card([
     { t: 'badges', items: [{ text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, { text: BUG_STATUS[b.status], tone: b.status === 'fixed' ? 'ok' : undefined }, { text: b.portal }, ...(b.fixed_in ? [{ text: `fixed in ${b.fixed_in}`, tone: 'ok' as Tone }] : [])] },
     { t: 'quiet', text: `Sent ${when(b.created_at)} by ${b.reporter?.name ?? 'someone who has left'} on ${b.page_path}` },
     { t: 'h3', text: 'What happened' }, { t: 'p', text: b.happened },
     ...(b.expected ? [{ t: 'h3', text: 'What was expected' } as Block, { t: 'p', text: b.expected } as Block] : []),
     ...(b.steps ? [{ t: 'h3', text: 'Steps' } as Block, { t: 'p', text: b.steps } as Block] : []),
-    ...(n ? [{ t: 'quiet', text: `${n} picture${n === 1 ? '' : 's'} sent with the report.` } as Block] : []),
+    ...shots.map((src, i): Block => ({ t: 'image', src, alt: `Picture ${i + 1} of ${b.number}`, fit: 'contain' })),
     ...(b.admin_notes ? [{ t: 'h3', text: 'Notes from the Admin' } as Block, { t: 'p', text: b.admin_notes } as Block] : [])
   ])]);
 }
@@ -375,7 +376,7 @@ export interface Pay { rows: Array<{ id: string; created_at: string; reference: 
   watching: Array<{ id: string; invoice: string; project_id: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
   wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>; totals: Record<string, number> | null }
 export function payments(p: Pay): ViewDoc {
-  return doc('Payments', '/staff/payments', [
+  return doc('Payments', '/staff/payments', [btn(a('file', 'Download payments (CSV)', { kind: 'payments' })),
     { t: 'stats', items: [...Object.entries(p.totals ?? {}).map(([cur, cents]) => ({ label: `Received this month, ${cur.toUpperCase()}`, value: money(cents, cur) })), { label: 'Invoices open', value: String(p.open.length) }, { label: 'Overdue', value: String(p.open.filter((i) => i.overdue).length) }, { label: 'Transfers to match', value: String(p.unmatched.length) }] },
     ...(p.unmatched.length ? [section('Transfers that matched no invoice', [{ t: 'quiet', text: 'A transfer to our wallet with an amount no quote asked for. Find the client (the amount, the time, the sender), then link it to their invoice with what it is worth, or ignore it if it is not ours.' },
       ...p.unmatched.map((t): Block => card([{ t: 'h3', text: `${t.amount} (${chainName(t.chain)})` }, kv([['When', when(t.at)], ['From', t.from_address ?? ''], ['Status', t.status]]), explorer(t.chain, t.tx_hash),
@@ -451,6 +452,7 @@ export function project(p: Project, role: string): ViewDoc {
     section('Invoices and payments', [
       ...p.invoices.map((i): Block => card([{ t: 'h3', text: `${i.number} ${i.label}` }, { t: 'badges', items: [{ text: `${i.status}${i.chase_count ? `, ${i.chase_count} reminder(s)` : ''}`, tone: i.status === 'paid' ? 'ok' : 'warn' }] },
         kv([['Total', m(i.total_cents)], ['Paid', m(i.paid_cents)], ['Due', i.due_on]]),
+        btn(a('file', 'Invoice PDF', { kind: 'invoice', id: i.id, name: i.number })),
         money_ && i.status === 'open' ? form(`record-${i.id}`, [txt('amount', `Credit (${cur})`, { kind: 'number', required: true }), sel('asset_code', 'Coin it was paid in', p.assets.map((x): [string, string] => [x.code, `${x.symbol} on ${chainName(x.chain)}`]), p.assets[0]?.code),
           txt('tx_hash', 'Transaction hash'), txt('units', 'Coin amount', { kind: 'number' })], a('invoice_record_payment', 'Record by hand', { invoice_id: i.id })) : null,
         money_ && i.status === 'open' && i.paid_cents === 0 ? form(`void-${i.id}`, [txt('reason', 'Why void it')], a('invoice_void', 'Void', { id: i.id }, 'danger', `Void ${i.number}?`)) : null])),
@@ -470,7 +472,10 @@ export function project(p: Project, role: string): ViewDoc {
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax', { kind: 'number' })], a('change_quote', 'Send to the client', { project_id: id })) : null]),
     section('Messages with the client', [form('message', [txt('body', 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
       ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
-    section('Documents', [list(p.documents.map((d) => ({ id: d.id, title: d.kind === 'signed_sow' ? 'Signed statement of work' : d.kind, detail: `${when(d.created_at)}, sha256 ${d.sha256.slice(0, 12)}` })), 'The certified copy appears once the client signs.')]),
+    section('Documents', p.documents.length ? p.documents.map((d): Block => {
+      const title = d.kind === 'signed_sow' ? 'Signed statement of work' : d.kind;
+      return card([{ t: 'h3', text: title }, { t: 'quiet', text: `${when(d.created_at)}, sha256 ${d.sha256.slice(0, 12)}` }, btn(a('file', 'Open', { kind: 'document', id: d.id, name: title }))]);
+    }) : [{ t: 'quiet', text: 'The certified copy appears once the client signs.' }]),
     section('History', [list(p.history.map((h, i) => ({ id: String(i), title: `${h.from ? `${h.from.replace('_', ' ')} to ` : ''}${h.to.replace('_', ' ')}`, detail: [when(h.at), h.by, h.reason].filter(Boolean).join(', ') })), 'No moves yet.')]),
     section('What the client was sent', [list(p.notices.map((n, i) => ({ id: String(i), title: n.code.replace(/_/g, ' '), detail: `${when(n.at)}, to ${n.audience}` })), 'Nothing sent yet.')])
   ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, { id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] });
@@ -625,14 +630,23 @@ export function unanswered(r: { leads: Waiting[]; messages: Waiting[]; target_mi
   ], { live: 10 });
 }
 export interface Visitor { sid: string; first_at: string; last_at: string; landing: string | null; last_path: string | null; referrer: string | null; utm: Record<string, string>; device: string | null; country: string | null; pages: number; score: number; level: string; lead_id: string | null; live: boolean }
+/** The website's visitor map (src/features/visitors/map.tsx): the same dots from the same geometry, then the same table as rows. */
+export function visitorMap(m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }): Block[] {
+  if (!m.rows.length) return [{ t: 'quiet', text: `No visits with a known country in the last 24 hours.${m.unknown ? ` ${m.unknown} came without one.` : ''}` }];
+  const { dots: d, unplaced } = dots(m.rows);
+  const total = m.rows.reduce((n, r) => n + r.day, 0), live = m.rows.reduce((n, r) => n + r.live, 0);
+  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
+    caption: `Red dots have someone on the site now. A thicker ring marks strong interest. Dot size follows the visits in the last 24 hours. Tap a dot for its numbers.${m.unknown ? ` ${m.unknown} visits came without a country.` : ''}` },
+  list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: countryName(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
+  ...(unplaced.length ? [{ t: 'quiet', text: `Listed above but not drawn: ${unplaced.map((r) => r.country).join(', ')}.` } as Block] : [])];
+}
 export function visitors(r: { rows: Visitor[] }, m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }): ViewDoc {
   const item = (v: Visitor): Item => ({ id: v.sid, title: `${v.utm?.source ?? v.referrer ?? 'direct'}: ${v.landing ?? ''}`, detail: [v.live ? 'live' : when(v.last_at), v.last_path ? `last ${v.last_path}` : '', `${v.pages} pages`, [v.device, v.country].filter(Boolean).join(' ')].filter(Boolean).join(', '),
     badge: { text: `${v.level} ${v.score}`, tone: tone(v.level) }, ...(v.lead_id ? { to: `/staff/leads/${v.lead_id}` } : {}) });
   const live = r.rows.filter((v) => v.live);
   return doc('Visitors', '/staff/visitors', [
     list(live.map(item), 'Nobody is on the site right now.', `On the site now (${live.length})`),
-    section('Live map (worldwide, last 24 hours)', [list([...m.rows].sort((x, y) => y.live - x.live || y.day - x.day).map((c) => ({ id: c.country, title: countryName(c.country), detail: `${c.day} in 24 hours${c.hot ? `, ${c.hot} hot` : ''}`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), 'No visits in the last 24 hours.'),
-      ...(m.unknown ? [{ t: 'quiet', text: `${m.unknown} with no known country.` } as Block] : [])]),
+    section('Live map (worldwide, last 24 hours)', visitorMap(m)),
     list(r.rows.filter((v) => !v.live).map(item), 'No visits recorded yet.', 'Recent visits')
   ], { live: 10 });
 }

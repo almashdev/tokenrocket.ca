@@ -76,3 +76,9 @@ test('role map: same as the web sign-in, unknown roles are no access', () => {
   assert.ok(m);
   assert.deepEqual(Function(`return ${m[1]}`)(), ROLES);
 });
+
+test('staff sign-in hands back to the universal link, never the custom scheme', () => {
+  const src = readFileSync(new URL('./staff-signin.ts', import.meta.url), 'utf8').split('\n').filter((l) => !l.trimStart().startsWith('//')).join('\n');
+  assert.match(src, /\$\{env\.appUrl\}\/app\/staff-callback\?/);
+  assert.doesNotMatch(src, /tokenrocket:\/\//);
+});

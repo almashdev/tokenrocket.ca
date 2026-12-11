@@ -28,7 +28,7 @@
   "/admin/prices": "AdminView",
   "/admin/redirects": "AdminView",
   "/admin/self-healing": "AdminCharted",
-  "/admin/seo": "AdminCharted",
+  "/admin/seo": "AdminSeo",
   "/admin/seo/pages": "AdminView",
   "/admin/settings": "AdminView",
   "/admin/sow": "AdminView",

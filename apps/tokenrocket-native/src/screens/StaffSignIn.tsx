@@ -8,7 +8,7 @@ import { PROBLEM, pendingFor, readCallback, sessionChanged } from '../staff-sign
 
 // Staff sign-in (website /sign-in). Staff sign in only through the Almash hub, with its two-step check. The hub is the
 // identity provider, not a TokenRocket page: its sign-in opens in the phone's own browser through Linking (where the
-// person's hub sign-in, passkeys and password manager live) and comes back to tokenrocket://staff-callback. The app never
+// person's hub sign-in, passkeys and password manager live) and comes back to https://tokenrocket.ca/app/staff-callback. The app never
 // sees the password or the second factor. The secret verifier stays in the Keychain or Keystore and never goes through
 // the browser, so a code caught by another app is worthless. Break-glass local sign-in is website only.
 const KEY = 'tokenrocket.staff-flow';

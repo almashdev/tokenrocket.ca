@@ -51,11 +51,13 @@ async function pay(c: Ctx): Promise<ActResult> {
   await rpc('crypto_pay_begin', { p: { invoice_id: invoice, client_id: me(c), token_sha256: await linkTokenHash(link) } });
   return { to: `/pay/${link}` };
 }
-/** A file of the client's own: a 5-minute signed link the phone opens (PDF, calendar, Wallet pass). */
+/** A file of the client's own: a 5-minute signed link. A PDF is saved in the app and shared (the share sheet); the calendar
+ *  file and the Wallet pass open in the phone's own Calendar and Wallet. */
 async function file(c: Ctx): Promise<ActResult> {
   const kind = c.body.kind, id = str(c.body.id, 36);
   if (!isFileKind(kind) || !/^[0-9a-f-]{36}$/.test(id)) return refuse('bad_request', 'That file was not found.');
-  return { to: await clientFileLink(kind, me(c), id) };
+  const url = await clientFileLink(kind, me(c), id);
+  return kind === 'invoice' || kind === 'document' ? { file: { url, name: `${kind}-${id.slice(0, 8)}.pdf`, mime: 'application/pdf' } } : { to: url };
 }
 const client = async (c: Ctx) => rpc<B.Me>('client_me', { p_client: me(c) });
 

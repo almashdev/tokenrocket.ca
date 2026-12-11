@@ -2,23 +2,24 @@
 import type { Block, Item, ViewDoc } from './types.ts';
 import type { AcademyAdminData, Deck, DeckUpdate } from '@almash/kit/learn';
 import type { InvestorAdmin, LibraryItem } from '@almash/kit/investor';
-import { act, flag, form, list, long, num, pick, txt } from './admin-build.ts';
+import { act, flag, form, list, long, num, pdfField, pick, txt } from './admin-build.ts';
 
 // ---------------------------------------------------------------- investors
 const longDay = (s: string | null | undefined): string => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s ?? ''); return m ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : ''; };
 export function investorsDoc(d: InvestorAdmin): ViewDoc {
   const kinds = d.library.kinds;
-  const blocks: Block[] = [{ t: 'h2', text: 'Documents' }, { t: 'quiet', text: 'A replacement is a new version: every earlier one stays here. Every active investor is emailed once per version.' },
-    { t: 'note', tone: 'warn', text: 'A PDF cannot be chosen in the app yet. Add or replace a document with a link to the deck (https) here, or use the website for a PDF.' }];
+  const blocks: Block[] = [{ t: 'h2', text: 'Documents' }, { t: 'quiet', text: 'A replacement is a new version: every earlier one stays here. Every active investor is emailed once per version.' }];
   for (const k of kinds) {
     blocks.push({ t: 'h3', text: k.label });
     if (!k.items.length) blocks.push(list([], 'Nothing in this section yet.'));
     for (const i of k.items as LibraryItem[]) blocks.push({ t: 'card', blocks: [{ t: 'p', text: i.title }, { t: 'badges', items: i.archived ? [{ text: 'Hidden' }] : [] }, { t: 'quiet', text: `Version ${i.version}, updated ${longDay(i.updated_on)}` },
       { t: 'button', label: i.archived ? 'Show to investors' : 'Hide from investors', kind: 'quiet', act: act('investor_archive', i.archived ? 'Show to investors' : 'Hide from investors', { params: { item: i.id, archived: i.archived ? 'false' : 'true' } }) },
-      form(`doc-${i.id}`, [txt('link_url', 'A link to the deck (https)', '', { hint: 'https://' }), txt('note', 'What changed (optional)')], act('investor_save_document', `Add version ${i.version + 1}`, { params: { item: i.id } })),
-      list((i.history ?? []).map((h) => ({ id: h.id, title: `Version ${h.version}`, detail: [h.uploaded_by, h.note].filter(Boolean).join(': '), trailing: longDay(h.created_at), to: h.file_kind === 'link' && h.link_url ? h.link_url : undefined })), '', 'Versions')] });
+      form(`doc-${i.id}`, [pdfField('New PDF (under 20 MB)', false), txt('link_url', 'Or a link to the deck (https)', '', { hint: 'https://' }), txt('note', 'What changed (optional)')], act('investor_save_document', `Add version ${i.version + 1}`, { params: { item: i.id } })),
+      { t: 'h3', text: 'Versions' },
+      ...(i.history ?? []).map((h): Block => ({ t: 'card', blocks: [{ t: 'p', text: `Version ${h.version}, ${longDay(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}` },
+        { t: 'button', label: 'Open', kind: 'quiet', act: act('file', 'Open', { params: { kind: 'investor', id: h.id, name: `${i.title}-v${h.version}` } }) }] }))] });
   }
-  blocks.push({ t: 'h3', text: 'Add a document' }, form('doc-new', [pick('kind', 'Section', kinds[0]?.key ?? '_new', [...kinds.map((k): [string, string] => [k.key, k.label]), ['_new', 'A new section']], true), txt('kind_label', 'New section name (only for a new section)'), txt('title', 'Title', '', { required: true }), txt('link_url', 'A link to the deck (https)', '', { required: true, hint: 'https://' })], act('investor_save_document', 'Add the document')),
+  blocks.push({ t: 'h3', text: 'Add a document' }, form('doc-new', [pick('kind', 'Section', kinds[0]?.key ?? '_new', [...kinds.map((k): [string, string] => [k.key, k.label]), ['_new', 'A new section']], true), txt('kind_label', 'New section name (only for a new section)'), txt('title', 'Title', '', { required: true }), pdfField('PDF (under 20 MB)', false), txt('link_url', 'Or a link to the deck (https)', '', { hint: 'https://' })], act('investor_save_document', 'Add the document')),
     { t: 'h2', text: 'People' }, { t: 'quiet', text: 'An investor signs in with a one-time link emailed to them. Pausing or ending an investor signs them out at once.' });
   if (!d.investors.length) blocks.push(list([], 'No investor yet.'));
   for (const v of d.investors) blocks.push({ t: 'card', blocks: [{ t: 'p', text: v.name }, { t: 'badges', items: [{ text: v.status, tone: v.status === 'active' ? 'ok' : undefined }] }, { t: 'quiet', text: `${v.email}${v.last_seen_at ? `, last seen ${longDay(v.last_seen_at)}` : ', not signed in yet'}` },

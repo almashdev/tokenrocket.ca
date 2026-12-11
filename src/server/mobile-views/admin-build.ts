@@ -15,6 +15,8 @@ export const num = (id: string, label: string, value?: string | number | null, o
 export const long = (id: string, label: string, value?: string | null, o: { required?: boolean; hint?: string } = {}): Field => ({ id, kind: 'long', label, value: value ?? '', ...o });
 export const pick = (id: string, label: string, value: string, options: Array<[string, string]>, required = false): Field => ({ id, kind: 'select', label, value, required, options: options.map(([v, l]) => ({ value: v, label: l })) });
 export const flag = (id: string, label: string, value: boolean): Field => ({ id, kind: 'switch', label, value });
+/** A PDF from the phone, up to 20 MB (the server reads the type from the bytes, like the website's upload). */
+export const pdfField = (label: string, required = true): Field => ({ id: 'file', kind: 'file', label, accept: 'application/pdf', maxBytes: 20 * 1024 * 1024, required });
 export const act = (a: string, label: string, o: { confirm?: string; kind?: Act['kind']; params?: Act['params'] } = {}): Act => ({ act: a, label, ...o });
 export const form = (id: string, fields: Field[], submit: Act): Block => ({ t: 'form', id, fields, submit });
 export const list = (items: Item[], empty: string, title?: string): Block => ({ t: 'list', title, items, empty });
@@ -205,7 +207,7 @@ export function companyDocsDoc(documents: CompanyDoc[], archived: boolean, q: st
   const rows = documents.filter((d) => has(q, d.title, d.kind));
   const pull: PullAct[] = [{ id: 'arch', label: archived ? 'Hide archived' : 'Show archived', to: archived ? '/admin/company-documents' : '/admin/company-documents?status=archived' }];
   return { title: 'Company documents', search: true, pull, path: '/admin/company-documents', blocks: [
-    note('Adding a PDF needs a file picker, which the app does not have yet. Use the website to upload a new document or a new version. Everything else on this page works here.', 'warn'),
+    { t: 'card', blocks: [{ t: 'h2', text: 'Add a document' }, form('doc-new', [txt('title', 'Title', '', { required: true }), pick('kind', 'Kind', 'other', KINDS), long('notes', 'Notes (optional)'), pdfField('PDF file, up to 20 MB')], act('company_document_upload', 'Upload'))] },
     { t: 'quiet', text: archived ? 'Showing all documents, archived too.' : 'Showing current documents.' },
     list(rows.map((d) => ({ id: d.id, title: d.title, detail: `${KINDS.find(([k]) => k === d.kind)?.[1] ?? d.kind}, version ${d.current_version}`, trailing: when(d.updated_at), badge: { text: d.archived_at ? 'Archived' : 'Current', tone: d.archived_at ? 'accent' : 'ok' }, to: `/admin/company-documents/${d.id}` })), q ? 'No document matches that search.' : 'No documents yet.')] };
 }
@@ -214,6 +216,8 @@ export function companyDocDoc(d: CompanyDocFull): ViewDoc {
   return { title: d.title, path: `/admin/company-documents/${d.id}`, blocks: [
     form('doc-details', [txt('title', 'Title', d.title, { required: true }), pick('kind', 'Kind', d.kind, KINDS), long('notes', 'Notes', d.notes ?? '')], act('company_document_set', 'Save details', { params: { id: d.id } })),
     { t: 'button', label: d.archived_at ? 'Restore this document' : 'Archive this document', kind: 'quiet', act: act('company_document_set', d.archived_at ? 'Restore this document' : 'Archive this document', { params: { id: d.id, archived: d.archived_at ? 'false' : 'true' }, confirm: d.archived_at ? undefined : 'Archive this document?' }) },
-    ...(d.archived_at ? [] : [note(`Uploading version ${d.current_version + 1} needs a file picker, which the app does not have yet. Use the website for it.`, 'warn')]),
-    list(d.versions.map((v) => ({ id: String(v.version), title: `v${v.version}`, detail: [v.note, v.uploaded_by].filter(Boolean).join(', '), trailing: `${Math.max(1, Math.round(v.bytes / 1024))} KB, ${when(v.created_at)}` })), 'No version yet.', 'Versions')] };
+    ...(d.archived_at ? [] : [{ t: 'card', blocks: [{ t: 'h2', text: `Upload version ${d.current_version + 1}` }, form('doc-version', [txt('note', 'What changed (optional)'), pdfField('PDF file, up to 20 MB')], act('company_document_upload', 'Upload new version', { params: { id: d.id } }))] } as Block]),
+    { t: 'h2', text: 'Versions' },
+    ...(d.versions.length ? d.versions.map((v): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `v${v.version}` }, { t: 'kv', rows: ([['Added', when(v.created_at)], ['By', v.uploaded_by ?? ''], ['Size', `${Math.max(1, Math.round(v.bytes / 1024))} KB`], ['What changed', v.note ?? '']] as [string, string][]).filter(([, x]) => x) },
+      { t: 'button', label: 'Download', kind: 'quiet', act: act('file', 'Download', { params: { kind: 'company', id: d.id, v: v.version, name: d.title } }) }] })) : [list([], 'No version yet.')])] };
 }

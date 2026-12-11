@@ -8,8 +8,9 @@ const signIn = lazy(() => require('./screens/StaffSignIn').StaffSignIn);
 
 export const staffRoutes: Array<[string, Screen]> = [
   ['/sign-in', signIn],
-  // where tokenrocket://staff-callback lands after the hub sign-in (not a website page)
+  // where the staff sign-in comes back (https://tokenrocket.ca/app/staff-callback, or the old tokenrocket://staff-callback)
   ['/staff-callback', signIn],
+  ['/app/staff-callback', signIn],
   // every page under /staff (and /staff itself): its server view, behind the biometric unlock
   ['/staff/*', lazy(() => require('./screens/StaffView').StaffView)]
 ];

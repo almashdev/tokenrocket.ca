@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 // the client token, which uses the label "client"). No JWT, so there is no algorithm to confuse.
 //
 //   flow  : made by POST /auth/staff/start, rides through the browser in /sso/app?f=..., lives 10 minutes.
-//   code  : made by /sso/app after the hub sign-in, sent to the app in tokenrocket://staff-callback, lives 2 minutes, used once.
+//   code  : made by /sso/app after the hub sign-in, sent to the app in https://tokenrocket.ca/app/staff-callback, lives 2 minutes, used once.
 //   token : the app's bearer token, bound to the hub session id (sid), lives at most 12 hours.
 
 export const FLOW_S = 600;
@@ -27,12 +27,13 @@ const nowS = (now: number) => Math.floor(now / 1000);
 const UUID = /^[0-9a-f-]{36}$/;
 const SID = /^[A-Za-z0-9_-]{8,128}$/;
 
-function seal(kind: string, o: unknown, secret: string): string {
+/** Sign a small object under a kind label (exported for the app's Search Console hand-off, kind 'gsc'). */
+export function seal(kind: string, o: unknown, secret: string): string {
   if (!secret || secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
   const p = b64(o);
   return `${p}.${mac(kind, p, secret)}`;
 }
-function open<T>(kind: string, value: string | null | undefined, secret: string | undefined): T | null {
+export function open<T>(kind: string, value: string | null | undefined, secret: string | undefined): T | null {
   if (!value || !secret || secret.length < 32 || value.length > 600) return null;
   const parts = value.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;

@@ -44,7 +44,10 @@ test('accounting', () => {
   assert.deepEqual(V.tableRows(tb)[1], { id: '1', title: 'Total', detail: 'Debit: CA$1.00', trailing: 'CA$0.00' });
   const d = V.accounting({ d: { view: 'journal', from: '2026-11-01', to: '2026-11-30', currency: 'CAD', accounts: [{ code: '1000', name: 'Cash' }], periods: [], problems: 0 }, error: '', view: 'journal', views: { tb: 'Trial balance', journal: 'Manual entries' }, tables: [tb] });
   shape(d, '/staff/accounting');
-  assert.deepEqual(acts(d), ['show', 'ledger_entry', 'ledger_entry', 'ledger_period']);
+  assert.deepEqual(acts(d), ['show', 'file', 'file', 'ledger_entry', 'ledger_entry', 'ledger_period']);
+  const dl = flat(d.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
+  assert.deepEqual(dl.map((b) => [b.label, b.act?.params?.format, b.act?.params?.kind, b.act?.params?.from]), [['Download CSV', 'csv', 'ledger', '2026-11-01'], ['Download PDF', 'pdf', 'ledger', '2026-11-01']]);
+  assert.ok(!acts(V.accounting({ d: null, error: 'No', view: 'tb', views: {}, tables: [] })).includes('file'));
 });
 test('alerts', () => {
   const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
@@ -63,6 +66,8 @@ test('bug reports and one report', () => {
   const b = { id: ID, number: 'BUG-1', status: 'new' as const, severity: 'annoying' as const, portal: 'staff', page_path: '/staff', happened: 'It broke', created_at: AT, fixed_in: null, screenshot_count: 1, reporter: { id: 'x', name: 'Ana' } };
   shape(V.bugReports({ reports: [b], counts: { new: 1 } }, 'open'), '/staff/bug-reports');
   const d = V.bugReport(b); shape(d, '/staff/bug-reports/' + ID); assert.ok(text(d).includes('What happened'));
+  const withShots = V.bugReport(b, ['https://tokenrocket.ca/staff/bug-reports/shot?id=x&n=0&sig=s']);
+  assert.deepEqual(flat(withShots.blocks).filter((x) => x.t === 'image').map((x) => (x as Extract<Block, { t: 'image' }>).fit), ['contain']);
 });
 test('chat inbox and a thread', () => {
   const d = V.chat([{ id: ID, number: 'C-1', status: 'waiting', name: null, last_body: 'hi', unread: 2, needs_reply: true }], 'open', null);
@@ -96,7 +101,8 @@ test('notifications: switches become the comma lists the website sends', () => {
 });
 test('payments', () => {
   const d = V.payments({ rows: [], open: [], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
-  shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['crypto_transfer_link', 'crypto_transfer_ignore']);
+  shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'crypto_transfer_link', 'crypto_transfer_ignore']);
+  assert.ok(text(d).includes('Download payments (CSV)'));
 });
 test('projects and one project', () => {
   const d = V.projects({ rows: [], counts: null }, { status: 'now', q: '', mine: false }); shape(d, '/staff/projects'); assert.equal(d.search, true);
@@ -104,8 +110,11 @@ test('projects and one project', () => {
     client: { name: 'Ex', company: null, country: null, email: 'ex@example.test', phone: null, activated: false, last_sign_in_at: null, second_name: null, second_email: null },
     milestones: [], invoices: [{ id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 }], payments: [], quotes: [], assets: [{ code: 'usdc_base', symbol: 'USDC', chain: 'base' }], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [], refund_limit_cents: 0, cancel_refund_pct: 50 };
   shape(V.project(p, 'delivery'), '/staff/projects/' + ID);
-  assert.deepEqual(acts(V.project(p, 'delivery')), ['project_status', 'milestone_save', 'change_quote', 'project_message']);
-  assert.deepEqual(acts(V.project(p, 'finance')), ['invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
+  assert.deepEqual(acts(V.project(p, 'delivery')), ['project_status', 'milestone_save', 'file', 'change_quote', 'project_message']);
+  assert.deepEqual(acts(V.project(p, 'finance')), ['file', 'invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
+  const withDoc = V.project({ ...p, documents: [{ id: 'd', kind: 'signed_sow', created_at: AT, sha256: 'abcdef0123456789' }] } as V.Project, 'sales');
+  const files = flat(withDoc.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
+  assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
 });
 test('proposal editor', () => {
@@ -127,5 +136,11 @@ test('referrals, reports, reviews, social', () => {
 test('tasks, unanswered, visitors', () => {
   const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);
   const u = V.unanswered({ leads: [], messages: [], target_min: 60, message_target_min: 240 }); shape(u, '/staff/unanswered'); assert.equal(u.live, 10);
-  const v = V.visitors({ rows: [] }, { rows: [{ country: 'CA', live: 1, day: 3, hot: 0 }], unknown: 0 }); shape(v, '/staff/visitors'); assert.ok(text(v).includes('Canada'));
+  const v = V.visitors({ rows: [] }, { rows: [{ country: 'CA', live: 1, day: 3, hot: 0 }, { country: 'ZZ', live: 0, day: 1, hot: 0 }], unknown: 2 }); shape(v, '/staff/visitors'); assert.ok(text(v).includes('Canada'));
+  const map = flat(v.blocks).find((b) => b.t === 'map') as Extract<Block, { t: 'map' }>;
+  assert.equal(map.w, 720); assert.equal(map.h, 360); assert.equal(map.dots.length, 1);
+  // the website's geometry: Canada (56, -106) at x = (-106 + 180) / 360 * 720, y = (90 - 56) / 180 * 360
+  assert.deepEqual([map.dots[0]!.code, map.dots[0]!.x, map.dots[0]!.y, map.dots[0]!.live], ['CA', 148, 68, 1]);
+  assert.ok(text(v).includes('Listed above but not drawn: ZZ.') && map.caption?.includes('2 visits came without a country.'));
+  assert.ok(text(V.visitors({ rows: [] }, { rows: [], unknown: 0 })).includes('No visits with a known country in the last 24 hours.'));
 });

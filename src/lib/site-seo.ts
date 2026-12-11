@@ -17,4 +17,4 @@ export function serviceNode(o: { name: string; path: string; description: string
   const url = abs(SITE, o.path);
   return { '@type': 'Service', '@id': `${url}#service`, name: o.name, url, description: o.description, serviceType: o.name, provider: { '@id': `${ORIGIN}/#organization` }, areaServed: 'Worldwide' };
 }
-export const PRIVATE_PATHS = ['/staff', '/admin', '/investor', '/sign-in', '/sso', '/api/', '/internal/', '/my-request', '/unsubscribe', '/account', '/proposal', '/pay', '/review', '/r/'];
+export const PRIVATE_PATHS = ['/staff', '/admin', '/investor', '/sign-in', '/sso', '/app', '/api/', '/internal/', '/my-request', '/unsubscribe', '/account', '/proposal', '/pay', '/review', '/r/'];

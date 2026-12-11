@@ -39,7 +39,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     const ip = await rateKey(req.headers);
     const okRate = await rpc<boolean>('rate_check', { p_key: `m:${ip}`, p_max: route.includes('/auth/') ? 20 : 240, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
-    const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
+    // a form with a file from the phone comes as multipart (a File value, its type read from the bytes by the act), the rest as JSON
+    const multipart = /^multipart\/form-data/i.test(req.headers.get('content-type') ?? '');
+    const body: Record<string, unknown> = req.method !== 'POST' ? {} : multipart ? Object.fromEntries((await req.formData().catch(() => new FormData())).entries()) : obj(await req.json().catch(() => null));
     let data: unknown;
     const vp = /^(GET|POST) \/v(\/.*)?$/.exec(route);
     if (vp) {

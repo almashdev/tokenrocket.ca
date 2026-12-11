@@ -43,6 +43,8 @@ test('universal links: only with a Team ID; every page but files and feeds; shar
   const c = a.applinks.details[0]!.components;
   assert.deepEqual(c.at(-1), { '/': '/*' }, 'everything else opens in the app');
   assert.ok(c.some((x) => x['/'] === '/api/*' && x.exclude === true));
+  for (const f of ['/account/documents/*', '/account/invoices/*', '/investor/file/*']) assert.ok(c.some((x) => x['/'] === f && x.exclude === true), f);
+  assert.ok(!c.some((x) => String(x['/']).startsWith('/app') && x.exclude === true), '/app/* (staff sign-in callback) opens in the app');
 });
 
 test('app links: only with well-formed fingerprints, deduplicated', () => {

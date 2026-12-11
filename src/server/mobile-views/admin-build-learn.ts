@@ -1,5 +1,5 @@
 // Admin pages as view documents (REQ-094), part 3: investors, academy setup and the investor deck. Pure, see admin-build.ts.
-import type { Block, Item, ViewDoc } from './types.ts';
+import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import type { AcademyAdminData, Deck, DeckUpdate } from '@almash/kit/learn';
 import type { InvestorAdmin, LibraryItem } from '@almash/kit/investor';
 import { act, flag, form, list, long, num, pdfField, pick, txt } from './admin-build.ts';

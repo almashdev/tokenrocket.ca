@@ -1,7 +1,7 @@
 // The client portal, the investor portal and the emailed-link pages as view documents (REQ-094). Pure: each function takes
 // the data the website page reads (the same database call) and returns a ViewDoc with the page's own words, in its order.
 // No server imports, so node tests run it (account-build.test.ts).
-import type { Act, Block, Item, ViewDoc } from './types.ts';
+import type { Act, Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import { longDate, money } from '../../lib/money.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';

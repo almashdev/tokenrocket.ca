@@ -3,7 +3,7 @@ import 'server-only';
 // page reads (same app.door call, through mobileDoor); each act is the same door name or rpc as the website's server action.
 // Step-up: the website runs every Admin write at aal2 and has no second check; mobileDoor also sends aal2, and the mobile
 // sign-in issues a token only after the hub's two-step check, so the rule is the same. The database checks the role again.
-import type { ActResult, Block, ViewDoc } from './types';
+import type { ActResult, Block, ViewDoc } from '@almash/kit/native-app/view';
 import { refuse, view, type Ctx } from './index';
 import { mobileDoor } from './staff-auth';
 import { rpc } from '@/lib/db/repo';

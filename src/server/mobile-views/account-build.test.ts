@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from './account-build.ts';
-import type { Block, ViewDoc } from './types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 
 // One test per view builder: the ViewDoc shape from fake data (REQ-094).
 const flat = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b]));

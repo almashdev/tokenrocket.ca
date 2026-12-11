@@ -1,6 +1,6 @@
 // The public site as view documents (REQ-094): each builder takes the same data the website page reads and returns the ViewDoc the
 // app draws. Pure (no database, no server-only import), so node --test covers every one. Text is the website's own text.
-import type { Block, PullAct, ViewDoc } from './types.ts';
+import type { Block, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, longDate, mdBlocks } from './site-text.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
 import { list as settingList, options, setting, telegramUrl, type Legal, type Service, type SiteData } from '../../lib/site-types.ts';

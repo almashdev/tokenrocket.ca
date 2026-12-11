@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import type { ViewDoc } from '../view';
-import { Blocks } from '../Blocks';
+import type { ViewDoc } from '@almash/kit/native-app/view';
+import { Blocks } from '@almash/kit/native-app/Blocks';
 import { views } from '../session';
 import { go } from '../nav';
 import { Button, H1, Note, Skeleton, space, useTheme } from '../ui';

@@ -14,7 +14,7 @@ import { walletReady } from '../wallet';
 import { acceptAndSign, chooseCoin, payDeposit, payTest, type PayState } from '../actions/pay';
 import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
 import { refuse, view, type Ctx } from './index';
-import type { ActResult } from './types';
+import type { ActResult } from '@almash/kit/native-app/view';
 import * as B from './account-build';
 import { deleteBegin, deleteFinish, deleteState } from './account-delete';
 import { clientFileLink, isFileKind } from './account-files';

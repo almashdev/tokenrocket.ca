@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fixtureFacts } from './integrations/chain-feed/fake.ts';
 import type { SeoPage } from './features/seo-pages/types.ts';
-import type { Block, ViewDoc } from './server/mobile-views/types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, mdBlocks, plain } from './server/mobile-views/site-text.ts';
 import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './server/mobile-views/site-family.ts';

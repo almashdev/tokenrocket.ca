@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Block, Field } from './view.ts';
+import type { Block, Field } from '@almash/kit/native-app/view';
 import { chatStart, countAt, glow, isId, mergePoll, newId, parseCount, partsFor, sectionAt, skyColour, splitHead, splitSections, starCount, starPool, stillNeeded } from './site-logic.ts';
 import { matches } from './routes.ts';
 

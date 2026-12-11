@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charts, share, wholes } from './screens/AdminChartData.ts';
 import { matches } from './routes.ts';
-import type { Block } from './view.ts';
+import type { Block } from '@almash/kit/native-app/view';
 
 const bar: Block = { t: 'list', title: 'On time', items: [{ id: 'bar:0', title: 'A', trailing: '80', badge: { text: 'ok', tone: 'ok' } }, { id: 'bar:1', title: 'B', trailing: '40' }], empty: '' };
 test('chart blocks are found by item id, other lists are left alone', () => {

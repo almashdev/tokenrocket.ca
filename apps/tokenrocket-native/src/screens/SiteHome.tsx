@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
-import type { Block, ViewDoc } from '../view';
-import { Blocks } from '../Blocks';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
+import { Blocks } from '@almash/kit/native-app/Blocks';
 import { views } from '../session';
 import { go } from '../nav';
 import { brand } from '../theme';

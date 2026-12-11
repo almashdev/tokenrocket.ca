@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { Block, ViewDoc } from './types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import * as V from './staff-views.ts';
 
 // One test per staff view builder: the ViewDoc shape from fake data, the website's own words, and the door action names

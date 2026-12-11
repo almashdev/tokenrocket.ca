@@ -7,7 +7,7 @@ import { env } from '@/lib/env';
 import { investorDeps } from '../investor';
 import { currentStaff } from '../staff-session';
 import { refuse, type Ctx } from './index';
-import type { ActResult } from './types';
+import type { ActResult } from '@almash/kit/native-app/view';
 import { canonicalFilePath, fileName } from './staff-files-logic';
 
 // Staff and Admin files for the app (REQ-094): invoice and document PDFs, the payments CSV, the ledger exports, company

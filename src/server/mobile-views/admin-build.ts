@@ -1,6 +1,6 @@
 // Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
 // the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
-import type { Act, Block, Field, Item, PullAct, ViewDoc } from './types.ts';
+import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { money } from '../../lib/money.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
 import { shortWhen as when } from '../../lib/dates.ts';

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import type { ActResult, Block } from '../view';
+import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
 import { isId, newId, stillNeeded } from '../site-logic';
 import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';

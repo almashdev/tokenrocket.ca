@@ -1,5 +1,5 @@
 import 'server-only';
-import type { ActResult, ViewDoc } from './types';
+import { createRegistry, matchRoute, type ViewDef as KitViewDef } from '@almash/kit/native-app/view-registry';
 import { ApiRefusal } from '../mobile';
 import type { MobileInvestor } from './account-investor';
 
@@ -22,30 +22,12 @@ export interface Ctx {
   /** Two-letter country from the edge, when known (the website's region block uses it). */
   country?: string | null;
 }
-export interface ViewDef { route: string; auth: Auth; get: (c: Ctx) => Promise<ViewDoc>; acts?: Record<string, (c: Ctx) => Promise<ActResult>> }
+export type ViewDef = KitViewDef<Ctx, Auth>;
 
-const defs: ViewDef[] = [];
-export const view = (d: ViewDef) => { defs.push(d); };
-export const allViews = () => defs;
-
-/** Match "/staff/leads/123" against "/staff/leads/:id". Pure; tested. */
-export function matchRoute(route: string, path: string): Record<string, string> | null {
-  const a = route.split('/').filter(Boolean), b = path.split('/').filter(Boolean);
-  const star = a[a.length - 1] === '*';
-  if (star ? b.length < a.length - 1 : a.length !== b.length) return null;
-  const p: Record<string, string> = {};
-  for (let i = 0; i < a.length; i++) {
-    const seg = a[i] ?? '', got = b[i] ?? '';
-    if (seg === '*') { p.rest = b.slice(i).join('/'); break; }
-    if (seg.startsWith(':')) p[seg.slice(1)] = decodeURIComponent(got);
-    else if (seg !== got) return null;
-  }
-  return p;
-}
-export function find(path: string): { def: ViewDef; params: Record<string, string> } | null {
-  // literal routes win over :param routes
-  const hits = defs.map((d) => ({ def: d, params: matchRoute(d.route, path) })).filter((h): h is { def: ViewDef; params: Record<string, string> } => !!h.params);
-  hits.sort((x, y) => (x.def.route.split('/').filter((s) => s.startsWith(':') || s === '*').length - y.def.route.split('/').filter((s) => s.startsWith(':') || s === '*').length));
-  return hits[0] ?? null;
-}
+// The registry, route matching and literal-before-:param order are the kit's (view-registry.ts).
+const registry = createRegistry<Ctx, Auth>();
+export const view = registry.view;
+export const allViews = registry.all;
+export const find = registry.find;
+export { matchRoute };
 export const refuse = (code: ConstructorParameters<typeof ApiRefusal>[0], message: string, status = 400): never => { throw new ApiRefusal(code, message, status); };

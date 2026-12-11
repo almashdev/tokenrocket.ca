@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as B from './admin-build.ts';
 import * as H from './admin-build-health.ts';
 import * as L from './admin-build-learn.ts';
-import type { Block, ViewDoc } from './types.ts';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 
 const forms = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b])).filter((b) => b.t === 'form');
 const acts = (d: ViewDoc): string[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b])).flatMap((b) => (b.t === 'form' ? [b.submit.act] : b.t === 'button' && b.act ? [b.act.act] : []));

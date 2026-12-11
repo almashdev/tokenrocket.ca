@@ -61,7 +61,7 @@ test('the cookie notice can be answered and stays answered', async ({ page }) =>
 });
 
 // Behind Caddy the app sees the container's address and the site's host arrives as X-Forwarded-Host. The cross-site guard
-// must compare the Origin with that host, or every browser POST is refused (REQ-894, Boook).
+// must compare the Origin with that host, or every browser POST is refused.
 test('a POST from the site itself behind the proxy is accepted, one from another website is refused', async ({ request }) => {
   const post = (origin: string) => request.post('/api/client-error', { headers: { origin, 'x-forwarded-host': 'tokenrocket.example', 'content-type': 'application/json' }, data: {} });
   expect((await post('https://tokenrocket.example')).status()).not.toBe(403);

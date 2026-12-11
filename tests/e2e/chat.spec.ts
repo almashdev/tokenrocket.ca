@@ -3,7 +3,7 @@ import { signIn } from './helpers.ts';
 
 test('live chat: a visitor asks for a person, staff see it, take it and answer', async ({ page, browser }) => {
   await page.goto('/faq');
-  await page.getByRole('dialog', { name: 'Cookie choices' }).getByRole('button').first().click();
+  await page.getByTestId('cookie-ok').click();
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const box = page.getByLabel('Your message');
   await expect(box).toBeVisible();

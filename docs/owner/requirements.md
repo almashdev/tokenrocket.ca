@@ -289,3 +289,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Folded (08:14 "merge data"): a coin page in a place also lists the nearby places that have no page of their own, instead of linking them to nothing.
 - Rule (5B): places are every country, the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, 3,250 in all: 10,628 coins x 141 x 3,251 = 4.9B, the largest of the brands. Earlier cut: every coin, reason and feature stays (these are the searches); places shrink to the ones with demand: every country, the Canadian provinces and the 300 largest Canadian cities by population (565 places). 10,628 coins x 141 x 566 = 0.85B (was 398B). Foreign regions, cities and neighbourhoods and small Canadian places answer not found. No sitemap URL is dropped: sitemaps list pages with no place only.
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.
+
+### REQ-025 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
+- Status: in progress
+- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages
+- Test: src/lib/seo-grid/retired.test.ts (a foreign city goes to its country, a small Canadian place to its province, served and unknown slugs untouched, no chains)
+- Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
+- Owner: "Make sure that's done every single time from now on"
+- Rule: the one family the 5B cap cut is the coin grid in a place (REQ-024: only the 3,250 coin grid places are served). A coin address in any other place answers a permanent redirect (Next.js sends 308) to the same coin page on its nearest served place; redirected addresses are never in a sitemap; no chains. The place hubs and the service pages still serve every place (noindex), so nothing else was removed. Any later cut ships with its redirect.
+- Done when: merged, deployed, and a cut coin address on live answers a permanent redirect.

@@ -6,6 +6,8 @@ export interface RpcFunctions {
   admin_email_rule_set: ['p_by', 'p'];
   admin_email_rules_read: ['p_by'];
   agreement_current: ['p_kind'];
+  ai_served_add: ['p'];
+  ai_spend: ['p_now'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
   chat_ai_reply: ['p_token', 'p'];
   chat_contact: ['p_token', 'p'];

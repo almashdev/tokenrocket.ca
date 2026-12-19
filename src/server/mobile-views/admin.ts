@@ -12,6 +12,7 @@ import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
 import type { DeckUpdate } from '@almash/kit/learn';
+import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { parseAdminChange, learnError } from '@almash/kit/learn';
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink } from '@almash/kit/investor';
 import { learn } from '@/features/learn/server';
@@ -118,6 +119,8 @@ charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).i
   heal_resolve: run('heal_resolve', (b) => ({ incident: str(b.incident), note: str(b.note) }), () => 'Resolved.'),
   heal_save_fix: run('heal_save_fix', (b) => ({ incident: str(b.incident), action: str(b.action) }), () => 'Saved to the fix library and resolved.'),
   heal_playbook_toggle: run('heal_playbook_toggle', (b) => ({ id: str(b.id), enabled: b.enabled === true || b.enabled === 'true' }), (b) => (b.enabled === true || b.enabled === 'true' ? 'Switched on.' : 'Switched off.')) });
+
+plainView('/admin/reply-channels', () => rpc<ReplyChannelRow[]>('reply_channel_matrix', {}), (rows) => H.replyChannelsDoc(rows, new Date()));
 
 // ---- investors, academy, deck
 plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {

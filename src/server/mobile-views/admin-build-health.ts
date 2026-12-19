@@ -2,6 +2,7 @@
 // Chart data is a list block whose item ids start with bar:, spark: or part:. The app draws those as bars, sparklines and a
 // split bar (src/screens/AdminChart.tsx); any other reader still sees a plain list.
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
+import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { act, flag, form, has, list, long, num, pct, pick, pos, stats, txt, when, type Health } from './admin-build.ts';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'accent';
@@ -185,6 +186,14 @@ export function healDoc(s: Heal): ViewDoc {
   const sv = s.server;
   blocks.push({ t: 'h2', text: 'The server' }, sv.reported_at ? { t: 'p', text: `Last report ${when(sv.reported_at)}: build ${sv.web_tag ?? 'unknown'}, ${sv.web_health ?? 'health unknown'}, disk ${sv.disk_pct ?? '?'}% used, certificate ${sv.cert_days ?? '?'} days left.` } : { t: 'quiet', text: 'The heal agent on the server has not reported yet. Server fixes wait until it does.' }, { t: 'quiet', text: s.note });
   return { title: 'Self-healing', blocks, live: 60, path: '/admin/self-healing' };
+}
+/** Admin > Reply channels (REQ-108): one card a channel, same rows and words as the website table (kit reply-watch model). */
+export function replyChannelsDoc(rows: ReplyChannelRow[], now: Date): ViewDoc {
+  return { title: 'Reply channels', live: 60, path: '/admin/reply-channels', blocks: [
+    { t: 'quiet', text: 'Every message gets a reply within its window. A late one opens a To do.' },
+    ...(rows.length ? rows.map((r): Block => { const h = replyHealth(r); return { t: 'card', blocks: [{ t: 'h3', text: r.label }, { t: 'badges', items: [{ text: HEALTH_WORDS[h], tone: h === 'ok' ? 'ok' : h === 'off' ? 'accent' : 'warn' }] },
+      ...(r.missing && !r.connected ? [{ t: 'quiet', text: r.missing } as Block] : []),
+      { t: 'kv', rows: [['Last message in', ago(r.last_in, now)], ['Last reply', ago(r.last_reply, now)], ['This week', `${r.code_7d} by code, ${r.assistant_7d} by the assistant, ${r.person_7d} by a person`], [`Waiting over ${r.window_minutes} min`, String(r.unanswered)]] }] }; }) : [list([], 'No reply channels yet.')])] };
 }
 export const healChart = (s: Heal): Block[] => [
   parts('Problems', [['Need you', s.counts.escalated, 'bad'], ['Being fixed', s.counts.open, 'warn'], ['Fixed this week', s.counts.healed_7d, 'ok']]),

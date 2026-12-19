@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
 import { isId, newId, stillNeeded } from '../site-logic';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
 
 // The enquiry form, native: the website's fields, the same missing-field words, "Save and finish later", and the same server write
@@ -56,9 +57,9 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
         </View>
       </View>);
     const k = f.kind;
-    return <Field key={f.id} label={f.label} value={String(v[f.id] ?? '')} onChangeText={(x) => set(f.id, x)} multiline={k === 'long'} numberOfLines={k === 'long' ? 4 : 1}
+    return <View key={f.id} style={{ gap: space.xs }}><Field label={f.label} value={String(v[f.id] ?? '')} onChangeText={(x) => set(f.id, x)} multiline={k === 'long'} numberOfLines={k === 'long' ? 4 : 1}
       keyboardType={k === 'email' ? 'email-address' : 'default'} autoCapitalize={k === 'email' ? 'none' : 'sentences'} autoComplete={k === 'email' ? 'email' : f.id === 'name' ? 'name' : 'off'}
-      maxLength={f.id === 'message' ? 4000 : f.id === 'email' ? 254 : 200} placeholder={k === 'date' ? 'YYYY-MM-DD' : 'hint' in f ? f.hint : undefined} />;
+      maxLength={f.id === 'message' ? 4000 : f.id === 'email' ? 254 : 200} placeholder={k === 'date' ? 'YYYY-MM-DD' : 'hint' in f ? f.hint : undefined} />{k === 'email' && isAppleRelay(String(v[f.id] ?? '')) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}</View>;
   };
   const sw = (f: Form['fields'][number]) => f.kind === 'switch' ? (
     <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44 }}>

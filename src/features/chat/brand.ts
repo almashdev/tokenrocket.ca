@@ -1,5 +1,6 @@
 import { type BrandChat, type Faq } from '@almash/kit/chat';
 import type { SiteData } from '../../lib/site-types.ts';
+import { HOLD } from './topics.ts';
 
 const say = (t: string) => () => t;
 
@@ -19,6 +20,8 @@ export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): Bra
     facts: () => `Services:\n${services}\nPricing: set per project from the scope, the timeline and the budget range in the enquiry. Do not state a price or a fee.\nEnquiry: the form on the Start a project page, or a message to a person in this chat.\nWe do not promise token prices, exchange listings, trading volume or returns, and nothing here is financial, investment or legal advice.\nPayments are in crypto to TokenRocket's own wallets, from a link in the proposal. A person handles any payment question.`,
     allowed: () => ({ cents: [], percents: [] }),
     neverSay: ['financial advice', 'buy the token'],
+    // Instant reply (REQ-103): a payment, contract or legal question reads a fixed answer at once, then a person replies.
+    hold: HOLD,
     faqs,
     tools: {
       services: { description: 'Lists the services with a one line summary. No args.', run: async () => ({ ok: true, note: services }) }

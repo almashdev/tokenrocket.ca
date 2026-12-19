@@ -14,6 +14,8 @@ sort: 12
 
 > Tip: not ready to send? Press **Save and finish later** and we email you a link to pick it up again.
 
+> Tip: An Apple Hide My Email address may not get our messages. Use your real email address so our reply reaches you.
+
 ## What happens next {#next}
 :::flow
 Discovery | We read your brief and reply.

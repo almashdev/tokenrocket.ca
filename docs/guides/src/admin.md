@@ -24,6 +24,7 @@ As an Admin you see every staff page and the Admin pages in the same menu. Every
 | **Site health** | Schema, emails, browser errors and problem reports |
 | **Self-healing** | What the site fixed by itself, and what needs you |
 | **Reply channels** | Each way customers write to us, and any message waiting too long |
+| **Lens** | Where people click and get stuck, replays, heat maps and a live visitor's page |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
 | **Investor deck** | The deck and the investor updates |
 
@@ -74,6 +75,11 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 > blurb: Each way customers write to us, and who waits too long.
 
 **Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the customer, and the row is good again.
+
+## Lens {#lens}
+> blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
+
+**Lens** shows what visitors do on the public pages, for the last 7, 30 or 90 days. **Overview** lists the pages with rage clicks (three fast clicks in one spot) and dead clicks (a click that gets no answer), and where visits came from, with AI answer engines named. **Recordings** replays a page with the visitor's cursor and scrolling. **Heat maps** shows where people click and how far down they read, for phones and computers apart. **Live** lists visitors on the site now: press **Watch page** to see the page they have open for up to 10 minutes; each watch is in the audit log. **Settings** turns Lens or live watching off and sets the share of visits with a replay and the days kept (30). Lens records only visitors who press OK on the cookie notice, never what anyone types, and never a signed-in client or a proposal, pay or account page. Sales sees the same on **Visitors**.
 
 ## Emails to you {#emails-to-you}
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).

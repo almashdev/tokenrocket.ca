@@ -20,7 +20,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Today** | Everyone | What needs you now |
 | **Leads** | Sales | People who asked about a project |
 | **Enquiries** | Everyone | Each project enquiry and its status |
-| **Visitors** | Sales | Who is on the site now and the live map |
+| **Visitors** | Sales | Who is on the site now, the live map and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
 | **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |

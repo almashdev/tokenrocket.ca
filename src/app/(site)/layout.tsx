@@ -3,6 +3,7 @@ import { Navigation } from "@/features/site/navigation"
 import { Footer } from "@/features/site/footer"
 import { Beacon } from "@/features/site/beacon"
 import { CookieNotice } from "@/features/site/cookie-notice"
+import { Lens } from "@/features/site/lens"
 import "@almash/kit/search/search.css"
 import "@almash/kit/chat/chat.css"
 import "@almash/kit/ui/float.css"
@@ -18,6 +19,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       {children}
       <Footer telegram={telegramUrl(s)} note={setting(s, "compliance.footer_note")} legalName={setting(s, "brand.legal_name")} />
       <Beacon />
+      <Lens />
       <ChatWidget brand="TokenRocket" />
       <CookieNotice />
     </>

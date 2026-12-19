@@ -3,6 +3,7 @@
 // split bar (src/screens/AdminChart.tsx); any other reader still sees a plain list.
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
+import { CHANNEL_LABEL, pageName, type LensDevice } from '@almash/kit/lens/model';
 import { act, flag, form, has, list, long, num, pct, pick, pos, stats, txt, when, type Health } from './admin-build.ts';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'accent';
@@ -198,3 +199,16 @@ export function replyChannelsDoc(rows: ReplyChannelRow[], now: Date): ViewDoc {
 export const healChart = (s: Heal): Block[] => [
   parts('Problems', [['Need you', s.counts.escalated, 'bad'], ['Being fixed', s.counts.open, 'warn'], ['Fixed this week', s.counts.healed_7d, 'ok']]),
   ...(s.crawlers?.days.length ? [spark('Googlebot visits by day', s.crawlers.days.map((d) => [d.day.slice(5), d.hits] as [string, number])), spark('Googlebot server errors by day', s.crawlers.days.map((d) => [d.day.slice(5), d.e5xx] as [string, number]))] : [])];
+/** Admin > Lens (REQ-103): the last 7 days, the pages where people get stuck and where visits came from (AI answer engines
+ *  named). Replays, heat maps and the live Watch page draw page copies and stay on the website. */
+export interface LensOverview { totals: { views: number; sessions: number; rage: number; dead: number; avg_depth: number };
+  pages: Array<{ path: string; device: LensDevice; views: number; rage: number; dead: number }>; channels: Array<{ channel: string; group: string; sessions: number }> }
+export function lensDoc(d: LensOverview): ViewDoc {
+  return { title: 'Lens', live: 60, path: '/admin/lens', blocks: [
+    { t: 'quiet', text: 'Where people click, where they get stuck and how far they read on the public pages. Replays and the Watch page are on the website.' },
+    { t: 'h2', text: 'Last 7 days' },
+    { t: 'kv', rows: [['Page views', String(d.totals.views)], ['Visits', String(d.totals.sessions)], ['Read on average', `${d.totals.avg_depth}%`], ['Rage clicks', String(d.totals.rage)], ['Dead clicks', String(d.totals.dead)]] },
+    { t: 'list', title: 'Pages where people get stuck', items: d.pages.map((p, i) => ({ id: `lens-page:${i}`, title: pageName(p), detail: `${p.views} views`, trailing: `${p.rage} rage, ${p.dead} dead` })), empty: 'No stuck pages yet.' },
+    { t: 'list', title: 'Where visits came from', items: d.channels.map((c) => ({ id: `lens-channel:${c.channel}`, title: CHANNEL_LABEL[c.channel] ?? c.channel, detail: c.group === 'ai' ? 'AI answer engine' : undefined, trailing: String(c.sessions) })), empty: 'No visits kept yet.' }
+  ] };
+}

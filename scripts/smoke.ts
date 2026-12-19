@@ -140,6 +140,9 @@ try {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
+  // What's new and Report a bug fit a phone (REQ-055): the kit check opens both dialogs at 360 and 1440 px
+  { const w = spawnSync('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', '/staff'], { encoding: 'utf8', env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: session ?? '', NO_PROXY: 'localhost,127.0.0.1', no_proxy: 'localhost,127.0.0.1' } });
+    check('What\'s new and Report a bug fit a phone at 360 px', w.status === 0, `${w.stdout}${w.stderr}`.trim().slice(0, 600)); }
   // Search Console with the fixtures: connect, then the job syncs
   const conn = await get('/admin/seo/connect', { method: 'POST', headers: { cookie: session ?? '', origin: BASE } });
   const gscCookie = cookieOf(conn, '__Host-tokenrocket_gsc'); const cbLoc = new URL(conn.headers.get('location') ?? BASE);

@@ -9,6 +9,6 @@ import { consentChoice } from "./beacon"
 export function CookieNotice() {
   return <CookieBar text="Our own analytics, no ad trackers. OK lets us keep a visitor id in your browser."
     decided={() => consentChoice() !== null}
-    onChoice={(c) => { try { window.localStorage.setItem("tr_consent", c === "all" ? "analytics" : "essential") } catch { /* private mode */ } }}
+    onChoice={(c) => { try { window.localStorage.setItem("tr_consent", c === "all" ? "analytics" : "essential"); window.dispatchEvent(new Event("almash:consent")) } catch { /* private mode */ } }}
     privacyHref="/privacy" okLabel="OK" />
 }

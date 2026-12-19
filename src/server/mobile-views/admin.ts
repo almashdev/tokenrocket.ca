@@ -121,6 +121,7 @@ charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).i
   heal_playbook_toggle: run('heal_playbook_toggle', (b) => ({ id: str(b.id), enabled: b.enabled === true || b.enabled === 'true' }), (b) => (b.enabled === true || b.enabled === 'true' ? 'Switched on.' : 'Switched off.')) });
 
 plainView('/admin/reply-channels', () => rpc<ReplyChannelRow[]>('reply_channel_matrix', {}), (rows) => H.replyChannelsDoc(rows, new Date()));
+plainView('/admin/lens', (c) => rpc<H.LensOverview>('lens_read', { p_by: me(c).id, p_name: 'lens_overview', p: { days: 7 } }), (d) => H.lensDoc(d));
 
 // ---- investors, academy, deck
 plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {

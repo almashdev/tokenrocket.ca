@@ -129,6 +129,12 @@ export interface RpcFunctions {
   push_due: ['p_limit'];
   r2_jobs: [];
   rate_check: ['p_key', 'p_max', 'p_window'];
+  reply_channel_matrix: ['p_now'];
+  reply_in: ['p'];
+  reply_out: ['p'];
+  reply_unanswered: ['p_now', 'channel', 'ref', 'received_at'];
+  reply_watch: ['p_now'];
+  reply_watch_row: [];
   review_submit: ['p_token_sha256', 'p', 'p_rate_key'];
   review_view: ['p_token_sha256'];
   seo_feed_begin: [];

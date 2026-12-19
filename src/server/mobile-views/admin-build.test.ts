@@ -90,3 +90,11 @@ test('deck and academy build native blocks', () => {
 test('hubs list the pages of each tab', () => {
   for (const g of ['money', 'content', 'team', 'health']) assert.ok((B.hubDoc(g, null).blocks[0] as Extract<Block, { t: 'list' }>).items.length >= 2);
 });
+test('reply channels: a card a channel with the kit words, late rows warn', () => {
+  const row = { channel: 'chat', label: 'Live chat', on: true, connected: true, missing: null, window_minutes: 10, last_in: '2026-12-19T06:00:00Z', last_reply: null, code_7d: 0, assistant_7d: 1, person_7d: 2, unanswered: 1 };
+  const d = H.replyChannelsDoc([row], new Date('2026-12-19T06:30:00Z'));
+  const card = d.blocks[1] as Extract<Block, { t: 'card' }>;
+  assert.deepEqual((card.blocks[1] as Extract<Block, { t: 'badges' }>).items[0], { text: 'Waiting too long', tone: 'warn' });
+  assert.deepEqual((card.blocks[2] as Extract<Block, { t: 'kv' }>).rows[0], ['Last message in', '30 min ago']);
+  assert.equal((H.replyChannelsDoc([], new Date()).blocks[1] as Extract<Block, { t: 'list' }>).empty, 'No reply channels yet.'); noDash(d);
+});

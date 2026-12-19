@@ -23,6 +23,7 @@ As an Admin you see every staff page and the Admin pages in the same menu. Every
 | **Audit** | Every sensitive change, by person |
 | **Site health** | Schema, emails, browser errors and problem reports |
 | **Self-healing** | What the site fixed by itself, and what needs you |
+| **Reply channels** | Each way customers write to us, and any message waiting too long |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
 | **Investor deck** | The deck and the investor updates |
 
@@ -68,6 +69,11 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 2. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library.
 3. A fix that fails four times in a row switches itself off. Press **Switch on** once the cause is gone.
 4. Money is never fixed by itself: a payment, crypto or books problem always comes to you.
+
+## Reply channels {#reply-channels}
+> blurb: Each way customers write to us, and who waits too long.
+
+**Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the customer, and the row is good again.
 
 ## Emails to you {#emails-to-you}
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).

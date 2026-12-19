@@ -26,6 +26,7 @@
   "/admin/investors": "AdminView",
   "/admin/kpis": "AdminCharted",
   "/admin/prices": "AdminView",
+  "/admin/reply-channels": "AdminView",
   "/admin/redirects": "AdminView",
   "/admin/self-healing": "AdminCharted",
   "/admin/seo": "AdminSeo",

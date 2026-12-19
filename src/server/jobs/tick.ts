@@ -35,6 +35,8 @@ export const JOBS: Job[] = [
   { name: 'push', every: 1, run: pushJob },
   // live chats the visitor left close by themselves
   { name: 'chat_close', every: 1, run: () => rpc('job_chat_auto_close') },
+  // REQ-108 (0061): a chat or project message with no reply in 10 minutes opens one To do
+  { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

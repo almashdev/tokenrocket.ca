@@ -109,11 +109,11 @@ export interface RpcFunctions {
   learn_seed: ['p'];
   learn_status: ['p_staff', 'path_code', 'section_id', 'sort', 'status', 'best_bps'];
   ledger_sweep: ['p_limit'];
-  lens_do: ['p_by', 'p_name', 'p'];
+  lens_do: ['p_by', 'p_aal', 'p_name', 'p'];
   lens_housekeeping: [];
   lens_ingest: ['p'];
-  lens_read: ['p_by', 'p_name', 'p'];
-  lens_staff_ok: ['p_by'];
+  lens_read: ['p_by', 'p_aal', 'p_name', 'p'];
+  lens_staff_ok: ['p_by', 'p_aal'];
   lens_state: [];
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];

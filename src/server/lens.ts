@@ -16,6 +16,6 @@ const call = <T,>(fn: string, a: Record<string, unknown>) => (rpc as (f: string,
 export const lensIngest = createLensIngest({ rpc: call, visitor: (req) => rateKey(req.headers), signedIn, skip: LENS_SKIP, allowHeadless: !env.isProd });
 export const lensStaff = createLensStaff({
   rpc: call,
-  staff: async () => { const s = await currentStaff(); return s && (s.role === 'admin' || s.role === 'sales') ? { id: s.id } : null; },
+  staff: async () => { const s = await currentStaff(); return s && (s.role === 'admin' || s.role === 'sales') ? { id: s.id, aal: s.aal } : null; },
   stale: lensIngest.stale
 });

@@ -1,5 +1,6 @@
 "use client"
 
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useRef, useState } from "react"
 import Script from "next/script"
 import { emitTrack } from "@almash/kit/track/emit"
@@ -77,7 +78,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
         <div className="space-y-2"><Label htmlFor="name" className={LABEL}>Name</Label>
           <Input id="name" name="name" autoComplete="name" value={f.name} onChange={set("name")} className={FIELD} placeholder="Your name" required aria-required="true" maxLength={120} /></div>
         <div className="space-y-2"><Label htmlFor="email" className={LABEL}>Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" value={f.email} onChange={set("email")} className={FIELD} placeholder="you@project.xyz" required aria-required="true" maxLength={254} /></div>
+          <Input id="email" name="email" type="email" autoComplete="email" value={f.email} onChange={set("email")} className={FIELD} placeholder="you@project.xyz" required aria-required="true" maxLength={254} /><AppleRelayNote inputId="email" className="text-xs text-white/60 font-mono" /></div>
       </div>
       <div className="space-y-2"><Label htmlFor="projectName" className={LABEL}>Project Name</Label>
         <Input id="projectName" name="project_name" value={f.project_name} onChange={set("project_name")} className={FIELD} placeholder="Your project name" required aria-required="true" maxLength={120} /></div>

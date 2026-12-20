@@ -51,6 +51,10 @@ select app.door(:'s1', 'aal2', 'staff_do', 'data_check_remind', jsonb_build_obje
 select test.ok('the reminder emails the client the open list', exists (select 1 from app.email_job where code = 'client_data_check' and to_address = 'dana-dc@example.test' and jsonb_array_length(data -> 'check_items') = 2));
 select test.ok('the reminder reopens a put off warning', exists (select 1 from jsonb_array_elements(app.data_issues_of('project', :'proj')) i where i ->> 'key' = 'project_signer_name'));
 select test.throws('one reminder a day', format($$select app.door(%L, 'aal2', 'staff_do', 'data_check_remind', jsonb_build_object('id', %L, 'subject', 'project'))$$, :'s1', :'proj'), '%in the last day%');
+-- 0068: the limit is on the client, whichever path staff use
+select test.throws('the same client through the client path waits a day', format($$select app.door(%L, 'aal2', 'staff_do', 'data_check_remind', jsonb_build_object('id', %L, 'subject', 'client'))$$, :'s1', :'cl'), '%in the last day%');
+select test.eq('so the client got one email', (select count(*) from app.email_job where code = 'client_data_check' and to_address = 'dana-dc@example.test'), 1::bigint);
+update app.data_check_reminder set sent_at = now() - interval '21 hours' where subject = 'project' and subject_id = :'proj';
 select test.throws('nothing open, nothing sent', format($$select app.door(%L, 'aal2', 'staff_do', 'data_check_remind', jsonb_build_object('id', %L, 'subject', 'client'))$$, :'s1', :'cl'), '%Nothing is open%');
 select test.eq('no browser or web role runs the functions or reads the tables', has_function_privilege('service_role', 'app.data_check_answer_staff(jsonb)', 'execute') or has_function_privilege('anon', 'app.data_issues_of(text, uuid)', 'execute')
   or has_table_privilege('service_role', 'app.data_check_answer', 'select') or has_table_privilege('authenticated', 'app.data_check', 'select'), false);

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { safeNext } from "@almash/kit/security"
+import { socialDecideInput } from "@almash/kit/social/model"
 import { doorAction } from "../staff-session"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
@@ -26,3 +27,13 @@ export async function act(form: FormData): Promise<void> {
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
 }
 
+
+// The social plan's buttons (almash REQ-008, kit social): the kit checks the form, the door's social_decide decides.
+export async function socialDecide(form: FormData): Promise<void> {
+  const back = safeNext(String(form.get("back") ?? ""), "/staff/social")
+  const sep = back.includes("?") ? "&" : "?"
+  const p = socialDecideInput(form)
+  const r = p.ok ? await doorAction("staff_do", "social_decide", p.value) : p
+  revalidatePath("/staff/social")
+  redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+}

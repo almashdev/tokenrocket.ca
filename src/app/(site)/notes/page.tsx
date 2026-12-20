@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic"
 export const generateMetadata = () => indexMeta(SITE, NOTES)
 const DARK = { "--bl-ink": "rgb(255 255 255 / 0.82)", "--bl-muted": "rgb(255 255 255 / 0.55)", "--bl-link": "#ef4444" } as React.CSSProperties
 export default async function Notes() {
-  return <main className="relative z-10 min-h-screen pt-24 pb-20" style={DARK}><BlogIndex cfg={NOTES} posts={await publishedNotes()} /></main>
+  return <main className="relative z-10 min-h-screen pt-24 pb-20" style={DARK}><BlogIndex cfg={NOTES} posts={await publishedNotes()} seo={SITE} /></main>
 }

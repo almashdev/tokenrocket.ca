@@ -53,6 +53,8 @@ jobs:
       # 3. migrations are history; the schema marker matches the newest one
       - name: Migration guard
         run: npx almash-check-migrations
+      - name: Notification registry (REQ-030)
+        run: npx almash-check-notification-registry
       # 4. unit tests, and the store app's config, icons and listing text (no install)
       - run: npm test
       - name: Store app check

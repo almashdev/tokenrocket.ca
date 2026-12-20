@@ -55,6 +55,12 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
+| `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
+| `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |
+| `review_request` | client | transactional | Staff ask a client for a review of a delivered project | yes (migration 0048) |
+| `staff_review_received` | staff | staff | A client sends a review | yes (migration 0048) |
+| `referral_reward_owed` | client | transactional | A referred project has paid and a reward is recorded | yes (migration 0048) |
+| `referral_reward_paid` | client | transactional | Finance marks a referral reward as sent | yes (migration 0048) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
@@ -66,4 +72,4 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
 - Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
+- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.

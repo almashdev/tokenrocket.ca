@@ -12,6 +12,7 @@ step "old features";      npm run -s check:old-features
 step "lint";              npm run -s lint
 step "types";             npm run -s typecheck
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
+step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "unit tests";        npm test 2>&1 | grep -E '^(not ok|# (tests|pass|fail))' ; test "${PIPESTATUS[0]}" = 0
 step "store app check";   node apps/tokenrocket/scripts/check-app.mjs
 step "database suite";    bash scripts/db-test.sh

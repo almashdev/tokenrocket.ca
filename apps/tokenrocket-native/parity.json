@@ -78,6 +78,7 @@
   "/staff/bug-reports": "StaffView",
   "/staff/bug-reports/[id]": "StaffView",
   "/staff/chat": "StaffView",
+  "/staff/data-checks": "StaffView",
   "/staff/enquiries": "StaffView",
   "/staff/guide": "StaffView",
   "/staff/leads": "StaffView",

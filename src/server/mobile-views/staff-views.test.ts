@@ -106,10 +106,13 @@ test('payments', () => {
 });
 test('projects and one project', () => {
   const d = V.projects({ rows: [], counts: null }, { status: 'now', q: '', mine: false }); shape(d, '/staff/projects'); assert.equal(d.search, true);
-  const p: V.Project = { id: ID, number: 'TR-1', status: 'live', project_name: 'Moon', currency: 'usd', created_at: AT, client_name: 'Ex', sales_name: null, delivery_name: null, delivery_id: null, total_cents: 100, paid_cents: 0, open_cents: 100, overdue: false, signed_at: null, starts_on: null, delivered_at: null, cancel_reason: null, lead_id: ID, enquiry_id: ID,
+  const p: V.Project = { id: ID, number: 'TR-1', status: 'live', project_name: 'Moon', currency: 'usd', created_at: AT, client_name: 'Ex', sales_name: null, delivery_name: null, delivery_id: null, total_cents: 100, paid_cents: 0, open_cents: 100, overdue: false, signed_at: null, starts_on: null, delivered_at: null, cancel_reason: null, lead_id: ID, enquiry_id: ID, client_id: ID,
     client: { name: 'Ex', company: null, country: null, email: 'ex@example.test', phone: null, activated: false, last_sign_in_at: null, second_name: null, second_email: null },
     milestones: [], invoices: [{ id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 }], payments: [], quotes: [], assets: [{ code: 'usdc_base', symbol: 'USDC', chain: 'base' }], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [], refund_limit_cents: 0, cancel_refund_pct: 50 };
   shape(V.project(p, 'delivery'), '/staff/projects/' + ID);
+  const checked = V.project({ ...p, data_checks: [{ key: 'project_agreement', severity: 'blocking', message: 'The agreement is not signed.', fix: 'Ask the client to sign.' }, { key: 'client_company', severity: 'warning', message: 'No company name.', fix: 'Ask for it.' }] }, 'admin');
+  assert.ok(text(checked).includes('Fix before going on')); assert.ok(acts(checked).includes('data_check_answer')); assert.ok(acts(checked).includes('data_check_remind'));
+  const dc = V.dataChecks({ projects: [], clients: [] }); shape(dc, '/staff/data-checks'); assert.ok(text(dc).includes('Every project under way checks out.'));
   assert.deepEqual(acts(V.project(p, 'delivery')), ['project_status', 'milestone_save', 'file', 'change_quote', 'project_message']);
   assert.deepEqual(acts(V.project(p, 'finance')), ['file', 'invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
   const withDoc = V.project({ ...p, documents: [{ id: 'd', kind: 'signed_sow', created_at: AT, sha256: 'abcdef0123456789' }] } as V.Project, 'sales');

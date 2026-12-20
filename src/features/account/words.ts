@@ -28,7 +28,8 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   review_request: () => "Please tell us how the project went.",
   referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,
   referral_reward_paid: () => "Your referral reward was sent.",
-  client_staff_message: (v) => `${String(v.from ?? "The team")} wrote to you.`
+  client_staff_message: (v) => `${String(v.from ?? "The team")} wrote to you.`,
+  client_data_check: () => "Please check a detail on your account."
 }
 
 /** What a client write says when it saved. */

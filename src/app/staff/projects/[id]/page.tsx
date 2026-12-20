@@ -4,6 +4,7 @@ import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
 import { door, requireStaff } from "@/server/staff-session"
+import { ProjectDataChecks } from "@/features/portal/DataChecks"
 
 interface Pj {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
@@ -21,7 +22,7 @@ interface Pj {
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
   notices: Array<{ code: string; at: string; audience: string }>
-  staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number
+  staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const MONEY_ROLES = ["admin", "finance"]
 
@@ -37,6 +38,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <p className="text-sm font-mono text-white/50"><Link href="/staff/projects" className="underline">Projects</Link> / {p.number}</p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{p.number} {p.project_name}</h1><Badge tone={p.status === "live" ? "ok" : "warm"}>{p.status.replace("_", " ")}</Badge>{p.overdue && <Badge tone="hot">overdue</Badge>}</div>
     <Notice q={q} />
+    <ProjectDataChecks issues={p.data_checks} projectId={p.id} clientId={p.client_id} who={`${p.number}, ${p.client.name}`} />
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Client">
         <Table head={["", ""]} rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],

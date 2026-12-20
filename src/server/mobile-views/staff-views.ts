@@ -409,7 +409,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
 export interface Project {
-  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
+  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; data_checks?: CheckIssue[]
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -432,6 +432,7 @@ export function project(p: Project, role: string): ViewDoc {
   const cur = p.currency.toUpperCase();
   return doc(`${p.number} ${p.project_name}`, `/staff/projects/${id}`, [
     { t: 'badges', items: [{ text: p.status.replace('_', ' '), tone: p.status === 'live' ? 'ok' : 'warn' }, ...(p.overdue ? [{ text: 'overdue', tone: 'bad' as Tone }] : [])] },
+    ...(projectChecks(p.data_checks, id, p.client_id) ? [projectChecks(p.data_checks, id, p.client_id) as Block] : []),
     section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', p.client.country], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
       ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), go('Open the lead', `/staff/leads/${p.lead_id}`)]),
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Signed', when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
@@ -649,4 +650,28 @@ export function visitors(r: { rows: Visitor[] }, m: { rows: Array<{ country: str
     section('Live map (worldwide, last 24 hours)', visitorMap(m)),
     list(r.rows.filter((v) => !v.live).map(item), 'No visits recorded yet.', 'Recent visits')
   ], { live: 10 });
+}
+
+// ---- data checks (REQ-029): the same list and answers as /staff/data-checks and the project page's pop-up
+export interface CheckIssue { key: string; severity: string; message: string; fix: string }
+export interface CheckRow { id: string; number?: string; name: string; company?: string | null; project_id?: string; issues: CheckIssue[]; reminded_at: string | null }
+const checkCard = (i: CheckIssue, subjectId: string): Block => card([{ t: 'badges', items: [{ text: i.severity === 'blocking' ? 'must fix' : 'check', tone: i.severity === 'blocking' ? 'bad' : 'warn' }] },
+  { t: 'p', text: i.message }, { t: 'quiet', text: i.fix },
+  i.severity !== 'blocking' ? btn(a('data_check_answer', 'Remind me later', { key: i.key, subject_id: subjectId, answer: 'later' })) : null,
+  i.severity !== 'blocking' ? form(`dc-${i.key}-${subjectId}`, [txt('reason', 'Why it is correct', { required: true })], a('data_check_answer', 'It is correct', { key: i.key, subject_id: subjectId, answer: 'correct' })) : null]);
+const remindBtn = (subject: 'client' | 'project', id: string) => btn(a('data_check_remind', 'Email the client what to fix', { id, subject }));
+/** The project page's check section: the project's own checks and its client's. */
+export function projectChecks(issues: CheckIssue[] | undefined, projectId: string, clientId: string): Block | null {
+  if (!issues?.length) return null;
+  return section(issues.some((i) => i.severity === 'blocking') ? 'Fix before going on' : 'Please check', [...issues.map((i) => checkCard(i, i.key.startsWith('project_') ? projectId : clientId)), remindBtn('project', projectId)]);
+}
+export function dataChecks(d: { projects: CheckRow[]; clients: CheckRow[] }): ViewDoc {
+  const rows = (list: CheckRow[], subject: 'client' | 'project') => list.map((r) => card([{ t: 'h3', text: subject === 'project' ? `${r.number} ${r.name}` : [r.name, r.company].filter(Boolean).join(', ') },
+    r.reminded_at ? { t: 'quiet', text: `Last reminder ${when(r.reminded_at)}.` } : null, ...r.issues.map((i) => checkCard(i, r.id)), remindBtn(subject, r.id),
+    subject === 'project' ? go('Open the project', `/staff/projects/${r.id}`) : r.project_id ? go('Open the project', `/staff/projects/${r.project_id}`) : null]));
+  return doc('Data checks', '/staff/data-checks', [
+    { t: 'quiet', text: 'Details that are missing or do not match. Must fix ones stop the work; the others are warnings to check with the client.' },
+    section('Projects', d.projects.length ? rows(d.projects, 'project') : [{ t: 'quiet', text: 'Every project under way checks out.' }]),
+    section('Clients', d.clients.length ? rows(d.clients, 'client') : [{ t: 'quiet', text: 'Every client with a project under way checks out.' }])
+  ]);
 }

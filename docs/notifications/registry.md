@@ -45,6 +45,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
 | `project_cancelled` | client | transactional | An Admin cancels a project | yes |
 | `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
+| `client_data_check` | client | transactional | Staff remind a client of details to check (at most once a day) | yes (migration 0067) |
 | `account_security_notice` | client | transactional | A new sign-in, a changed second contact, or a deletion request on a client account | yes |
 | `client_sign_in_link` | client | transactional | A client asks for a sign-in link | yes |
 | `staff_proposal_accepted` | staff | staff | A client accepts a proposal | yes |

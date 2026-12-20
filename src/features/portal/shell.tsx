@@ -31,7 +31,7 @@ export async function PortalShell({ children, admin = false }: { children: React
   const link = "px-3 py-2 rounded-md text-sm font-sans font-semibold text-white/70 hover:text-white hover:bg-white/5 whitespace-nowrap"
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#020408]/95 backdrop-blur">
+      <header className="relative sm:sticky top-0 z-30 border-b border-white/10 bg-[#020408]/95 backdrop-blur">
         <div data-testid="portal-top" className="max-w-7xl mx-auto px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] flex flex-wrap items-center gap-x-4 gap-y-1 min-h-14 py-2">
           <Link href="/staff" className="font-sans font-bold text-white min-w-0">Token<span className="text-red-500">Rocket</span> <span className="text-white/40 font-mono text-xs">staff</span></Link>
           <div className="flex-1" />

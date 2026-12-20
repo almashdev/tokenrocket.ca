@@ -132,8 +132,8 @@ test('referrals, reports, reviews, social', () => {
   shape(V.reports({ weeks: [], sources: [], money: [] }), '/staff/reports');
   const rv = V.reviews({ admin: true, average: null, counts: {}, rows: [{ id: 'x', project: 'Moon', number: 'TR-1', client: 'Ex', status: 'received', rating: 5, body: 'Great', show_name: false, asked_at: AT, received_at: AT }], ready: [] });
   assert.deepEqual(acts(rv), ['review_decide', 'review_decide']);
-  const s = V.social({ month: '2026-12-01', rows: [{ id: 's', channel: 'X', planned_on: '2026-12-02', title: 'T', body: 'B', status: 'draft', approved_by: null }] });
-  shape(s, '/staff/social'); assert.deepEqual(acts(s), ['social_decide', 'social_decide', 'social_decide']);
+  const s = V.social({ month: '2026-12-01', months: ['2026-12-01'], counts: { draft: 1 }, formats: { photo: 1 }, rows: [{ id: 's', channel: 'x', day: '2026-12-02', time: '10:00', pillar: 'T', format: 'photo', caption: 'Body of the post.', path: null, status: 'draft', by: null, posted_url: null }] });
+  shape(s, '/staff/social'); assert.deepEqual(acts(s), ['social_decide', 'social_decide', 'social_decide', 'social_decide']);
   assert.equal(s.pull?.[0]?.to, '/staff/social?month=2026-11-01');
 });
 test('tasks, unanswered, visitors', () => {

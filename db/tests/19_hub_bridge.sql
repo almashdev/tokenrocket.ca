@@ -31,10 +31,10 @@ select test.ok('a money approval is never decided in the hub', not exists (selec
 select test.throws('an unknown approval is refused', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'nothing:00000000-0000-0000-0000-000000000000', true, null)$$, 'not found');
 
 -- TokenRocket: social posts are decided in the hub; scope changes and refunds stay in the portal
-insert into app.social_post (channel, planned_on, title, body) values ('linkedin', current_date + 3, 'Hub check post', 'Shipping a token launch, week by week.');
+insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', current_date + 3)::date, 'linkedin', current_date + 3, 'Hub check post', 'photo', 'Shipping a token launch, week by week.');
 select test.ok('a draft post waits for approval', exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'social_post' and a ->> 'decide' = 'hub'));
-select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_post where title = 'Hub check post'), false, null)$$, 'why');
-select test.eq('approving from the hub approves it', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_post where title = 'Hub check post'), true, null) ->> 'ok'), 'true');
-select test.eq('the post is approved', (select status from app.social_post where title = 'Hub check post'), 'approved');
+select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check post'), false, null)$$, 'why');
+select test.eq('approving from the hub approves it', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check post'), true, null) ->> 'ok'), 'true');
+select test.eq('the post is approved', (select status from app.social_plan_post where pillar = 'Hub check post'), 'approved');
 select test.ok('the decision is in the audit log as from the hub', exists (select 1 from app.audit_log where action = 'hub_approve' and detail ->> 'via' = 'hub'));
 select test.throws('a refund is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'refund:' || gen_random_uuid(), true, null)$$, 'portal');

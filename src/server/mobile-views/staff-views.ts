@@ -3,6 +3,7 @@
 // Text is the website page's own text. Every button names the same door action the page's Do form names; the database
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
 import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
+import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { money } from '../../lib/money.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
@@ -585,22 +586,23 @@ export function reviews(r: Rv): ViewDoc {
       r.admin && x.status !== 'asked' && x.status !== 'hidden' ? btn(a('review_decide', 'Hide', { id: x.id, to: 'hidden' })) : null])) : [{ t: 'quiet', text: 'No review yet.' }])
   ]);
 }
-export interface Plan { month: string; rows: Array<{ id: string; channel: string; planned_on: string; title: string; body: string; status: string; approved_by: string | null }> }
-export function social(p: Plan): ViewDoc {
-  const t = (s: string): Tone | undefined => (s === 'approved' ? 'ok' : s === 'posted' || s === 'skipped' ? undefined : 'warn');
+// The social plan (almash REQ-008): the kit's words and rules (REQ-078, @almash/kit/social/model), as the site's page.
+export function social(p: SocialPlan): ViewDoc {
+  const t = (s: string): Tone | undefined => (s === 'approved' ? 'ok' : s === 'posted' || s === 'rejected' ? undefined : 'warn');
   const month = p.month.slice(0, 7);
   const shift = (n: number) => { const [y, m] = month.split('-').map(Number) as [number, number]; const d = new Date(Date.UTC(y, m - 1 + n, 1)); return `${d.toISOString().slice(0, 7)}-01`; };
-  return doc(`Social calendar, ${month}`, `/staff/social?month=${month}-01`, [
-    { t: 'quiet', text: 'Each draft is a starting point. Write the final words, approve it, post it yourself, then mark it posted.' },
-    ...(p.rows.length === 0 ? [{ t: 'quiet', text: 'No plan for this month yet. It is drafted on the 20th for the month ahead.' } as Block] : p.rows.map((r) => card([
-      { t: 'h3', text: `${r.planned_on}  ${r.channel}` }, { t: 'badges', items: [{ text: r.status, tone: t(r.status) }] },
-      ...(r.status === 'posted' ? [{ t: 'p', text: r.title } as Block, { t: 'p', text: r.body } as Block]
-        : [form(`post-${r.id}`, [txt('title', 'Title', { value: r.title }), txt('body', 'Post text', { kind: 'long', value: r.body })], a('social_decide', 'Save (back to draft)', { id: r.id, action: 'save' }))]),
-      r.status === 'draft' ? btn(a('social_decide', 'Approve', { id: r.id, action: 'approve' }, 'primary')) : null,
-      r.status === 'approved' ? btn(a('social_decide', 'Mark as posted', { id: r.id, action: 'posted' })) : null,
-      r.status !== 'posted' && r.status !== 'skipped' ? btn(a('social_decide', 'Skip', { id: r.id, action: 'skip' })) : null,
-      r.approved_by ? { t: 'quiet', text: `Approved by ${r.approved_by}` } : null])))
-  ], { pull: [{ id: 'prev', label: 'Month before', to: `/staff/social?month=${shift(-1)}` }, { id: 'next', label: 'Month after', to: `/staff/social?month=${shift(1)}` }] });
+  const drafts = p.rows.filter((r) => r.status === 'draft');
+  return doc(`Social calendar, ${monthName(p.month)}`, `/staff/social?month=${month}-01`, [
+    { t: 'quiet', text: SOCIAL_INTRO }, { t: 'p', text: planSummary(p) },
+    drafts.length > 1 ? btn(a('social_decide', `Approve all ${drafts.length} drafts`, { id: drafts[0]!.id, do: 'approve_all' }, 'primary')) : null,
+    ...(p.rows.length === 0 ? [{ t: 'quiet', text: SOCIAL_EMPTY } as Block] : p.rows.map((r) => { const can = postActions(r.status); return card([
+      { t: 'h3', text: `${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}` }, { t: 'badges', items: [{ text: STATE_WORDS[r.status] ?? r.status, tone: t(r.status) }, { text: formatName(r.format) }] },
+      ...(can.includes('save') ? [form(`post-${r.id}`, [txt('title', 'Title', { value: r.pillar }), txt('caption', 'Post text', { kind: 'long', value: r.caption, required: true })], a('social_decide', ACTION_WORDS.save, { id: r.id, do: 'save' }))]
+        : [{ t: 'p', text: r.pillar } as Block, { t: 'p', text: r.caption } as Block]),
+      ...can.filter((x) => x === 'approve' || x === 'regenerate' || x === 'reject').map((x) => btn(a('social_decide', ACTION_WORDS[x], { id: r.id, do: x }, x === 'approve' ? 'primary' : 'quiet'))),
+      can.includes('posted') ? form(`posted-${r.id}`, [txt('url', 'Link to the post (optional)', { hint: 'https://' })], a('social_decide', ACTION_WORDS.posted, { id: r.id, do: 'posted' })) : null,
+      r.by ? { t: 'quiet', text: `Decided by ${r.by}` } : null]); }))
+  ].filter(Boolean) as Block[], { pull: [{ id: 'prev', label: 'Month before', to: `/staff/social?month=${shift(-1)}` }, { id: 'next', label: 'Month after', to: `/staff/social?month=${shift(1)}` }] });
 }
 
 // ---- Tasks, Unanswered, Visitors -----------------------------------------------------------------------------------------------

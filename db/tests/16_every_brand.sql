@@ -45,13 +45,22 @@ select test.eq('a stale receipt still goes', (select status from app.email_job w
 -- social plan
 select test.ok('the monthly plan drafts posts for each channel', app.social_plan_month(date '2027-02-10') > 0);
 select test.eq('the same month is planned once', app.social_plan_month(date '2027-02-10'), 0);
-select test.eq('every post starts as a draft', (select count(*) from app.social_post where status <> 'draft'), 0::bigint);
-select id as sp from app.social_post order by planned_on, channel limit 1 \gset
-select test.throws('a draft cannot be marked posted', format($$select app.door(%L, 'aal2', 'staff_do', 'social_decide', '{"id":"%s","action":"posted"}')$$, :'sal', :'sp'), '%approved post%');
+select test.eq('every post starts as a draft', (select count(*) from app.social_plan_post where status <> 'draft'), 0::bigint);
+select id as sp from app.social_plan_post order by day, channel limit 1 \gset
+select test.throws('a draft cannot be marked posted', format($$select app.door(%L, 'aal2', 'staff_do', 'social_decide', '{"id":"%s","action":"posted"}')$$, :'sal', :'sp'), 'Approve');
 select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","action":"approve"}', :'sp')::jsonb);
-select test.eq('approving records who', (select approved_by from app.social_post where id = :'sp'), :'sal'::uuid);
-select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","action":"save","body":"New words"}', :'sp')::jsonb);
-select test.eq('an edit sends it back to draft', (select status from app.social_post where id = :'sp'), 'draft');
+select test.eq('approving records who', (select decided_by from app.social_plan_post where id = :'sp'), :'sal'::uuid);
+select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","action":"save","title":"A new title","body":"New words for the post."}', :'sp')::jsonb);
+select test.eq('an edit sends it back to draft', (select status || ' ' || pillar || ' ' || caption from app.social_plan_post where id = :'sp'), 'draft A new title New words for the post.');
+-- 0069: the kit's rules through the same door name
+select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","action":"skip"}', :'sp')::jsonb);
+select test.eq('skip sets the post aside', (select status from app.social_plan_post where id = :'sp'), 'rejected');
+select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","do":"regenerate"}', :'sp')::jsonb);
+select test.ok('writing again changes the words and makes it a draft', (select status = 'draft' and caption <> 'New words for the post.' from app.social_plan_post where id = :'sp'));
+select test.throws('not even straight in the table', format($$update app.social_plan_post set status = 'posted' where id = %L$$, :'sp'), 'Approve');
+select app.door(:'sal', 'aal2', 'staff_do', 'social_decide', format('{"id":"%s","do":"approve_all"}', :'sp')::jsonb);
+select test.ok('approve all closes the To do', not exists (select 1 from app.todo where subject = 'social_plan:2027-02' and done_at is null));
+select test.eq('the reader keeps the old fields', (select r ->> 'approved_by' is not null and r ->> 'title' = r ->> 'pillar' from jsonb_array_elements(app.door(:'sal', 'aal2', 'staff_read', 'social', '{"month":"2027-02-01"}') -> 'rows') r where r ->> 'id' = :'sp'), true);
 
 -- duplicate leads
 insert into app.lead (id, name, email) values (test.id('lda'), 'Dup One', 'dup@example.test'), (test.id('ldb'), 'Dup Two', 'DUP@example.test');

@@ -1,4 +1,4 @@
--- 0071: the cookie jar prize game (almash REQ-111 = CarmaCars REQ-1250, kit 0.45). OFF by default, and it cannot be
+-- 0071: the cookie jar prize game (almash REQ-111, kit 0.45). OFF by default, and it cannot be
 -- switched on until an Admin has written the prize in Settings (game group): TokenRocket gives no discount until the
 -- owner chooses one. One play a day per visitor; the visitor guesses the cookies in the jar (for show), then leaves a
 -- name and an email to get a code. The claim is a lead (source 'game') for Sales; the code is quoted in the enquiry.

@@ -68,7 +68,7 @@ test('Admin: connect Search Console (fixtures), sync on the tick, see coverage a
   await page.goto('/admin/seo');
   await expect(page.getByText('These are test fixtures')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'web3 growth agency' })).toBeVisible();
-  await expect(page.getByText('Close to the first results').first()).toBeVisible();
+  await expect(page.getByText('Close to page one').first()).toBeVisible();
 });
 
 test('the visitor map lists the countries of recent visits', async ({ page, request }) => {

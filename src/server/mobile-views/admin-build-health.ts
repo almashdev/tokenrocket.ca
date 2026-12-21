@@ -2,6 +2,7 @@
 // Chart data is a list block whose item ids start with bar:, spark: or part:. The app draws those as bars, sparklines and a
 // split bar (src/screens/AdminChart.tsx); any other reader still sees a plain list.
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
+import { rewriteReasonText } from '@almash/kit/seo';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { CHANNEL_LABEL, pageName, type LensDevice } from '@almash/kit/lens/model';
 import { act, flag, form, has, list, long, num, pct, pick, pos, stats, txt, when, type Health } from './admin-build.ts';
@@ -101,7 +102,7 @@ export function seoDoc(d: Seo, fake: boolean, q: string | null): ViewDoc {
   const striking = d.striking.filter((x) => has(q, x.path));
   blocks.push({ t: 'h2', text: 'Pages worth writing again' });
   if (!striking.length) blocks.push(list([], synced ? 'No page is close to the first results or shown often with few clicks.' : 'This list fills from Search Console once it is connected and has data.'));
-  for (const x of striking) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.path }, { t: 'quiet', text: `${x.reason === 'position' ? 'Close to the first results' : 'Shown a lot, clicked little'}. Shown ${x.impressions}, position ${pos(x.position)}.` }, { t: 'quiet', text: x.queries.slice(0, 3).map((s) => s.query).join(', ') },
+  for (const x of striking) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.path }, { t: 'quiet', text: `${rewriteReasonText(x.reason)}. Shown ${x.impressions}, position ${pos(x.position)}.` }, { t: 'quiet', text: x.queries.slice(0, 3).map((s) => s.query).join(', ') },
     { t: 'button', label: 'Written', kind: 'quiet', act: act('rewrite_done', 'Written', { params: { id: String(x.id), status: 'written' } }) }, { t: 'button', label: 'Drop', kind: 'quiet', act: act('rewrite_done', 'Drop', { params: { id: String(x.id), status: 'dropped' }, confirm: 'Drop this page from the list?' }) }] });
   blocks.push(list(d.pages.filter((x) => has(q, x.path)).map((x, i) => ({ id: `p${i}`, title: x.path, detail: `Clicks ${x.clicks}, shown ${x.impressions}, click rate ${pct(x.ctr)}`, trailing: `Position ${pos(x.position)}` })), 'No search figures yet.', 'Top pages in search'),
     list(d.queries.filter((x) => has(q, x.query)).map((x, i) => ({ id: `q${i}`, title: x.query, trailing: `${x.clicks} clicks, ${x.impressions} shown` })), 'No search figures yet.', 'Top searches'),

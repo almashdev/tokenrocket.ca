@@ -298,3 +298,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Make sure that's done every single time from now on"
 - Rule: the one family the 5B cap cut is the coin grid in a place (REQ-024: only the 3,250 coin grid places are served). A coin address in any other place answers a permanent redirect (Next.js sends 308) to the same coin page on its nearest served place; redirected addresses are never in a sitemap; no chains. The place hubs and the service pages still serve every place (noindex), so nothing else was removed. Any later cut ships with its redirect.
 - Done when: merged, deployed, and a cut coin address on live answers a permanent redirect.
+
+### REQ-026 Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
+- Status: in progress
+- Proof: db/migrations/0070_content_freshness.sql (note_post date trigger, stale reason, content_dates in gsc_begin, notes in seo_paths); src/app/admin/seo/page.tsx (rewriteReasonText); src/server/jobs/gsc.ts (notes are written pages); kit 0.44.2
+- Test: db/tests/99_content_freshness.sql
+- Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
+- Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
+- Rule: a note's updated_at moves only when its title, description or body changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
+- Done when: merged, deployed, and Admin > SEO lists a stale note with the reason "Still clicked, content not changed for 180 days".

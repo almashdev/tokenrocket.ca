@@ -55,6 +55,8 @@ export interface RpcFunctions {
   email_job_skip: ['p_job'];
   email_jobs_pending: ['p_limit'];
   email_suppress: ['p_address', 'p_reason'];
+  game_claim: ['p', 'p_rate_key'];
+  game_start: ['p', 'p_rate_key'];
   gsc_begin: [];
   gsc_connect: ['p_staff', 'p_email', 'p_token'];
   gsc_finish: ['p'];

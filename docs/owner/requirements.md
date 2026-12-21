@@ -307,3 +307,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a note's updated_at moves only when its title, description or body changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
 - Done when: merged, deployed, and Admin > SEO lists a stale note with the reason "Still clicked, content not changed for 180 days".
+
+### REQ-027 Cookie jar guessing game, off until an Admin sets a prize (platform REQ-111, CarmaCars REQ-1250)
+- Status: in progress
+- Proof: db/migrations/0071_cookie_jar_game.sql; src/features/game/JarGame.tsx; src/app/api/game/route.ts
+- Test: db/tests/99_cookie_jar_game.sql
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well." Coordinator, Dec 21: prize empty and game off until an Admin chooses one; no discount invented.
+- Rule: the game cannot be switched on without a written prize; one play a day per visitor; the claim is a lead for Sales.
+- Done when: merged, deployed, and an Admin who writes a prize in Settings can switch the game on and a visitor gets a code.

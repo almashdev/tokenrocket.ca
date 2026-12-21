@@ -4,6 +4,7 @@ import { Footer } from "@/features/site/footer"
 import { Beacon } from "@/features/site/beacon"
 import { CookieNotice } from "@/features/site/cookie-notice"
 import { Lens } from "@/features/site/lens"
+import { JarGame } from "@/features/game/JarGame"
 import "@almash/kit/search/search.css"
 import "@almash/kit/chat/chat.css"
 import "@almash/kit/ui/float.css"
@@ -22,6 +23,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <Lens />
       <ChatWidget brand="TokenRocket" />
       <CookieNotice />
+      <JarGame />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { coverageShares, emptyBuckets, type Bucket } from "@almash/kit/seo"
+import { coverageShares, emptyBuckets, rewriteReasonText, type Bucket } from "@almash/kit/seo"
 import { BTN, BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { env } from "@/lib/env"
@@ -43,7 +43,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
       {d.not_indexed.length > 0 && <Table head={["Not indexed yet", "What Google says", "Checked"]} rows={d.not_indexed.map((x) => [x.path, x.state, when(x.inspected_at)])} />}
     </Card>
     <Card title="Pages worth writing again">
-      {d.striking.length ? <Table head={["Page", "Why", "Shown", "Position", "Top searches", ""]} rows={d.striking.map((x) => [x.path, x.reason === "position" ? "Close to the first results" : "Shown a lot, clicked little", x.impressions, pos(x.position), x.queries.slice(0, 3).map((q) => q.query).join(", "),
+      {d.striking.length ? <Table head={["Page", "Why", "Shown", "Position", "Top searches", ""]} rows={d.striking.map((x) => [x.path, rewriteReasonText(x.reason), x.impressions, pos(x.position), x.queries.slice(0, 3).map((q) => q.query).join(", "),
         <div key="a" className="flex gap-2"><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "written" }}><button data-bm="ghost" className={BTN_QUIET}>Written</button></Do><Do admin name="rewrite_done" back="/admin/seo" params={{ id: String(x.id), status: "dropped" }}><button data-bm="ghost" className={BTN_QUIET}>Drop</button></Do></div>])} />
         : <Empty>{connected && g.last_sync_at ? "No page is close to the first results or shown often with few clicks." : "This list fills from Search Console once it is connected and has data."}</Empty>}
     </Card>

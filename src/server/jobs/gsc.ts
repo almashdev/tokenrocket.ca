@@ -4,8 +4,8 @@ import { pickGsc } from '@/integrations/gsc/adapter';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 
-// The pages this site writes and may write again: service pages and the programmatic families.
-setWrittenPattern(/^\/(services|cost)\/[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/);
+// The pages this site writes and may write again: service pages, the programmatic families and the notes.
+setWrittenPattern(/^\/(services|cost|notes)\/[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/);
 
 /** The day's Search Console sync, when the database says it is due (connected, not done today, no try in the last hour). */
 export async function gscJob(): Promise<GscSummary> {

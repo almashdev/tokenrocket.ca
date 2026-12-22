@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { HALF_HOURS, clock } from "@almash/kit/alerts"
+import { AlertList } from "@almash/kit/alerts/list"
+import "@almash/kit/alerts/alert-list.css"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { AlertRow, Q, SiteAlert } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
@@ -13,7 +15,7 @@ export default async function Alerts({ searchParams }: { searchParams: Q }) {
     <Notice q={await searchParams} />
     <Card title="Site alerts">{r.site.length ? <Table head={["Raised", "Alert", ""]} rows={r.site.map((a) => [when(a.raised_at), <span key="t"><Badge tone={a.severity === "critical" ? "hot" : "warm"}>{a.severity}</Badge> {a.title}<span className="block text-white/50">{a.detail}</span></span>, a.url ? <Link key="u" href={a.url} className="underline">Open</Link> : ""])} /> : <Empty>The site is healthy.</Empty>}</Card>
     <Card title="My alerts" action={r.unread ? <Do name="alert_read" back="/staff/alerts"><button data-bm="ghost" className={BTN_QUIET}>Mark all read</button></Do> : undefined}>
-      {r.rows.length ? <Table head={["When", "Alert", ""]} rows={r.rows.map((a) => [when(a.created_at), <span key="t" className={a.read_at ? "text-white/50" : "text-white"}>{a.tier === "urgent" && <Badge tone="hot">urgent</Badge>} {a.title}<span className="block text-white/50">{a.body}</span></span>, <Link key="u" href={a.url} className="underline">Open</Link>])} /> : <Empty>No alerts yet.</Empty>}
+      <AlertList items={r.rows} empty="No alerts yet." />
     </Card>
     <Card title="My quiet hours">
       <p className="text-sm font-mono text-white/70">During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are {pr.timezone.replace(/_/g, " ")} time.{pr.held ? ` ${pr.held} alert${pr.held === 1 ? " is" : "s are"} waiting now.` : ""}{prefs.focus_until ? ` Focus time is on until ${when(prefs.focus_until)}.` : ""}</p>

@@ -44,6 +44,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 4. Write what was said or agreed and press **Add note**.
 5. Set the status and next step under Update status and press **Save status**.
 6. If you cannot work it, press **Release to the pool**.
+7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 

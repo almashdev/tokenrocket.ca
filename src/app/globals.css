@@ -255,3 +255,9 @@ html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-g
 
 /* the kit cookie bar (REQ-096) takes the brand colours */
 :root { --ck-bg: #0a1628; --ck-fg: #fff; --ck-accent: #dc2626; --ck-accent-fg: #fff; }
+
+/* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
+:root {
+  --akal-ink: #ffffff; --akal-line: rgba(255, 255, 255, 0.15); --akal-muted: rgba(255, 255, 255, 0.7); --akal-surface: #0a0a0f; --akal-accent: #f87171; --akal-urgent: #fca5a5; --akal-radius: 12px;
+  --akld-ink: #ffffff; --akld-line: rgba(255, 255, 255, 0.15); --akld-muted: rgba(255, 255, 255, 0.7); --akld-surface: #0a0a0f; --akld-accent: #f87171; --akld-second: #fbbf24; --akld-third: #4ade80; --akld-radius: 12px;
+}

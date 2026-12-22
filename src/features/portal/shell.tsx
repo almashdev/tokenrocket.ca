@@ -12,6 +12,7 @@ import { AlertSound, MuteButton } from "@almash/kit/fx"
 import "@almash/kit/fx/motion.css"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
 import { BugReportButton } from "@almash/kit/bug-report/button"
+import { VoiceEnhancer } from "@almash/kit/dictation/enhancer"
 import "@almash/kit/bug-report/bug-report.css"
 
 const BTN_CLASS = "inline-flex items-center justify-center min-h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold"
@@ -49,6 +50,7 @@ export async function PortalShell({ children, admin = false }: { children: React
         </nav>
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
+      <VoiceEnhancer buttonClass={BTN_QUIET_CLASS} />
       {/* Report a problem sits at the end of every page, in the flow so it never covers a button (the kit button opens the form and sends to /api/bug-report) */}
       <footer className="max-w-7xl mx-auto px-4 pb-6 flex justify-end"><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={BTN_QUIET_CLASS} primaryClass={BTN_CLASS} /></footer>
       <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />

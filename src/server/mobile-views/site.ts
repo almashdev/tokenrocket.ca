@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import 'server-only';
 // The public website as mobile views (REQ-094). Every view reads what the page reads (site(), pageInfo, seo-pages, seo-grid, notes,
 // careers, learn) and hands it to the pure builders in site-pages.ts and site-family.ts. The enquiry form's writes are here too.
@@ -111,7 +112,7 @@ pub('/contact', async (c) => {
   send: async (c) => {
     await gate(c, 'enq', 5);
     const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';
-    const p = { ...enquiryParams(c.body), form, path: typeof c.body.path === 'string' ? c.body.path.slice(0, 200) : '/contact', referrer: 'tokenrocket-app', consent_marketing: c.body.consent === true };
+    const p = { ...enquiryParams(c.body), form, path: pageField(c.body.path, 200) ?? '/contact', referrer: 'tokenrocket-app', consent_marketing: c.body.consent === true };
     const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>('capture_enquiry', { p, p_rate_key: c.ip, p_country: country(c) });
     if (!r.ok) return refuse(r.code === 'rate' ? 'rate' : 'refused', r.message ?? 'We could not save your enquiry just now. Your answers are still here: try again.', r.code === 'rate' ? 429 : 422);
     if (!r.duplicate) await kickEmail();

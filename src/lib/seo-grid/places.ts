@@ -66,7 +66,7 @@ export function childrenOf(p: WorldPlace, n = 24): WorldPlace[] {
 }
 export const countries = (): WorldPlace[] => index().set.byFeature('country').sort((a, b) => (a.name < b.name ? -1 : 1));
 
-/** REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the coin grid serves every country,
+/** REQ-084 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the coin grid serves every country,
  *  the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, largest first, 3,250 places in all.
  *  10,628 coins x 141 pages x 3,251 = 4.9 billion. Every other place answers not found. */
 export const COIN_GRID_PLACES = 3250;

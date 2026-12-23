@@ -70,6 +70,9 @@ jobs:
           </dict></plist>
           EOF
       - run: npx expo prebuild --platform ios --no-install
+      - name: Install the pods (they make the workspace)
+        working-directory: apps/tokenrocket-native/ios
+        run: pod install
       - name: Build for the simulator, unsigned
         working-directory: apps/tokenrocket-native/ios
         run: |

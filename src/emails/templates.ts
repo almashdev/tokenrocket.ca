@@ -22,6 +22,17 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
     };
   },
+  chat_reply(d, c) {
+    const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
+    const title = 'We replied to your chat';
+    const lead = 'You left the chat before we could answer. Here is our reply:';
+    const tail = 'Reply to this email, or open the site in the same browser to keep talking in the chat.';
+    return {
+      subject: subjectLine('A reply to your chat with TokenRocket'),
+      html: layout({ title, preview: 'We answered the message you left in the chat.', ctx: c, body: para(esc(hello)) + para(lead) + para(esc(s(d.message))) + button('Open the chat', c.appUrl) + para(tail) }),
+      text: [hello, '', lead, '', s(d.message), '', tail, c.appUrl, textFooter(c)].join('\n')
+    };
+  },
   enquiry_continue(d, c) {
     const url = `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`;
     const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
@@ -90,7 +101,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
 };
 
 // Every template names its category: the category picks the provider (kit 0.1.2). Transactional and staff mail leave
-// through Amazon SES; marketing leaves through Resend only. A code without a category here fails the build.
+// through Amazon SES; marketing leaves through Amazon SES too. A code without a category here fails the build.
 function digest(d: Data, c: EmailContext, title: string, lead: string, tail: string): Rendered {
   const items = Array.isArray(d.items) ? (d.items as Array<{ label?: unknown; at?: unknown }>) : [];
   const lines = items.map((i) => `${s(i.label)} (${s(i.at)})`);
@@ -98,6 +109,7 @@ function digest(d: Data, c: EmailContext, title: string, lead: string, tail: str
 }
 export const CATALOGUE = defineTemplates({
   enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },
+  chat_reply: { category: 'transactional', subject: 'A reply to your chat with TokenRocket' },
   enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
   staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },

@@ -5,10 +5,10 @@
     "scheme": "tokenrocket",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "../tokenrocket/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "../tokenrocket/assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#0A0A0A"
     },
@@ -31,8 +31,8 @@
       "package": "ca.tokenrocket.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundImage": "./assets/icon-background.png"
+        "foregroundImage": "../tokenrocket/assets/icon-foreground.png",
+        "backgroundImage": "../tokenrocket/assets/icon-background.png"
       },
       "permissions": [
         "USE_BIOMETRIC",

@@ -18,3 +18,8 @@ select test.eq('every code the database sends is catalogued for the same recipie
 select test.eq('every code the database sends has its topic', (select string_agg(s.code, ', ' order by s.code) from nm_sent s
   where not exists (select 1 from app.notice_topic t where t.code = s.code)), null);
 drop table nm_cat; drop table nm_sent;
+-- a chat answer for a visitor who has left (0074): once per send key, never to a broken address
+select test.ok('a chat answer is queued', app.chat_reply_email('Chat50@example.test', 'Ana', 'Yes, we can.', 'chat_reply:50:1'));
+select test.ok('the same key sends nothing more', not app.chat_reply_email('chat50@example.test', 'Ana', 'And more.', 'chat_reply:50:1'));
+select test.ok('a broken address is refused', not app.chat_reply_email('nope', 'Ana', 'Yes.', 'chat_reply:50:2'));
+select test.eq('one email waits', (select count(*) from app.email_job where code = 'chat_reply' and to_address = 'chat50@example.test'), 1::bigint);

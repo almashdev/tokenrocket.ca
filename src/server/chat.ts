@@ -34,5 +34,7 @@ export const staffDb: StaffDb = {
   inbox: (_by, p) => door<J>('staff_read', 'chat_inbox', p),
   counts: () => door<J>('staff_read', 'chat_counts'),
   thread: (_by, p) => door<J>('staff_read', 'chat_thread', p),
-  act: (_by, action, p) => door<J>('staff_do', 'chat_do', { ...p, action })
+  act: (_by, action, p) => door<J>('staff_do', 'chat_do', { ...p, action }),
+  // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
+  away: (m) => rpc('chat_reply_email', { p_to: m.email, p_name: m.name, p_body: m.body, p_once: m.once })
 };

@@ -70,6 +70,7 @@ try {
   for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
     const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
   }
+  check('the share image is a PNG (REQ-090)', (await get('/og?title=Test')).headers.get('content-type') === 'image/png');
   for (const p of ['/nope', '/services/nope']) { const r = await get(p); check(`GET ${p} answers 404`, r.status === 404, String(r.status)); }
   { const r = await get('/old-services'); check('a moved address redirects in one hop', r.status === 308 && r.headers.get('location') === '/services', `${r.status} ${r.headers.get('location')}`); }
   { const c = await (await get('/careers')).text();

@@ -12,6 +12,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
 | `enquiry_received` | visitor | transactional | A visitor sends the enquiry form | yes |
+| `chat_reply` | visitor | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `staff_enquiry_new` | staff | staff | A new enquiry arrives | yes |
 | `staff_enquiry_waiting` | staff | staff | A lead has no owner after the setting's minutes | yes |

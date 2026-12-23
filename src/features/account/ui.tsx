@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { clientAct } from "@/server/actions/client"
 import { DONE, STATUS, UPDATE } from "./words"
+import { SaidOnce } from "@almash/kit/ui/said"
 
 // The client portal's building blocks, in the site's look.
 export const BOX = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-3"
@@ -21,7 +22,7 @@ export function Act({ kind, back, fields, children, className }: { kind: string;
 }
 export function Said({ q }: { q: { error?: string; done?: string } }) {
   if (q.error) return <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-mono text-red-200">{q.error.slice(0, 300)}</p>
-  if (q.done) return <p role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-mono text-emerald-200">{DONE[q.done] ?? "Saved."}</p>
+  if (q.done) return <SaidOnce text={DONE[q.done] ?? "Saved."} params={["done"]} className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-mono text-emerald-200" />
   return null
 }
 export { STATUS, UPDATE }

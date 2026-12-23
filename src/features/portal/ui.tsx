@@ -2,6 +2,7 @@ import Link from "next/link"
 import { shortWhen } from "@/lib/dates"
 import type { ReactNode } from "react"
 import { act } from "@/server/actions/staff"
+import { SaidOnce } from "@almash/kit/ui/said"
 
 // Portal building blocks: one button style, one table style, one form shape for every staff and admin screen.
 export const BTN = "inline-flex items-center justify-center min-h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold disabled:opacity-60"
@@ -42,6 +43,6 @@ export function Do({ name, back, admin, params, children, className }: { name: s
 }
 export function Notice({ q }: { q: { error?: string; done?: string } }) {
   if (q.error) return <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-mono text-red-200">{q.error.slice(0, 300)}</p>
-  if (q.done) return <p role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-mono text-emerald-200">Saved.</p>
+  if (q.done) return <SaidOnce text="Saved." params={["done"]} />
   return null
 }

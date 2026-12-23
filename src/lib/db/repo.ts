@@ -17,12 +17,21 @@ function client(): postgres.Sql {
   return pg;
 }
 
+/** One call of a function that returns one value. A function that returns a table needs rpcRows. */
 export async function rpc<T = unknown, F extends RpcName = RpcName>(fn: F, args: RpcArgs<F> = {}): Promise<T> {
+  return ((await call(fn, args, false))[0] as { r: T } | undefined)?.r as T;
+}
+
+/** One call of a function that returns a table: every row, one object each. */
+export async function rpcRows<T = unknown, F extends RpcName = RpcName>(fn: F, args: RpcArgs<F> = {}): Promise<T[]> {
+  return [...(await call(fn, args, true))] as T[];
+}
+
+async function call<F extends RpcName>(fn: F, args: RpcArgs<F>, rows: boolean): Promise<readonly unknown[]> {
   // every list this app passes is a jsonb argument (kit 0.1.2: objects go as JSON text, a list is wrapped in jsonb())
   const { text, params } = callSql('app', fn, Object.fromEntries(Object.entries(args).map(([k, v]) => [k, Array.isArray(v) ? jsonb(v) : v])));
   try {
-    const rows = await client().unsafe(text, params as never[]);
-    return (rows[0] as { r: T } | undefined)?.r as T;
+    return await client().unsafe(rows ? text.replace(/^select (.*) as r$/s, 'select * from $1') : text, params as never[]);
   } catch (e) {
     const f = friendlyDbError(e as { message?: unknown; code?: unknown }, { fn });
     if (f === e) throw new DbError(String((e as Error).message ?? e), String((e as { code?: unknown }).code ?? ''));

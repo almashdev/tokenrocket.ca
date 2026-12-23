@@ -2,7 +2,7 @@ import 'server-only';
 import { tick, type Job, type TickResult } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
-import { rpc } from '@/lib/db/repo';
+import { rpc, rpcRows } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
@@ -59,12 +59,12 @@ export const JOBS: Job[] = [
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
  *  queued as the email job admin_digest and rendered in the TokenRocket theme. */
 export async function sendAdminDigests(): Promise<number> {
-  const due = await rpc<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
-  for (const d of due ?? []) {
+  const due = await rpcRows<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>('admin_digest_due');
+  for (const d of due) {
     const m = adminDigest(d.lines, `${env.appUrl}/admin`);
     await rpc('admin_digest_queue', { p_staff: d.staff_id, p_to: d.email, p_vars: { name: d.name, items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0), url: '/admin' }, p_ids: m.ids });
   }
-  return due?.length ?? 0;
+  return due.length;
 }
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {

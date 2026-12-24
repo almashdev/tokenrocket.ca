@@ -57,6 +57,17 @@ select test.eq('while the network is down the transfer stays seen', (select stat
 select pg_temp.save('usdc-base', 'qf-1', :'u1', 40);
 select test.eq('and it is credited when the network answers', (select status from app.invoice where id = :'i1'), 'paid');
 
+-- the amount a paid quote still watches is not given to another client, whose invoice a double send would then pay
+create function pg_temp.requote() returns text language plpgsql as $$ begin perform app.crypto_quote_make(repeat('7', 63) || 'b', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', (select id from app.crypto_wallet where address like '%75a1'), 'rate', '1', 'rate_source', 'peg', 'base_units', '200000000')); return 'made'; exception when others then return sqlerrm; end $$;
+begin;
+update app.crypto_asset set tag_max = 1 where code = 'usdc-base';
+update app.crypto_quote q set amount_units = 200000000 + x.step, tag_units = x.step from (select power(10::numeric, decimals - tag_decimals) step from app.crypto_asset where code = 'usdc-base') x where q.id = :'q1';
+select pg_temp.requote() as held \gset
+update app.crypto_quote set expires_at = now() - interval '2 minutes', watch_until = now() - interval '1 minute' where id = :'q1';
+select pg_temp.requote() as free \gset
+rollback;
+select test.ok('a paid amount is held until its watch ends', :'held' like 'Too many payments%' and :'free' = 'made');
+
 -- the second payment and the wrong coin
 select test.ok('a paid invoice is watched on until its watch ends, for every coin of the address', (select count(distinct x ->> 'asset_code') from jsonb_array_elements(app.crypto_watch_list()) x where x ->> 'address' like '%75a1' and x ->> 'asset_code' in ('usdc-base', 'eth-base', 'usdt-ethereum')) = 3);
 select app.crypto_quote_make(repeat('7', 63) || 'b', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '200000000')) ->> 'id' as q2 \gset

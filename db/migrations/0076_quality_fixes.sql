@@ -54,13 +54,13 @@ create or replace function app.crypto_watch_list() returns jsonb language sql st
   -- cancelled invoice are found too. An address works on every EVM network, so both are read.
   select coalesce(jsonb_agg(jsonb_build_object('chain', a.chain, 'asset_code', a.code, 'contract', a.contract, 'decimals', a.decimals, 'address', x.address, 'since', x.since,
     'confirmations', a.confirmations) order by x.since), '[]')
-  from (select b.code, w.address, min(w.since) since
-          from (select asset_code, address, created_at - interval '10 minutes' since from app.crypto_quote where status <> 'lapsed' and (watch_until > now() or status = 'seen')
+  from (select b.code, w.address, min(w.since) since   -- on the way first, then the newest, if there are ever too many
+          from (select asset_code, address, created_at - interval '10 minutes' since, status = 'seen' seen from app.crypto_quote where status <> 'lapsed' and (watch_until > now() or status = 'seen')
                 union all
-                select asset_code, to_address, at - interval '10 minutes' from app.crypto_transfer where status = 'seen') w
+                select asset_code, to_address, at - interval '10 minutes', true from app.crypto_transfer where status = 'seen') w
           join app.crypto_asset wa on wa.code = w.asset_code
           join app.crypto_asset b on b.chain = wa.chain or (b.chain in ('ethereum', 'base') and wa.chain in ('ethereum', 'base'))
-         group by b.code, w.address limit 300) x
+         group by b.code, w.address order by bool_or(w.seen) desc, max(w.since) desc limit 300) x
   join app.crypto_asset a on a.code = x.code $$;
 -- a price that cannot be right (a broken price feed) is refused before the client sees an amount
 select pg_temp.patch_fn('app.crypto_quote_make(text,jsonb)', $o$  -- the server's amount must cover$o$, $n$  if (a.stable is not null and a.stable is distinct from i.currency and v_rate not between 0.4 and 2.5)
@@ -69,6 +69,10 @@ select pg_temp.patch_fn('app.crypto_quote_make(text,jsonb)', $o$  -- the server'
     raise exception 'The price of this coin could not be trusted just now. Pick another coin or try again in a few minutes.' using errcode = 'P0001';
   end if;
   -- the server's amount must cover$n$);
+-- an amount a paid or cancelled quote still watches is not given to another client: a double send can never pay their invoice
+select pg_temp.patch_fn('app.crypto_quote_make(text,jsonb)', $o$        insert into app.crypto_quote (invoice_id, client_id, asset_code, wallet_id, address, currency,$o$, $n$        if exists (select 1 from app.crypto_quote where address = w.address and asset_code = a.code and amount_units = v_base + v_tag * v_step
+                    and status in ('paid', 'overpaid', 'cancelled') and watch_until > now()) then raise unique_violation; end if;
+        insert into app.crypto_quote (invoice_id, client_id, asset_code, wallet_id, address, currency,$n$);
 -- nobody is asked to pay for a cancelled project, by link, by quote or by reminder
 select pg_temp.patch_fn('app.crypto_quote_make(text,jsonb)', $o$  if i.status <> 'open' then$o$, $n$  if exists (select 1 from app.project where id = i.project_id and status = 'cancelled') then raise exception 'This project was cancelled, so the invoice is not due.' using errcode = 'P0001'; end if;
   if i.status <> 'open' then$n$);

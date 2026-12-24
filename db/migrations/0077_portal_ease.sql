@@ -39,7 +39,7 @@ begin
     if r is not null then v := v || jsonb_build_object('key', 'invoices', 'label', 'Invoices', 'rows', r); end if;
   end if;
   if v_role = 'admin' then
-    select jsonb_agg(jsonb_build_object('title', c.name, 'sub', concat_ws(', ', c.company, c.email), 'href', '/admin/clients?q=' || c.email)) into r
+    select jsonb_agg(jsonb_build_object('title', c.name, 'sub', concat_ws(', ', c.company, c.email), 'href', '/admin/clients?q=' || replace(c.email::text, '+', '%2B'))) into r
       from (select * from app.client x where x.name ilike v_like or x.company ilike v_like or x.email ilike v_like order by x.created_at desc limit 6) c;
     if r is not null then v := v || jsonb_build_object('key', 'clients', 'label', 'Clients', 'rows', r); end if;
   end if;

@@ -14,10 +14,14 @@ test('the enquiry form: a failed send keeps the answers, a double click sends on
   await page.getByLabel('Project Stage').selectOption('idea');
   await page.getByLabel('Budget Range').selectOption({ index: 2 });
   const send = page.locator('form button[type="submit"]').first();
+  await send.click();   // step one is complete: Continue
+  await expect(send).toHaveText('Start a Project');
   await page.route('**/api/capture', (r) => r.abort());
   await send.click();
   await expect(page.getByText('We could not reach the server.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+  await send.click();
   await page.unroute('**/api/capture');
   await send.dblclick();
   await expect(page.getByText(/Your reference is TR-/)).toBeVisible();

@@ -24,7 +24,7 @@ const kept = (pairs: Array<[string, string]>): string => new URLSearchParams(pai
 
 /** The tool's result for these inputs, or null when they do not make one. Unknown inputs are dropped from the kept query. */
 export function planFrom(tool: unknown, inputs: unknown, day: string = today()): Plan | null {
-  if (!isTool(tool) || typeof inputs !== 'string' || inputs.length > 3000) return null;
+  if (!isTool(tool) || typeof inputs !== 'string' || inputs.length > 8000) return null;
   const q = new URLSearchParams(inputs);
   if (tool === 'launch-readiness') {
     const a = readAnswers(q), r = readiness(a);

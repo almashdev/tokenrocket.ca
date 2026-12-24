@@ -12,7 +12,7 @@ end $$;
 create function app.enquiry_plan(p jsonb) returns jsonb language sql immutable set search_path = app, pg_temp as $$
   select case when jsonb_typeof(p) = 'object' and p ->> 'tool' in ('launch-readiness', 'launch-timeline', 'unlock-schedule')
                    and jsonb_typeof(p -> 'title') = 'string' and jsonb_typeof(p -> 'lines') = 'array' and jsonb_typeof(p -> 'query') = 'string'
-                   and length(p ->> 'query') <= 3000 and btrim(p ->> 'title') <> '' then
+                   and length(p ->> 'query') <= 8000 and btrim(p ->> 'title') <> '' then
     jsonb_build_object('tool', p ->> 'tool', 'title', left(regexp_replace(btrim(p ->> 'title'), '[[:cntrl:]]+', ' ', 'g'), 160),
       'query', case when p ->> 'query' ~ '^[A-Za-z0-9%+=&._*-]*$' then p ->> 'query' else '' end,
       'lines', (select coalesce(jsonb_agg(left(regexp_replace(x #>> '{}', '[[:cntrl:]]+', ' ', 'g'), 240) order by n), '[]')

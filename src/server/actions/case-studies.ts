@@ -21,14 +21,16 @@ const UUID = /^[0-9a-f-]{36}$/;
 /** Save a results report; `then` publish also publishes the draft. */
 export async function saveReport(_p: FormState, f: FormData): Promise<FormState> {
   const project = text(f, 'project_id', 36), path = `/staff/projects/${UUID.test(project) ? project : ''}/reports`;
+  let refused = '';
   try {
     const r = await door<{ id: string }>('staff_do', 'report_save', { project_id: project, id: text(f, 'id', 36), week: text(f, 'week', 10), summary: text(f, 'summary', 2000), next_steps: text(f, 'next_steps', 2000), note: text(f, 'note', 500), figures: figureRows((k) => String(f.get(k) ?? '')) });
-    if (f.get('then') === 'publish') await door('staff_do', 'report_publish', { id: r.id });
+    // saved but not published: the page shows the saved draft and says why, so the next press works on that draft
+    if (f.get('then') === 'publish') await door('staff_do', 'report_publish', { id: r.id }).catch((e: unknown) => { refused = said(e).message; });
     freshSite();
     await kickEmail().catch(() => undefined);
   } catch (e) { return said(e); }
   revalidatePath(path);
-  redirect(`${path}?done=1`);
+  redirect(refused ? `${path}?error=${encodeURIComponent(refused)}` : `${path}?done=1`);
 }
 
 /** Save a case study; `then` send also emails it to the client. */

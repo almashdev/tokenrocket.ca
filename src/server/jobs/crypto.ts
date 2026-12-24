@@ -10,16 +10,16 @@ export async function cryptoWatchJob(): Promise<{ watched: number; seen: number 
   const list = await rpc<Watch[]>('crypto_watch_list');
   if (!list.length) { await rpc('crypto_tick'); await kickEmail(); return { skipped: 'nothing to watch' }; }
   const watcher = await pickChainWatcher();
-  const seen: SeenTransfer[] = [], failed = new Set<string>();
+  const seen: SeenTransfer[] = [], failed = new Map<string, number>();
   for (const w of list) {
-    if (failed.has(w.chain)) continue;   // it did not answer a moment ago: do not wait for it again in this run
-    try { seen.push(...(await watcher.incoming(w))); } catch { failed.add(w.chain); }
+    if ((failed.get(w.chain) ?? 0) > 1) continue;   // no answer twice: do not wait for it again in this run (once may be one bad address)
+    try { seen.push(...(await watcher.incoming(w))); } catch { failed.set(w.chain, (failed.get(w.chain) ?? 0) + 1); }
   }
   for (let i = 0; i < seen.length; i += 200) await rpc('crypto_transfers_save', { p: { transfers: seen.slice(i, i + 200) } });
   // a transfer on a network we could not read is not gone: tell the database before it looks for lost ones
-  if (failed.size) await rpc('crypto_transfers_save', { p: { transfers: [], down: [...failed] } });
+  if (failed.size) await rpc('crypto_transfers_save', { p: { transfers: [], down: [...failed.keys()] } });
   await rpc('crypto_tick');
   await kickEmail();
-  if (failed.size) throw new Error(`WatcherDown ${[...failed].sort().join(',')}`);
+  if (failed.size) throw new Error(`WatcherDown ${[...failed.keys()].sort().join(',')}`);
   return { watched: list.length, seen: seen.length };
 }

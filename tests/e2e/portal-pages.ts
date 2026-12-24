@@ -26,6 +26,7 @@ export function seedPortal(): void {
     ${door('staff_do', 'bug_report', `'{"happened":"The crawl example report: a list stayed empty after a claim.","severity":"cosmetic","page_path":"/staff/leads"}'`)};
     ${door('admin_do', 'company_document_add', `'{"title":"Crawl example document","file_path":"company-documents/00000000-0000-4000-8000-00000000c00d.pdf","bytes":120,"sha256":"${'e'.repeat(64)}"}'`)};
     insert into app.crypto_transfer (chain, asset_code, tx_hash, to_address, amount_units, status, match, at) values ('bitcoin', 'btc-bitcoin', '${'a7'.repeat(32)}', 'bc1qexampleexampleexampleexampleexampleex', 1000, 'confirmed', 'none', now());
+    insert into app.case_study (project_id, title, challenge, work) select id, 'A case study for the crawl', 'The team had a product and no community.', 'We ran a weekly plan with the team.' from app.project where enquiry_id = '00000000-0000-4000-8000-00000000c002';
     insert into app.investor (id, name, email) values ('00000000-0000-4000-8000-00000000c009', 'Ivy Example', 'ivy@example.test')`);
 }
 /** An address that signs the example investor in once. */
@@ -37,12 +38,13 @@ export function investorLink(): string {
 
 const project = `select id from app.project where enquiry_id = '00000000-0000-4000-8000-00000000c002'`;
 const EXAMPLE: Record<string, (role: Role) => string> = {
-  '/staff/leads/[id]': () => '00000000-0000-4000-8000-00000000c001', '/staff/proposals/[id]': () => '00000000-0000-4000-8000-00000000c002', '/staff/projects/[id]': () => sql(project),
+  '/staff/leads/[id]': () => '00000000-0000-4000-8000-00000000c001', '/staff/proposals/[id]': () => '00000000-0000-4000-8000-00000000c002', '/staff/projects/[id]': () => sql(project), '/staff/projects/[id]/reports': () => sql(project),
+  '/staff/case-studies/[id]': () => sql(`select id from app.case_study where project_id = (${project})`),
   '/staff/bug-reports/[id]': () => sql(`select id from app.bug_report where happened like 'The crawl example report%' limit 1`), '/admin/bug-reports/[id]': () => sql(`select id from app.bug_report where happened like 'The crawl example report%' limit 1`),
   '/admin/company-documents/[id]': () => sql(`select id from app.company_document where title = 'Crawl example document' limit 1`), '/staff/academy/[slug]': (role) => sql(`select slug from app.academy_section s where app.learn_section_status('${STAFF_ID[role]}', s.id) <> 'locked' order by slug limit 1`)
 };
 /** A detail page belongs to the page it hangs from; these hang from another one, or are for one role (the example is an Admin's own). */
-const PARENT: Record<string, string> = { '/staff/proposals/[id]': '/staff/enquiries', '/staff/bug-reports/[id]': '/admin/bug-reports' };
+const PARENT: Record<string, string> = { '/staff/proposals/[id]': '/staff/enquiries', '/staff/projects/[id]/reports': '/staff/projects', '/staff/bug-reports/[id]': '/admin/bug-reports' };
 
 /** Every address `role` may open: its menu, and each detail page under it with a real example. */
 export function portalPages(role: Role): string[] {

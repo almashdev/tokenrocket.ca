@@ -4,6 +4,7 @@ import { Badge, BTN_QUIET, Card, Do, Empty, Notice, Table, when } from "@/featur
 import type { Q } from "@/features/portal/types"
 import { ReportForm } from "@/features/reports/ReportForm"
 import type { FigureRow } from "@/features/reports/rows"
+import { torontoToday } from "@/lib/dates"
 import { longDate } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
@@ -28,7 +29,7 @@ export default async function ProjectReportsPage({ params, searchParams }: { par
       <ReportForm project={id} id={r.id} week={r.week_start} weekMax={d.this_week} published={false} start={rowsOf(r)} summary={r.summary} next={r.next_steps} /></Card>)}
     {d.may_write && open && !d.reports.some((r) => r.week_start === d.this_week) && <Card title="This week's report">
       {last && <p className="text-sm font-mono text-white/70">The figures of the last report are listed. Write this week&apos;s numbers: a row with no number is left out.</p>}
-      <ReportForm project={id} week={d.this_week} weekMax={new Date().toISOString().slice(0, 10)} published={false} start={carried} summary="" next="" /></Card>}
+      <ReportForm project={id} week={d.this_week} weekMax={torontoToday()} published={false} start={carried} summary="" next="" /></Card>}
     <Card title="Published reports">
       {published.length ? published.map((r) => { const at = published.indexOf(r); return (
         <details key={r.id} open={at === 0} className="rounded-lg border border-white/10 p-4">

@@ -5,7 +5,7 @@ import { longDate, money } from '@/lib/money';
 
 /** One payment as the client's papers show it: the day, the amount, the coin and the public transaction. */
 export interface PaidLine { at: string; kind: string; amount_cents: number; chain: string | null; tx_hash: string | null; coin: string | null }
-const paidLine = (y: PaidLine, currency: string) => `${longDate(y.at)}: ${money(y.amount_cents, currency)}${y.coin ? `, ${y.coin}` : ''}${y.chain ? ` on ${chainName(y.chain)}` : ''}${y.tx_hash ? `, transaction ${y.tx_hash}` : ''}`;
+const paidLine = (y: PaidLine, currency: string) => `${longDate(y.at)}: ${y.kind === 'refund' ? 'refund sent, ' : ''}${money(y.amount_cents, currency)}${y.coin ? `, ${y.coin}` : ''}${y.chain ? ` on ${chainName(y.chain)}` : ''}${y.tx_hash ? `, transaction ${y.tx_hash}` : ''}`;
 // An invoice as a PDF, drawn with the kit's document renderer (the same look as the signed statements).
 export interface InvoiceDoc { number: string; label: string; status: string; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number; paid_cents: number; issued_at: string; due_on: string
   paid_at: string | null; tax_bp: number; project: string; project_name: string; client_name: string; client_company: string | null; client_email: string; client_country: string | null; provider: string; address: string | null; desk: string; payments?: PaidLine[] }

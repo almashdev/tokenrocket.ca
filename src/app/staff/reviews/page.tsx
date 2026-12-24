@@ -2,6 +2,8 @@ import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Notice, Table, Tile, when } fro
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Reviews" }
+
 interface Rv { admin: boolean; average: string | null; counts: Record<string, number>
   rows: Array<{ id: string; project: string; number: string; client: string; status: string; rating: number | null; body: string | null; show_name: boolean; asked_at: string; received_at: string | null }>
   ready: Array<{ project_id: string; number: string; project: string; client: string; delivered_at: string | null }> }

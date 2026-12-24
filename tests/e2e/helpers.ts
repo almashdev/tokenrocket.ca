@@ -3,10 +3,6 @@ import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
 
 export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in'];
-export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/projects', '/staff/alerts', '/staff/activity', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/bug-reports'];
-export const MONEY_PAGES = ['/staff/payments', '/staff/approvals', '/staff/money'];
-export const SALES_PAGES = ['/staff/leads', '/staff/visitors', '/staff/reports', '/staff/referrals', '/staff/reviews'];
-export const ADMIN_PAGES = ['/admin/kpis', '/admin/bug-reports', '/admin/settings', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/company-documents', '/admin/clients', '/admin/seo', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health', '/admin/self-healing'];
 
 /** One h1, nothing wider than the screen, no serious accessibility problem, no request to another host. */
 export async function checkPage(page: Page, path: string, o: { thirdParty?: boolean } = {}): Promise<void> {
@@ -31,6 +27,13 @@ export async function signIn(page: Page, role: 'admin' | 'sales' | 'delivery' | 
   await expect(page).toHaveURL(/\/staff$/);
 }
 
+/** What's new opens by itself on a person's first visit: closed here, so it is not in the way of the next click. */
+export async function closeNews(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  if (await page.getByTestId('whats-new').isVisible()) await page.getByTestId('whats-new-dismiss').click();
+  await expect(page.getByTestId('whats-new')).toBeHidden();
+}
+
 /** Release 46 port: nothing on the page runs past the right edge (the element that does is named). */
 export async function noOverflow(page: Page): Promise<void> {
   const net = await page.addStyleTag({ content: 'html, body { overflow-x: visible !important; }' });
@@ -43,6 +46,12 @@ export async function noOverflow(page: Page): Promise<void> {
   });
   await net.evaluate((e) => (e as Element).remove());
   expect(over, `horizontal overflow in px; past the edge: ${wide.join(' | ') || 'none found'}`).toBeLessThanOrEqual(0);
+}
+
+/** On a phone a table is a list of cards, so none of it is hidden behind a sideways scroll (REQ-028). */
+export async function tablesFit(page: Page): Promise<void> {
+  const cut = await page.evaluate(() => [...document.querySelectorAll('main [role=group][aria-label^="Table:"], main table')].filter((e) => { const box = e.tagName === 'TABLE' ? e.parentElement! : e; return box.scrollWidth > box.clientWidth + 1; }).map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 60)));
+  expect(cut, 'tables cut off on a phone').toEqual([]);
 }
 
 /** Release 46 port: an open panel (menu, dialog, sheet) is inside the window and nothing in it passes either side. */

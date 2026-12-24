@@ -1,20 +1,115 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN_PAGES, MONEY_PAGES, SALES_PAGES, STAFF_PAGES, checkPage, signIn } from './helpers.ts';
+import { checkPage, closeNews, noOverflow, panelFits, signIn, tablesFit } from './helpers.ts';
+import { investorLink, investorPages, portalPages, seedPortal, sql } from './portal-pages.ts';
 
-// The crawl as every role: each role opens every page its menu offers; pages outside its menu send it away.
+// The crawl as every role: each role opens every page its menu offers and every detail page under it (portal-pages.ts reads
+// the app directory, so a new page is in it by itself): one h1, its own tab title, readable contrast, nothing cut off.
+// Pages outside a role's menu send it away.
 const ROLES = ['admin', 'sales', 'delivery', 'finance'] as const;
 for (const role of ROLES) {
   test(`crawl as ${role}`, async ({ page }) => {
-    test.setTimeout(120_000)   // every page of the role's menu with axe: the Admin menu has 23 pages since R2
+    test.setTimeout(300_000)   // every page of the role's menu with axe, more than fifty for an Admin
+    await signIn(page, 'admin');   // the example records are an Admin's
+    seedPortal();
     await signIn(page, role);
-    const mine = [...STAFF_PAGES, ...(role === 'admin' || role === 'sales' ? SALES_PAGES : []), ...(role === 'admin' || role === 'finance' ? MONEY_PAGES : []), ...(role === 'admin' ? ADMIN_PAGES : [])];
-    for (const path of mine) await checkPage(page, path);
-    if (role !== 'admin') { await page.goto('/admin/settings'); await expect(page).toHaveURL(/\/staff$/); }
-    const menu = await page.locator('nav[aria-label="Portal"] a').allTextContents();
-    expect(menu.includes('Settings')).toBe(role === 'admin');
-    expect(menu.includes('Leads')).toBe(role === 'admin' || role === 'sales');
+    const phone = page.viewportSize()!.width < 640, titles = new Map<string, string>();
+    for (const path of portalPages(role)) await test.step(path, async () => {
+      await checkPage(page, path);
+      await noOverflow(page);
+      if (phone) await tablesFit(page);
+      const title = await page.title();
+      expect(title, `${path} names its tab`).not.toMatch(/^(TokenRocket|Staff|Admin)( \||$)/);
+      expect(titles.get(title), `${path} has the same tab title as another page: ${title}`).toBeUndefined();
+      titles.set(title, path);
+    });
+    for (const path of role === 'admin' ? [] : portalPages('admin').filter((p) => /^\/admin(\/[a-z-]+)*$/.test(p))) { await page.goto(path); await expect(page, `${role} is sent away from ${path}`).toHaveURL(/\/staff$/); }
   });
 }
+
+test('crawl the investor portal', async ({ page }) => {
+  await signIn(page, 'admin');
+  seedPortal();
+  await page.context().clearCookies();
+  await checkPage(page, '/investor/sign-in');
+  await page.goto(investorLink());
+  await expect(page).toHaveURL(/\/investor$/);
+  for (const path of investorPages()) await test.step(path, async () => { await checkPage(page, path); await noOverflow(page); expect(page.url()).toMatch(new RegExp(`${path}$`)); });
+});
+
+test('the menu: grouped, by role, marks the page, remembers what was opened', async ({ page }) => {
+  await signIn(page, 'delivery');
+  const phone = page.viewportSize()!.width < 1024;
+  await page.goto('/staff/tasks');
+  await closeNews(page);
+  if (phone) {
+    const bar = page.getByTestId('phone-bar');
+    await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', 'Messages', 'Tasks']);
+    await expect(bar.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+    await page.getByTestId('portal-menu').click();
+    await panelFits(page, page.getByTestId('portal-sheet'));
+  }
+  const menu = phone ? page.getByTestId('portal-sheet') : page.locator('aside');
+  await expect(menu.getByRole('link', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(menu.getByRole('button', { name: 'Money', exact: true })).toHaveCount(0);   // nothing in it for Delivery
+  await expect(menu.getByRole('link', { name: 'Leads', exact: true })).toHaveCount(0);
+  const team = menu.getByRole('button', { name: 'Team and learning' });
+  await expect(team).toHaveAttribute('aria-expanded', 'false');
+  await team.click();
+  await expect(menu.getByRole('link', { name: 'Academy', exact: true })).toBeVisible();
+  if (phone) {
+    // Tab stays inside the sheet, Escape closes it and the focus goes back to the button
+    for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); expect(await page.evaluate(() => { const a = document.activeElement; return a === document.body || Boolean(a?.closest('[data-testid=portal-sheet]')); })).toBe(true); }
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('portal-sheet')).toBeHidden();
+    await expect(page.getByTestId('portal-menu')).toBeFocused();
+  }
+  await page.goto('/staff/projects');
+  if (phone) await page.getByTestId('portal-menu').click();
+  await expect(menu.getByRole('button', { name: 'Team and learning' })).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('quick find: Ctrl+K, a page, a project number; a page the role may not open is not offered', async ({ page }) => {
+  await signIn(page, 'admin');
+  seedPortal();
+  await page.goto('/staff');
+  await closeNews(page);
+  await page.keyboard.press('Control+k');
+  const box = page.getByTestId('site-search-dialog');
+  await expect(box).toBeVisible();
+  await box.getByRole('combobox').fill('TR-9701');
+  await box.getByRole('option', { name: /TR-9701/ }).first().click();
+  await expect(page).toHaveURL(/\/staff\/projects\//);
+  await expect(page).toHaveTitle(/^TR-9701/);
+  await signIn(page, 'finance');
+  await closeNews(page);
+  await page.getByTestId('site-search').click();
+  await box.getByRole('combobox').fill('payments');
+  await expect(box.getByRole('option', { name: /Payments/ }).first()).toBeVisible();
+  await box.getByRole('combobox').fill('wallets');
+  await expect(box.getByRole('option', { name: /Wallets/ })).toHaveCount(0);
+});
+
+test('Admin: find a setting, change two in one save, and a bad value is refused beside its field', async ({ page }) => {
+  sql(`update app.setting set value = '3' where key = 'billing.chase_max'`);
+  await signIn(page, 'admin');
+  await page.goto('/admin/settings');
+  await page.getByRole('searchbox', { name: 'Find a setting' }).fill('deposit');
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await page.getByRole('link', { name: /^Deposit/ }).first().click();
+  await expect(page).toHaveURL(/section=billing/);
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Most reminders for one invoice').fill('4');
+  await page.getByLabel('HST for Canadian clients').fill('thirteen');
+  await expect(page.getByRole('status').filter({ hasText: '2 changes not saved yet.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Type a number with at most two decimals.')).toBeVisible();
+  await expect(page.getByLabel('Most reminders for one invoice')).toHaveValue('4');
+  await page.getByLabel('HST for Canadian clients').fill('13');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^Saved\.$/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Most reminders for one invoice')).toHaveValue('4');
+});
 
 test('a visitor is sent to sign-in, and crawlers never see the portal', async ({ page }) => {
   await page.context().clearCookies();

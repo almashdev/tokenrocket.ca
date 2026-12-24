@@ -1,6 +1,8 @@
 import { Badge, Card, Empty, Table, when } from "@/features/portal/ui"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Team" }
+
 export default async function Team() {
   const r = await door<{ rows: Array<{ id: string; name: string; role: string; owner: boolean; active: boolean; last_sign_in_at: string | null }> }>("admin_read", "staff")
   return (<>

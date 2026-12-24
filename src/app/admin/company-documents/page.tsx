@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 import { KINDS } from "@/features/company-documents/kinds"
 
+export const metadata = { title: "Company documents" }
+
 
 // The company's own PDFs, one row each, with a numbered version history. Admin only.
 export default async function CompanyDocuments({ searchParams }: { searchParams: Q }) {

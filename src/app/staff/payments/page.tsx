@@ -1,9 +1,12 @@
 import Link from "next/link"
 import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tile, when } from "@/features/portal/ui"
+import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { chainName, txUrl } from "@/lib/crypto/chains"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
+
+export const metadata = { title: "Payments" }
 
 interface Pay { rows: Array<{ id: string; created_at: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; project_id: string | null; client_name: string | null; note: string | null; recorded_by: string | null }>
   open: Array<{ id: string; number: string; label: string; project_id: string; client_name: string; total_cents: number; paid_cents: number; currency: string; due_on: string; overdue: boolean; chase_count: number }>
@@ -11,7 +14,7 @@ interface Pay { rows: Array<{ id: string; created_at: string; reference: string;
   watching: Array<{ id: string; invoice: string; project_id: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
   wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>
   totals: Record<string, number> | null }
-const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); return u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline">{hash.slice(0, 12)}...</a> : hash.slice(0, 12) }
+const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); return <CopyText value={hash} label="transaction">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline">{hash.slice(0, 12)}...</a> : hash.slice(0, 12)}</CopyText> }
 
 // Finance and Admin: every crypto payment and refund, the open invoices, transfers that matched no invoice (link or
 // ignore them), the quotes being watched and the receiving wallets in use (an Admin changes them under Wallets).
@@ -25,7 +28,7 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
       <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} /><Tile label="Transfers to match" value={p.unmatched.length} />
     </div>
     {p.unmatched.length > 0 && <Card title="Transfers that matched no invoice"><p className="text-sm font-mono text-white/60">A transfer to our wallet with an amount no quote asked for. Find the client (the amount, the time, the sender), then link it to their invoice with what it is worth, or ignore it if it is not ours.</p>
-      <Table head={["When", "Amount", "Transaction", "From", "Status", "Link it", "Or ignore"]} rows={p.unmatched.map((t) => [when(t.at), `${t.amount} (${chainName(t.chain)})`, tx(t.chain, t.tx_hash), <span key="f" className="break-all">{t.from_address ?? ""}</span>, t.status,
+      <Table head={["When", "Amount", "Transaction", "From", "Status", "Link it", "Or ignore"]} rows={p.unmatched.map((t) => [when(t.at), `${t.amount} (${chainName(t.chain)})`, tx(t.chain, t.tx_hash), t.from_address ? <span key="f" className="break-all">{t.from_address}</span> : "", t.status,
         <Do key="l" name="crypto_transfer_link" back="/staff/payments" params={{ transfer_id: t.id }} className="flex flex-wrap gap-2">
           <select name="p.invoice_id" aria-label="Invoice" className={`${INPUT} w-44`}>{p.open.map((i) => <option key={i.id} value={i.id} className="bg-gray-900">{i.number} {i.client_name}</option>)}</select>
           <input name="p.amount" aria-label="Worth, in the invoice currency" placeholder="Worth" inputMode="decimal" className={`${INPUT} w-24`} /><button data-bm="ghost" className={BTN_QUIET} disabled={t.status !== "confirmed"} title={t.status !== "confirmed" ? 'Wait until the transfer is confirmed.' : undefined}>Link</button></Do>,
@@ -37,7 +40,7 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
     <Card title="Payments and refunds">{p.rows.length ? <Table head={["When", "Invoice", "Client", "Kind", "Credited", "Coin", "Transaction", "Refunded"]} rows={p.rows.map((y) => [when(y.created_at), y.project_id ? <Link key="r" href={`/staff/projects/${y.project_id}`} className="underline">{y.reference}</Link> : y.reference,
       y.client_name ?? "", y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? "refund sent" : "crypto", money(y.kind === "refund" ? -y.amount_cents : y.amount_cents, y.currency), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, tx(y.chain, y.tx_hash),
       y.refunded_cents ? money(y.refunded_cents, y.currency) : ""])} /> : <Empty>No payments yet.</Empty>}</Card>
-    <Card title="Receiving wallets">{p.wallets.length ? <Table head={["Network", "Label", "Address"]} rows={p.wallets.map((w) => [chainName(w.chain), w.label ?? "", <span key="a" className="break-all">{w.xpub ? "A new address for every invoice" : w.address}</span>])} />
+    <Card title="Receiving wallets">{p.wallets.length ? <Table head={["Network", "Label", "Address"]} rows={p.wallets.map((w) => [chainName(w.chain), w.label ?? "", <span key="a" className="break-all">{w.xpub || !w.address ? "A new address for every invoice" : <CopyText value={w.address} label="address" />}</span>])} />
       : <Empty>No wallet yet: an Admin adds them under Wallets.</Empty>}</Card>
   </>)
 }

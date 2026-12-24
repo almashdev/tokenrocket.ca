@@ -1,7 +1,10 @@
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
+
+export const metadata = { title: "Referrals" }
 
 interface Ref { money: boolean; default_client_bp: number
   partners: Array<{ id: string; code: string; kind: string; name: string; email: string | null; reward_bp: number; active: boolean; sent: number; won: number; owed_cents: number | null; paid_cents: number | null }>
@@ -24,11 +27,11 @@ export default async function Referrals({ searchParams }: { searchParams: Q }) {
         {admin ? <label className="text-xs font-mono text-white/50">Reward, basis points of what the new client pays (500 = 5%)<input name="p.reward_bp:int" type="number" min={0} max={3000} defaultValue={0} className={INPUT} /></label> : <span />}
         <button data-bm="primary" className={BTN}>Add partner</button>
       </Do>
-      <p className="text-sm font-mono text-white/60">A client gets their own link automatically on Account &gt; Rewards at {r.default_client_bp ? pct(r.default_client_bp) : "no reward yet (set referral.client_reward_bp in Settings)"}. Share a partner link as tokenrocket.ca/r/CODE.</p>
+      <p className="text-sm font-mono text-white/60">A client gets their own link automatically on Account &gt; Rewards at {r.default_client_bp ? pct(r.default_client_bp) : "no reward yet (set it in Settings, Referrals and reviews)"}. Share a partner link as tokenrocket.ca/r/CODE.</p>
     </Card>
     <Card title="Partners and clients who refer">
       {r.partners.length ? <Table head={["Name", "Link code", "Kind", "Reward", "Leads sent", "Won", ...(r.money ? ["Owed", "Paid"] : []), ""]} rows={r.partners.map((p) => [
-        <span key="n">{p.name}{p.email && <span className="block text-white/50">{p.email}</span>}{!p.active && <Badge tone="warm">off</Badge>}</span>, p.code, p.kind === "client" ? "Client" : "Partner", p.reward_bp ? pct(p.reward_bp) : "none", p.sent, p.won,
+        <span key="n">{p.name}{p.email && <span className="block text-white/50">{p.email}</span>}{!p.active && <Badge tone="warm">off</Badge>}</span>, <CopyText key="c" value={`tokenrocket.ca/r/${p.code}`} label="link">{p.code}</CopyText>, p.kind === "client" ? "Client" : "Partner", p.reward_bp ? pct(p.reward_bp) : "none", p.sent, p.won,
         ...(r.money ? [money(p.owed_cents ?? 0, "usd").replace("USD ", ""), money(p.paid_cents ?? 0, "usd").replace("USD ", "")] : []),
         admin ? <Do key="a" admin name="referral_partner_set" back="/staff/referrals" params={{ id: p.id, active: p.active ? "false" : "true" }}><button data-bm="ghost" className={BTN_QUIET}>{p.active ? "Turn off" : "Turn on"}</button></Do> : ""])} /> : <Empty>No partner yet.</Empty>}
     </Card>

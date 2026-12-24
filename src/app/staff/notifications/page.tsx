@@ -1,6 +1,8 @@
 import { BTN, Card, Do, INPUT, Notice } from "@/features/portal/ui"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "My notifications" }
+
 interface Prefs { topics: Array<{ topic: string; label: string; locked: boolean; email: boolean; push: boolean }>; quiet_from: number | null; quiet_to: number | null; frequency: string }
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 

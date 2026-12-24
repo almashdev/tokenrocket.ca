@@ -3,6 +3,8 @@ import { Badge, Card, Empty, Notice, Table, TILE_GRID, Tile, when } from "@/feat
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Live now" }
+
 interface Live { visitors: Array<{ sid: string; country: string | null; device: string | null; path: string | null; pages: number; level: string | null; since: string; last_at: string }>
   leads_today: number | null; unanswered: number | null; proposals_out: number | null; projects_live: number; milestones_late: number; invoices_overdue: number | null; urgent_todos: number; unread_alerts: number }
 // What is happening this minute. The page updates itself through the portal's live topics.

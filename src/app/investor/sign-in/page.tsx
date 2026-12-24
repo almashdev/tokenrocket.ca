@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { InvestorSignIn } from '@almash/kit/investor/ui';
 import { BUSINESS, currentInvestor } from '@/server/investor';
 
-export const metadata = { title: `Investor sign-in`, robots: { index: false, follow: false } };
+export const metadata = { title: 'Investor sign-in | TokenRocket', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function InvestorSignInPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string; out?: string }> }) {
   if (await currentInvestor()) redirect('/investor');

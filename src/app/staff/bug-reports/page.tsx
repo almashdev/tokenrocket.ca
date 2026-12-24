@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { BugTable, STATUS_LABEL, type Bug } from "@/features/portal/bugs"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "My bug reports" }
+
 // The reports this person sent and where each one stands. The Report a problem button in the top bar sends a new one.
 export default async function BugReports({ searchParams }: { searchParams: Q }) {
   const q = await searchParams

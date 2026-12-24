@@ -6,6 +6,8 @@ import { SITE } from "@/lib/site-seo"
 import { socialDecide } from "@/server/actions/staff"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Social calendar" }
+
 // The monthly social content calendar (almash REQ-008), built once in the kit (REQ-078, kit social): drafts for every
 // channel, planned on the 20th for the month ahead. Staff edit, write again, approve or set aside each one. Nothing is
 // marked posted until it is approved, and TokenRocket posts nothing by itself: a person posts it.

@@ -169,6 +169,7 @@ select app.crypto_tick();
 select test.ok('a watch that ends lapses', not exists (select 1 from app.crypto_quote where status in ('expired', 'underpaid') and watch_until < now()));
 select test.ok('Finance reads unmatched transfers, watched quotes and wallets', (app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') ? 'unmatched') and jsonb_array_length(app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'wallets') = 3);
 select test.lives('the project page reads quotes and payments', format($$select app.door(%L, 'aal2', 'staff_read', 'project', '{"id":"%s"}')$$, :'fin', :'proj'));
+update app.crypto_quote set watch_until = now() - interval '1 minute', expires_at = now() - interval '2 minutes' where asset_code = 'btc-bitcoin';
 select test.ok('the watcher list holds only what is still watched', not exists (select 1 from jsonb_array_elements(app.crypto_watch_list()) x where x ->> 'asset_code' = 'btc-bitcoin'));
 select test.ok('the money summary reads coins', (app.int_money(current_date - 1, current_date + 1) -> 'by_method') ? 'usdc-base');
 select test.ok('data health runs clean on this data', jsonb_array_length(app.data_health(true)) = 0);

@@ -8,7 +8,8 @@ import updates from '@/content/deck-updates.json';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { SLUG } from '@/lib/schema-marker';
-import { BRAND } from '@/emails/theme';
+import { BRAND, investorHtml } from '@/emails/theme';
+import { setting, site } from '@/lib/site';
 import { requireStaff } from '@/server/staff-session';
 
 // The investor portal (kit investor; reference platform release 50, 4300 and 4301): TokenRocket's own documents and
@@ -20,10 +21,17 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: SLUG, base: '/investor', secure: env.appUrl.startsWith('https://'),
     fileSecret: (process.env.FILE_LINK_SECRET ?? '').trim() || env.sessionSecret || '',
-    brand: { name: BRAND.name, origin: env.appUrl, accent: BRAND.panel, accentText: '#f5f5f5', footer: 'TokenRocket, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@tokenrocket.ca' },
-    call: <T,>(name: string, p: Record<string, unknown>) => rpc<T>('investor', { p_name: name, p })
+    brand: { name: BRAND.name, origin: env.appUrl, accent: BRAND.accent, accentText: '#ffffff', footer: 'TokenRocket, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@tokenrocket.ca' },
+    call: async <T,>(name: string, p: Record<string, unknown>) => rpc<T>('investor', { p_name: name, p: await dressed(p) })
   };
   return deps!;
+}
+/** The kit writes the investor emails; they leave in the same frame as every other TokenRocket email. */
+async function dressed(p: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (typeof p.html !== 'string' && !Array.isArray(p.rows)) return p;
+  const s = await site(), ctx = { appUrl: env.appUrl, legalName: setting(s, 'brand.legal_name'), mailingAddress: setting(s, 'brand.mailing_address'), deskEmail: investorDeps().brand.contactEmail, complianceNote: setting(s, 'compliance.footer_note') };
+  const one = (m: Record<string, unknown>) => (typeof m.html === 'string' ? { ...m, html: investorHtml(m.html, String(m.subject ?? 'Investor portal'), ctx) } : m);
+  return Array.isArray(p.rows) ? { ...p, rows: (p.rows as Array<Record<string, unknown>>).map(one) } : one(p);
 }
 export async function requireInvestorAdmin(): Promise<string> { return (await requireStaff(true)).id; }
 export const currentInvestor = cache(async (): Promise<{ me: InvestorMe; cookie: string } | null> => {

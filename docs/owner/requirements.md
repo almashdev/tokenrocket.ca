@@ -352,3 +352,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Status: in progress
 - Rule: guides that answer what a project team searches for before hiring help, each with facts from named public sources, linked from the services, tools and coin pages. No price, listing or return claims, no invented figures.
 - Done when: the guides are in the menu, search, sitemap and llms.txt and pass the SEO audit.
+
+### REQ-034 Every flow tested by trying to break it, and a security audit of today's code
+- Status: done on the branch; not deployed. Open points are listed in the audit and in master-spec section 10
+- Asked: Dec 24 (testing task; recorded here afterwards, so its first commits name REQ-029 by mistake)
+- Rule: test the website, portals, emails, jobs and internal API in a browser and against the database, fix what breaks with a test for each fix, check the 20 security points with proof, and keep the handoff documents true.
+- Proof: db/migrations/0076_quality_fixes.sql, docs/changes/0076_quality_fixes.md, docs/security/audit-2026-12.md
+- Test: db/tests/52_quality_fixes.sql, src/server/security-audit.test.ts, tests/e2e/break.spec.ts
+- Done when: the full checks pass and the open list holds only points the owner has seen.

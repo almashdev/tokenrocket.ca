@@ -5,7 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { requireStaff } from '@/server/staff-session';
 
 // Admin > Reply channels (REQ-108, kit 0.37.0): each channel, when its last message came in and was answered, who answered this
-// week, and how many waited past the window. A message with no reply in 10 minutes also opens a To do (job reply-watch).
+// week, and how many waited past the window. A message with no reply in 10 minutes also opens a To do (job reply_watch).
 export const metadata = { title: 'Reply channels', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function ReplyChannelsPage() {

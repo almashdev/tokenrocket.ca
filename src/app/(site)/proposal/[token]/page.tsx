@@ -32,7 +32,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
   const agreement = v.sow ? await rpc<{ title: string; version: number; body: string } | null>("agreement_current", { p_kind: "sow" }) : null
   const sow = agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null
   const accepted = v.status === "accepted", signed = !!v.project?.signed, dep = v.project?.deposit ?? null
-  const step = !accepted && !v.live ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
+  const step = v.project?.status === "cancelled" || (!accepted && !v.live) ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
   return (
     <InnerPage title={`Proposal for ${v.project_name}`} kicker={`Reference ${v.number}`} crumbs={[["Home", "/"], ["Proposal"]]}>
       <ol className="grid grid-cols-3 gap-2 text-xs sm:text-sm font-mono" aria-label="Steps">
@@ -40,7 +40,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
           <li key={String(label)} className={`rounded-md border px-3 py-2 ${on ? "border-red-600 text-white bg-red-600/10" : "border-white/10 text-white/60"}`} aria-current={on ? "step" : undefined}>{label}</li>))}
       </ol>
       {step === "closed" && <p role="status" className="rounded-md border border-white/15 bg-white/5 p-4 font-mono text-white/80">
-        {v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
+        {v.project?.status === "cancelled" ? "This project was cancelled." : v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
 
       <section className={box} aria-labelledby="scope">
         <h2 id="scope" className={h2}>What we will do</h2>

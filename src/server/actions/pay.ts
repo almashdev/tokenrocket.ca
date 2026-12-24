@@ -40,8 +40,9 @@ export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState
   try {
     const hash = await linkTokenHash(token);
     const a = await rpc<Accepted>('proposal_accept', { p_token_sha256: hash, p: { terms: true } });
-    await startClientSession(a.client_id);
+    // signed before: the emailed link no longer opens an account, the client signs in with a fresh link
     if (!a.signed) {
+      await startClientSession(a.client_id);
       const req = await createSignRequest(esign, { kind: 'sow', subject: `project:${a.project_id}`, partyId: a.client_id, signerName: a.signer_name, signerEmail: a.signer_email, fields: a.fields, expiresIn: '1 day' });
       if (req.contentSha256 !== shown) return { ok: false, message: 'The statement of work changed while the page was open. Reload the page, read it again and sign.' };
       const h = await headers();

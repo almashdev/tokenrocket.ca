@@ -1,43 +1,39 @@
 # TokenRocket: owner steps
 
-Only what needs the owner. Everything else is done by the deploy. Nothing here needs a laptop left on; each step is a few minutes in a browser.
+Only the clicks that are left for the owner, in order (Dec 24, 2026). Everything else is done by the deploy or by Claude. Secrets are pasted by the owner into the server's env file, never into chat or a commit.
 
-| # | Step | When | What to click or type |
-|---|---|---|---|
-| 1 | Domain on Cloudflare | Before the first deploy | If `tokenrocket.ca` is not on the owner's Cloudflare yet: at the registrar, change the nameservers to the two Cloudflare names. Nothing to do if it is already there. |
-| 2 | GitHub repository | Before the first deploy | Create (or confirm) the private repository for this site in the company GitHub organisation and approve the deploy key. The local history must be cleaned first: see "Before pushing to GitHub" below. |
-| 3 | Search Console | Deploy day | Admin > SEO > Connect Search Console, sign in with the Google account that owns the property for the domain, leave Search Console ticked, click Allow. Needs the Google OAuth client first (step 11). |
-| 4 | Resend account | Before the first email | If the brand has no Resend account: sign up and accept the terms. The API key goes into the server env file (`RESEND_API_KEY`). |
-| 5 | Mailing address and legal name | Before any marketing email | Admin > Settings > Brand: type the legal entity name and the mailing address. Marketing email stays off until the address is set (the database refuses it). |
-| 6 | Sanctions list review | Before launch | Admin > Settings > Compliance: the refused country codes default to CU, IR, KP, SY. Confirm or change the list with counsel. |
-| 7 | Results stats proof | When ready | Admin > Results stats: each of the four numbers stays hidden until a source note is typed (where the number comes from and when it was counted). |
-| 8 | Break-glass sign-in | Once, after the first deploy | On the server: `node --experimental-strip-types scripts/local-admin.ts on`, store the password and authenticator secret it shows in the password manager, and run the SQL line it prints. |
-| 9 | Legal texts | Before launch | Read `/privacy` and `/terms`. They are plain drafts written for this site and should be reviewed by counsel. |
-| 10 | Careers feed | Nothing to do | The careers page reads the fixed central feed (`https://almash.ca/api/careers/roles?business=tokenrocket`) by itself and links to almash.ca/careers when it cannot be reached. |
-| 11 | Google OAuth client | Before step 3 | In Google Cloud Console (the company project): APIs and Services > Credentials > Create OAuth client (Web application), redirect address `https://tokenrocket.ca/admin/seo/callback`; enable the Search Console API. The id and secret go into the server env (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). |
-| 12 | Shared phone number | When the hub is live | Nothing to type here: the hub sends this site the shared number (hub settings). The Call button uses the hub's browser phone until it arrives. TokenRocket sends no texts. |
-| 13 | Search pages: chains and prices | When ready to publish them | Admin > Search pages: switch on only the chains we really deliver on, type the number of projects delivered there (or leave it empty), and enter our starting price and weeks for each service. Until then every chain page stays noindex and out of the sitemap. |
-| 14 | Chain data source | With step 13 | Pick the provider of the live chain figures and put its JSON address in Admin > Settings > Seo ("Chain data feed"; shape in `src/integrations/chain-feed/adapter.ts`), or type figures by hand with their source in Admin > Search pages. Figures older than 48 hours turn a chain's pages noindex. |
-| 15 | Cloudflare cache rule for search pages | After the first deploy | One Cache Rule for `/services/*/*` and `/cost/*`: eligible for cache, respect origin headers. |
-| 16 | Store apps | When R2 client accounts ship | Follow `docs/apps/publish.md` (Almash Corp Apple and Google accounts, Firebase project, upload key, GitHub secrets). |
-| 17 | Receiving wallets | Before the first proposal is paid | Admin > Wallets: for each network clients may pay on (Bitcoin, Ethereum, Base, Tron, Solana), paste the PUBLIC receiving address from the company wallet and press Save. Never a private key or recovery phrase: the site refuses them. For Bitcoin, paste the account zpub instead to give every invoice its own address, and set the wallet's gap limit to 200. Until a network has a wallet its coins are not offered. No account to apply for, no keys in the server env. |
-| 18 | Our real prices | Before Sales send proposals from the list | Admin > Prices: type each package and add-on in USD and CAD. Nothing is priced until then (proposals can still be written line by line). |
-| 19 | Counsel review | Before the first client signs | Read Admin > Statement of work (version 2) and the new `/terms` and `/privacy` (version 3, crypto payments). Publish any change from Admin > Statement of work. |
-| 20 | R2 defaults | When convenient | Confirm or change in Admin > Settings: deposit 50 percent, proposals open 7 days, HST 13 percent for Canadian clients, invoices due in 14 days, Finance refund limit 1,000.00, 80 percent of the deposit back before work starts. Full list in `docs/releases/r2.md`. |
-| 21 | Crypto defaults (confirm) | Before the first proposal is paid | My defaults, change them in Admin > Settings > Crypto and Admin > Wallets: an amount and its rate are held 30 minutes; late transfers are still matched for 48 hours after; a transfer up to 0.5 percent short counts as paid in full (fees); more than 1 percent over opens a Finance to-do; confirmations Bitcoin 2, Ethereum 12, Base 30, Tron 20, Solana 32; the amount tag is 0.01 to 0.99 on stablecoins (the client pays that little more). |
-| 22 | Accountant: tax on crypto receipts | Before the first proposal is paid | Ask the accountant to confirm: HST on a Canadian client's invoice is charged on the CAD invoice amount whatever coin pays it; how crypto received is valued for the books (we record the invoice currency amount credited, the coin amount and the held rate on every payment); and the wording in `/terms` (Prices and tax, Paying in crypto). |
-| 23 | The books: rate and accountant | Before the first payment is booked | In Admin > Settings set `ledger.usd_cad` (CAD per 1 USD, for example 1.38) and keep it current each month: a USD payment does not post to the books until it is set, and a to-do tells Finance. Ask the accountant how crypto receipts are valued at receipt and when the rate should change (the books use one rate at a time). Confirm the chart (Canadian starter) and the GST/HST filing period | Optional |
-| 24 | Hub card | When the hub is live | Nothing to click: the hub reads TokenRocket's card through its signed internal call (`GET /internal/v1/summary`). Claude adds the card on the hub's Cards page | No |
-| 25 | Staff and client notices | Before launch | Read the draft notification topics (client: proposals, payments, project progress, messages; staff: leads, money, projects, system). Payments, agreements and sign-in links are locked on purpose. Say if you want any topic locked or unlocked | Optional |
-| 26 | The native app | Before the first store build | The Expo app (`apps/tokenrocket-native`, bundle `ca.tokenrocket.app`) replaces the Capacitor shell. Needs: D-U-N-S for Almash Corp, Apple Developer Program (organisation), Google Play Console (organisation), an Expo (EAS) account and a Firebase project (APNs key and FCM key uploaded to Expo). Separate from every other brand's accounts. Then `APP_APPLE_TEAM_ID` and `APP_ANDROID_CERT_SHA256` on the server | Yes |
-| 27 | BIMI | After the trademark | `public/bimi.svg` (SVG Tiny PS, from the rocket logo) is in the repo. A Verified Mark Certificate needs the TokenRocket trademark registered; without it publish the BIMI DNS record without `a=`. Claude writes SPF, DKIM and DMARC (p=quarantine, then reject after two clean weeks) when DNS access exists. Apple Business Connect: add the business, verify by phone or domain | Yes |
-| 28 | Social calendar | When ready | Review the channels and topics in Admin > Settings (social.*). The plan drafts itself on the 20th; nothing is posted by the site, a person posts each approved item | Optional |
+## To open the site
 
+| # | Step | What to click or type |
+|---|---|---|
+| 1 | Domain | In the Almash Cloudflare account: Add a site, type `tokenrocket.ca`. Cloudflare shows two nameservers. At the registrar of `tokenrocket.ca`, replace the nameservers with those two and save. It takes from minutes to a day. |
+| 2 | Company name and address | Admin > Settings > Brand: the legal name and the mailing address. They stand under every email and invoice. Marketing email stays off without the address. |
+| 3 | Receiving wallets | Admin > Wallets: for each network clients may pay on, paste the PUBLIC receiving address and press Save (for Bitcoin, the account zpub). Never a private key or recovery phrase: the site refuses them. A network with no wallet is not offered. |
+| 4 | Legal review | Have counsel read `/terms`, `/privacy` and Admin > Statement of work, and the refused countries in Admin > Settings > Compliance (CU, IR, KP, SY). |
+| 5 | Break-glass sign-in | Once, after the first deploy, on the server: `node --experimental-strip-types scripts/local-admin.ts on`. Keep the password and the authenticator secret in the password manager. |
 
-## Before pushing to GitHub
+## To sell and keep the books
 
-Done 2026-11-13: the history was rewritten so the personal mailbox that sat in the old contact route is in no commit (the import commit now carries a placeholder). Anyone holding an older clone of the local repository must clone again, not push.
+| # | Step | What to click or type |
+|---|---|---|
+| 6 | Prices | Admin > Prices: each package in USD and CAD. Until then every proposal line is typed by hand. |
+| 7 | USD to CAD rate | Admin > Settings: `ledger.usd_cad` (CAD for 1 USD). A USD payment waits for it and Finance gets a to-do. |
+| 8 | Accountant | Ask: HST on a crypto payment, how crypto is valued on receipt, and the GST/HST filing period. |
+| 9 | Working rules | Confirm or change in Admin > Settings: deposit 50 percent, proposals open 7 days, invoices due in 14 days, HST 13 percent for Canadian clients, Finance refunds up to 1,000.00, a coin amount held 30 minutes. |
 
-## Done without the owner (for the record)
+## To be found
 
-Server env file from `.env.example` (including the document storage bucket, `STORAGE_*`), database and app slot, DNS records, Turnstile widget, SES identity and SNS topic, email aliases for the desks (projects@, privacy@, hello@), hub registration (brand row, scripts tab, internal API keys), the minute tick timer.
+| # | Step | What to click or type |
+|---|---|---|
+| 10 | Google sign-in for Search Console | Google Cloud Console, the company project: create an OAuth client (Web application) with the redirect address `https://tokenrocket.ca/admin/seo/callback` and enable the Search Console API. Put the id and secret in the server env (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`). |
+| 11 | Search Console | Admin > SEO > Connect Search Console, sign in with the Google account that owns the property, leave Search Console ticked, Allow. |
+| 12 | Results numbers | Admin > Results stats: each number stays hidden until you type where it comes from. |
+| 13 | Prices and chains on search pages | Admin > Search pages: switch on only the chains we deliver on. |
+
+## When you want them
+
+| # | Step | What to click or type |
+|---|---|---|
+| 14 | App stores | `docs/apps/native-publish.md`: Apple, Google Play, Expo and Firebase accounts. |
+| 15 | Prize game | Admin > Settings: write the prize first, then switch the game on. It stays off without a prize. |
+| 16 | Logo in inboxes (BIMI) | Needs a registered trademark and a mark certificate. The logo file is ready (`public/bimi.svg`). |

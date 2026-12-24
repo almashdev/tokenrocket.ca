@@ -31,7 +31,7 @@ test('Sales: claim a lead, see its details in full, add a note, set quiet hours'
   await page.getByRole('link', { name: `Comet ${tag}` }).first().click();
   await expect(page.getByText(`l***@example.test`)).toBeVisible();
   await page.getByRole('button', { name: 'Claim this lead' }).click();
-  await expect(page.getByText(`lee-${tag}@example.test`)).toBeVisible();
+  await expect(page.getByText(`lee-${tag}@example.test`, { exact: true })).toBeVisible();
   await page.getByLabel('Note', { exact: true }).fill('Called, proposal next week');
   await page.getByRole('button', { name: 'Add note' }).click();
   await expect(page.getByText('Called, proposal next week')).toBeVisible();

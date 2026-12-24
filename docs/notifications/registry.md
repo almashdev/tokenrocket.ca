@@ -13,7 +13,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | --- | --- | --- | --- | --- |
 | `enquiry_received` | visitor | transactional | A visitor sends the enquiry form | yes |
 | `chat_reply` | visitor | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
-| `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0075) | yes |
+| `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `staff_enquiry_new` | staff | staff | A new enquiry arrives | yes |
 | `staff_enquiry_waiting` | staff | staff | A lead has no owner after the setting's minutes | yes |

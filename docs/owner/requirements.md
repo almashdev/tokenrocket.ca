@@ -318,7 +318,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-028 An agent for every staff role (platform REQ-050)
 - Status: in progress
-- Proof: docs/agents/agents.json; db/migrations/0075_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.53.0
+- Proof: docs/agents/agents.json; db/migrations/0076_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.53.0
 - Test: db/tests/51_role_agents.sql; src/server/mobile-views/agents-view.test.ts; tests/e2e/staff.spec.ts (the page opens for every role)
 - Asked: Dec 24 2026 (via the coordinator, platform REQ-050)
 - Rule: one agent for Sales, Delivery, Finance and Admin, each with only the tools of its role. An agent never moves money, never writes a wallet address, never sends a proposal and never gives investment, legal or tax advice. Every agent starts off.

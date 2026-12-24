@@ -1,4 +1,4 @@
--- 0075 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
+-- 0076 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
 -- waiting customer is listed for exactly one role and not after the answer, each role finishes one real item through app.agent_op, the
 -- limits hold, and an agent's account is never treated as a colleague.
 select test.suite('role agents');

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
@@ -24,7 +24,7 @@ export function SiteChat() {
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const live = useRef(s); live.current = s;
   const fold = useCallback((p: Poll) => {
     if (!p.ok && p.error === 'not_found') SecureStore.deleteItemAsync(KEY).catch(() => {});

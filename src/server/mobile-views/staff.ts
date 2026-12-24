@@ -9,7 +9,7 @@ import { env } from '@/lib/env';
 import { freshSite } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
-import { staffDb } from '../chat';
+import { staffDbFor } from '../chat';
 import { kickEmail } from '../email-pipeline';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
@@ -98,7 +98,7 @@ staff('/staff/bug-reports/:id', async (c) => {
   return b ? V.bugReport(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0)) : refuse('not_found', 'That report was not found.', 404);
 });
 
-const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDb, me(c).id, body) as Promise<Record<string, unknown>>;
+const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDbFor((call, name, p) => mobileDoor(me(c), call, name, p)), me(c).id, body) as Promise<Record<string, unknown>>;
 const chatAct = (action: string) => async (c: Ctx): Promise<ActResult> => {
   const id = String(c.body.id ?? '');
   const r = await chatCall(c, { action, id, ...(typeof c.body.body === 'string' ? { body: c.body.body.slice(0, 4000) } : {}) });

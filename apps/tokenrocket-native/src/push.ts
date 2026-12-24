@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
-import messaging from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 import { safePath } from './path';
 
@@ -14,8 +14,8 @@ const ASKED = 'tokenrocket.alerts-asked';
 /** Android shows an alert only in a channel that exists; "alerts" is the one the site names in every message. */
 const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'Project alerts', description: 'Proposals, milestones, invoices and messages', importance: Notifications.AndroidImportance.HIGH }) : Promise.resolve(null));
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 const device = () => Device.modelName ?? 'Phone';
 
@@ -47,7 +47,7 @@ export async function refreshAlerts(): Promise<void> {
   await channel();
   await api.pushRegister(await fcmToken(), platform, device());
   stopRefresh?.();
-  stopRefresh = messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+  stopRefresh = onTokenRefresh(getMessaging(), (t: string) => { void api.pushRegister(t, platform, device()); });
 }
 export async function turnOffAlerts(): Promise<void> {
   stopRefresh?.();
@@ -71,8 +71,8 @@ export function onAlertTap(open: (path: string) => void): () => void {
     return q?.content.data?.url ?? remote;
   };
   const a = Notifications.addNotificationResponseReceivedListener((r) => tap(urlOf(r)));
-  const b = messaging().onNotificationOpenedApp((m) => tap(m.data?.url));
+  const b = onNotificationOpenedApp(getMessaging(), (m) => tap(m.data?.url));
   Notifications.getLastNotificationResponseAsync().then((r) => tap(urlOf(r))).catch(() => {});
-  messaging().getInitialNotification().then((m) => tap(m?.data?.url)).catch(() => {});
+  getInitialNotification(getMessaging()).then((m) => tap(m?.data?.url)).catch(() => {});
   return () => { a.remove(); b(); };
 }

@@ -82,7 +82,7 @@ const hasScreen = (p: string) => PUBLIC.test(p) || SCREENS.some((r) => matches(r
 const CUSTOM = new Set([...src('src/ViewScreen.tsx').matchAll(/^ {4}['"]?([a-z-]+)['"]?: \(/gm)].map((m) => m[1]!));
 /** Screens that draw themselves: they read no page document at this address. */
 const OWN = new Set(['/chat', '/account/sign-in', '/account/notifications', '/sign-in']);
-const BAD = /\bundefined\b|\bNaN\b|\[object |\bInvalid Date\b|\u2014|\u2013|m\.\.(\s|$)| \. |(^|[\s(])null([\s,.)]|$)/;
+const BAD = /NEXT_REDIRECT|\bundefined\b|\bNaN\b|\[object |\bInvalid Date\b|\u2014|\u2013|m\.\.(\s|$)| \. |(^|[\s(])null([\s,.)]|$)/;
 /** Pages of one kind are the same page with other data: a few of each are enough. */
 const kind = (p: string) => p.split('?')[0]!.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').replace(/^\/(crypto|crypto-list|in|services|cost|compare|staff\/academy|notes)\/.+/, (_m, a: string) => `/${a}/${p.split('?')[0]!.split('/').length}`);
 

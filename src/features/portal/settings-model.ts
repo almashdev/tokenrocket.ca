@@ -171,7 +171,7 @@ export function parse(kind: Kind, typed: string, old: unknown): Parsed {
 
 /** Plain names for the staff emails an Admin chooses about. */
 const EMAILS: Record<string, string> = {
-  staff_enquiry_new: "A new enquiry", staff_enquiry_waiting: "An enquiry waits for a reply", staff_proposal_accepted: "A client accepted a proposal", staff_client_message: "A client wrote a message",
+  staff_enquiry_new: "A new enquiry", staff_enquiry_waiting: "An enquiry waits for a reply", staff_proposal_accepted: "A client accepted a proposal", staff_case_study_answered: "A client answered a case study", staff_client_message: "A client wrote a message",
   staff_milestone_answered: "A client answered a milestone", staff_change_request: "A client asked for a change", staff_change_answered: "A client answered a change quote", staff_review_received: "A review came in",
   staff_approval_needed: "A refund needs a decision", staff_payment_received: "A payment came in", staff_ledger_statement: "The monthly statement", staff_site_alert: "Something on the site needs a person",
   staff_site_recovered: "A site problem is over", staff_digest: "The daily digest", staff_notify_digest: "Your saved-up notices"

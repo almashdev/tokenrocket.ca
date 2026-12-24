@@ -4,7 +4,7 @@
     "slug": "tokenrocket",
     "scheme": "tokenrocket",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "../tokenrocket/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -286,11 +286,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "forceStaticLinking": [
-              "RNFBApp",
-              "RNFBMessaging"
-            ]
+            "useFrameworks": "dynamic",
+            "deploymentTarget": "16.4"
           }
         }
       ],

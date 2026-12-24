@@ -14,6 +14,7 @@ const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act 
 const note = (text: string, tone: 'ok' | 'warn' | 'bad' | 'accent' = 'accent'): Block => ({ t: 'note', tone, text });
 const card = (...blocks: Block[]): Block => ({ t: 'card', blocks });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' });
+const withNumber = (text: string, n: unknown) => (n && !text.includes(String(n)) ? `${text} (${String(n)})` : text);
 const updateText = (u: { code: string; vars: Record<string, unknown> }) => UPDATE[u.code]?.(u.vars) ?? 'An update on your project.';
 
 // ---------------------------------------------------------------- client portal
@@ -152,7 +153,7 @@ export function caseDoc(v: CaseView | null, token: string): ViewDoc {
 }
 
 export const updatesDoc = (updates: Home['updates']): ViewDoc => ({ title: 'Updates', path: '/account/updates', blocks: [{ t: 'list',
-  items: updates.map((u, i) => ({ id: String(i), title: `${updateText(u)}${u.vars.number ? ` (${String(u.vars.number)})` : ''}`, detail: longDate(u.at) })),
+  items: updates.map((u, i) => ({ id: String(i), title: withNumber(updateText(u), u.vars.number), detail: longDate(u.at) })),
   empty: 'Nothing yet. Each step of your project shows here and arrives by email.' }] });
 
 export interface Rewards { code: string; active: boolean; reward_bp: number; sent: number; won: number; rewards: Array<{ id: string; project: string; currency: string; amount_cents: number; status: string; created_at: string; paid_at: string | null }> }

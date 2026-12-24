@@ -32,10 +32,13 @@ const secs = (d: ViewDoc) => d.blocks.filter((b) => b.t === 'badges').length;
 
 test('markdown and html become blocks', () => {
   const b = mdBlocks(S.legal[0]!.body, { dropH1: true });
-  assert.deepEqual(b.map((x) => x.t), ['p', 'h2', 'list', 'p']);
+  assert.deepEqual(b.map((x) => x.t), ['p', 'h2', 'bullets', 'p']);
   assert.equal((b[0] as { text: string }).text, 'We keep little.');
   assert.equal((b[3] as { text: string }).text, 'See the policy.');
-  assert.deepEqual(htmlBlocks('<h2>Hi &amp; bye</h2><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul>').map((x) => x.t), ['h2', 'p', 'list']);
+  assert.deepEqual(htmlBlocks('<h2>Hi &amp; bye</h2><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul>').map((x) => x.t), ['h2', 'p', 'bullets']);
+  const steps = htmlBlocks('<ol class="gd-ol" start="3"><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">Sign in with <b>Google</b>.</div></li><li><b>4</b><span>New</span><em>The enquiry</em></li></ol><aside class="gd-box"><span class="gd-lbl">Tip</span><div>Wait.</div></aside><table><thead><tr><th>Who</th><th>Does</th></tr></thead><tbody><tr><td>Sales</td><td>Replies</td></tr></tbody></table>');
+  assert.deepEqual(steps.slice(0, 3), [{ t: 'p', text: '3. Sign in with Google.' }, { t: 'p', text: '4. New The enquiry' }, { t: 'note', tone: 'accent', text: 'Tip Wait.' }]);
+  assert.deepEqual(steps[3], { t: 'card', blocks: [{ t: 'h3', text: 'Sales' }, { t: 'p', text: 'Does: Replies' }] });
   assert.equal(plain('a&nbsp;<br>b &#39;c&#39;'), "a b 'c'");
 });
 

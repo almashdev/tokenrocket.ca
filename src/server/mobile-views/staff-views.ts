@@ -8,10 +8,10 @@ import { longDate, money } from '../../lib/money.ts';
 import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
-import { shortWhen as when } from '../../lib/dates.ts';
+import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { waitWords } from '../../features/portal/wait.ts';
-import { countryName, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
+import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { htmlBlocks } from './site-text.ts';
 
 type R = Record<string, unknown>;
@@ -36,6 +36,8 @@ const tiles = (t: Array<[string, unknown, string?]>): Block[] => {
     ...(linked.length ? [list(linked.map(([label, value, to]) => ({ id: `${label}`, title: label, trailing: String(value), to })), '')] : [])];
 };
 const explorer = (chain: string, hash: string | null): Block | null => { const u = hash ? txUrl(chain, hash) : null; return u ? go(`Transaction ${hash!.slice(0, 12)}...`, u) : null; };
+const countryName = (c: string | null) => (c ? nameOf(c) : c);
+const pagesWord = (n: number): string => (n > 0 ? `${n} ${n === 1 ? 'page' : 'pages'}` : '');
 const errorNote = (error?: string | null): Block[] => (error ? [{ t: 'note', tone: 'bad', text: error.slice(0, 300) }] : []);
 
 const NAME = /^[a-z_][a-z0-9_]{0,40}$/;
@@ -98,8 +100,8 @@ export function study(s: StudySection | null, refused: string | null, site: stri
   return doc(s.title, `/staff/academy/${s.slug}`, [
     s.blurb ? { t: 'quiet', text: s.blurb } : null,
     ...s.lessons.map((l): Block => card([{ t: 'h2', text: l.title }, ...(l.seen ? [{ t: 'badges', items: [{ text: 'Read', tone: 'ok' }] } as Block] : []),
-      ...l.scenes.flatMap((sc): Block[] => [...(sc.image ? [{ t: 'image', src: abs(sc.image.src), alt: sc.image.alt } as Block] : []), { t: 'h3', text: sc.caption },
-        ...(sc.say ? [{ t: 'p', text: sc.say } as Block] : []), ...(sc.points?.length ? [{ t: 'steps', items: sc.points.map((p) => ({ title: p, text: '' })) } as Block] : [])]),
+      ...l.scenes.flatMap((sc): Block[] => [...(sc.image ? [{ t: 'image', src: abs(sc.image.src), alt: sc.image.alt } as Block] : []), { t: sc.caption.length > 60 || /[.!?]$/.test(sc.caption) ? 'p' : 'h3', text: sc.caption },
+        ...(sc.say ? [{ t: 'p', text: sc.say } as Block] : []), ...(sc.points?.length ? [{ t: 'bullets', items: sc.points } as Block] : [])]),
       l.seen ? null : btn(a('seen', 'I have read this', { lesson: l.id }))])),
     ...(s.last ? [{ t: 'note', tone: s.last.passed ? 'ok' : 'warn', text: `Last try ${when(s.last.at)}: ${s.last.correct} of ${s.last.total} (${pctOf(s.last.score_bps)}). ${s.last.passed ? 'Passed.' : `The pass mark is ${pctOf(s.pass_bps)}.`}` } as Block,
       ...s.last.results.filter((x) => !x.right && x.explain).map((x): Block => ({ t: 'quiet', text: x.explain }))] : []),
@@ -115,8 +117,9 @@ export function tableRows(t: LedgerTable): Item[] {
   return t.rows.map((r, i) => {
     const first = r.findIndex((c) => c !== '');
     const last = r.length - 1;
-    const middle = r.map((c, j) => (j > first && j < last && c ? `${t.head[j] ? `${t.head[j]}: ` : ''}${c}` : '')).filter(Boolean);
-    return { id: String(i), title: r[first] ?? '', ...(middle.length ? { detail: middle.join(', ') } : {}), ...(last > first ? { trailing: r[last] ?? '' } : {}) };
+    const named = first === 0 && t.head[1] === 'Name' && last > 1;   // an account's code and name are one title
+    const middle = r.map((c, j) => (j > first && j < last && c && !(named && j === 1) ? `${t.head[j] ? `${t.head[j]}: ` : ''}${c}` : '')).filter(Boolean);
+    return { id: String(i), title: named ? [r[0], r[1]].filter(Boolean).join(' ') : r[first] ?? '', ...(middle.length ? { detail: middle.join(', ') } : {}), ...(last > first ? { trailing: r[last] ?? '' } : {}) };
   });
 }
 export interface Accounting { d: R | null; error: string; view: string; views: Record<string, string>; tables: LedgerTable[]; account?: string }
@@ -298,7 +301,7 @@ export function lead(l: Lead): ViewDoc {
   const id = l.id;
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? '');
   const facts: Array<[string, unknown]> = [['Name', l.name], ['Email', l.email], ['Phone', l.phone], ['Telegram', l.telegram], ['Stage', l.stage], ['Budget', l.budget_band], ['Chain', l.chain], ['Launch date', l.launch_date], ['Timeline', l.timeline],
-    ['Services', (l.services ?? []).join(', ')], ['Links', l.links], ['Heard from', l.heard_from], ['Country', l.country], ['Form', l.form], ['Source', [l.utm?.source, l.referrer].filter(Boolean).join(' / ') || l.source], ['Next step', l.next_step]];
+    ['Services', (l.services ?? []).join(', ')], ['Links', l.links], ['Heard from', l.heard_from], ['Country', countryName(l.country)], ['Form', l.form], ['Source', [l.utm?.source, l.referrer].filter(Boolean).join(' / ') || l.source], ['Next step', l.next_step]];
   const unlocks = l.phone_unlocks ?? [];
   return doc(leadTitle(l), `/staff/leads/${id}`, [
     { t: 'badges', items: [{ text: l.status, tone: l.status === 'won' ? 'ok' : undefined }, intent(l.intent_level, l.intent_score)] },
@@ -339,7 +342,7 @@ export function live(r: Live): ViewDoc {
   if (r.invoices_overdue !== null) t.push(['Overdue invoices', r.invoices_overdue, '/staff/money']);
   t.push(['Urgent tasks', r.urgent_todos, '/staff/tasks'], ['Unread alerts', r.unread_alerts, '/staff/alerts']);
   return doc('Live now', '/staff/live', [...tiles(t),
-    ...(r.leads_today !== null ? [section(`Visitors on the site (${r.visitors.length})`, [list(r.visitors.map((v) => ({ id: v.sid, title: v.path ?? '', detail: [v.country, v.device, `${v.pages} pages`, `here since ${when(v.since)}`, `last seen ${when(v.last_at)}`].filter(Boolean).join(', '), badge: { text: v.level ?? 'cold', tone: tone(v.level ?? '') } })), 'Nobody is on the site this minute.'),
+    ...(r.leads_today !== null ? [section(`Visitors on the site (${r.visitors.length})`, [list(r.visitors.map((v) => ({ id: v.sid, title: v.path ?? '', detail: [countryName(v.country), v.device, pagesWord(v.pages), `here since ${when(v.since)}`, `last seen ${when(v.last_at)}`].filter(Boolean).join(', '), badge: { text: v.level ?? 'cold', tone: tone(v.level ?? '') } })), 'Nobody is on the site this minute.'),
       ...(r.visitors.length ? [] : [go('See visitor history', '/staff/visitors')])])] : [])], { live: 10 });
 }
 export interface MessageRow { project_id: string; number: string; project: string; client: string; last_author: string; excerpt: string; at: string; count: number; waiting: boolean; owner: string | null }
@@ -413,7 +416,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
     { t: 'chips', items: PROJECT_TABS.map(([k, label]) => ({ label, to: href({ status: k }), on: k === q.status })) },
     ...(q.q ? [{ t: 'quiet', text: `Showing projects that match "${q.q}".` } as Block] : []),
     list(r.rows.map((p) => ({ id: p.id, title: `${p.number} ${p.project_name}`,
-      detail: [p.client_name, p.status.replace('_', ' '), p.overdue ? 'overdue' : '', p.asks > 0 ? 'change asked' : '', p.waiting_client > 0 ? 'client to answer' : '', p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${p.next_milestone.due_on}` : ''}` : '', p.delivery_name ?? p.sales_name ?? '', p.open_cents > 0 ? `due ${money(p.open_cents, p.currency)}` : '', when(p.created_at)].filter(Boolean).join(', '),
+      detail: [p.client_name, p.status.replace('_', ' '), p.overdue ? 'overdue' : '', p.asks > 0 ? 'change asked' : '', p.waiting_client > 0 ? 'client to answer' : '', p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${dayMonth(p.next_milestone.due_on)}` : ''}` : '', p.delivery_name ?? p.sales_name ?? '', p.open_cents > 0 ? `due ${money(p.open_cents, p.currency)}` : '', when(p.created_at)].filter(Boolean).join(', '),
       trailing: money(p.total_cents, p.currency), ...(p.overdue || p.asks > 0 ? { badge: { text: p.overdue ? 'overdue' : 'change asked', tone: 'bad' as Tone } } : {}), to: `/staff/projects/${p.id}` })), 'No projects here. A project appears the moment a client accepts a proposal.')
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
@@ -442,7 +445,7 @@ export function project(p: Project, role: string): ViewDoc {
   return doc(`${p.number} ${p.project_name}`, `/staff/projects/${id}`, [
     { t: 'badges', items: [{ text: p.status.replace('_', ' '), tone: p.status === 'live' ? 'ok' : 'warn' }, ...(p.overdue ? [{ text: 'overdue', tone: 'bad' as Tone }] : [])] },
     ...(projectChecks(p.data_checks, id, p.client_id) ? [projectChecks(p.data_checks, id, p.client_id) as Block] : []),
-    section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', p.client.country], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
+    section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', countryName(p.client.country)], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
       ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), go('Open the lead', `/staff/leads/${p.lead_id}`)]),
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Signed', when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
       role === 'admin' && !closed ? form('assign', [sel('staff_id', 'Delivery lead', p.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`]), p.delivery_id ?? '')], a('project_assign', 'Assign', { id })) : null,
@@ -507,7 +510,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
   const priceOpts: Array<[string, string]> = [['', 'Written line'], ...e.prices.map((p): [string, string] => [p.id, `${p.name} (${p.kind}${p.usd_cents ? `, ${money(p.usd_cents, 'usd')}` : ''}${p.cad_cents ? `, ${money(p.cad_cents, 'cad')}` : ''})`])];
   const old = e.proposals.filter((p) => ['expired', 'withdrawn'].includes(p.status));
   return doc(`Proposal for ${e.enquiry.project_name}`, `/staff/proposals/${id}`, [
-    section('The enquiry', [kv([['Client', e.client.name], ['Country', e.client.country], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), go('Lead', `/staff/leads/${e.enquiry.lead_id}`)]),
+    section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), go('Lead', `/staff/leads/${e.enquiry.lead_id}`)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
       { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
@@ -521,7 +524,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
         txt('weeks', 'Weeks in all', { kind: 'number', value: draft?.weeks ? String(draft.weeks) : '' }),
         { id: 'canadian', kind: 'switch', label: `Canadian client (HST ${e.defaults.tax_bp_ca / 100} percent)`, value: draft?.canadian ?? e.defaults.canadian },
         ...Array.from({ length: LINE_ROWS }, (_, i): Field[] => { const l = draft?.lines[i]; return [
-          sel(`line_item_${i}`, `Line ${i + 1} from the price list`, priceOpts, l?.price_item_id ?? ''),
+          ...(e.prices.length ? [sel(`line_item_${i}`, `Line ${i + 1} from the price list`, priceOpts, l?.price_item_id ?? '')] : []),
           txt(`line_name_${i}`, `Line ${i + 1} name`, { value: l && !l.price_item_id ? l.name : '', hint: 'Written line name' }),
           txt(`line_amount_${i}`, `Line ${i + 1} price`, { kind: 'number', value: l && !l.price_item_id ? String(l.unit_cents / 100) : '' }),
           txt(`line_qty_${i}`, `Line ${i + 1} quantity`, { kind: 'number', value: String(l?.qty ?? 1) })]; }).flat(),
@@ -684,11 +687,11 @@ export function visitorMap(m: { rows: Array<{ country: string; live: number; day
   const total = m.rows.reduce((n, r) => n + r.day, 0), live = m.rows.reduce((n, r) => n + r.live, 0);
   return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
     caption: `Red dots have someone on the site now. A thicker ring marks strong interest. Dot size follows the visits in the last 24 hours. Tap a dot for its numbers.${m.unknown ? ` ${m.unknown} visits came without a country.` : ''}` },
-  list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: countryName(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
+  list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: nameOf(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
   ...(unplaced.length ? [{ t: 'quiet', text: `Listed above but not drawn: ${unplaced.map((r) => r.country).join(', ')}.` } as Block] : [])];
 }
 export function visitors(r: { rows: Visitor[] }, m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }): ViewDoc {
-  const item = (v: Visitor): Item => ({ id: v.sid, title: `${v.utm?.source ?? v.referrer ?? 'direct'}: ${v.landing ?? ''}`, detail: [v.live ? 'live' : when(v.last_at), v.last_path ? `last ${v.last_path}` : '', `${v.pages} pages`, [v.device, v.country].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+  const item = (v: Visitor): Item => ({ id: v.sid, title: `${v.utm?.source || v.referrer || 'Direct'}: ${v.landing || v.last_path || '/'}`, detail: [v.live ? 'live' : when(v.last_at), v.last_path && v.last_path !== v.landing ? `last ${v.last_path}` : '', pagesWord(v.pages), v.device, countryName(v.country)].filter(Boolean).join(', '),
     badge: { text: `${v.level} ${v.score}`, tone: tone(v.level) }, ...(v.lead_id ? { to: `/staff/leads/${v.lead_id}` } : {}) });
   const live = r.rows.filter((v) => v.live);
   return doc('Visitors', '/staff/visitors', [

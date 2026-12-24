@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, View } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
+import { AppState, View, useWindowDimensions } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton, P } from './src/ui';
+import { ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
 import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
 import { onAlertTap, refreshAlerts } from './src/push';
 import { due, left } from './src/lock';
@@ -16,6 +16,7 @@ import { go, navRef } from './src/nav';
 import { onSessionChange as onAccountChange } from './src/account-paths';
 import { onSessionChange as onStaffChange } from './src/staff-signin';
 import { screenFor } from './src/routes';
+import { sideWidth, touched } from './src/split';
 import { ViewScreen } from './src/ViewScreen';
 import { portalsFor } from './src/portals/shown';
 import { publicPortal } from './src/portals/public';
@@ -26,25 +27,61 @@ import { adminPortal } from './src/portals/admin';
 
 type Stack = { Portals: undefined; View: { path: string } };
 const S = createNativeStackNavigator<Stack>();
-const PORTALS: Portal[] = [...publicPortal, ...clientPortal, ...investorPortal, ...staffPortal, ...adminPortal].map((p) => ({ ...p, tabs: p.tabs.map((t) => ({ ...t, render: () => <ScreenGuard key={t.id}>{t.render()}</ScreenGuard> })) }));
+/** The tab on screen, kept here so that folding, opening or turning the phone shows the same one again. */
+let at = { portal: '', tab: '' };
+let moved: (() => void) | null = null;
+function Here({ portal, tab, children }: { portal: string; tab: string; children: ReactNode }) {
+  useEffect(() => { at = { portal, tab }; moved?.(); }, [portal, tab]);
+  return <ScreenGuard>{children}</ScreenGuard>;
+}
+const PORTALS: Portal[] = [...publicPortal, ...clientPortal, ...investorPortal, ...staffPortal, ...adminPortal].map((p) => ({ ...p, tabs: p.tabs.map((t) => ({ ...t, render: () => <Here key={t.id} portal={p.id} tab={t.id}>{t.render()}</Here> })) }));
 const PLAY = 'https://play.google.com/store/apps/details?id=ca.tokenrocket.app';
 // Links from emails and the web (universal links on tokenrocket.ca) open the matching screen, with the portals behind it.
 const linking: LinkingOptions<Stack> = { prefixes: ['https://tokenrocket.ca', 'https://www.tokenrocket.ca', 'tokenrocket://', Linking.createURL('/')], getStateFromPath: (p) => linkState(p) };
 
-/** Keeps content clear of the notch, the status bar, the home indicator and the sides in landscape on a tablet. */
+/** Keeps content clear of the notch, the status bar, the home indicator and the sides (a phone on its side, an iPhone Duo's edge). */
 function Safe({ children, top = true }: { children: ReactNode; top?: boolean }) {
   const { c } = useTheme(), i = useSafeAreaInsets();
   return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? i.top : 0, paddingBottom: i.bottom, paddingLeft: i.left, paddingRight: i.right }}>{children}</View>;
 }
 
+function Shell({ roles }: { roles: string[] }) {
+  const [open] = useState(() => (at.portal ? { ...at, n: 1 } : undefined));
+  return <PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} />;
+}
+/** One column, or the portal on the left and what is opened from it on the right (src/split.ts). The stack stays mounted either way. */
+function Columns({ side, roles, children }: { side: number; roles: string[]; children: ReactNode }) {
+  const { c } = useTheme(), i = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
+      {side ? (
+        <View onTouchStart={() => touched(true)} style={{ width: side + i.left, borderRightWidth: 1, borderColor: c.line }}>
+          <SafeAreaInsetsContext.Provider value={{ ...i, right: 0 }}><Safe><Shell roles={roles} /></Safe></SafeAreaInsetsContext.Provider>
+        </View>) : null}
+      <View key="stack" onTouchStart={() => touched(false)} style={{ flex: 1 }}>
+        <SafeAreaInsetsContext.Provider value={side ? { ...i, left: 0 } : i}>{children}</SafeAreaInsetsContext.Provider>
+      </View>
+    </View>
+  );
+}
+
 function Main({ roles }: { roles: string[] }) {
   const { c, dark } = useTheme();
   const base = dark ? DarkTheme : DefaultTheme;
+  const { width } = useWindowDimensions(), i = useSafeAreaInsets();
+  const [portal, setPortal] = useState(at.portal);
+  const side = roles.length ? sideWidth(width, i, portal || 'site') : 0;
+  useEffect(() => { moved = () => setPortal(at.portal); moved(); return () => { moved = null; }; }, []);
+  // the website portal takes the whole width again, so what was open beside the other portal closes
+  const was = useRef(side);
+  useEffect(() => { if (was.current && !side && portal === 'site' && navRef.isReady() && navRef.canGoBack()) navRef.dispatch(StackActions.popToTop()); was.current = side; }, [side, portal]);
   useEffect(() => onAlertTap(go), []);
   return (
     <NavigationContainer ref={navRef} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
-        <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => <Safe><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} /></Safe>}</S.Screen>
+      <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
+        <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
+          ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
+          : <Safe><Shell roles={roles} /></Safe>)}</S.Screen>
         <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>

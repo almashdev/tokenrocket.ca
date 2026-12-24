@@ -13,6 +13,7 @@ import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-si
 import './mobile-views/all';
 import { ApiRefusal } from './mobile-views/refusal';
 import { errorDoc } from './mobile-views/error-doc';
+import { tidyDoc } from './mobile-views/tidy';
 export { ApiRefusal };
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
@@ -62,7 +63,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       }
       const act = ctx.query.get('act');
       if (act && vp[1] === 'POST') { const fn = hit.def.acts?.[act]; if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400); data = await fn(ctx); }
-      else if (vp[1] === 'GET') data = await hit.def.get(ctx);
+      else if (vp[1] === 'GET') data = tidyDoc(await hit.def.get(ctx), { dates: hit.def.auth !== 'public' && hit.def.auth !== 'client' });
       else throw new ApiRefusal('bad_request', 'Unknown action.', 400);
     } else {
     const proj = /^(GET|POST) \/projects\/([0-9a-f-]{36})$/.exec(route);

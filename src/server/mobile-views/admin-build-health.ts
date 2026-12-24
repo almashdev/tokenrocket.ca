@@ -16,7 +16,7 @@ export const parts = (title: string, items: Array<[string, number, Tone]>): Bloc
 export function healthDoc(h: Health, marker: string): ViewDoc {
   const sev = (s: string) => s.replace('_', ' ');
   return { title: 'Site health', live: 60, path: '/admin/health', blocks: [
-    stats([['Site schema / database schema', `${marker} / ${String(h.schema).padStart(4, '0')}`], ['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Search Console', h.gsc?.site_url ? 'Connected' : 'Not connected', h.gsc?.site_url ? 'ok' : 'warn']]),
+    stats([['Site schema / database schema', `${marker} / ${String(h.schema).padStart(4, '0')}`], ['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]),
     { t: 'button', label: 'See the email outbox', to: '/admin/emails', kind: 'quiet' },
     list(h.bug_reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.body}`, detail: `${b.by ?? ''}${b.path ? `, ${b.path}` : ''}`, trailing: when(b.at), badge: { text: sev(b.severity), tone: b.severity === 'blocks_work' ? 'bad' : 'accent' }, to: `/admin/bug-reports/${b.id}` })), 'No open reports.', 'Open problem reports from staff'),
     { t: 'button', label: 'All reports', to: '/admin/bug-reports', kind: 'quiet' },

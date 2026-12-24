@@ -12,7 +12,7 @@ import { door, requireStaff } from "@/server/staff-session"
 export const metadata = { title: "Admin home | TokenRocket" }
 
 type Money = Desk & { aging: Array<{ currency: string; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>; last_close: string | null }
-interface Health { client_errors: unknown[]; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { site_url?: string } | null }
+interface Health { client_errors: unknown[]; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { status?: string } | null }
 const SHORTCUTS: Array<[string, string, string]> = [["Prices", "/admin/prices", "Packages and add-ons for proposals"], ["Team", "/admin/team", "Who works here and their role"], ["Settings", "/admin/settings", "Everything that changes without a deploy"], ["KPIs", "/admin/kpis", "The week against its targets"],
   ["Accounting", "/staff/accounting", "Close a month, download the books"], ["Company documents", "/admin/company-documents", "Versions of every company file"], ["Clients", "/admin/clients", "Client accounts"], ["Audit", "/admin/audit", "Who changed what"]]
 
@@ -27,7 +27,7 @@ export default async function AdminHome() {
   const m = mr.value, h = hr.value, heal = healr.value, alerts = ale.value, wallets = wal.value, prices = pri.value
   const todo = decisionsFor({ money: m, reviews: rev.value?.counts, bugs: bug.value?.counts, drafts: soc.value?.counts.draft, closing: cli.value?.rows.filter((c) => c.delete_asked_at && !c.closed_at).length,
     asks: pro.value?.rows.filter((p) => p.asks > 0).length, failed_emails: h?.outbox_failed, escalated: heal?.counts.escalated })
-  const setup = setupFor({ settings: Object.fromEntries((set.value?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h ? Boolean(h.gsc?.site_url) : null })
+  const setup = setupFor({ settings: Object.fromEntries((set.value?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h ? Boolean(h.gsc?.status === "connected") : null })
   const owed = (cur: string) => (m?.aging ?? []).filter((a) => a.currency === cur).reduce((n, a) => n + a.cents, 0)
   const currencies = [...new Set([...(m?.received ?? []), ...(m?.aging ?? [])].map((x) => x.currency))]
   return (<>

@@ -4,6 +4,7 @@ import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/nati
 import { money } from '../../lib/money.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
+import { emailName } from '../../features/portal/settings-model.ts';
 
 export const KINDS: Array<[string, string]> = [['terms', 'Terms'], ['policy', 'Policy'], ['insurance', 'Insurance'], ['registration', 'Registration'], ['contract', 'Contract'], ['other', 'Other']];
 export const CHAINS = ['bitcoin', 'ethereum', 'base', 'tron', 'solana'];
@@ -37,12 +38,12 @@ export const PAGES: Record<string, Array<[string, string, string]>> = {
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
 const TITLE: Record<string, string> = { overview: 'Overview', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
-export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { site_url?: string } | null; schema: number }
+export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { status?: string } | null; schema: number }
 
 export function hubDoc(group: string, h: Health | null): ViewDoc {
   const pages = PAGES[group] ?? [];
   const blocks: Block[] = [];
-  if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.site_url ? 'Connected' : 'Not connected', h.gsc?.site_url ? 'ok' : 'warn']]));
+  if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]));
   blocks.push(list(pages.map(([to, title, detail]) => ({ id: to, title, detail, to })), 'Nothing here.'));
   return { title: TITLE[group] ?? 'Admin', blocks, path: group === 'overview' ? '/admin' : undefined };
 }
@@ -93,9 +94,11 @@ export function teamDoc(r: { rows: Array<{ id: string; name: string; role: strin
   return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and roles are managed at the Almash hub. Suspending someone there ends their access here at once.' },
     list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
 }
+/** A row's own id means nothing to a reader. */
+const IDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
   const rows = r.rows.filter((a) => has(q, a.actor, a.action, a.subject));
-  return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.action.replace(/_/g, ' '), detail: [a.actor, a.subject].filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
+  return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.action.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()), detail: [a.actor, a.subject ?? ''].map((x) => x.replace(IDS, '').replace(/[:\s]+$/, '')).filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
 }
 
 // ---------------------------------------------------------------- notes (the quiet blog)
@@ -193,7 +196,7 @@ export function settingsDoc(rows: SettingRow[], rules: EmailRule[], q: string | 
   const blocks: Block[] = [{ t: 'h2', text: 'Emails to you' }, { t: 'quiet', text: 'Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.' }];
   if (!rules.length) blocks.push(list([], 'No staff emails yet.'));
   for (const r of rules) {
-    const name = r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' ');
+    const name = emailName(r.template, r.label);
     blocks.push(r.locked ? { t: 'card', blocks: [{ t: 'p', text: name }, { t: 'quiet', text: 'Always at once' }] }
       : { t: 'card', blocks: [{ t: 'p', text: name }, form(`mail-${r.template}`, [pick('mode', 'How it comes', r.mine ?? '', [['', `Default (${WORD[r.default]})`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]])], act('email_rule_set', 'Save', { params: { template: r.template } }))] });
   }

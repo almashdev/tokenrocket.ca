@@ -107,12 +107,12 @@ export function servicesDoc(s: SiteData): ViewDoc {
     { t: 'p', text: 'Not sure which fits? Tell us about your project and we will recommend a starting point.' }, link('Tell us about your project', '/contact', 'primary')
   ]);
 }
-const caseCard = (c: CaseCard): Block => ({ t: 'card', to: `/case-studies/${c.slug}`, blocks: [{ t: 'quiet', text: c.name ?? 'A TokenRocket client' }, { t: 'h3', text: c.title }, ...(c.result ? [{ t: 'p', text: `${figureText(c.result)} ${c.result.label}` } as Block] : []), { t: 'quiet', text: c.challenge }] });
+const caseCard = (c: CaseCard): Block => ({ t: 'card', to: `/case-studies/${c.slug}`, blocks: [{ t: 'quiet', text: c.name ?? 'A TokenRocket client' }, { t: 'h3', text: c.title }, ...(c.result ? [{ t: 'p', text: `${c.result.label}: ${figureText(c.result)}` } as Block] : []), { t: 'quiet', text: c.challenge }] });
 const reviewCard = (r: PublicReviews['rows'][number]): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${r.rating} out of 5` }, ...(r.body ? [{ t: 'p', text: r.body } as Block] : []), { t: 'quiet', text: `${r.name ?? 'A TokenRocket client'}, ${longDate(r.at)}` }] });
 /** Real work, as on the website: nothing published, nothing shown. */
 const proof = (s: SiteData): Block[] => {
   const c = cases(s), r = publicReviews(s);
-  return !c.length && !r ? [] : [{ t: 'h2', text: "From our clients' projects" }, ...c.slice(0, 2).map(caseCard), ...(c.length ? [link('All case studies', '/case-studies')] : []), ...(r ? [...r.rows.slice(0, 2).map(reviewCard), link(`All ${r.count} reviews`, '/reviews')] : [])];
+  return !c.length && !r ? [] : [{ t: 'h2', text: "From our clients' projects" }, ...c.slice(0, 2).map(caseCard), ...(c.length ? [link('All case studies', '/case-studies')] : []), ...(r ? [...r.rows.slice(0, 2).map(reviewCard), link('All reviews', '/reviews')] : [])];
 };
 export const casesDoc = (s: SiteData): ViewDoc | null => (cases(s).length ? doc('Case studies', '/case-studies', [kicker('Our work'), { t: 'p', text: 'Real projects. Each client read and approved the text, and every figure comes from a weekly report we published to them. Results differ from project to project.' }, ...cases(s).map(caseCard), link('Start a project', '/contact', 'primary')]) : null);
 export function reviewsDoc(s: SiteData): ViewDoc | null {

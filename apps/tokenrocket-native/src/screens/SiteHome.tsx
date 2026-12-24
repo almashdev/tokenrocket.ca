@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
@@ -83,7 +83,7 @@ export function SiteHome() {
   const [seen, setSeen] = useState(0);
   const [wait, setWait] = useState(false);
   const tops = useRef<number[]>([]);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const load = useCallback(async () => {
     const r = await views.get<ViewDoc>('/v/');
     if (r.ok) { setDoc(r.data); setErr(null); } else setErr(r.error);

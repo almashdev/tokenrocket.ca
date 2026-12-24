@@ -1,0 +1,22 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import type { AgentOverview } from '@almash/kit/agents';
+import type { Block } from '@almash/kit/native-app/view';
+import { agentsDoc } from './agents-view.ts';
+
+const role = { role: 'sales', label: 'Sales', enabled: false, has_key: true, preview_only: false, note: null, tools: 27, waiting: 2, academy: { sections: 7, passed: 7, trained: true }, done_7d: 0, handed_back_7d: 0, failed_7d: 0 };
+const item = { id: '00000000-0000-4000-8000-0000000000a1', number: 'AG-1', role: 'sales', source: 'staff' as const, title: 'Find the enquiry', status: 'handed_back' as const, outcome: 'Needs a person.', created_at: '2026-12-01T15:00:00Z', finished_at: null, asked_by: 'Sam', calls: null };
+const flat = (bs: Block[]): Block[] => bs.flatMap((b) => (b.t === 'card' ? [b, ...flat(b.blocks)] : [b]));
+const acts = (d: AgentOverview, path: '/admin/agents' | '/staff/agents') => flat(agentsDoc(d, path).blocks).flatMap((b) => (b.t === 'button' && b.act ? [b.act.act] : b.t === 'form' ? [b.submit.act] : []));
+
+test('agents: an Admin switches, instructs and runs again; staff only ask and cancel', () => {
+  assert.deepEqual(acts({ admin: true, roles: [role], items: [item] }, '/admin/agents'), ['agent_switch', 'agent_note', 'agent_retry']);
+  assert.deepEqual(acts({ admin: false, roles: [{ ...role, enabled: true }], items: [{ ...item, status: 'queued' }] }, '/staff/agents'), ['agent_ask', 'agent_cancel']);
+  assert.ok(!acts({ admin: true, roles: [{ ...role, has_key: false }], items: [] }, '/admin/agents').includes('agent_switch'), 'no switch before the key and the academy');
+});
+test('agents: every role has a menu entry, and the website keeps one shared page', () => {
+  const shell = readFileSync(new URL('../../features/portal/shell.tsx', import.meta.url), 'utf8');
+  assert.ok(shell.includes('["Agents", "/staff/agents", ["sales", "delivery", "finance"]]') && shell.includes('["Agents", "/admin/agents"]'));
+  for (const p of ['admin', 'staff']) assert.ok(readFileSync(new URL(`../../app/${p}/agents/page.tsx`, import.meta.url), 'utf8').includes('AgentsPage'));
+});

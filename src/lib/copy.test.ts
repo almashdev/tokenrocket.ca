@@ -18,20 +18,21 @@ const BANNED: Array<[RegExp, string]> = [
 ];
 test('copy rules hold across pages, emails and seed content', () => {
   const hits: string[] = [];
+  // REQ-050: the agents' banned words sit in one JSON value of the generated migration; only that value is skipped
   // REQ-085: the quiet blog links the other Almash businesses on purpose (kit blog rules), and its config lists the banned words
   const notes = (f: string) => f.includes('/src/features/notes/');
   for (const f of files) {
     if (f.endsWith('/src/features/notes/config.ts')) continue;
     const lines = readFileSync(f, 'utf8').split('\n');
     // the brand list of the check itself and the porting notes may name the source
-    lines.forEach((line, i) => { if (/^\s*(--|\/\/).*ported from carmacars /.test(line) || /^const SISTERS = /.test(line)) return; for (const [re, why] of BANNED) if (!(notes(f) && why === 'another brand') && re.test(line.replace(/postcard to the moon/gi, ''))) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
+    lines.forEach((line, i) => { if (/^\s*(--|\/\/).*ported from carmacars /.test(line) || /^const SISTERS = /.test(line)) return; for (const [re, why] of BANNED) if (!(notes(f) && why === 'another brand') && re.test(line.replace(/postcard to the moon/gi, '').replace(/"banned":"(?:[^"\\]|\\.)*"/, ''))) hits.push(`${f.slice(ROOT.length)}:${i + 1} ${why}`); });
   }
   assert.deepEqual(hits, []);
 });
 test('no real-looking contact details in the repo: test data uses example.test', () => {
   const hits: string[] = [];
   for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.[A-Za-z.]{2,})/g)) {
-    if (!/^(example\.test|tokenrocket\.ca|tokenrocket\.invalid|project\.xyz|.*example\.test)$/i.test(m[1]!)) hits.push(`${f.slice(ROOT.length)} ${m[0]}`);
+    if (!/^(example\.test|tokenrocket\.ca|tokenrocket\.invalid|agents\.invalid|project\.xyz|.*example\.test)$/i.test(m[1]!)) hits.push(`${f.slice(ROOT.length)} ${m[0]}`);
   }
   assert.deepEqual(hits, []);
 });

@@ -5,6 +5,9 @@ export interface RpcFunctions {
   admin_digest_queue: ['p_staff', 'p_to', 'p_vars', 'p_ids'];
   admin_email_rule_set: ['p_by', 'p'];
   admin_email_rules_read: ['p_by'];
+  agent_desk_do: ['p_staff', 'p_action', 'p'];
+  agent_op: ['p_key_hash', 'p_op', 'p_args'];
+  agent_overview: ['p_staff'];
   agreement_current: ['p_kind'];
   ai_served_add: ['p'];
   ai_spend: ['p_now'];

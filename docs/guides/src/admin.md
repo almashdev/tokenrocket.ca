@@ -20,6 +20,7 @@ As an Admin you see every staff page and the Admin pages in the same menu. Every
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
 | **Team** | Who is on staff and their role |
+| **Agents** | One agent for every staff role: its switch, what waits and what it did |
 | **Audit** | Every sensitive change, by person |
 | **Site health** | Schema, emails, browser errors and problem reports |
 | **Self-healing** | What the site fixed by itself, and what needs you |
@@ -75,6 +76,17 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 > blurb: Each way customers write to us, and who waits too long.
 
 **Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the customer, and the row is good again.
+
+## Agents {#agents}
+> blurb: Switch a staff agent on or off, and read what it did.
+
+1. Open **Agents**. Each card shows one role: whether its agent is on, what waits and what it did in the last 7 days.
+2. An agent switches on only when its key is made and it has passed its academy. Press **Switch on**. Press **Switch off** and it stops at once.
+3. Open **Extra instructions** to add rules for one agent, then press **Save**. They add to its brief and never lift a limit.
+4. **What the agents did** lists each piece of work with its steps. Press **Run again** on one that failed or was given to a person.
+5. The Admin agent only prepares changes. A person makes them.
+
+> Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.

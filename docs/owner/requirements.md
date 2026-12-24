@@ -315,3 +315,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well." Coordinator, Dec 21: prize empty and game off until an Admin chooses one; no discount invented.
 - Rule: the game cannot be switched on without a written prize; one play a day per visitor; the claim is a lead for Sales.
 - Done when: merged, deployed, and an Admin who writes a prize in Settings can switch the game on and a visitor gets a code.
+
+### REQ-028 An agent for every staff role (platform REQ-050)
+- Status: in progress
+- Proof: docs/agents/agents.json; db/migrations/0075_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.50.0
+- Test: db/tests/51_role_agents.sql; src/server/mobile-views/agents-view.test.ts; tests/e2e/staff.spec.ts (the page opens for every role)
+- Asked: Dec 24 2026 (via the coordinator, platform REQ-050)
+- Rule: one agent for Sales, Delivery, Finance and Admin, each with only the tools of its role. An agent never moves money, never writes a wallet address, never sends a proposal and never gives investment, legal or tax advice. Every agent starts off.
+- Done when: merged, deployed, each agent has its key and has passed its academy, and an Admin has switched it on.

@@ -33,6 +33,17 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       text: [hello, '', lead, '', s(d.message), '', tail, c.appUrl, textFooter(c)].join('\n')
     };
   },
+  enquiry_reply(d, c) {
+    const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
+    const about = s(d.project_name) ? `your enquiry ${s(d.number)} about ${s(d.project_name)}` : `your enquiry ${s(d.number)}`;
+    const title = 'About your enquiry';
+    const tail = 'Reply to this email and our team gets your answer.';
+    return {
+      subject: subjectLine(`About your enquiry ${s(d.number)}`),
+      html: layout({ title, preview: `A message from our team about ${about}.`, ctx: c, body: para(esc(hello)) + para(esc(`We are writing about ${about}.`)) + para(esc(s(d.message))) + para(tail) }),
+      text: [hello, '', `We are writing about ${about}.`, '', s(d.message), '', tail, textFooter(c)].join('\n')
+    };
+  },
   enquiry_continue(d, c) {
     const url = `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`;
     const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
@@ -110,6 +121,7 @@ function digest(d: Data, c: EmailContext, title: string, lead: string, tail: str
 export const CATALOGUE = defineTemplates({
   enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },
   chat_reply: { category: 'transactional', subject: 'A reply to your chat with TokenRocket' },
+  enquiry_reply: { category: 'transactional', subject: 'About your enquiry' },
   enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
   staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },

@@ -73,7 +73,7 @@ pub('/crypto', async (c) => {
   const found = t ? all.filter((x) => `${x.name} ${x.symbol}`.toLowerCase().includes(t)).slice(0, 60) : [];
   return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
 });
-pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c)); });
+pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c), Number.parseInt(c.query.get('from') ?? '0', 10) || 0); });
 pub('/crypto/:coin/*', async (c) => {
   const s = await site(), pass = await passing();
   return coinDoc(par(c, 'coin'), rest(c), { services: s.services.map((v) => ({ slug: v.slug, title: v.title })), passing: pass, chainOptions: (s.settings['form.chains'] as string[] | undefined) ?? [] }) ?? gone();

@@ -82,7 +82,7 @@ const hasScreen = (p: string) => PUBLIC.test(p) || SCREENS.some((r) => matches(r
 const CUSTOM = new Set([...src('src/ViewScreen.tsx').matchAll(/^ {4}['"]?([a-z-]+)['"]?: \(/gm)].map((m) => m[1]!));
 /** Screens that draw themselves: they read no page document at this address. */
 const OWN = new Set(['/chat', '/account/sign-in', '/account/notifications', '/sign-in']);
-const BAD = /\bundefined\b|\bNaN\b|\[object |\bInvalid Date\b|\u2014|\u2013|(^|[\s(])null([\s,.)]|$)/;
+const BAD = /\bundefined\b|\bNaN\b|\[object |\bInvalid Date\b|\u2014|\u2013|m\.\.(\s|$)| \. |(^|[\s(])null([\s,.)]|$)/;
 /** Pages of one kind are the same page with other data: a few of each are enough. */
 const kind = (p: string) => p.split('?')[0]!.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').replace(/^\/(crypto|crypto-list|in|services|cost|compare|staff\/academy|notes)\/.+/, (_m, a: string) => `/${a}/${p.split('?')[0]!.split('/').length}`);
 
@@ -101,6 +101,7 @@ async function walk(starts: string[], token: string | null, allowed: (p: string)
     if ((!d.title?.trim() && path !== '/') || !d.blocks?.length)   // the home screen draws its own headline
       w.problems.push(`${path}: an empty page`);
     const all = inside(d.blocks), safe = inside(safeDoc(d).blocks);
+    if (all.some((b) => b.t === 'list' && b.items.length > 260)) w.problems.push(`${path}: a list too long for a phone`);
     if (safe.includes(UPDATE)) w.problems.push(`${path}: a block the app cannot draw`);
     for (const b of all) if (b.t === 'custom' && !CUSTOM.has(b.key)) w.problems.push(`${path}: the app has no part "${b.key}"`);
     const words: string[] = [], tos: string[] = [], acts: Act[] = [];

@@ -29,7 +29,9 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,
   referral_reward_paid: () => "Your referral reward was sent.",
   client_staff_message: (v) => `${String(v.from ?? "The team")} wrote to you.`,
-  client_data_check: () => "Please check a detail on your account."
+  client_data_check: () => "Please check a detail on your account.",
+  crypto_dropped: (v) => `Your transfer for ${String(v.invoice ?? "")} did not reach the network. Open the invoice to pay again.`,
+  account_security_notice: (v) => (v.event === "sign_in" ? "New sign-in to your account." : "Your account's sign-in or contact details changed. We emailed you what changed.")
 }
 
 /** What a client write says when it saved. */

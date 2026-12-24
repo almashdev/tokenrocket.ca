@@ -20,10 +20,10 @@ function SearchBar({ term, onSearch }: { term: string; onSearch: (t: string) => 
   return (
     <View style={{ gap: space.s }}>
       <Field label="Search this page" value={text} onChangeText={setText} returnKeyType="search" autoCapitalize="none" autoCorrect={false} maxLength={80} onSubmitEditing={() => onSearch(text.trim())} />
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button title="Search" onPress={() => onSearch(text.trim())} disabled={!text.trim() && !term} />
+      {text.trim() || term ? <View style={{ flexDirection: 'row', gap: space.s }}>
+        <Button title="Search" onPress={() => onSearch(text.trim())} />
         {term ? <Button kind="quiet" title="Clear" onPress={() => { setText(''); onSearch(''); }} /> : null}
-      </View>
+      </View> : null}
     </View>
   );
 }

@@ -9,23 +9,31 @@
       1920
     ]
   },
-  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "how": "Drawn by the app's own code in a browser at the exact store size, against a test server with made-up sample data. To retake, open each screen as the demo account on a phone. Files 01.png to 06.png follow this order.",
   "shots": [
     {
       "screen": "Projects",
       "caption": "Follow your project from your phone."
     },
     {
-      "screen": "Updates",
-      "caption": "An alert when something needs you."
+      "screen": "A project",
+      "caption": "Approve a milestone or ask for a change."
     },
     {
-      "screen": "Support",
-      "caption": "Message the team."
+      "screen": "Proposal",
+      "caption": "Read and sign your proposal."
     },
     {
-      "screen": "Settings",
-      "caption": "Alerts and face unlock, on your phone."
+      "screen": "Messages",
+      "caption": "Write to the team that runs your project."
+    },
+    {
+      "screen": "Notifications",
+      "caption": "Choose what we tell you, and when."
+    },
+    {
+      "screen": "Services",
+      "caption": "See what we do for Web3 teams."
     }
   ]
 }

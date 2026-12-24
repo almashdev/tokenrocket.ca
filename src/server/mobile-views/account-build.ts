@@ -36,7 +36,7 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
   if (h.proposals.length) blocks.push({ t: 'list', title: 'Proposals waiting for you', items: h.proposals.map((p) => ({ id: p.token, title: `${p.number} ${p.project_name}`, detail: `${money(p.total_cents, p.currency)}, open until ${longDate(p.expires_at)}`, trailing: 'Open', to: `/proposal/${p.token}` })) });
   blocks.push({ t: 'h2', text: 'Your projects' });
   if (h.projects.length) for (const p of h.projects) blocks.push({ t: 'card', to: `/account/projects/${p.id}`, blocks: [
-    { t: 'h3', text: p.project_name }, { t: 'quiet', text: `${p.number} . ${STATUS[p.status] ?? p.status}` },
+    { t: 'h3', text: p.project_name }, { t: 'quiet', text: `${p.number} · ${STATUS[p.status] ?? p.status}` },
     ...(p.next ? [{ t: 'p', text: `Next: ${p.next.title}${p.next.due_on ? `, ${longDate(p.next.due_on)}` : ''}` } as Block] : []),
     ...(p.to_answer > 0 ? [note(`${p.to_answer} waiting for your answer`, 'warn')] : []),
     ...(p.open_cents > 0 ? [{ t: 'p', text: `Due: ${money(p.open_cents, p.currency)}` } as Block] : [])] });
@@ -66,19 +66,19 @@ const changeLine = (s: Project['changes'][number], cur: string) => s.status === 
 export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   const open = !['closed', 'cancelled'].includes(p.status);
   const b: Block[] = [{ t: 'button', label: 'Projects', to: '/account', kind: 'quiet' },
-    { t: 'p', text: `${p.number} . ${STATUS[p.status] ?? p.status}${p.lead ? ` . Your lead: ${p.lead}` : ''}${p.starts_on ? ` . Started ${longDate(p.starts_on)}` : ''}` }];
+    { t: 'p', text: `${p.number} · ${STATUS[p.status] ?? p.status}${p.lead ? ` · Your lead: ${p.lead}` : ''}${p.starts_on ? ` · Started ${longDate(p.starts_on)}` : ''}` }];
   if (p.proposal.token) b.push(card(note('Next: sign the statement of work and pay the deposit.', 'warn'), { t: 'button', label: 'Sign and pay', to: `/proposal/${p.proposal.token}` }));
   b.push({ t: 'h2', text: 'Milestones' }, { t: 'button', label: 'Add the dates to my calendar', act: act('file', 'Add the dates to my calendar', { params: { kind: 'calendar', id: p.id } }), kind: 'quiet' });
   if (walletOn) b.push({ t: 'button', label: 'Add to Apple Wallet', act: act('file', 'Add to Apple Wallet', { params: { kind: 'wallet', id: p.id } }), kind: 'quiet' });
   if (p.milestones.length) for (const m of p.milestones) {
-    const inner: Block[] = [{ t: 'h3', text: m.title }, { t: 'quiet', text: `${MS[m.status] ?? m.status}${m.due_on ? ` . ${longDate(m.due_on)}` : ''}` }, ...(m.note ? [{ t: 'p', text: m.note } as Block] : [])];
+    const inner: Block[] = [{ t: 'h3', text: m.title }, { t: 'quiet', text: `${MS[m.status] ?? m.status}${m.due_on ? ` · ${longDate(m.due_on)}` : ''}` }, ...(m.note ? [{ t: 'p', text: m.note } as Block] : [])];
     if (m.status === 'review') inner.push({ t: 'button', label: 'Approve', act: act('milestone_answer', 'Approve', { params: { id: m.id, approve: true } }) },
       { t: 'form', id: `chg-${m.id}`, fields: [{ id: 'body', kind: 'long', label: 'What should we change?', required: true }], submit: act('milestone_answer', 'Ask for changes', { kind: 'quiet', params: { id: m.id, approve: false } }) });
     b.push(card(...inner));
   } else b.push({ t: 'quiet', text: 'Your lead adds the milestones and their dates here.' });
 
   b.push({ t: 'h2', text: 'Invoices' });
-  if (p.invoices.length) for (const i of p.invoices) b.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents, p.currency)} . ${i.status === 'paid' ? 'Paid' : `Due ${longDate(i.due_on)}`}` },
+  if (p.invoices.length) for (const i of p.invoices) b.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents, p.currency)} · ${i.status === 'paid' ? 'Paid' : `Due ${longDate(i.due_on)}`}` },
     { t: 'button', label: 'PDF', act: act('file', 'PDF', { params: { kind: 'invoice', id: i.id } }), kind: 'quiet' },
     ...(i.status === 'open' && !(i.kind === 'deposit' && p.proposal.token) ? [{ t: 'button', label: `Pay ${money(i.total_cents - i.paid_cents, p.currency)}`, act: act('pay', 'Pay', { params: { invoice_id: i.id } }) } as Block] : [])));
   else b.push({ t: 'quiet', text: 'No invoices yet.' });
@@ -228,10 +228,10 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
   const accepted = v.status === 'accepted', signed = !!v.project?.signed, dep = v.project?.deposit ?? null;
   const step = !accepted && !v.live ? 'closed' : !signed ? 'sign' : dep && dep.status === 'open' ? 'pay' : 'done';
   const b: Block[] = [{ t: 'quiet', text: `Reference ${v.number}` },
-    { t: 'badges', items: ([['1. Accept and sign', 'sign'], ['2. Pay the deposit', 'pay'], ['3. Work starts', 'done']] as const).map(([text, s]) => ({ text, ...(step === s ? { tone: 'accent' as const } : {}) })) }];
+    { t: 'badges', items: ([['1. Accept and sign', 'sign'], ['2. Pay the deposit', 'pay'], ['3. Work starts', 'done']] as const).map(([text, s], i, all) => ({ text, ...(step === s ? { tone: 'accent' as const } : i < all.findIndex((x) => x[1] === step) ? { tone: 'ok' as const } : {}) })) }];
   if (step === 'closed') b.push(note(`${v.status === 'withdrawn' ? 'This proposal was withdrawn.' : 'This proposal is no longer open.'} Reply to the proposal email and we send you a fresh one.`));
   b.push({ t: 'h2', text: 'What we will do' }, ...(v.summary ? [{ t: 'p', text: v.summary } as Block] : []),
-    { t: 'list', items: v.lines.map((l, i) => ({ id: String(i), title: l.name, detail: [l.detail, `Qty ${l.qty}`].filter(Boolean).join(' . '), trailing: money(l.amount_cents, v.currency) })) },
+    { t: 'list', items: v.lines.map((l, i) => ({ id: String(i), title: l.name, detail: [l.detail, `Qty ${l.qty}`].filter(Boolean).join(' · '), trailing: money(l.amount_cents, v.currency) })) },
     { t: 'kv', rows: [['Project price', money(v.subtotal_cents, v.currency)], ...(v.tax_cents > 0 ? [['HST', money(v.tax_cents, v.currency)] as [string, string]] : []), ['Total', money(v.total_cents, v.currency)]] },
     { t: 'quiet', text: `Deposit to start: ${v.deposit_pct} percent of the project price${v.tax_cents > 0 ? ', with its HST' : ''}. The rest is invoiced on delivery.${v.expires_at && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ''}` });
   if (v.milestones.length) b.push({ t: 'h3', text: 'Milestones' }, { t: 'list', items: v.milestones.map((m, i) => ({ id: String(i), title: `Week ${m.week}: ${m.title}` })) });

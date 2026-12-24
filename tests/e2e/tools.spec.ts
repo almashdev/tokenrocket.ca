@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, noOverflow, signIn } from './helpers.ts';
+import { checkPage, noOverflow, signIn, freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
@@ -17,6 +18,9 @@ export async function checkPage(page: Page, path: string, o: { thirdParty?: bool
   expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ").slice(0, 300)}`), `${path} accessibility`).toEqual([]);
   if (!o.thirdParty) expect(foreign, `${path} loads nothing third-party`).toEqual([]);
 }
+
+/** Every test comes from one address, and a whole run is faster than an hour: each test starts as a visitor who has tried nothing yet. */
+export const freshVisitor = (): void => { execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qc', 'delete from app.rate_limit_hits where true'], { stdio: 'ignore' }); };
 
 /** Signs in through the fake hub as the role (the hub's two-step sign-in is part of its assertion). */
 export async function signIn(page: Page, role: 'admin' | 'sales' | 'delivery' | 'finance'): Promise<void> {

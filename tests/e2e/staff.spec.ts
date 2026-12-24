@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, closeNews, noOverflow, panelFits, signIn, tablesFit } from './helpers.ts';
+import { checkPage, closeNews, noOverflow, panelFits, signIn, tablesFit, freshVisitor } from './helpers.ts';
 import { investorLink, investorPages, portalPages, seedPortal, sql } from './portal-pages.ts';
+
+test.beforeEach(freshVisitor);
 
 // The crawl as every role: each role opens every page its menu offers and every detail page under it (portal-pages.ts reads
 // the app directory, so a new page is in it by itself): one h1, its own tab title, readable contrast, nothing cut off.

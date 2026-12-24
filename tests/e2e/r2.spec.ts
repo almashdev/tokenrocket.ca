@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { checkPage, signIn } from './helpers.ts';
+import { checkPage, signIn, freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 // R2 end to end: Sales write and send one proposal; the client accepts, signs the statement of work and pays the
 // deposit in crypto on its payment page (a fake chain plays the wallet); the project is booked everywhere; the client

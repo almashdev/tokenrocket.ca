@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { PUBLIC_PAGES, checkPage } from './helpers.ts';
+import { PUBLIC_PAGES, checkPage, freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 for (const path of PUBLIC_PAGES) {
   test(`public page ${path}: one h1, fits the screen, accessible, first-party only`, async ({ page }) => { await checkPage(page, path); });

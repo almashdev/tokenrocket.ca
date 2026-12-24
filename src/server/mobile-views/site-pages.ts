@@ -218,7 +218,7 @@ export function moreDoc(): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country'), r('crypto', 'Marketing help by coin', '/crypto')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);
@@ -229,7 +229,7 @@ export function searchDoc(q: string, hits: Hit[], groups: Record<string, string>
   const keys = Object.keys(groups);
   const blocks: Block[] = term
     ? keys.map((g) => ({ g, rows: hits.filter((h) => h.g === g) })).filter((x) => x.rows.length).map((x): Block => ({ t: 'list', title: groups[x.g], items: x.rows.map((h) => ({ id: h.h, title: h.t, detail: h.s, to: h.h })) }))
-    : [{ t: 'p', text: 'Pull down and tap Search to look for a service, a page or sign in.' }];
+    : [{ t: 'p', text: 'Type in the search bar to look for a service, a page or sign in.' }];
   if (term && !hits.length) blocks.push({ t: 'list', items: [], empty: 'Nothing matches that. Try a service name, "faq" or "sign in".' });
   return doc('Search', '/search', blocks, { search: true });
 }

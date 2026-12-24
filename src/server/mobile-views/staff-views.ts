@@ -200,7 +200,11 @@ export function bugReports(r: { reports: Bug[]; counts: Record<string, number> }
     list((['new', 'triaged', 'fixed', 'wont_fix'] as const).map((k) => ({ id: k, title: BUG_STATUS[k], trailing: String(r.counts[k] ?? 0), to: `/staff/bug-reports?status=${k}` })), ''),
     { t: 'quiet', text: `Showing ${st === 'open' ? 'new and triaged' : st.replace('_', ' ')} reports.` },
     ...(st === 'open' ? [] : [go('Show open ones', '/staff/bug-reports')]),
-    list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [BUG_STATUS[b.status], b.page_path, b.reporter?.name, when(b.created_at)].filter(Boolean).join(', '), badge: { text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, to: `/staff/bug-reports/${b.id}` })), 'No reports here.')
+    list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [BUG_STATUS[b.status], b.page_path, b.reporter?.name, when(b.created_at)].filter(Boolean).join(', '), badge: { text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, to: `/staff/bug-reports/${b.id}` })), 'No reports here.'),
+    section('Report a problem', [{ t: 'quiet', text: 'Tell us what went wrong. Pictures help: take a screenshot first. On an iPhone, save it to Files so you can pick it here.' }, form('report', [
+      txt('happened', 'What happened (at least 30 characters)', { kind: 'long', required: true }), txt('expected', 'What you expected (optional)', { kind: 'long' }), txt('steps', 'How to make it happen again (optional)', { kind: 'long' }), txt('screen', 'Which screen (optional)', { hint: 'For example Projects' }),
+      { ...sel('severity', 'How bad is it', [['blocks_work', 'Blocks my work'], ['annoying', 'Annoying'], ['cosmetic', 'Cosmetic']], 'annoying'), required: true } as Field,
+      ...[1, 2, 3].map((n): Field => ({ id: `picture_${n}`, kind: 'file', label: `Picture ${n} (optional)`, accept: 'image/*', maxBytes: 5 * 1024 * 1024 }))], a('report', 'Send the report', {}, 'primary'))])
   ], { pull: [{ id: 'open', label: 'Open', to: '/staff/bug-reports' }, { id: 'fixed', label: 'Fixed', to: '/staff/bug-reports?status=fixed' }] });
 }
 /** `shots`: signed links to the report's pictures (made on the server, 5 minutes), in order. */
@@ -271,7 +275,7 @@ export function guide(guides: GuideRead[], portal?: string): ViewDoc {
 // ---- Leads ---------------------------------------------------------------------------------------------------------------------
 const leadTitle = (l: { project_name: string | null; source: string }) => l.project_name ?? (l.source === 'missed_call' ? 'Missed call' : 'Lead');
 export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' { return q.tab === 'mine' || q.tab === 'all' ? q.tab : q.status ? 'all' : 'pool'; }
-export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all'): ViewDoc {
+export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all', role = 'admin'): ViewDoc {
   const TABS: Array<[string, string]> = [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads']];
   return doc('Leads', '/staff/leads', [
     { t: 'chips', items: TABS.map(([id, label]) => ({ label: `${label}${id === 'pool' ? ` (${r.pool})` : ''}`, to: `/staff/leads?tab=${id}`, on: tab === id })) },
@@ -280,7 +284,7 @@ export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine'
       kv([['Contact', [l.name, l.email ?? l.phone].filter(Boolean).join(', ')], ['Stage', l.stage], ['Budget', l.budget_band], ['Received', when(l.created_at)], ['Owner', l.owner_id ? (l.mine ? 'You' : l.owner_name) : 'Open pool']]),
       l.owner_id ? null : btn(a('lead_claim', 'Claim', { id: l.id }, 'primary'))], `/staff/leads/${l.id}`))
       : [{ t: 'quiet', text: tab === 'pool' ? 'The pool is empty. New enquiries land here first.' : 'No leads in this list yet.' } as Block])
-  ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat([{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }]) });
+  ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat(role === 'admin' || role === 'sales' ? [{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }] : []) });
 }
 export interface Lead extends LeadRow { telegram: string | null; form: string; chain: string | null; services: string[]; claimed_at: string | null; first_reply_at: string | null; next_step: string | null; country: string | null
   phone_unlocked?: boolean; phone_ask_open?: boolean; phone_unlocks?: Array<{ staff_id: string; name: string; since: string; by: string | null; reason: string | null }> | null; phone_people?: Array<{ id: string; name: string }> | null

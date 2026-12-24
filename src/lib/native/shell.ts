@@ -5,5 +5,8 @@ export type { AppPlatform, AppShell } from '@almash/kit/native/shell';
 
 const shell = nativeShell({ uaName: 'TokenRocketApp', appId: 'ca.tokenrocket.app', hosts: ['tokenrocket.ca', 'www.tokenrocket.ca'],
   // downloads stay in the browser so the file opens; /app/* (the staff sign-in callback) opens in the app
-  excludePaths: ['/account/documents/*', '/account/invoices/*', '/account/projects/*/wallet', '/account/projects/*/calendar', '/investor/file/*', '/investor/documents/*'] });
+  excludePaths: ['/account/documents/*', '/account/invoices/*', '/account/projects/*/wallet', '/account/projects/*/calendar', '/investor/file/*', '/investor/documents/*', '/investor/send-link', '/investor/sign-out',
+    '/staff/invoices/*', '/staff/documents/*', '/staff/payments/export', '/staff/accounting/export', '/staff/bug-reports/shot', '/admin/company-documents/file', '/admin/investors/version/*',
+    // a referral link counts the visit on the website, and the website's own Search Console connect finishes there
+    '/r/*', '/admin/seo/connect', '/admin/seo/callback', '/robots.txt', '/indexnow.txt', '/healthz'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

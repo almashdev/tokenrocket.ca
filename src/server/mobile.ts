@@ -11,6 +11,7 @@ import { mobileInvestor } from './mobile-views/account-investor';
 import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
 import './mobile-views/all';
 import { ApiRefusal } from './mobile-views/refusal';
+import { errorDoc } from './mobile-views/error-doc';
 export { ApiRefusal };
 
 // The mobile API for the TokenRocket app (apps/tokenrocket-native), clients only. One catch-all route. The bearer token is
@@ -37,7 +38,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     if (build < MIN_BUILD) throw new ApiRefusal('update_app', 'Please update the TokenRocket app.', 426);
     const route = `${req.method} /${path.join('/')}`;
     const ip = await rateKey(req.headers);
-    const okRate = await rpc<boolean>('rate_check', { p_key: `m:${ip}`, p_max: route.includes('/auth/') ? 20 : 240, p_window: '1 minute' }).catch(() => false);
+    // sign-in tries have a count of their own, so looking around the app first never locks anyone out of signing in
+    const auth = route.includes('/auth/');
+    const okRate = await rpc<boolean>('rate_check', { p_key: `${auth ? 'ma' : 'm'}:${ip}`, p_max: auth ? 20 : 240, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
     // a form with a file from the phone comes as multipart (a File value, its type read from the bytes by the act), the rest as JSON
     const multipart = /^multipart\/form-data/i.test(req.headers.get('content-type') ?? '');
@@ -52,7 +55,8 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       if (hit.def.auth === 'investor') { const iv = await mobileInvestor(req); if (!iv) throw new ApiRefusal('auth', 'Sign in again.', 401); ctx.investor = iv; }
       if (hit.def.auth === 'staff' || hit.def.auth === 'admin') {
         const st = await mobileStaff(req);
-        if (!st || (hit.def.auth === 'admin' && st.role !== 'admin')) throw new ApiRefusal('auth', 'Sign in again.', 401);
+        if (!st) throw new ApiRefusal('auth', 'Sign in again.', 401);
+        if (hit.def.auth === 'admin' && st.role !== 'admin') throw new ApiRefusal('refused', 'This page is for Admins.', 403);
         ctx.staff = st;
       }
       const act = ctx.query.get('act');
@@ -130,7 +134,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     }
     return { status: 200, body: { ok: true, data } };
   } catch (e) {
-    if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } };
-    return { status: 422, body: { ok: false, code: 'refused', error: e instanceof DbError ? e.message : 'That did not work. Try again.' } };
+    const [status, code, error] = e instanceof ApiRefusal ? [e.status, e.code, e.message] as const : [422, 'refused', e instanceof DbError ? e.message : 'That did not work. Try again.'] as const;
+    // a page that cannot open answers a page too (the kit's ViewScreen draws `doc`), so nobody is left at a dead end
+    const doc = req.method === 'GET' && path[0] === 'v' && (e instanceof ApiRefusal || e instanceof DbError) ? errorDoc(code, error, `/${path.slice(1).join('/')}`) : null;
+    return { status, body: { ok: false, code, error, ...(doc ? { doc } : {}) } };
   }
 }

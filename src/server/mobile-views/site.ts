@@ -12,12 +12,14 @@ import { learn } from '@/features/learn/server';
 import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
 import { openRoles } from '@/server/careers';
 import { publishedNote, publishedNotes } from '@/server/notes';
+import { env } from '@/lib/env';
 import { kickEmail } from '@/server/email-pipeline';
 import { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } from '@/lib/seo-grid/crypto';
 import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { parseMods } from '@/lib/seo-grid/grid';
 import type { Family, SeoPage } from '@/features/seo-pages/types';
 import { refuse, view, type Ctx } from './index';
+import { POW_S, newQuestion, rightAnswer } from './bot-check-logic';
 import { aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
@@ -85,9 +87,10 @@ pub('/in/:place', async (c) => {
 });
 
 // ---- the enquiry form: contact, and the home page's own copy -----------------------------------------------------------------
-// The website checks a person with Turnstile, which cannot run in an app. The app's path is a public POST (no token) protected by:
-// the dispatcher's per-address limit, app.rate_check per install (5 an hour, the install id is a random id the app keeps in its
-// Keychain or Keystore), and capture_enquiry's own per-address limit (10 an hour, the same key as the website uses).
+// The website checks a person with Turnstile, which needs a web page. The app's path is a public POST (no token) protected by its
+// own bot check (bot-check-logic.ts: a small piece of work the phone does for each form, good once), the dispatcher's per-address
+// limit, app.rate_check per install (5 an hour, a random id the app keeps in its Keychain or Keystore), and capture_enquiry's own
+// per-address limit (10 an hour, the same key as the website uses).
 const FIELDS = ['name', 'email', 'project_name', 'stage', 'budget_band', 'timeline', 'launch_date', 'chain', 'message', 'telegram', 'heard_from'] as const;
 const INSTALL = /^[0-9a-f-]{36}$/;
 const country = (c: Ctx): string | null => (c as Ctx & { country?: string | null }).country ?? null;
@@ -101,6 +104,9 @@ function enquiryParams(b: Record<string, unknown>): Record<string, unknown> {
 async function gate(c: Ctx, what: string, max: number): Promise<void> {
   const install = typeof c.body.install === 'string' && INSTALL.test(c.body.install) ? c.body.install : '';
   if (!install) refuse('bad_request', 'Close the app and open it again, then try once more.', 400);
+  const used = rightAnswer(c.body.question, c.body.answer, env.sessionSecret);
+  const human = !!used && await rpc<boolean>('sso_jti_remember', { p_jti: `pow:${used}`, p_expires: new Date(Date.now() + (POW_S + 60) * 1000).toISOString() });
+  if (!human) refuse('refused', 'The safety check did not finish. Your answers are still here: try again.', 422);
   const ok = await rpc<boolean>('rate_check', { p_key: `${what}:${install}`, p_max: max, p_window: '1 hour' }).catch(() => false);
   if (!ok) refuse('rate', 'Too many tries from this phone. Try again in an hour, or write to us on Telegram.', 429);
 }
@@ -109,6 +115,8 @@ pub('/contact', async (c) => {
   const draft = /^[0-9a-f]{64}$/.test(t) ? await rpc<Record<string, unknown> | null>('draft_read', { p_token: t }).catch(() => null) : null;
   return contactDoc(s, { draft, token: !!t, service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
 }, {
+  // the bot check's question for one form; the app answers it with the send or the save
+  check: async () => (env.sessionSecret ? { reload: false, ...newQuestion(env.sessionSecret) } : refuse('refused', 'The form is not ready on this server yet.', 503)),
   send: async (c) => {
     await gate(c, 'enq', 5);
     const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';

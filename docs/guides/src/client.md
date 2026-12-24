@@ -55,11 +55,12 @@ Scale | We keep what works going after launch.
 
 1. Open **Client sign-in** at the foot of any page and enter your email address.
 2. Press the button in the email we send. The link works once, for 20 minutes.
-3. **Projects** shows each project, what is next and what is due.
+3. **Waiting for you** lists what needs your answer: a proposal, a deliverable, a price, an invoice. Below it, each project shows its progress and its latest results.
 4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.
 5. Pay an invoice in crypto with its pay button, and open its PDF any time.
 6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**.
 7. Write to the team under Messages and press **Send message**.
+8. **Download my statement of account (PDF)** lists every invoice and payment.
 
 | You get an email, and the same update in your account, when | |
 | --- | --- |
@@ -67,14 +68,31 @@ Scale | We keep what works going after launch.
 | You pick a coin (the amount and address) | We see your transfer, and when it is confirmed |
 | Less or more than asked arrives | The held amount expires before a transfer |
 | A milestone is done or ready for your approval | An invoice is issued, or past its due date |
+| Your weekly results are ready, or corrected | A case study waits for your approval |
 | A refund is sent, with its transaction | We never send text messages |
+
+## Your weekly results {#results}
+> blurb: The figures, their sources and what is next.
+
+1. While the work is live, your lead publishes a report each week. Open it from your project with **Open the results**.
+2. Each figure shows its number, the change since the last report, its line over the weeks and where it comes from.
+3. Older reports are under Every week. Press **Print or save as PDF** to keep one.
+4. If we got a number wrong, we correct it and say what changed at the top of the report.
+
+## A case study about your project {#case-study}
+> blurb: Nothing is published unless you approve it.
+
+1. After delivery we may ask to share your project. Open the link in the email.
+2. Change any words you like. Choose to show your name or stay anonymous.
+3. Press **Approve this text**, or **No, do not publish it**. What you approve is exactly what we publish.
+4. Changed your mind later? Open the same link and press **Withdraw the case study**. It leaves the site at once.
 
 ## Paying in crypto {#crypto}
 > blurb: Coins, networks, exact amounts and confirmations.
 
 1. On the payment page, pick a coin and network, for example USDC on Base or USDT on Tron.
-2. Send exactly the amount shown to the address shown. Its last digits tell us the payment is yours. Scan the QR code or press **Copy**.
-3. Send on the network shown only. A coin sent on another network can be lost.
+2. Send exactly the amount shown to the address shown. Its last digits tell us the payment is yours. Scan the QR code, press **Open in my wallet** on a phone, or press **Copy**. If your wallet does not read the code, press **Code with the address only** and type the amount.
+3. Send that coin on that network only: anything else can be lost. Before you confirm, check the amount and the first and last characters of the address.
 4. Network fees are yours: if your wallet or exchange takes its fee from the amount, send a little more.
 5. The amount is held for the time shown. After that, pick a coin again for a fresh amount.
 6. The page shows when we see your transfer and counts its confirmations. Your receipt comes by email.
@@ -84,6 +102,7 @@ Scale | We keep what works going after launch.
 | Less arrives than asked | We credit it; pick a coin for the rest |
 | More arrives than asked | We send the extra back to an address you give us, or keep it toward your next invoice |
 | You paid after the held time | It is still credited at the held rate; we settle any gap with you |
+| It does not show, or you used another network | Do not send again. Open **I paid, but it does not show here** and give us the transaction hash |
 
 ## Notifications {#notifications}
 > blurb: Choose which emails and app alerts you get, and when.

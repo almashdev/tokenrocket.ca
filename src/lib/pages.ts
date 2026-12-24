@@ -1,4 +1,4 @@
-import type { SiteData } from './site-types';
+import { cases, publicReviews, type SiteData } from './site-types.ts';
 
 // Every indexable page with its own title and description: the sitemap, llms.txt and the meta unit test read this list.
 export interface PageInfo { path: string; title: string; description: string; lastmod?: string | null; label: string }
@@ -18,11 +18,24 @@ export const FIXED_PAGES: PageInfo[] = [
   { path: '/terms', label: 'Terms of Use', title: 'TokenRocket Terms of Use', description: 'The terms for using the TokenRocket website, including our notice that nothing here is financial, investment or legal advice.' }
 ];
 
+export const CASES_PAGE: PageInfo = { path: '/case-studies', label: 'Case studies', title: 'Web3 Marketing Case Studies', description: 'Real TokenRocket projects: the challenge, what we did and the results, each approved by the client and with the source of every figure.' };
+export const REVIEWS_PAGE: PageInfo = { path: '/reviews', label: 'Client reviews', title: 'TokenRocket Client Reviews', description: 'What clients say about working with TokenRocket after their project was delivered. Published in their own words, with a name only if they allow it.' };
+/** A case study's description: its challenge, cut at a word to fit a search result. */
+export function caseSummary(challenge: string): string {
+  const t = challenge.replace(/\s+/g, ' ').trim();
+  return t.length <= 155 ? (t.length >= 70 ? t : `${t} Read what we did and the results.`.slice(0, 155)) : `${t.slice(0, 152).replace(/\s+\S*$/, '').replace(/[.,;:]$/, '')}...`;
+}
+/** The pages of real work, listed only while something is published. */
+export const workPages = (s: Pick<SiteData, 'case_studies' | 'reviews'>): PageInfo[] => [
+  ...(cases(s).length ? [{ ...CASES_PAGE, lastmod: cases(s).map((c) => c.updated_at).sort().at(-1) }] : []), ...(publicReviews(s) ? [{ ...REVIEWS_PAGE, lastmod: publicReviews(s)!.rows[0]?.at ?? null }] : []),
+  ...cases(s).map((c) => ({ path: `/case-studies/${c.slug}`, label: c.title, title: c.title, description: caseSummary(c.challenge), lastmod: c.updated_at }))];
+
 export function allPages(s: SiteData): PageInfo[] {
   const at = s.content_at;
   return [
     ...FIXED_PAGES.map((p) => ({ ...p, lastmod: p.path === '/privacy' || p.path === '/terms' ? s.legal.find((l) => `/${l.code}` === p.path)?.published_at ?? at : at })),
-    ...s.services.map((v) => ({ path: `/services/${v.slug}`, label: v.title, title: v.seo_title, description: v.seo_description, lastmod: v.updated_at }))
+    ...s.services.map((v) => ({ path: `/services/${v.slug}`, label: v.title, title: v.seo_title, description: v.seo_description, lastmod: v.updated_at })),
+    ...workPages(s)
   ];
 }
 export const pageInfo = (path: string): PageInfo => FIXED_PAGES.find((p) => p.path === path)!;

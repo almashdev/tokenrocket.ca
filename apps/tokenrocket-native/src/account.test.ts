@@ -28,7 +28,7 @@ test('a session change reaches every listener until it stops listening', () => {
 });
 test('every account route has a screen and the bespoke ones win', () => {
   const pats = accountRoutes.map(([r]) => r);
-  for (const p of ['/account', '/account/projects/abc', '/account/profile', '/account/notifications', '/account/delete', '/account/sign-in', '/account/verify',
-    '/investor', '/investor/documents', '/investor/updates', '/investor/sign-in', `/investor/in/${'a'.repeat(43)}`, '/pay/tok', '/proposal/tok', '/review/tok', '/my-request/tok', '/unsubscribe'])
+  for (const p of ['/account', '/account/projects/abc', '/account/projects/abc/reports', '/account/profile', '/account/notifications', '/account/delete', '/account/sign-in', '/account/verify',
+    '/investor', '/investor/documents', '/investor/updates', '/investor/sign-in', `/investor/in/${'a'.repeat(43)}`, '/pay/tok', '/proposal/tok', '/review/tok', '/approve/tok', '/my-request/tok', '/unsubscribe'])
     assert.ok(pats.some((r) => matches(r, p)), p);
 });

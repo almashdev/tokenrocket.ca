@@ -28,6 +28,8 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
 | **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
 | **Reviews** | Admin, Delivery, Sales | Ask for reviews and read them |
+| **Results reports** | Everyone reads, the delivery lead and Admin write | The weekly report each client gets |
+| **Case studies** | Admin, Delivery, Sales | Write one, send it to the client, publish it (Admin) |
 | **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
 | **Bug reports** | Everyone | Problems you reported and where they stand |
 | **Alerts** | Everyone | Your alerts and your quiet hours |
@@ -121,6 +123,24 @@ Won or lost | The client said yes or no.
 | cancelled | Ended by an Admin, with the reason |
 
 > Good to know: Delivery takes live projects. Sales keep new enquiries, proposals and pricing.
+
+## Weekly results reports {#reports}
+> blurb: For Delivery: figures with their sources, every week.
+
+1. Open **Results reports**, then the project. Last week's figures are listed: type this week's numbers.
+2. Each figure needs a number, a unit and where it comes from: a link or a short note. Without a source it does not save.
+3. Write what happened and what is next. Press **Save draft**, or **Publish to the client**.
+4. A mistake in a published report: open **Correct this report**, change it and write what you corrected. The client sees the note.
+
+> Important: only real, checked numbers. A live project with no report for 8 days gives its lead a to-do.
+
+## Case studies {#case-studies}
+> blurb: Real work, published only with the client's approval.
+
+1. Open **Case studies** and press **Start a case study** on a delivered project.
+2. Write the title, the challenge and what we did. Tick the figures to show: they come from published reports.
+3. Press **Save and send to the client**. They can change words, choose to be named or anonymous, approve or decline.
+4. Once they approve, an Admin presses **Publish on the site**. Any later change needs a new approval.
 
 ## Changes to the scope {#changes}
 > blurb: Price a change; the client accepts it in their account.

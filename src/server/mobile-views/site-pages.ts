@@ -2,8 +2,10 @@
 // app draws. Pure (no database, no server-only import), so node --test covers every one. Text is the website's own text.
 import type { Block, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, longDate, mdBlocks } from './site-text.ts';
+import type { PublicCase } from '../case-studies.ts';
+import { figureText, numText, sourceText } from '../../features/account/reports.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
-import { list as settingList, options, setting, telegramUrl, type Legal, type Service, type SiteData } from '../../lib/site-types.ts';
+import { cases, list as settingList, options, publicReviews, setting, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
 
 /** The pull-down tray on every public screen: start a project, live chat, search. */
 export const PULL: PullAct[] = [
@@ -76,6 +78,7 @@ export function homeDoc(s: SiteData): ViewDoc {
     kicker('How It Works'), { t: 'h2', text: 'Four Steps. One Trajectory.' }, { t: 'steps', items: PROCESS },
     kicker('Results'), { t: 'h2', text: 'Proven Execution. Real Outcomes.' },
     ...(s.stats.length ? [{ t: 'stats', items: s.stats.map((x) => ({ label: x.label, value: `${formatNumber(x.value)}${x.suffix}` })) } as Block] : [{ t: 'list', items: REPORTED.map((x, i) => ({ id: String(i), title: x })) } as Block]),
+    ...proof(s),
     kicker('About'), { t: 'h2', text: 'Built for the Crypto-Native World' },
     { t: 'p', text: "TokenRocket was founded by a team of crypto-native marketers, community builders, and growth strategists who have been in the trenches since 2017. We've seen bull runs and bear markets, rug pulls and moonshots." },
     { t: 'p', text: "We know what works because we've done it ourselves. Our approach combines deep Web3 expertise with battle-tested growth frameworks that actually move the needle. No vanity metrics. No empty promises." },
@@ -96,6 +99,25 @@ export function servicesDoc(s: SiteData): ViewDoc {
     { t: 'p', text: 'Not sure which fits? Tell us about your project and we will recommend a starting point.' }, link('Tell us about your project', '/contact', 'primary')
   ]);
 }
+const caseCard = (c: CaseCard): Block => ({ t: 'card', to: `/case-studies/${c.slug}`, blocks: [{ t: 'quiet', text: c.name ?? 'A TokenRocket client' }, { t: 'h3', text: c.title }, ...(c.result ? [{ t: 'p', text: `${figureText(c.result)} ${c.result.label}` } as Block] : []), { t: 'quiet', text: c.challenge }] });
+const reviewCard = (r: PublicReviews['rows'][number]): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${r.rating} out of 5` }, ...(r.body ? [{ t: 'p', text: r.body } as Block] : []), { t: 'quiet', text: `${r.name ?? 'A TokenRocket client'}, ${longDate(r.at)}` }] });
+/** Real work, as on the website: nothing published, nothing shown. */
+const proof = (s: SiteData): Block[] => {
+  const c = cases(s), r = publicReviews(s);
+  return !c.length && !r ? [] : [{ t: 'h2', text: "From our clients' projects" }, ...c.slice(0, 2).map(caseCard), ...(c.length ? [link('All case studies', '/case-studies')] : []), ...(r ? [...r.rows.slice(0, 2).map(reviewCard), link(`All ${r.count} reviews`, '/reviews')] : [])];
+};
+export const casesDoc = (s: SiteData): ViewDoc | null => (cases(s).length ? doc('Case studies', '/case-studies', [kicker('Our work'), { t: 'p', text: 'Real projects. Each client read and approved the text, and every figure comes from a weekly report we published to them. Results differ from project to project.' }, ...cases(s).map(caseCard), link('Start a project', '/contact', 'primary')]) : null);
+export function reviewsDoc(s: SiteData): ViewDoc | null {
+  const r = publicReviews(s);
+  return r ? doc('Client reviews', '/reviews', [{ t: 'p', text: `${r.average} out of 5 across ${r.count} published reviews. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.` }, ...r.rows.map(reviewCard)]) : null;
+}
+export function caseStudyDoc(c: PublicCase): ViewDoc {
+  return doc(c.title, `/case-studies/${c.slug}`, [kicker('Case study'), { t: 'quiet', text: `${c.name ?? 'A TokenRocket client who asked to stay anonymous'}. Published ${longDate(c.published_at)}.` },
+    { t: 'h2', text: 'Results' }, ...c.results.map((f): Block => ({ t: 'card', blocks: [{ t: 'stats', items: [{ label: f.label, value: numText(f.value), unit: f.unit }] },
+      f.source_url ? { t: 'rich', quiet: true, parts: [{ text: `Week of ${longDate(f.week_start)}. Source: ` }, { text: sourceText({ ...f, id: '' }), to: f.source_url }] } : { t: 'quiet', text: `Week of ${longDate(f.week_start)}. Source: ${f.source_note ?? 'our report to the client, kept private at their request'}` }] })),
+    { t: 'h2', text: 'The challenge' }, { t: 'p', text: c.challenge }, { t: 'h2', text: 'What we did' }, { t: 'p', text: c.work }, ...(c.quote ? [{ t: 'panel', blocks: [{ t: 'p', text: c.quote }, { t: 'quiet', text: c.quote_by ?? c.name ?? 'The client' }] } as Block] : []),
+    { t: 'quiet', text: "The client approved this text. Results differ from project to project, and nothing here is about a token's price or value." }, link('Start a project', '/contact', 'primary')]);
+}
 export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string; label: string }>): ViewDoc {
   const bands = options(s, 'form.budget_bands');
   return doc(v.title, `/services/${v.slug}`, [
@@ -106,6 +128,7 @@ export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string
     { t: 'h2', text: 'Pricing' },
     { t: 'p', text: `Every engagement is scoped to the project, so there is no fixed price list. The enquiry form asks for a budget range${bands.length ? ` (${bands.map((b) => b.label).join(', ')} USD)` : ''} and the proposal is built to fit it.` },
     { t: 'h2', text: `Questions about ${v.title.toLowerCase()}` }, { t: 'faq', items: v.faq },
+    ...proof(s),
     { t: 'h2', text: `Request a proposal for ${v.title.toLowerCase()}` }, link('Request a proposal', `/contact?service=${v.slug}`, 'primary'),
     ...(spokes.length ? [{ t: 'h2', text: `${v.title} by chain` } as Block, { t: 'chips', items: spokes.map((o) => ({ label: o.label, to: o.path })) } as Block] : []),
     { t: 'h2', text: 'Related services' }, { t: 'chips', items: s.services.filter((x) => x.slug !== v.slug).map((o) => ({ label: o.title, to: `/services/${o.slug}` })) }
@@ -214,11 +237,11 @@ export function guideDoc(g: GuideLike, slug: string): ViewDoc {
   return doc(g.title, '/guide', [{ t: 'p', text: g.blurb }, { t: 'list', empty: 'The guide has no chapters yet.', items: g.sections.map((x) => ({ id: x.slug, title: x.title, detail: x.blurb, to: `/guide?s=${x.slug}` })) }]);
 }
 /** The "More" tab: everything that is not a tab, one tap away. */
-export function moreDoc(): ViewDoc {
+export function moreDoc(work: Array<[string, string]> = []): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);

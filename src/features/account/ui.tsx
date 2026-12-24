@@ -11,6 +11,11 @@ export const BTN = "inline-flex items-center justify-center min-h-11 px-5 rounde
 export const BTN_QUIET = "inline-flex items-center justify-center min-h-11 px-5 rounded-md border border-white/20 text-white text-sm font-sans font-semibold hover:bg-white/5"
 export const INPUT = "min-h-11 w-full rounded-md bg-white/5 border border-white/15 px-3 text-white font-mono text-sm"
 
+/** How many milestones are done, as words and a bar. */
+export const Progress = ({ done, of }: { done: number; of: number }) => (
+  <div className="space-y-1"><p className="font-mono text-sm text-white/80">{done} of {of} milestones done</p>
+    <div aria-hidden="true" className="h-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-red-600" style={{ width: `${Math.round((done / of) * 100)}%` }} /></div></div>)
+
 /** A client write: the kind, its fields, and where to come back to. */
 export function Act({ kind, back, fields, children, className }: { kind: string; back: string; fields?: Record<string, string>; children: ReactNode; className?: string }) {
   return (

@@ -6,12 +6,14 @@ import { signFileUrl } from '@almash/kit/storage';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { isLinkToken, linkTokenHash, newLinkToken } from '@/lib/link-token';
-import { walletUri } from '@/lib/crypto/amount';
+import { quoteLink } from '@/features/pay/words';
 import { options, site } from '@/lib/site';
 import { DONE } from '@/features/account/words';
 import { readUnsubscribe } from '../unsubscribe-token';
+import type { ProjectReports } from '@/features/account/reports';
+import { answerCase } from '../case-studies';
 import { walletReady } from '../wallet';
-import { acceptAndSign, chooseCoin, payDeposit, payTest, type PayState } from '../actions/pay';
+import { acceptAndSign, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
 import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult } from '@almash/kit/native-app/view';
@@ -34,7 +36,7 @@ const token = (c: Ctx, k = 'token') => { const t = c.params[k] ?? ''; return isL
 function post(kind: string) {
   return async (c: Ctx): Promise<ActResult> => {
     const p: Record<string, unknown> = { kind };
-    for (const k of ['id', 'body', 'company', 'second_name', 'second_email']) if (typeof c.body[k] === 'string') p[k] = str(c.body[k], 4000);
+    for (const k of ['id', 'body', 'company', 'second_name', 'second_email', 'country']) if (typeof c.body[k] === 'string') p[k] = str(c.body[k], 4000);
     if (c.params.id) p.project_id = c.params.id;
     if ('accept' in c.body) p.accept = yes(c.body.accept);
     if ('approve' in c.body) p.approve = yes(c.body.approve);
@@ -54,14 +56,14 @@ async function pay(c: Ctx): Promise<ActResult> {
 /** A file of the client's own: a 5-minute signed link. A PDF is saved in the app and shared (the share sheet); the calendar
  *  file and the Wallet pass open in the phone's own Calendar and Wallet. */
 async function file(c: Ctx): Promise<ActResult> {
-  const kind = c.body.kind, id = str(c.body.id, 36);
+  const kind = c.body.kind, id = kind === 'statement' ? me(c) : str(c.body.id, 36);
   if (!isFileKind(kind) || !/^[0-9a-f-]{36}$/.test(id)) return refuse('bad_request', 'That file was not found.');
   const url = await clientFileLink(kind, me(c), id);
-  return kind === 'invoice' || kind === 'document' ? { file: { url, name: `${kind}-${id.slice(0, 8)}.pdf`, mime: 'application/pdf' } } : { to: url };
+  return kind === 'invoice' || kind === 'document' || kind === 'statement' ? { file: { url, name: `${kind}-${id.slice(0, 8)}.pdf`, mime: 'application/pdf' } } : { to: url };
 }
 const client = async (c: Ctx) => rpc<B.Me>('client_me', { p_client: me(c) });
 
-view({ route: '/account', auth: 'client', acts: { terms: post('terms'), pay },
+view({ route: '/account', auth: 'client', acts: { terms: post('terms'), pay, file },
   get: async (c) => { const [m, h, k] = await Promise.all([client(c), rpc<B.Home>('client_home', { p_client: me(c) }), rpc<B.Check[]>('client_checks', { p_client: me(c) }).catch(() => [])]); return B.homeDoc(m, h, k); } });
 view({ route: '/account/projects/:id', auth: 'client',
   acts: { milestone_answer: post('milestone_answer'), change_answer: post('change_answer'), change: post('change'), message: post('message'), pay, file },
@@ -69,6 +71,10 @@ view({ route: '/account/projects/:id', auth: 'client',
     const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await rpc<B.Project | null>('client_project', { p_client: me(c), p_project: c.params.id }) : null;
     return p ? B.projectDoc(p, walletReady()) : refuse('not_found', 'That project was not found.', 404);
   } });
+view({ route: '/account/projects/:id/reports', auth: 'client', get: async (c) => {
+  const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await rpc<ProjectReports | null>('client_reports', { p_client: me(c), p_project: c.params.id }) : null;
+  return p ? B.reportsDoc(p, c.query.get('week')) : refuse('not_found', 'That project was not found.', 404);
+} });
 view({ route: '/account/updates', auth: 'client', get: async (c) => B.updatesDoc((await rpc<B.Home>('client_home', { p_client: me(c) })).updates) });
 view({ route: '/account/rewards', auth: 'client', get: async (c) => { const r = await rpc<B.Rewards>('client_referral', { p_client: me(c) }); return B.rewardsDoc(r, `${env.appUrl}/r/${r.code}`); } });
 view({ route: '/account/profile', auth: 'client',
@@ -90,19 +96,27 @@ view({ route: '/unsubscribe', auth: 'public',
 view({ route: '/review/:token', auth: 'public',
   get: async (c) => { const t = c.params.token ?? ''; return B.reviewDoc(isLinkToken(t) ? await rpc<{ ok: boolean; done?: boolean; project?: string }>('review_view', { p_token_sha256: await linkTokenHash(t) }) : { ok: false }, t); },
   acts: { submit: async (c) => {
-    await rpc('review_submit', { p_token_sha256: await linkTokenHash(token(c)), p: { rating: Number(c.body.rating) || null, body: str(c.body.body, 2000), show_name: yes(c.body.show_name) }, p_rate_key: c.ip });
+    await rpc('review_submit', { p_token_sha256: await linkTokenHash(token(c)), p: { rating: Number(c.body.rating) || null, body: str(c.body.body, 2000), show_name: yes(c.body.show_name), show_company: yes(c.body.show_company) }, p_rate_key: c.ip });
     return { message: 'Thank you. Your review is with us.' };
   } } });
+const caseAnswer = (what: string, message: string) => async (c: Ctx): Promise<ActResult> => {
+  const b = c.body;
+  await answerCase(token(c), { do: what, sha256: str(b.sha256, 64), title: str(b.title, 200), challenge: str(b.challenge, 3000), work: str(b.work, 6000), quote: str(b.quote, 600), quote_by: str(b.quote_by, 120), show_name: yes(b.show_name), public_name: str(b.public_name, 120), note: str(b.note, 1000) }, c.ip);
+  return { message };
+};
+view({ route: '/approve/:token', auth: 'public',
+  get: async (c) => { const t = c.params.token ?? ''; return B.caseDoc(isLinkToken(t) ? await rpc<B.CaseView | null>('case_view', { p_token_sha256: await linkTokenHash(t) }) : null, t); },
+  acts: { approve: caseAnswer('approve', 'Thank you. The text is approved.'), decline: caseAnswer('decline', 'Thank you. Nothing is published.'), withdraw: caseAnswer('withdraw', 'Withdrawn. It is off the site.') } });
 view({ route: '/my-request/:token', auth: 'public', get: async (c) => {
   const t = c.params.token ?? '';
   const [r, s] = await Promise.all([/^[0-9a-f]{64}$/.test(t) ? rpc<B.Req | null>('my_request', { p_token: t }) : null, site()]);
   return B.myRequestDoc(r, (key, id) => options(s, key).find((o) => o.id === id)?.label ?? id);
 } });
 
-/** The wallet address as QR rows, the same text the website's code holds. */
+/** The payment link (or the bare address on Tron) as QR rows, the same text the website's code holds. */
 function qrRows(q: B.Quote): string[] {
   const code = qrcode(0, 'M');
-  code.addData(walletUri(q.chain, q.address, BigInt(q.amount_units), q.decimals));
+  code.addData(quoteLink(q) ?? q.address);
   code.make();
   const n = code.getModuleCount();
   return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (code.isDark(y, x) ? '1' : '0')).join(''));
@@ -116,6 +130,7 @@ view({ route: '/pay/:token', auth: 'public',
   },
   acts: {
     coin: async (c) => said(await chooseCoin({ ok: true, message: '' }, form({ link: token(c), asset: str(c.body.asset, 30) }))),
+    help: async (c) => said(await payHelp({ ok: true, message: '' }, form({ link: token(c), tx_hash: str(c.body.tx_hash, 120), note: str(c.body.note, 1000) }))),
     test: async (c) => said(await payTest({ ok: true, message: '' }, form({ link: token(c), step: str(c.body.step, 10) })))
   } });
 view({ route: '/proposal/:token', auth: 'public',

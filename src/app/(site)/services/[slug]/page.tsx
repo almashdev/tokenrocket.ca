@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { faq } from "@almash/kit/seo"
+import { Proof } from "@/features/case-studies/Proof"
 import { EnquiryForm } from "@/features/site/enquiry-form"
 import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
-import { options, site } from "@/lib/site"
+import { cases, options, publicReviews, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
 import { seoSpokes } from "@/server/seo-pages"
 
@@ -49,6 +50,7 @@ export default async function ServicePage({ params }: Props) {
         <h2 id="faq" className="text-2xl font-sans font-bold text-white">Questions about {v.title.toLowerCase()}</h2>
         <dl className="space-y-4">{v.faq.map((f) => (<div key={f.q} className="p-4 rounded-xl bg-white/[0.02] border border-white/5"><dt className="font-sans font-semibold text-white">{f.q}</dt><dd className="text-sm text-white/60 font-mono mt-2 leading-relaxed">{f.a}</dd></div>))}</dl>
       </section>
+      <Proof cases={cases(s)} reviews={publicReviews(s)} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal for {v.title.toLowerCase()}</h2>
         <div className="grid"><EnquiryForm {...formProps(s, "service", v.slug)} /></div>

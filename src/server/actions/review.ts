@@ -12,7 +12,7 @@ export async function submitReview(f: FormData): Promise<void> {
   const back = `/review/${encodeURIComponent(token)}`;
   if (!isLinkToken(token)) redirect('/review/none');
   try {
-    await rpc('review_submit', { p_token_sha256: await linkTokenHash(token), p: { rating: Number(f.get('rating')) || null, body: String(f.get('body') ?? '').slice(0, 2000), show_name: f.get('show_name') === 'on' }, p_rate_key: await rateKey(await headers()) });
+    await rpc('review_submit', { p_token_sha256: await linkTokenHash(token), p: { rating: Number(f.get('rating')) || null, body: String(f.get('body') ?? '').slice(0, 2000), show_name: f.get('show_name') === 'on', show_company: f.get('show_company') === 'on' }, p_rate_key: await rateKey(await headers()) });
   } catch (e) { redirect(`${back}?error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not work. Try again in a moment.')}`); }
   redirect(`${back}?done=1`);
 }

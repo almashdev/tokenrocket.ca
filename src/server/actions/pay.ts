@@ -6,6 +6,7 @@ import { completeSignature, createSignRequest, signatureCheck } from '@almash/ki
 import { DbError, rpc } from '@/lib/db/repo';
 import { fakeChainControls } from '@/integrations/crypto-chain/adapter';
 import { pickRates } from '@/integrations/rates/adapter';
+import { HELP } from '@/features/pay/words';
 import { quoteUnits } from '@/lib/crypto/amount';
 import { receiveAddress } from '@/lib/crypto/xpub';
 import { env } from '@/lib/env';
@@ -101,13 +102,22 @@ export async function chooseCoin(_p: PayState, f: FormData): Promise<PayState> {
   return { ok: true, message: '' };
 }
 
+/** "I paid, but it does not show": the client names the transaction. The database tells Finance; nothing is credited here. */
+export async function payHelp(_p: PayState, f: FormData): Promise<PayState> {
+  const link = String(f.get('link') ?? '');
+  if (!isLinkToken(link)) return { ok: false, message: 'This payment link is not valid.' };
+  try { await rpc('crypto_help', { p_token_sha256: await linkTokenHash(link), p: { tx_hash: String(f.get('tx_hash') ?? '').trim().slice(0, 120), note: String(f.get('note') ?? '').slice(0, 1000) }, p_rate_key: await rateKey(await headers()) }); }
+  catch (e) { return { ok: false, message: said(e, 'That did not send. Try again in a moment.') }; }
+  return { ok: true, message: HELP.done };
+}
+
 interface QuoteView { quote: { asset_code: string; chain: string; address: string; amount_units: string } | null }
 const fakeHash = (chain: string) => {
   const hex = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
   return chain === 'ethereum' || chain === 'base' ? `0x${hex}` : chain === 'solana' ? hex.replace(/[0OIl]/g, 'a').padEnd(88, 'b').slice(0, 88) : hex;
 };
-/** Local runs and CI only: plays the client's wallet. `step` send puts the exact amount on the fake chain; confirm
- *  gives it every confirmation. Then the watcher runs at once. Refused outside fake data mode. */
+/** Local runs and CI only: plays the client's wallet. `step` send puts the exact amount on the fake chain, short
+ *  half of it and over twice; confirm gives it every confirmation. Then the watcher runs at once. Refused outside fake data mode. */
 export async function payTest(_p: PayState, f: FormData): Promise<PayState> {
   if (env.dataMode !== 'fake') return { ok: false, message: 'That action is not available.' };
   const { fakeSend, fakeConfirmAll } = await fakeChainControls();
@@ -116,8 +126,9 @@ export async function payTest(_p: PayState, f: FormData): Promise<PayState> {
   const v = await rpc<QuoteView | null>('crypto_pay_view', { p_token_sha256: await linkTokenHash(link) });
   const q = v?.quote;
   if (!q) return { ok: false, message: 'Pick a coin first.' };
-  if (f.get('step') === 'confirm') fakeConfirmAll(q.asset_code, q.address);
-  else fakeSend({ asset_code: q.asset_code, tx_hash: fakeHash(q.chain), idx: 0, to: q.address, from: null, units: q.amount_units, block: null, confirmations: 0, at: new Date().toISOString() });
+  const step = f.get('step'), units = BigInt(q.amount_units);
+  if (step === 'confirm') fakeConfirmAll(q.asset_code, q.address);
+  else fakeSend({ asset_code: q.asset_code, tx_hash: fakeHash(q.chain), idx: 0, to: q.address, from: null, units: String(step === 'short' ? units / 2n : step === 'over' ? units * 2n : units), block: null, confirmations: 0, at: new Date().toISOString() });
   await cryptoWatchJob();
   revalidatePath('/', 'layout');
   return { ok: true, message: '' };

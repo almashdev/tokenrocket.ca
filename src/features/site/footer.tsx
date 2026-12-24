@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
-export function Footer({ telegram, note, legalName }: { telegram: string | null; note: string; legalName: string }) {
+export function Footer({ telegram, note, legalName, work }: { telegram: string | null; note: string; legalName: string; work: Array<[string, string]> }) {
   return (
     <footer className="relative z-20 border-t border-red-600/20 bg-[#020408]">
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-600/50 to-transparent" />
@@ -13,6 +13,7 @@ export function Footer({ telegram, note, legalName }: { telegram: string | null;
             <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>
             <Link href="/about" className="hover:text-red-500 transition-colors">About</Link>
             <Link href="/how-we-work" className="hover:text-red-500 transition-colors">How we work</Link>
+            {work.map(([label, href]) => <Link key={href} href={href} className="hover:text-red-500 transition-colors">{label}</Link>)}
             <Link href="/faq" className="hover:text-red-500 transition-colors">FAQ</Link>
             <Link href="/guide" className="hover:text-red-500 transition-colors">Client guide</Link>
             <Link href="/account" className="hover:text-red-500 transition-colors">Client sign-in</Link>

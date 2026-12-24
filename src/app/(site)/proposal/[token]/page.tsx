@@ -42,6 +42,12 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
       {step === "closed" && <p role="status" className="rounded-md border border-white/15 bg-white/5 p-4 font-mono text-white/80">
         {v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
 
+      {step !== "closed" && <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3" data-testid="glance">
+        {([["Total", money(v.total_cents, v.currency)], ["Deposit to start", v.sow?.deposit ?? `${v.deposit_pct} percent`], ["Length", v.weeks ? `${v.weeks} weeks` : "See the milestones"], accepted ? ["Reference", v.number] : ["Open until", longDate(v.expires_at)]] as Array<[string, string]>)
+          .map(([k, x]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><dt className="font-mono text-xs text-white/60">{k}</dt><dd className="font-sans font-bold text-white">{x}</dd></div>)}
+      </dl>}
+      {step === "sign" && <p className="font-mono text-sm text-white/80">Read the plan and the statement of work, then sign at the end of this page. Nothing is charged when you sign. <a href="#sign" className="inline-flex items-center min-h-11 underline text-red-500">Go to the signature</a></p>}
+
       <section className={box} aria-labelledby="scope">
         <h2 id="scope" className={h2}>What we will do</h2>
         {v.summary && <p className="font-mono text-white/80 whitespace-pre-line">{v.summary}</p>}
@@ -65,7 +71,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
           {sow.blocks.map((b, i) => b.t === "title" ? <p key={i} className="text-lg font-sans font-bold text-white">{b.text}</p> : b.t === "h" ? <p key={i} className="pt-2 font-sans font-bold text-white">{b.text}</p>
             : b.t === "li" ? <p key={i} className="pl-4">&bull; {b.text}</p> : <p key={i}>{b.text}</p>)}
         </div>
-        {step === "sign" && <AcceptSign token={token} signer={v.client.name} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} />}
+        {step === "sign" && <div id="sign" className="scroll-mt-24"><AcceptSign token={token} signer={v.client.name} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} /></div>}
         {signed && <p role="status" className="text-sm font-mono text-emerald-300">Signed. {v.project?.document_id ? "Your certified copy is in your account under Documents." : "Your certified copy is being made and appears in your account in a minute."}</p>}
       </section>}
 

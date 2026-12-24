@@ -36,7 +36,7 @@ What exists and where. History is in `docs/changes`, `docs/releases` and git. Co
 
 ## Database
 
-- Schema `app`, 150 tables, numbered files in `db/migrations`. A merged file is never edited.
+- Schema `app`, 151 tables, numbered files in `db/migrations`. A merged file is never edited.
 - The server calls functions by name with `rpc()` and never writes free SQL. It can call only the functions listed in `db/tests/02_security.sql`.
 - Staff actions go through `app.door`; `app.door_route` maps each name to a function and its roles. A new name is added with `patch_fn` in a new migration.
 - Money, permissions and state rules are in the database, each with a test in `db/tests`.

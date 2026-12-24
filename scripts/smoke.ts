@@ -154,7 +154,10 @@ try {
   check('the Search Console job syncs: totals, coverage, sitemap, rewrite queue', gt.ok && gt.jobs.length === 1 && sql('select clicks from app.gsc_link') === '47' && Number(sql('select count(*) from app.gsc_url_inspection')) === 8 && sql('select sitemap_at is not null from app.gsc_link') === 't' && Number(sql('select count(*) from app.gsc_rewrite_queue')) >= 1,
     sql(`select coalesce(last_error, 'no error') || ' / ' || clicks from app.gsc_link`));
   { const seo = await (await get('/admin/seo', { headers: { cookie: session ?? '' } })).text(); check('the SEO screen shows the figures and says they are fixtures', seo.includes('web3 growth agency') && seo.includes('test fixtures')); }
-  { const v = await (await get('/staff/visitors', { headers: { cookie: session ?? '' } })).text(); check('the visitors page has the map', v.includes('Live map')); }
+  { const v = await (await get('/staff/visitors', { headers: { cookie: session ?? '' } })).text(); check('the visitors page has the map', v.includes('Live map'));
+    const m = await get('/api/staff/live-map', { headers: { cookie: session ?? '' } }), j = await m.json() as { pins?: Array<{ path: string | null }> };
+    check('the live map shows the visit of the beacon', m.status === 200 && j.pins?.some((p) => p.path === '/') === true, String(m.status));
+    check('the live map answers staff only', (await get('/api/staff/live-map')).status === 401); check('the map files are served', (await get('/live-map/world.geojson')).status === 200); }
   const leadId = sql(`select id from app.lead where email = 'ada@example.test'`);
   const leadPage = await (await get(`/staff/leads/${leadId}`, { headers: { cookie: session ?? '' } })).text();
   check('the lead page shows the enquiry', leadPage.includes('Orbit') && leadPage.includes(j1.number));

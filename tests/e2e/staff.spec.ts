@@ -166,11 +166,18 @@ test('Admin: connect Search Console (fixtures), sync on the tick, see coverage a
   await expect(page.getByText('Close to page one').first()).toBeVisible();
 });
 
-test('the visitor map lists the countries of recent visits', async ({ page, request }) => {
-  const origin = new URL(test.info().project.use.baseURL!).origin;
-  await request.post('/api/t', { data: { sid: crypto.randomUUID(), vid: crypto.randomUUID(), consent: 'analytics', landing: '/', events: [{ k: 'page_view', path: '/' }] }, headers: { origin, 'cf-ipcountry': 'NZ' } });
+test('the live map shows who is on the site, and its list says the same', async ({ page, request }) => {
+  const origin = new URL(test.info().project.use.baseURL!).origin, ids = { sid: crypto.randomUUID(), vid: crypto.randomUUID() };
+  const place = { origin, 'cf-ipcountry': 'NZ', 'cf-region-code': 'AUK', 'cf-ipcity': 'Auckland', 'cf-iplatitude': '-36.85', 'cf-iplongitude': '174.76' };
+  await request.post('/api/t', { data: { ...ids, consent: 'essential', landing: '/services', events: [{ k: 'page_view', path: '/services' }] }, headers: place });
+  await request.post('/api/t', { data: { beat: 1, ...ids, path: '/services' }, headers: place });
   await signIn(page, 'sales');
   await page.goto('/staff/visitors');
-  await expect(page.getByRole('img', { name: /Visitor map/ })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'New Zealand' })).toBeVisible();
+  await closeNews(page);
+  const map = page.getByRole('region', { name: 'Live map' });
+  await expect(map).toHaveAttribute('data-engine', 'ready');
+  await map.getByRole('list', { name: 'People' }).getByRole('button', { name: /Auckland, AUK, New Zealand/ }).first().click();
+  await expect(map.getByRole('dialog')).toContainText('/services');
+  await request.post('/api/t', { data: { ...ids, consent: 'essential', landing: '/services', events: [], end: '1' }, headers: place });
+  await expect.poll(async () => ((await (await page.request.get('/api/staff/live-map')).json()) as { pins: Array<{ city: string | null; live: boolean }> }).pins.filter((p) => p.city === 'Auckland' && p.live).length, { timeout: 40_000 }).toBeLessThan(2);
 });

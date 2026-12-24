@@ -5,6 +5,7 @@ import type { RpcName } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 import { env } from '@/lib/env';
 import { hubKeys } from './hub';
+import { liveMap } from './live-map';
 
 // The hub contract (internal API v1). Every route reads one SQL function; lists page by an opaque cursor.
 const offsetOf = (c: RouteContext) => { const o = decodeCursor<{ o: number }>(c.cursor); return o && Number.isInteger(o.o) && o.o >= 0 ? o.o : 0; };
@@ -32,6 +33,8 @@ const routes: Record<string, Route> = {
   } },
   // the hub's business card: counts and books figures, nothing personal
   'GET /summary': { async handle() { return { data: await rpc('int_summary') }; } },
+  // the hub's map of every business: places, pages and levels, no name or address
+  'GET /live-map': { actor: true, roles: ['admin', 'sales'], async handle() { return { data: await liveMap.read(null) }; } },
   'GET /changes': { async handle() {
     const [changes, approvals] = await Promise.all([rpc<Record<string, unknown>>('int_changes'), rpc<unknown[]>('internal_approvals')]);
     return { data: { ...changes, approvals } };

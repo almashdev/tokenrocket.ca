@@ -124,6 +124,9 @@ export interface RpcFunctions {
   lens_read: ['p_by', 'p_aal', 'p_name', 'p'];
   lens_staff_ok: ['p_by', 'p_aal'];
   lens_state: [];
+  live_map: ['p'];
+  live_map_data: [];
+  live_map_pins: ['p_from', 'id', 'kind', 'at', 'level', 'visitor', 'title', 'href', 'source', 'lat', 'lng', 'city', 'region', 'country'];
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
@@ -177,6 +180,8 @@ export interface RpcFunctions {
   tick_minute: [];
   track: ['p', 'p_rate_key', 'p_country'];
   unsubscribe: ['p_email'];
+  visit_live_purge: [];
+  visit_seen: ['p'];
 }
 export type RpcName = keyof RpcFunctions;
 export type RpcArgs<F extends RpcName> = Partial<Record<RpcFunctions[F][number], unknown>>;

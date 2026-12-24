@@ -6,6 +6,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       "Pages are in groups. On a phone your four daily pages are at the bottom and Menu opens the rest.",
       "Press Ctrl+K or Find to jump to a page, a lead, a client, a project or an invoice.",
+      "Visitors has a live map: who is on the site now and this week, with leads and projects, on a real map.",
       "Results reports: the delivery lead sends each client the week's figures, each with its source.",
       "Case studies: write one from a delivered project, send it to the client, and an Admin publishes it.",
       "A lead shows the plan the visitor made with our free tools.",

@@ -39,6 +39,8 @@ export const JOBS: Job[] = [
   { name: 'reply_watch', every: 1, run: () => rpc('reply_watch') },
   // REQ-103 (0063): Lens keeps its days and drops old page copies and live frames
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
+  // REQ-112 (0082): the live map forgets a visit after 8 days
+  { name: 'live_map', every: 60, run: () => rpc('visit_live_purge') },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

@@ -20,7 +20,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Today** | Everyone | What needs you now |
 | **Leads** | Sales | People who asked about a project |
 | **Enquiries** | Everyone | Each project enquiry and its status |
-| **Visitors** | Sales | Who is on the site now, the live map and Lens (clicks, replays, heat maps, the Watch page) |
+| **Visitors** | Sales | The live map: who is on the site now, today and in the last 7 days, with leads and projects. Under it each visit, and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
 | **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
@@ -195,6 +195,7 @@ Won or lost | The client said yes or no.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
+6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
 

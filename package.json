@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "almash-live-map-assets public && next build",
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 src emails scripts tests playwright.config.ts && almash-component-rules",
     "typecheck": "tsc --noEmit",
@@ -28,7 +28,7 @@
     "check": "bash scripts/check-all.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.50.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.54.0",
     "@radix-ui/react-label": "2.1.1",
     "@radix-ui/react-slot": "1.1.1",
     "class-variance-authority": "^0.7.1",

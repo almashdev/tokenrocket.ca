@@ -270,6 +270,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .dark .aknew__ok { background: var(--brand); }
 /* Lens is drawn from the grey ramp: panels dark, the chosen tab light */
 .dark .lens { --white: #0a0d16; --grey-100: #10141f; --grey-200: #262c39; --grey-300: #3b4252; --grey-400: #8d94a3; --grey-600: #b9bdc7; --grey-950: #ffffff; --red-50: #3a1215; --red-700: #fca5a5; }
+/* the live map (kit live-map): the portal's reading font, so a place fits its line */
+.lm { --lm-font: var(--font-space-grotesk), system-ui, sans-serif; }
 /* Report a bug inside the menu sheet: at its end, not over the lines */
 .dark [data-testid="portal-sheet"] .akbr-float { position: static; transform: none; margin: 0 1.5rem 1.5rem; }
 /* The search button on the public site's white header was white on white */

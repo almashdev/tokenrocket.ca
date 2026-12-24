@@ -154,6 +154,7 @@ test('tasks, unanswered, visitors', () => {
   const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);
   const u = V.unanswered({ leads: [], messages: [], target_min: 60, message_target_min: 240 }); shape(u, '/staff/unanswered'); assert.equal(u.live, 10);
   const v = V.visitors({ rows: [] }, { rows: [{ country: 'CA', live: 1, day: 3, hot: 0 }, { country: 'ZZ', live: 0, day: 1, hot: 0 }], unknown: 2 }); shape(v, '/staff/visitors'); assert.ok(text(v).includes('Canada'));
+  const w = V.visitors({ rows: [] }, { rows: [], unknown: 0 }, { site: 'https://example.test', data: { pins: [] } }); shape(w, '/staff/visitors'); assert.ok(JSON.stringify(w).includes('"live":{"site":"https://example.test"'));
   const map = flat(v.blocks).find((b) => b.t === 'map') as Extract<Block, { t: 'map' }>;
   assert.equal(map.w, 720); assert.equal(map.h, 360); assert.equal(map.dots.length, 1);
   // the website's geometry: Canada (56, -106) at x = (-106 + 180) / 360 * 720, y = (90 - 56) / 180 * 360

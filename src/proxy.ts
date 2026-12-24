@@ -68,6 +68,8 @@ export async function proxy(req: NextRequest): Promise<Response> {
   headers.set('x-pathname', path);
   const res = NextResponse.next({ request: { headers } });
   csp.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
+  // crypto only: no page here opens a browser payment sheet, and no payment company is named
+  res.headers.set('permissions-policy', (csp.get('permissions-policy') ?? '').replace(/payment=\([^)]*\)/, 'payment=()'));
   res.headers.set('x-almash-schema', SCHEMA_MARKER);
   if (mustNotIndex(path, PRIVATE) || process.env.APP_ENV === 'staging') res.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (setCookie) res.headers.append('set-cookie', setCookie);

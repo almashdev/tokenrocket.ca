@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { safeEqual } from '@almash/kit/auth';
 import { currentStaff } from '@/server/staff-session';
 import { gscFinish } from '@/server/gsc-connect';
@@ -13,7 +14,7 @@ export async function GET(req: Request): Promise<Response> {
   const done = (q: string) => new Response(null, { status: 303, headers: { location: `/admin/seo?${q}`, 'set-cookie': '__Host-tokenrocket_gsc=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' } });
   const fail = (m: string) => done(`error=${encodeURIComponent(m)}`);
   const s = await currentStaff();
-  if (!s || s.role !== 'admin') return Response.redirect(new URL('/sign-in', req.url), 303);
+  if (!s || s.role !== 'admin') return Response.redirect(new URL('/sign-in', env.appUrl), 303);
   const state = url.searchParams.get('state') ?? '', code = url.searchParams.get('code') ?? '';
   const kept = /(?:^|;\s*)__Host-tokenrocket_gsc=([^;]+)/.exec(req.headers.get('cookie') ?? '')?.[1] ?? '';
   if (!state || !kept || !safeEqual(state, kept)) return fail('That connection attempt has expired. Press Connect again.');

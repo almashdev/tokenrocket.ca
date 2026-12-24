@@ -65,7 +65,7 @@ export async function confirmPage(req: Request): Promise<Response> {
 /** POST /sso/app?f=<flow>: the browser hands the fresh hub sign-in to the app. Always answers a redirect into the app. */
 export async function appHandoff(req: Request): Promise<Response> {
   const h = new Headers({ 'cache-control': 'no-store' });
-  if (req.method !== 'POST' || (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin)) return new Response(null, { status: 303, headers: { location: '/sign-in', 'cache-control': 'no-store' } });
+  if (req.method !== 'POST' || (req.headers.get('origin') && req.headers.get('origin') !== new URL(env.appUrl).origin)) return new Response(null, { status: 303, headers: { location: '/sign-in', 'cache-control': 'no-store' } });
   const to = (q: Record<string, string>) => { h.set('location', `${env.appUrl}/app/staff-callback?${new URLSearchParams(q)}`); return new Response(null, { status: 302, headers: h }); };
   const s = env.sessionSecret;
   const flow = openFlow(new URL(req.url).searchParams.get('f'), s);

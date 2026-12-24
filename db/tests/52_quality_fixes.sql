@@ -121,6 +121,18 @@ select test.eq('3 percent over and sent twice: credited once, flagged as over-pa
 select test.eq('exact, late, and gone then back: paid once', (select string_agg(coin || ' ' || step || ': ' || got, ', ') from qf_net where step in ('exact', 'late', 'gone and back') and got <> 'paid 20000 paid'), null);
 select test.eq('no invoice was ever credited above its total', (select count(*) from app.invoice where paid_cents > total_cents), 0::bigint);
 
+
+-- every id in a client's address belongs to that client: a stranger's id reads and changes nothing
+insert into app.client (id, email, name, activated_at) values (test.id('qf-other'), 'qf-other@example.test', 'Other Person', now());
+insert into app.milestone (id, project_id, title, status, sort) values (test.id('qf-m'), :'proj', 'Plan', 'review', 1);
+insert into app.scope_change (id, project_id, asked_by, body, status, amount_cents) values (test.id('qf-s2'), :'proj', 'client', 'Bigger', 'quoted', 5000);
+insert into app.document (id, subject, kind, filename, storage_key, bytes, sha256) values (test.id('qf-d'), 'project:' || :'proj', 'sow', 'sow.pdf', 'k/qf', 1, repeat('a', 64));
+select test.ok('the owner of the project opens its document and invoice', app.client_document(:'cl', test.id('qf-d')) is not null and app.invoice_doc(:'cl', null, :'i1') is not null);
+select test.ok('another client opens neither, nor the project', app.client_document(test.id('qf-other'), test.id('qf-d')) is null and app.invoice_doc(test.id('qf-other'), null, :'i1') is null and app.client_project(test.id('qf-other'), :'proj') is null);
+select test.throws('another client answers no milestone', format($$select app.client_post(%L, '{"kind":"milestone_answer","id":"%s","approve":true}')$$, test.id('qf-other'), test.id('qf-m')), '%not waiting%');
+select test.throws('another client accepts no change', format($$select app.client_post(%L, '{"kind":"change_answer","id":"%s","accept":true}')$$, test.id('qf-other'), test.id('qf-s2')), '%not waiting%');
+select test.throws('another client asks for no change', format($$select app.client_post(%L, '{"kind":"change","project_id":"%s","body":"Mine now"}')$$, test.id('qf-other'), :'proj'), '%not found%');
+
 -- part paid, then cancelled
 select amount_units as u2 from app.crypto_quote where id = :'q2' \gset
 select pg_temp.save('usdc-base', 'qf-4', (:'u2'::numeric / 2)::bigint::text, 40);

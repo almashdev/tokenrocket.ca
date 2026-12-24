@@ -14,7 +14,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (commit 
 | About, anchor about | section | Kept | `src/features/site/sections/about-section.tsx` |
 | Contact, anchor contact | section | Kept | `src/features/site/sections/contact-section.tsx` |
 | Footer | section | Kept | `src/features/site/footer.tsx` |
-| Star field | page part | Kept | `src/features/site/star-field.tsx` |
+| Star field | page part | Kept | `src/features/site/site.css` |
 | GSAP rocket that comes apart on scroll | page part | Kept | `src/features/site/rocket-svg.tsx`, `src/features/site/rocket-controller.tsx` |
 | Each service as a page of its own | page | Kept | `src/app/(site)/services/page.tsx`, `src/app/(site)/services/[slug]/page.tsx` |
 | `POST /api/contact` (Resend mail to a personal mailbox, nothing stored) | route | Kept | `src/app/api/capture`, `src/features/site/enquiry-form.tsx` |

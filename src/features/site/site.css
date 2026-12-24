@@ -1,6 +1,8 @@
 /* The public site's own styles (REQ-029). Tokens and shared parts stay in globals.css. */
 html:has(.home) { scroll-behavior: smooth; }
 #contact, #start, #services, #process, #results, #about, #tools { scroll-margin-top: 4rem; }
+/* a long web address or name wraps instead of widening the page */
+.site { overflow-wrap: anywhere; }
 /* every heading in the site face, also on pages the kit draws */
 .site :is(h1, h2, h3, h4) { font-family: var(--font-space-grotesk), system-ui, sans-serif; }
 .site .bl { padding: 0 1.5rem; } .site .bl__wrap { max-width: 56rem; }

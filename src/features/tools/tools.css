@@ -62,6 +62,8 @@
 .tl-table :is(th, td) { padding: .5rem .75rem; text-align: right; white-space: nowrap; border-top: 1px solid rgb(255 255 255 / .08); }
 .tl-table thead th { position: sticky; top: 0; background: #10141f; border-top: 0; color: #fff; }
 .tl-table :is(th, td):first-child { text-align: left; }
+/* on a phone all four columns fit: a very long number wraps, nothing scrolls sideways */
+@media (max-width: 40rem) { .tl-table { font-size: .6875rem; } .tl-table :is(th, td) { padding: .5rem .3rem; white-space: normal; } .tl-table thead th { overflow-wrap: normal; vertical-align: bottom; } .tl-table td:last-child { white-space: nowrap; } }
 .print-only { display: none; }
 @media print {
   .tl-result, .tl-result * { color: #000 !important; background: transparent !important; border-color: #999 !important; }

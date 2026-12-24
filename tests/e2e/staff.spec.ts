@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkPage, noOverflow, panelFits, signIn, tablesFit } from './helpers.ts';
+import { checkPage, closeNews, noOverflow, panelFits, signIn, tablesFit } from './helpers.ts';
 import { investorLink, investorPages, portalPages, seedPortal, sql } from './portal-pages.ts';
 
 // The crawl as every role: each role opens every page its menu offers and every detail page under it (portal-pages.ts reads
@@ -40,7 +40,7 @@ test('the menu: grouped, by role, marks the page, remembers what was opened', as
   await signIn(page, 'delivery');
   const phone = page.viewportSize()!.width < 1024;
   await page.goto('/staff/tasks');
-  await page.waitForLoadState('networkidle');
+  await closeNews(page);
   if (phone) {
     const bar = page.getByTestId('phone-bar');
     await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', 'Messages', 'Tasks']);
@@ -72,7 +72,7 @@ test('quick find: Ctrl+K, a page, a project number; a page the role may not open
   await signIn(page, 'admin');
   seedPortal();
   await page.goto('/staff');
-  await page.waitForLoadState('networkidle');
+  await closeNews(page);
   await page.keyboard.press('Control+k');
   const box = page.getByTestId('site-search-dialog');
   await expect(box).toBeVisible();
@@ -81,7 +81,7 @@ test('quick find: Ctrl+K, a page, a project number; a page the role may not open
   await expect(page).toHaveURL(/\/staff\/projects\//);
   await expect(page).toHaveTitle(/^TR-9701/);
   await signIn(page, 'finance');
-  await page.waitForLoadState('networkidle');
+  await closeNews(page);
   await page.getByTestId('site-search').click();
   await box.getByRole('combobox').fill('payments');
   await expect(box.getByRole('option', { name: /Payments/ }).first()).toBeVisible();
@@ -90,6 +90,7 @@ test('quick find: Ctrl+K, a page, a project number; a page the role may not open
 });
 
 test('Admin: find a setting, change two in one save, and a bad value is refused beside its field', async ({ page }) => {
+  sql(`update app.setting set value = '3' where key = 'billing.chase_max'`);
   await signIn(page, 'admin');
   await page.goto('/admin/settings');
   await page.getByRole('searchbox', { name: 'Find a setting' }).fill('deposit');
@@ -105,10 +106,9 @@ test('Admin: find a setting, change two in one save, and a bad value is refused 
   await expect(page.getByLabel('Most reminders for one invoice')).toHaveValue('4');
   await page.getByLabel('HST for Canadian clients').fill('13');
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Saved\.$/ })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Most reminders for one invoice')).toHaveValue('4');
-  sql(`update app.setting set value = '3' where key = 'billing.chase_max'`);
 });
 
 test('a visitor is sent to sign-in, and crawlers never see the portal', async ({ page }) => {

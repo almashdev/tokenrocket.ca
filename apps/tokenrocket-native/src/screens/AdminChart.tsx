@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Card, Skeleton, space, type, useTheme } from '../ui';
 import { views } from '../session';
@@ -22,7 +22,7 @@ function GrowUp({ to, color }: { to: number; color: string }) {
 
 export function ChartView({ chart }: { chart: Chart }) {
   const { c } = useTheme();
-  const color = (t: string) => (t === 'ok' ? c.ok : t === 'warn' ? c.warn : t === 'bad' ? c.bad : c.accent);
+  const color = (t: string) => (t === 'ok' ? c.ok : t === 'warn' ? c.warn : t === 'bad' ? c.bad : c.ink);
   const label = (text: string) => <Text style={{ color: c.text2, fontSize: type.small }} numberOfLines={1}>{text}</Text>;
   const summary = `${chart.title}: ${chart.points.map((p) => `${p.label} ${p.value}`).join(', ')}`;
   return (
@@ -65,8 +65,6 @@ export function AdminCharts({ path }: { path: string }) {
   if (!list) return <View style={{ padding: space.l }}><Skeleton lines={2} /></View>;
   if (!list.length) return null;
   return (
-    <ScrollView style={{ maxHeight: 240, flexGrow: 0 }} contentContainerStyle={{ padding: space.l, gap: space.l }}>
       <Card>{list.map((ch, i) => <View key={i} style={{ marginBottom: i < list.length - 1 ? space.l : 0 }}><ChartView chart={ch} /></View>)}</Card>
-    </ScrollView>
   );
 }

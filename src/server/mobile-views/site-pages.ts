@@ -263,7 +263,7 @@ export function searchDoc(q: string, hits: Hit[], groups: Record<string, string>
   const keys = Object.keys(groups);
   const blocks: Block[] = term
     ? keys.map((g) => ({ g, rows: hits.filter((h) => h.g === g) })).filter((x) => x.rows.length).map((x): Block => ({ t: 'list', title: groups[x.g], items: x.rows.map((h) => ({ id: h.h, title: h.t, detail: h.s, to: h.h })) }))
-    : [{ t: 'p', text: 'Pull down and tap Search to look for a service, a page or sign in.' }];
+    : [{ t: 'p', text: 'Type in the search bar to look for a service, a page or sign in.' }];
   if (term && !hits.length) blocks.push({ t: 'list', items: [], empty: 'Nothing matches that. Try a service name, "faq" or "sign in".' });
   return doc('Search', '/search', blocks, { search: true });
 }
@@ -282,9 +282,14 @@ export function cryptoIndexDoc(o: { reasons: number; total: number; major: CoinR
     { t: 'p', text: 'We promise no price, listing or return for any coin.' }, link('Tell us about your project', '/contact', 'primary')
   ], { search: true });
 }
-export function letterDoc(l: string, coins: CoinRow[], q: string): ViewDoc {
-  const t = q.trim().toLowerCase(), shown = t ? coins.filter((c) => `${c.name} ${c.symbol}`.toLowerCase().includes(t)) : coins;
-  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'quiet', text: letterFacts(l) }, { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, detail: c.symbol, to: `/crypto/${c.slug}` })) }], { search: true });
+/** A letter can hold a thousand coins: a phone draws 100 at a time. */
+const COINS_AT_ONCE = 100;
+export function letterDoc(l: string, coins: CoinRow[], q: string, from = 0): ViewDoc {
+  const t = q.trim().toLowerCase(), found = t ? coins.filter((c) => `${c.name} ${c.symbol}`.toLowerCase().includes(t)) : coins, start = from > 0 && from < found.length ? from : 0;
+  const shown = found.slice(start, start + COINS_AT_ONCE), step = (n: number, label: string) => ({ label, to: `/crypto-list/${l}?${new URLSearchParams({ ...(t ? { q: t } : {}), from: String(n) })}` });
+  const steps = [...(start > 0 ? [step(Math.max(0, start - COINS_AT_ONCE), 'Earlier coins')] : []), ...(start + COINS_AT_ONCE < found.length ? [step(start + COINS_AT_ONCE, 'More coins')] : [])];
+  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'quiet', text: letterFacts(l) }, { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, detail: c.symbol, to: `/crypto/${c.slug}` })) },
+    ...(steps.length ? [{ t: 'quiet', text: `${start + 1} to ${start + shown.length} of ${found.length}` } as Block, { t: 'chips', items: steps } as Block] : [])], { search: true });
 }
 export function placesDoc(places: Array<{ slug: string; name: string }>, q: string): ViewDoc {
   const t = q.trim().toLowerCase(), shown = t ? places.filter((p) => p.name.toLowerCase().includes(t)) : places;

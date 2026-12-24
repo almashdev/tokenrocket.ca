@@ -10,7 +10,7 @@ export const publicPortal: Portal[] = [{
   tabs: [
     { id: 'home', label: 'Home', render: () => createElement(require('../screens/SiteHome').SiteHome) },
     { id: 'services', label: 'Services', render: view('/services') },
-    { id: 'crypto', label: 'Crypto', render: view('/crypto') },
+    { id: 'how', label: 'Process', render: view('/how-we-work') },
     { id: 'notes', label: 'Notes', render: view('/notes') },
     { id: 'more', label: 'More', render: view('/more') }
   ]

@@ -1,63 +1,64 @@
-# The TokenRocket app: store listing drafts
+# The TokenRocket app: store listing and console answers
 
-Drafts for App Store Connect and Play Console (`docs/apps/publish.md`, step 6.4). The texts are files, one per field,
-in the layout the stores' upload tools use, checked against each store's limits, other brands' names and promise
-wording on every CI run (`apps/tokenrocket/scripts/check-app.mjs`).
+The texts and pictures are files in `apps/tokenrocket-native/store`; CI checks them against each store's limits (`node node_modules/@almash/kit/bin/native-store-check.mjs`).
 
-| Field | App Store (`apps/tokenrocket/store/ios/en-CA`) | Google Play (`apps/tokenrocket/store/android/en-CA`) |
+| Field | App Store (`store/ios/en-CA`) | Google Play (`store/android/en-CA`) |
 | --- | --- | --- |
-| Name | `name.txt` (30 max) | `title.txt` (30 max) |
-| Subtitle / short description | `subtitle.txt` (30 max) | `short_description.txt` (80 max) |
-| Description | `description.txt` (4000 max) | `full_description.txt` (4000 max) |
-| Keywords | `keywords.txt` (100 max, commas, no spaces after them) | none |
-| Promotional text | `promotional_text.txt` (170 max) | none |
+| Name | `name.txt` | `title.txt` |
+| Subtitle, short description | `subtitle.txt` | `short_description.txt` |
+| Description | `description.txt` | `full_description.txt` |
+| Keywords | `keywords.txt` | Google has no field: it reads the description |
+| Promotional text | `promotional_text.txt` | none |
 | What's new | `release_notes.txt` | `changelogs/1.txt` |
 | Links | `privacy_url.txt`, `support_url.txt`, `marketing_url.txt` | Privacy policy: https://tokenrocket.ca/privacy |
-| Graphics | The icon comes from the build | `store/android/play-icon-512.png`, `store/android/feature-graphic.png` |
+| Pictures | The icon comes from the build; `store/screenshots/iphone-6.9` | `store/android/play-icon-512.png`, `feature-graphic.png`, `store/screenshots/android-phone` |
 
-Category: **Business** (App Store and Google Play). Price: free. No in-app purchases: projects are services, invoiced and
-paid on our website, outside both stores' billing. **No crypto feature in the app**: no wallet, no token, no crypto
-payment (the payment page shows only a link to open it in the browser), so neither store treats it as a financial or
-crypto app. The listing never mentions prices, listings or returns of any token.
+Category: **Business** in both stores. Price: free. No in-app purchase: invoices are for professional services done outside the app.
 
-## One app for clients and staff
+## How the app relates to crypto
 
-One app, **TokenRocket**: the signed-in person's role opens their portal (client from R2, staff now). Apple's guideline
-4.3 refuses near-identical wrapper apps, and one listing keeps one set of keys, one Firebase project and one review.
+It is a services agency's client app. It is not a wallet, an exchange, a token sale or a trading tool, and it holds no keys. One screen touches crypto: a client who pays an invoice in crypto sees the amount, the coin and our company's receiving address, and pays from a wallet outside the app. The review notes say this openly. A reviewer may still ask about that screen: answer with the review notes.
 
-## Privacy: App Store "App Privacy" answers
+- Google Play, App content, **Financial features**: "My app doesn't provide any financial features".
+- App Store, **Regulated or crypto features**: none to declare. If Apple asks: guideline 3.1.5 covers wallets, mining, exchanges, coin offerings and token rewards; the app has none of them.
 
-Data used to track you: **No**. Everything below is linked to the person and used for **App Functionality** (and
-**Customer Support** where marked) only.
+## App Store: App Privacy
 
-| Apple category | Data type | Why |
+Tracking: **No**. All of it is linked to the person and used for **App Functionality**.
+
+| Category | Type | Why |
 | --- | --- | --- |
-| Contact Info | Name, Email Address, Phone Number | Account, proposals, invoices; support |
-| Financial Info | Payment Info | Invoices and the record of payments made on the website (amounts, transaction references) |
-| User Content | Photos or Videos, Other User Content | Files added to a project; signatures |
-| User Content | Customer Support | Messages to our team |
-| Identifiers | User ID; Device ID | The account; the push address of the device (only with alerts on) |
-| Purchases | Purchase History | Invoices and receipts |
-| Usage Data | Product Interaction | Pages visited, for support and fraud prevention |
+| Contact Info | Name, Email Address, Phone Number | The account, proposals and invoices (a phone number only if the client adds one) |
+| Purchases | Purchase History | Invoices for our services and their payments |
+| User Content | Customer Support | Messages and the live chat |
+| User Content | Photos or Videos | Pictures our staff add to a problem report |
+| User Content | Other User Content | Enquiries, change requests, reviews, signatures |
+| Identifiers | User ID, Device ID | The account; the address of the phone for alerts, only when alerts are on |
 
-No location is collected. Face ID and fingerprints never leave the phone.
+No location. Face ID and fingerprints never leave the phone. No analytics or advertising kit is in the app.
 
-## Privacy: Google Play "Data safety" answers
+## Google Play: Data safety
 
-Collects data: **Yes**. Shares data: **No** (service providers that act for us: Amazon SES, Resend,
-Firebase). Encrypted in transit: **Yes**. Deletion on request: **Yes** (in the app from R2a and at
-https://tokenrocket.ca/privacy). Types: personal info (name, email, phone), financial info (payment info), photos and
-files, messages, app activity (page views), device IDs (push address, optional).
+Collects data: **Yes**. Shares data: **No** (companies that work for us, such as the email and alert senders, do not count as sharing). Encrypted in transit: **Yes**. People can ask for deletion: **Yes**, in the app (Profile, Delete my account); web address https://tokenrocket.ca/account/profile.
 
-## Age rating
+| Type | Optional | Purpose |
+| --- | --- | --- |
+| Name, email address | No | App functionality, account management |
+| Phone number | Yes | App functionality |
+| Purchase history | No | App functionality |
+| Other in-app messages | Yes | App functionality |
+| Photos | Yes | App functionality (staff problem reports) |
+| Files and docs | Yes | App functionality (staff uploads) |
+| Device or other IDs | Yes | App functionality (alerts) |
 
-App Store: **None** to every content question; unrestricted web access **No** (the app opens only tokenrocket.ca
-and the form check; other links open the browser). Result **4+**. Google Play: category **Utility, Productivity,
-Communication or Other**, users interact **Yes** (messages with our team only), digital purchases **No**. Target
-audience **18 and over**.
+## Age rating and audience
 
-## Review notes (draft)
+App Store: answer **None** to every content question; messaging: people write only to our team; web access: no browser in the app. Result **4+**. Google Play: category Utility, Productivity, Communication or Other; people can interact: **No** (they write only to our team); digital purchases: **No**. Target audience **18 and over**. Ads: **No**. News app: **No**. Government app: **No**.
 
-A demo client account on `example.test` with a sample project (created on the live site for the review, removed after),
-and the sentence: "TokenRocket is a services agency. The app shows a client's project, proposal, invoices and messages.
-It has no crypto trading, wallet or token feature."
+## Review access
+
+App access (Google) and Sign-in information (Apple): the demo account's email address. The sign-in is an emailed link, so give the reviewers the demo mailbox's web address and its sign-in in the same place. The words are in `store/review_notes.txt`. Never put the mailbox password in the repository.
+
+## Screenshots
+
+`store/screenshots.json` lists the shots, their captions and sizes. The pictures in `store/screenshots` were drawn by the app's own code in a browser at the exact store size, with made-up sample data. Swap in captures from a real phone after the first test build if anything looks different there.

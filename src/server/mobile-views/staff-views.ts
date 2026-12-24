@@ -162,7 +162,7 @@ export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number 
     list(r.rows.map((x) => ({ id: x.id, title: x.title, detail: [x.body, when(x.created_at)].filter(Boolean).join(', '), ...(x.tier === 'urgent' ? { badge: { text: 'urgent', tone: 'bad' as Tone } } : x.read_at ? {} : { badge: { text: 'new', tone: 'accent' as Tone } }), to: x.url })), 'No alerts yet.', 'My alerts'),
     r.unread ? btn(a('alert_read', 'Mark all read')) : null,
     section('My quiet hours', [
-      { t: 'quiet', text: `During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are ${pr.timezone.replace(/_/g, ' ')} time.${pr.held ? ` ${pr.held} alert${pr.held === 1 ? ' is' : 's are'} waiting now.` : ''}${prefs.focus_until ? ` Focus time is on until ${when(prefs.focus_until)}.` : ''}` },
+      { t: 'quiet', text: `During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are ${pr.timezone.replace(/_/g, ' ')} time.${pr.held ? ` ${pr.held} alert${pr.held === 1 ? ' is' : 's are'} waiting now.` : ''}${prefs.focus_until ? ` Focus time is on until ${when(prefs.focus_until)}.` : ''}`.replace('m..', 'm.') },
       form('quiet', [{ id: 'quiet_on', kind: 'switch', label: 'Quiet hours on', value: prefs.quiet_on }, sel('quiet_from', 'From', hours, String(prefs.quiet_from)), sel('quiet_until', 'Until', hours, String(prefs.quiet_until)),
         sel('focus_minutes', 'Focus time (hold ordinary alerts now)', [['0', 'Off'], ['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours']], '0')], a('alert_prefs_save', 'Save', {}, 'primary')),
       list(pr.rules.map((x) => ({ id: x.rule, title: x.label, detail: [x.hint, x.tier === 'urgent' ? 'Urgent: always at once' : x.tier === 'digest' ? 'Quiet: listed, no badge rush' : 'Ordinary: waits for quiet hours'].filter(Boolean).join('. '), trailing: x.enabled ? 'On' : 'Off' })), '', 'Alerts for my role')
@@ -203,7 +203,11 @@ export function bugReports(r: { reports: Bug[]; counts: Record<string, number> }
     list((['new', 'triaged', 'fixed', 'wont_fix'] as const).map((k) => ({ id: k, title: BUG_STATUS[k], trailing: String(r.counts[k] ?? 0), to: `/staff/bug-reports?status=${k}` })), ''),
     { t: 'quiet', text: `Showing ${st === 'open' ? 'new and triaged' : st.replace('_', ' ')} reports.` },
     ...(st === 'open' ? [] : [go('Show open ones', '/staff/bug-reports')]),
-    list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [BUG_STATUS[b.status], b.page_path, b.reporter?.name, when(b.created_at)].filter(Boolean).join(', '), badge: { text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, to: `/staff/bug-reports/${b.id}` })), 'No reports here.')
+    list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [BUG_STATUS[b.status], b.page_path, b.reporter?.name, when(b.created_at)].filter(Boolean).join(', '), badge: { text: BUG_SEV[b.severity], tone: sevTone(b.severity) }, to: `/staff/bug-reports/${b.id}` })), 'No reports here.'),
+    section('Report a problem', [{ t: 'quiet', text: 'Tell us what went wrong. Pictures help: take a screenshot first. On an iPhone, save it to Files so you can pick it here.' }, form('report', [
+      txt('happened', 'What happened (at least 30 characters)', { kind: 'long', required: true }), txt('expected', 'What you expected (optional)', { kind: 'long' }), txt('steps', 'How to make it happen again (optional)', { kind: 'long' }), txt('screen', 'Which screen (optional)', { hint: 'For example Projects' }),
+      { ...sel('severity', 'How bad is it', [['blocks_work', 'Blocks my work'], ['annoying', 'Annoying'], ['cosmetic', 'Cosmetic']], 'annoying'), required: true } as Field,
+      ...[1, 2, 3].map((n): Field => ({ id: `picture_${n}`, kind: 'file', label: `Picture ${n} (optional)`, accept: 'image/*', maxBytes: 5 * 1024 * 1024 }))], a('report', 'Send the report', {}, 'primary'))])
   ], { pull: [{ id: 'open', label: 'Open', to: '/staff/bug-reports' }, { id: 'fixed', label: 'Fixed', to: '/staff/bug-reports?status=fixed' }] });
 }
 /** `shots`: signed links to the report's pictures (made on the server, 5 minutes), in order. */
@@ -274,7 +278,7 @@ export function guide(guides: GuideRead[], portal?: string): ViewDoc {
 // ---- Leads ---------------------------------------------------------------------------------------------------------------------
 const leadTitle = (l: { project_name: string | null; source: string }) => l.project_name ?? (l.source === 'missed_call' ? 'Missed call' : 'Lead');
 export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' { return q.tab === 'mine' || q.tab === 'all' ? q.tab : q.status ? 'all' : 'pool'; }
-export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all'): ViewDoc {
+export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all', role = 'admin'): ViewDoc {
   const TABS: Array<[string, string]> = [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads']];
   return doc('Leads', '/staff/leads', [
     { t: 'chips', items: TABS.map(([id, label]) => ({ label: `${label}${id === 'pool' ? ` (${r.pool})` : ''}`, to: `/staff/leads?tab=${id}`, on: tab === id })) },
@@ -283,7 +287,7 @@ export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine'
       kv([['Contact', [l.name, l.email ?? l.phone].filter(Boolean).join(', ')], ['Stage', l.stage], ['Budget', l.budget_band], ['Received', when(l.created_at)], ['Owner', l.owner_id ? (l.mine ? 'You' : l.owner_name) : 'Open pool']]),
       l.owner_id ? null : btn(a('lead_claim', 'Claim', { id: l.id }, 'primary'))], `/staff/leads/${l.id}`))
       : [{ t: 'quiet', text: tab === 'pool' ? 'The pool is empty. New enquiries land here first.' : 'No leads in this list yet.' } as Block])
-  ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat([{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }]) });
+  ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat(role === 'admin' || role === 'sales' ? [{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }] : []) });
 }
 export interface Lead extends LeadRow { telegram: string | null; form: string; chain: string | null; services: string[]; claimed_at: string | null; first_reply_at: string | null; next_step: string | null; country: string | null
   phone_unlocked?: boolean; phone_ask_open?: boolean; phone_unlocks?: Array<{ staff_id: string; name: string; since: string; by: string | null; reason: string | null }> | null; phone_people?: Array<{ id: string; name: string }> | null
@@ -298,7 +302,7 @@ export function lead(l: Lead): ViewDoc {
   const unlocks = l.phone_unlocks ?? [];
   return doc(leadTitle(l), `/staff/leads/${id}`, [
     { t: 'badges', items: [{ text: l.status, tone: l.status === 'won' ? 'ok' : undefined }, intent(l.intent_level, l.intent_score)] },
-    section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ''}.` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${when(l.first_reply_at)}` : ''}.` },
+    section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ''}.` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${when(l.first_reply_at)}` : ''}.`.replaceAll('m..', 'm.') },
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am on a call with this lead (hold 10 minutes)', { id, minutes: 10 })) : null]),
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
@@ -505,7 +509,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
   return doc(`Proposal for ${e.enquiry.project_name}`, `/staff/proposals/${id}`, [
     section('The enquiry', [kv([['Client', e.client.name], ['Country', e.client.country], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), go('Lead', `/staff/leads/${e.enquiry.lead_id}`)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
-      { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.` },
+      { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
       live.status === 'sent' ? form('withdraw', [txt('reason', 'Why (the client sees it)')], a('proposal_withdraw', 'Withdraw the proposal', { id: live.id }, 'danger', 'Withdraw this proposal?')) : null]) : null,
     !live || draft ? section(draft ? `Draft v${draft.version}` : 'Write the proposal', [
@@ -709,7 +713,7 @@ export function projectChecks(issues: CheckIssue[] | undefined, projectId: strin
 }
 export function dataChecks(d: { projects: CheckRow[]; clients: CheckRow[] }): ViewDoc {
   const rows = (list: CheckRow[], subject: 'client' | 'project') => list.map((r) => card([{ t: 'h3', text: subject === 'project' ? `${r.number} ${r.name}` : [r.name, r.company].filter(Boolean).join(', ') },
-    r.reminded_at ? { t: 'quiet', text: `Last reminder ${when(r.reminded_at)}.` } : null, ...r.issues.map((i) => checkCard(i, r.id)), remindBtn(subject, r.id),
+    r.reminded_at ? { t: 'quiet', text: `Last reminder ${when(r.reminded_at)}.`.replace('m..', 'm.') } : null, ...r.issues.map((i) => checkCard(i, r.id)), remindBtn(subject, r.id),
     subject === 'project' ? go('Open the project', `/staff/projects/${r.id}`) : r.project_id ? go('Open the project', `/staff/projects/${r.project_id}`) : null]));
   return doc('Data checks', '/staff/data-checks', [
     { t: 'quiet', text: 'Details that are missing or do not match. Must fix ones stop the work; the others are warnings to check with the client.' },

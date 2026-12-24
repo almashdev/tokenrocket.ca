@@ -17,6 +17,8 @@ import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
 import { bugShots, staffFile } from './staff-files';
 import { doorParams } from './staff-views';
+import { findInDoc } from './find-in-doc';
+import { sendBugReport } from './staff-bug';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
 // act is one of the page's Do forms: the same door name, call (staff_do, or admin_do where the page says admin) and
@@ -38,7 +40,13 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
   if ((await learn.gate(me(c).id).catch(() => null))?.blocked) return { title: 'Academy first', path: '/staff/academy', blocks: [{ t: 'p', text: 'Pass your academy path first. Until then only the academy and the guide open.' }, { t: 'button', label: 'Open the academy', to: '/staff/academy', kind: 'primary' }] };
   return get(c);
 };
-const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => view({ route, auth: 'staff', get: open ? get : gate(get), acts });
+// pages that grow into long lists: each has a search bar over the rows it holds
+const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/messages', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
+  '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide']);
+const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
+  const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
+  view({ route, auth: 'staff', get: open ? page : gate(page), acts });
+};
 
 staff('/staff', async (c) => V.today(await read<V.Today>(c, 'today').catch(() => null)), todo);
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
@@ -84,7 +92,7 @@ staff('/staff/bug-reports', async (c) => {
   const s = c.query.get('status') ?? '';
   const st = ['new', 'triaged', 'fixed', 'wont_fix', 'open'].includes(s) ? s : 'open';
   return V.bugReports(await read(c, 'bug_reports', { status: st, mine: true }), st);
-});
+}, { report: sendBugReport });
 staff('/staff/bug-reports/:id', async (c) => {
   const b = await read<V.Bug | null>(c, 'bug_reports', { id: uuid(c) }).catch(() => null);
   return b ? V.bugReport(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0)) : refuse('not_found', 'That report was not found.', 404);
@@ -116,7 +124,7 @@ const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${St
 staff('/staff/leads', async (c) => {
   const tab = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') });
   const status = c.query.get('status') ?? '';
-  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab);
+  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab, me(c).role);
 }, leadActs);
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);

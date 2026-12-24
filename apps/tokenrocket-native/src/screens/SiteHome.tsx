@@ -30,7 +30,8 @@ function Head({ text, big }: { text: string; big?: boolean }) {
 function Rise({ on, children, delay = 0 }: { on: boolean; children: React.ReactNode; delay?: number }) {
   const { reduce } = useTheme();
   const v = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => { if (on && !reduce) Animated.timing(v, { toValue: 1, duration: 600, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [on, reduce, v, delay]);
+  // the phone's reduced-motion answer arrives a moment after the first draw, so it also has to finish what started hidden
+  useEffect(() => { if (reduce) v.setValue(1); else if (on) Animated.timing(v, { toValue: 1, duration: 600, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [on, reduce, v, delay]);
   return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }] }}>{children}</Animated.View>;
 }
 function Count({ value, on }: { value: string; on: boolean }) {
@@ -38,7 +39,9 @@ function Count({ value, on }: { value: string; on: boolean }) {
   const p = parseCount(value);
   const [n, setN] = useState(reduce || !p ? (p?.n ?? 0) : 0);
   useEffect(() => {
-    if (!on || !p || reduce) return;
+    if (!p) return;
+    if (reduce) { setN(p.n); return; }
+    if (!on) return;
     let step = 0;
     const t = setInterval(() => { step += 1; setN(countAt(p.n, step)); if (step >= 60) clearInterval(t); }, 2000 / 60);
     return () => clearInterval(t);
@@ -49,7 +52,7 @@ function Cue({ onPress }: { onPress: () => void }) {
   const { reduce } = useTheme();
   const y = useRef(new Animated.Value(0)).current, o = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => {
-    if (reduce) return;
+    if (reduce) { o.setValue(1); return; }
     Animated.timing(o, { toValue: 1, duration: 800, delay: 1000, useNativeDriver: true }).start();
     const l = Animated.loop(Animated.sequence([Animated.timing(y, { toValue: 8, duration: 1000, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(y, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
     l.start();
@@ -61,7 +64,7 @@ function Cue({ onPress }: { onPress: () => void }) {
 function Mark() {
   const { reduce } = useTheme();
   const v = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => { if (!reduce) Animated.timing(v, { toValue: 1, duration: 1200, delay: 150, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(); }, [reduce, v]);
+  useEffect(() => { if (reduce) v.setValue(1); else Animated.timing(v, { toValue: 1, duration: 1200, delay: 150, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(); }, [reduce, v]);
   const line = { borderColor: '#dc2626', borderWidth: 2 };
   return (
     <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, alignItems: 'center', opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
@@ -109,7 +112,9 @@ export function SiteHome() {
     <KitTheme theme={dark}>
       <View style={{ flex: 1, backgroundColor: '#020408' }}>
         <StarField section={now} />
-        <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" snapToOffsets={tops.current.length === sections.length ? tops.current : undefined} decelerationRate="fast"
+        {/* behind the words, and faint once there are words beside it */}
+        <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: -8, opacity: now === 0 ? 1 : 0.25 }}><RocketGlow section={now} k={k} /></View>
+        <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={wait} onRefresh={async () => { setWait(true); await load(); setWait(false); }} tintColor={RED} />}>
           {sections.map((blocks, si) => (
             <View key={si} onLayout={(e) => { tops.current[si] = e.nativeEvent.layout.y; }} style={{ minHeight: height, justifyContent: 'center', paddingHorizontal: space.l, paddingTop: si === 0 ? 96 : space.xxl, paddingBottom: space.xxl }}>
@@ -118,7 +123,6 @@ export function SiteHome() {
               {si === 0 ? <View style={{ marginTop: space.xl }}><Cue onPress={() => to(1)} /></View> : null}
             </View>))}
         </ScrollView>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: -8 }}><RocketGlow section={now} k={k} /></View>
       </View>
     </KitTheme>
   );

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { STAFF_NAV, navFor } from './portals/staff-nav.ts';
+import { existsSync } from 'node:fs';
+import { STAFF_GROUPS, STAFF_NAV, menuFor, navFor } from './portals/staff-nav.ts';
+import { portalsFor } from './portals/shown.ts';
+import { due, left, unlocked } from './lock.ts';
 import { MENU } from '../../../src/features/portal/menu.ts';
 import { screenFor } from './routes.ts';
 import { PENDING_MS, RELOCK_MS, needsUnlock, pendingFor, readCallback } from './staff-signin.ts';
@@ -35,13 +38,29 @@ test('staff unlock: first open, and again after a minute away', () => {
   assert.equal(needsUnlock(1, 100, 101 + RELOCK_MS), true);
 });
 
-test('staff menu: same list and roles as the website portal', () => {
+test('staff menu: the same pages and roles as the website portal, every page once, the daily ones first', () => {
   // an Admin's own reports are under Bug reports in the Admin area on the website, so that line is compared by its address only
   const plain = (l: Array<[string, string, string[]]>) => l.filter(([, h]) => h !== '/staff/bug-reports').map(([label, h, roles]) => `${h} ${label} ${[...roles].sort().join()}`).sort();
   assert.deepEqual(plain(STAFF_NAV), plain(MENU.flatMap((g) => g.items).filter((i) => i.href.startsWith('/staff')).map((i) => [i.label, i.href, i.roles])));
-  assert.ok(STAFF_NAV.some(([, h]) => h === '/staff/bug-reports'));
+  assert.equal(new Set(STAFF_NAV.map(([, h]) => h)).size, STAFF_NAV.length, 'every page once');
+  for (const [, href] of STAFF_NAV) assert.ok(existsSync(`../../src/app${href}/page.tsx`), `${href} is a page`);
+  assert.equal(STAFF_GROUPS[0]!.title, 'Today');
   assert.ok(navFor('finance').some(([, h]) => h === '/staff/payments'));
   assert.ok(!navFor('delivery').some(([, h]) => h === '/staff/payments'));
+  assert.deepEqual(menuFor('sales', 'lead').map((g) => g.title), ['Clients and leads']);
+  assert.deepEqual(menuFor('delivery', 'payments'), []);
+});
+test('portals: a person opens on their own portal, and nobody sees one they cannot use', () => {
+  const all = ['public', 'client', 'investor', 'staff', 'admin'].map((role) => ({ id: role, role }));
+  assert.deepEqual(portalsFor(all, []).map((p) => p.id), ['public']);
+  assert.deepEqual(portalsFor(all, ['client']).map((p) => p.id), ['client', 'public']);
+  assert.deepEqual(portalsFor(all, ['staff', 'admin']).map((p) => p.id), ['staff', 'admin', 'public']);
+});
+test('one unlock serves the whole app, a short absence is forgotten, a long one asks again', () => {
+  assert.equal(due(0), true); unlocked(1000);
+  assert.equal(due(2000), false); left(3000); left(9000);
+  assert.equal(due(5000), false); left(10_000);
+  assert.equal(due(10_000 + RELOCK_MS + 1), true);
 });
 test('staff routes: every staff page and the sign-in open a screen', () => {
   for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback', '/app/staff-callback']) assert.ok(screenFor(p), p);

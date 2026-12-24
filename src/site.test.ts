@@ -130,7 +130,10 @@ test('crypto index, letters, places', async () => {
   const major = ['bitcoin', 'ethereum'].map((s) => coinBySlug(s)!);
   const d = cryptoIndexDoc({ reasons: REASONS.length, total: indexableCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
   assert.ok(JSON.stringify(cryptoIndexDoc({ reasons: 1, total: 1, major, letters: LETTERS, q: 'zzz', found: [] })).includes('No coin matches'));
-  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); assert.ok((lt.blocks[2] as Extract<Block, { t: 'list' }>).items.length > 100);
+  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); {
+    const rows = (d: ViewDoc) => (d.blocks[2] as Extract<Block, { t: 'list' }>).items, next = letterDoc('b', [...coinsByLetter('b')], '', 100);
+    assert.equal(rows(lt).length, 100); assert.ok(rows(next).length > 0 && rows(next)[0]!.id !== rows(lt)[0]!.id); assert.ok(JSON.stringify(lt).includes('from=100'));
+  }
   const pl = placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), ''); sound(pl, 'places'); assert.ok(JSON.stringify(pl).includes('/in/canada'));
   const row = placeBySlug('canada-ontario-toronto')!;
   const hub = placeDoc(placeHub(row, [{ slug: 'community-growth', title: 'Community Growth' }], ['/services/community-growth/solana'], chainLabel)); sound(hub, 'place');

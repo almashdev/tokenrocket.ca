@@ -1,4 +1,5 @@
 import 'server-only';
+import { cookies } from 'next/headers';
 import qrcode from 'qrcode-generator';
 import { CONSENT_TEXT, prepareContent } from '@almash/kit/esign';
 import { downloadName, signInPost, validLink, type Library } from '@almash/kit/investor';
@@ -12,6 +13,7 @@ import { DONE } from '@/features/account/words';
 import { readUnsubscribe } from '../unsubscribe-token';
 import type { ProjectReports } from '@/features/account/reports';
 import { answerCase } from '../case-studies';
+import { CLIENT_COOKIE } from '../client-session';
 import { walletReady } from '../wallet';
 import { acceptAndSign, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
 import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
@@ -150,7 +152,9 @@ view({ route: '/proposal/:token', auth: 'public',
       const f = form({ token: t, signer_name: v.client.name, signed_name: str(c.body.signed_name, 120), content_sha256: str(c.body.content_sha256, 64) });
       if (yes(c.body.terms)) f.set('terms', 'on');
       if (yes(c.body.consent)) f.set('consent', 'on');
-      return said(await acceptAndSign({ ok: true, message: '' }, f));
+      // signing proves the address, as on the website: the session it starts there (its cookie's value) signs the app in too
+      const done = said(await acceptAndSign({ ok: true, message: '' }, f)), session = (await cookies()).get(CLIENT_COOKIE)?.value;
+      return session ? Object.assign(done, { token: session }) : done;
     },
     pay: async (c) => said(await payDeposit({ ok: true, message: '' }, form({ token: token(c), invoice_id: str(c.body.invoice_id, 36) })))
   } });

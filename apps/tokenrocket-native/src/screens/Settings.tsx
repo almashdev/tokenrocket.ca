@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import type { NotifyPrefs } from '../api';
 import { api, biometricOn, setBiometric, setToken } from '../session';
@@ -16,10 +16,12 @@ export function Settings(_: { path?: string }) {
   const [p, setP] = useState<NotifyPrefs | null>(null); const [bio, setBio] = useState(false);
   const [qf, setQf] = useState(''); const [qt, setQt] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null); const [busy, setBusy] = useState(false);
-  useEffect(() => {
+  const load = useCallback(() => {
+    setMsg(null);
     api.notifications().then((r) => { if (r.ok) { setP(r.data); setQf(r.data.quiet_from === null ? '' : String(r.data.quiet_from)); setQt(r.data.quiet_to === null ? '' : String(r.data.quiet_to)); } else setMsg({ kind: 'bad', text: r.error }); });
     biometricOn().then(setBio);
   }, []);
+  useEffect(() => { Promise.resolve().then(load); }, [load]);
   const flip = (topic: string, ch: keyof typeof CHANNEL) => setP((x) => x && { ...x, topics: x.topics.map((t) => (t.topic === topic ? { ...t, [ch]: !t[ch] } : t)) });
   const hr = (v: string) => (/^([0-9]|1[0-9]|2[0-3])$/.test(v.trim()) ? Number(v.trim()) : null);
   const bad = [qf, qt].some((v) => v.trim() !== '' && hr(v) === null);
@@ -64,16 +66,16 @@ export function Settings(_: { path?: string }) {
           <P quiet>Times are Toronto time. A daily or weekly digest arrives at 08:00 (Mondays for weekly). Locked items ignore these settings.</P>
         </> : <Skeleton lines={2} />}
         {bad ? <Text style={{ color: c.text2 }}>Still needed: an hour from 0 to 23, or leave it empty</Text> : null}
-        <Button title="Save notifications" onPress={save} busy={busy} disabled={!p || bad} />
+        {p ? <Button title="Save notifications" onPress={save} busy={busy} disabled={bad} /> : msg ? <Button title="Try again" onPress={load} /> : null}
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
       </Card></Reveal>
       <Reveal i={2}><Card>
         <H2>This phone</H2>
         <Button title="Turn alerts on" onPress={async () => { const r = await turnOnAlerts(); setMsg({ kind: r.ok ? 'ok' : 'bad', text: r.message }); }} />
-        <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
+        <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts().then(() => setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }), () => setMsg({ kind: 'bad', text: 'That did not work. Try again.' })); }} />
         <View style={row}>
           <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
-          <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
+          <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg({ kind: 'bad', text: 'Set up Face ID or a fingerprint in the phone settings first, then try again.' }); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
         </View>
       </Card></Reveal>
       <Reveal i={3}><Card>

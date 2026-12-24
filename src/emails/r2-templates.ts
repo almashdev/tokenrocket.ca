@@ -103,7 +103,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     cta: ['Open my account', `${c.appUrl}/account`] }),
   client_staff_message: (d, c) => mail(d, c, { subject: `New message on ${short(name(d))}`, title: `${s(d.from) || 'Your team'} wrote to you`, preview: s(d.message).slice(0, 90),
     lines: [s(d.message)], cta: ['Reply in my account', projectUrl(d, c)], after: ['Replies in your account keep the whole project in one place.'] }),
-  // REQ-034: staff remind the client of details to check (once a day at most); the list is the data checks' own words
+  // REQ-029: staff remind the client of details to check (once a day at most); the list is the data checks' own words
   client_data_check: (d, c) => mail(d, c, { subject: 'A detail to check on your TokenRocket account', title: 'Please check a detail', preview: 'It keeps your invoices and your project on time.',
     lines: ['Please check this on your account:'], list: (Array.isArray(d.check_items) ? d.check_items.map(s) : [s(d.check_items)]).filter(Boolean),
     cta: ['Open my profile', `${c.appUrl}/account/profile`], after: ['If it is already right, reply to this email and tell us.'] }),

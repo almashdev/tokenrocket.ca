@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { checkPage, signIn } from './helpers.ts';
+import { checkPage, signIn, freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 // The client's path after the sale (REQ-030, REQ-031): the weekly results report from staff to the account, a correction,
 // the case study from staff to the client's approval, the public pages, and the ways out; then the payment page when the

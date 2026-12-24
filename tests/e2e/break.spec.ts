@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 // REQ-034: the forms, broken on purpose: a double click, a server that does not answer, odd characters, a dead link.
 const sql = (q: string) => execFileSync('psql', [process.env.DATABASE_URL!, '-tAc', q], { encoding: 'utf8' }).trim();

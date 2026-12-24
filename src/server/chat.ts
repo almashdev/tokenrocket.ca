@@ -1,5 +1,5 @@
 import 'server-only';
-import { rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { knownAnswer, rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { rpc } from '@/lib/db/repo';
 import { site } from '@/lib/site';
 import { tokenRocketChat } from '@/features/chat/brand';
@@ -23,6 +23,8 @@ export const chatDb: ChatDb = {
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   greeting: () => 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.',
+  // while the chat waits for a person, a question the site already answers in words is answered at once
+  async known(st, text) { return knownAnswer(tokenRocketChat(await site()), { history: st.history, text }); },
   async answer(st, text) {
     const s = await site();
     return rulesAgent(tokenRocketChat(s), { ...st, text });

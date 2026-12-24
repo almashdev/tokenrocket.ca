@@ -4,11 +4,14 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { safeNext } from "@almash/kit/security"
 import { socialDecideInput } from "@almash/kit/social/model"
-import { doorAction } from "../staff-session"
+import { door, doorAction } from "../staff-session"
+import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email"
+import { DbError } from "@/lib/db/repo"
+import { investorDeps } from "../investor"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
 // so nothing here decides what a person may do. The answer comes back on the same page in plain words.
-const NAMES = /^[a-z_]{3,40}$/
+const NAMES = /^(?!lead_email$)[a-z_]{3,40}$/   // an email to a lead is made on the server (emailLead)
 export async function act(form: FormData): Promise<void> {
   const call = form.get("call") === "admin_do" ? "admin_do" : "staff_do"
   const name = String(form.get("name") ?? "")
@@ -36,4 +39,10 @@ export async function socialDecide(form: FormData): Promise<void> {
   const r = p.ok ? await doorAction("staff_do", "social_decide", p.value) : p
   revalidatePath("/staff/social")
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+}
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const me = await door<{ name: string }>("staff_read", "whoami")
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "lead_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
 }

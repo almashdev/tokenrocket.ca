@@ -2,7 +2,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { LeadRow, Q } from "@/features/portal/types"
-import { door } from "@/server/staff-session"
+import { currentStaff, door } from "@/server/staff-session"
+import { emailLead } from "@/server/actions/staff"
+import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
+import "@almash/kit/ui/lead-email.css"
 
 interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
   enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
@@ -10,7 +13,7 @@ const STATUSES = ["contacted", "qualified", "quoted", "won", "lost", "spam"]
 export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const l = await door<Lead | null>("staff_read", "lead", { id })
+  const [l, me] = await Promise.all([door<Lead | null>("staff_read", "lead", { id }), currentStaff()])
   if (!l) notFound()
   const back = `/staff/leads/${id}`
   // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
@@ -27,6 +30,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     </Card>
     <Card title="Details"><dl className="grid sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2 text-sm font-mono">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-white/50">{k}</dt><dd className="text-white/85 break-words">{v}</dd></div>)}</dl>
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
+    {l.email && (l.mine || me?.role === "admin") && <Card title="Email"><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /></Card>}
     {!number && l.phone && !l.phone_people && <Card title="Phone">
       {l.phone_ask_open ? <p className="text-sm font-mono text-white/70">You asked an Admin to show the number.</p>
         : <Do name="lead_phone_ask" back={back} params={{ id }}><button data-bm="ghost" className={BTN_QUIET}>Ask an Admin to show the number</button></Do>}

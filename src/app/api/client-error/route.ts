@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
   try {
     const raw = await req.text();
-    if (raw.length <= 2000) {
+    if (raw.length <= 8192) {   // the phone app sends a 4,000 character stack, which is not kept
       const b = JSON.parse(raw) as { path?: unknown; message?: unknown };
       if (typeof b.message === 'string' && typeof b.path === 'string') {
         const key = await rateKey(req.headers);

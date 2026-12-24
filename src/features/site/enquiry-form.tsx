@@ -4,6 +4,7 @@ import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { useRef, useState } from "react"
 import Script from "next/script"
 import { emitTrack } from "@almash/kit/track/emit"
+import { useKept } from "@almash/kit/forms/keep"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -27,8 +28,8 @@ const read = (k: string): string | undefined => { try { return window.localStora
 // posts to /api/capture. When it cannot send it says what is missing beside the button and keeps what was typed.
 export function EnquiryForm(p: EnquiryFormProps) {
   const init = (k: string): string => { const v = p.initial?.[k]; return typeof v === "string" ? v : "" }
-  const [f, setF] = useState({ name: init("name"), email: init("email"), project_name: init("project_name"), stage: init("stage"), budget_band: init("budget_band"), timeline: init("timeline"), launch_date: init("launch_date"), chain: init("chain"), telegram: init("telegram"), heard_from: init("heard_from"), message: init("message"), website: "" })
-  const [services, setServices] = useState<string[]>(Array.isArray(p.initial?.services) ? (p.initial.services as unknown[]).filter((x): x is string => typeof x === "string") : p.serviceSlug ? [p.serviceSlug] : [])
+  const [f, setF, forget] = useKept("enquiry", { name: init("name"), email: init("email"), project_name: init("project_name"), stage: init("stage"), budget_band: init("budget_band"), timeline: init("timeline"), launch_date: init("launch_date"), chain: init("chain"), telegram: init("telegram"), heard_from: init("heard_from"), message: init("message"), website: "" })
+  const [services, setServices, forgetServices] = useKept<string[]>(`enquiry-services${p.serviceSlug ? `-${p.serviceSlug}` : ""}`, Array.isArray(p.initial?.services) ? (p.initial.services as unknown[]).filter((x): x is string => typeof x === "string") : p.serviceSlug ? [p.serviceSlug] : [])
   const [saved, setSaved] = useState<"" | "saving" | "sent">("")
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<Status>("idle")
@@ -48,7 +49,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
       const res = await fetch("/api/capture", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...f, services, consent_marketing: consent, form: p.form, service_slug: p.serviceSlug, turnstile, visitor: read("tr_vid"), sid: read("tr_sid"), path: window.location.pathname, referrer: document.referrer.slice(0, 300) }) })
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; number?: string }
-      if (res.ok && j.ok) { setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } }) }
+      if (res.ok && j.ok) { forget(); forgetServices(); setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } }) }
       else { setProblem(j.message ?? "Something went wrong. Your answers are still here: try again."); setStatus("error") }
     } catch { setProblem("We could not reach the server. Your answers are still here: check your connection and try again."); setStatus("error") }
   }

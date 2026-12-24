@@ -14,8 +14,10 @@ import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
 import { openRoles } from '@/server/careers';
 import { publishedNote, publishedNotes } from '@/server/notes';
 import { kickEmail } from '@/server/email-pipeline';
-import { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } from '@/lib/seo-grid/crypto';
-import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { LETTERS, REASONS, coinBySlug, coinsByLetter, findCoins, indexableCoins } from '@/lib/seo-grid/crypto';
+import { countries, placeBySlug } from '@/lib/seo-grid/places';
+import { chainLabel, placeHub } from '@/lib/seo-grid/hub';
+import { playbookBySlug } from '@/features/playbooks';
 import { parseMods } from '@/lib/seo-grid/grid';
 import type { Family, SeoPage } from '@/features/seo-pages/types';
 import { TOOLS, planOf } from '@/features/tools/plan';
@@ -23,7 +25,7 @@ import { refuse, view, type Ctx } from './index';
 import { toolActions, toolDoc, toolsDoc } from './site-tools';
 import { workPages } from '@/lib/pages';
 import { publicCase } from '../case-studies';
-import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
+import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
@@ -53,6 +55,8 @@ pub('/reviews', async () => reviewsDoc(await site()) ?? gone());
 pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch(() => null); return g ? guideDoc(g, c.query.get('s') ?? '') : gone(); });
 pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
 pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });
+pub('/playbooks', async (c) => playbooksDoc(q(c)));
+pub('/playbooks/:slug', async (c) => { const p = playbookBySlug(par(c, 'slug')); return p ? playbookDoc(p, await site()) : gone(); });
 pub('/search', async (c) => { const s = await site(), term = q(c); return searchDoc(term, term ? rankItems(searchItems(s), term, 20) : [], GROUPS); });
 
 // ---- the free planning tools (REQ-029): the same rules as /tools on the website -------------------------------------------------
@@ -79,8 +83,7 @@ pub('/compare/*', async (c) => {
 });
 pub('/crypto', async (c) => {
   const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];
-  const t = q(c).toLowerCase(), all = indexableCoins();
-  const found = t ? all.filter((x) => `${x.name} ${x.symbol}`.toLowerCase().includes(t)).slice(0, 60) : [];
+  const t = q(c).toLowerCase(), all = indexableCoins(), found = findCoins(t);
   return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
 });
 pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c)); });
@@ -92,8 +95,7 @@ pub('/in', async (c) => placesDoc(countries().map((p) => ({ slug: p.slug, name: 
 pub('/in/:place', async (c) => {
   const row = placeBySlug(par(c, 'place'));
   if (!row) return gone();
-  const p = placeCtx(row), services = (await passing()).filter((x) => x.startsWith('/services/'));
-  return placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: row.feature === 'neighbourhood' }, { services, kids: childrenOf(row, 30), near: nearby(row, 8) });
+  return placeDoc(placeHub(row, (await site()).services, await passing(), chainLabel));
 });
 
 // ---- the enquiry form: contact, and the home page's own copy -----------------------------------------------------------------

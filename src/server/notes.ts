@@ -34,6 +34,9 @@ export async function runNotes(): Promise<{ seeded: number; writing: boolean }> 
   const seeded = await syncSeedTexts(notesStore, NOTE_SEEDS);
   if (!aiAvailable(process.env) || running) return { seeded, writing: running };
   running = true;
-  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) }).finally(() => { running = false; });
+  // a note that fails its checks is never published; the failure raises the job alert and the next good run clears it
+  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) })
+    .then((r) => { const bad = r.write.done === 'failed' || r.write.done === 'error'; return rpc('job_report', { p_name: 'notes_write', p_ok: !bad, p_error: bad ? 'NoteNotWritten' : null }); })
+    .catch(() => {}).finally(() => { running = false; });
   return { seeded, writing: true };
 }

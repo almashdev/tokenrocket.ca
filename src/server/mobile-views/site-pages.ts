@@ -7,6 +7,13 @@ import { figureText, numText, sourceText } from '../../features/account/reports.
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
 import { planOf, type Plan } from '../../features/tools/plan.ts';
 import { cases, list as settingList, options, publicReviews, setting, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
+import { PLAYBOOKS, PLAYBOOKS_PATH, TOPICS, datesOf, minutesOf, named, playbookBySlug, playbookPath, playbooksForService, sourcesOf } from '../../features/playbooks/index.ts';
+import { DISCLAIMER, LIBRARY_LEAD, longDay } from '../../features/playbooks/words.ts';
+import type { Playbook } from '../../features/playbooks/types.ts';
+import { allPages } from '../../lib/pages.ts';
+import { coinBySlug, letterFacts } from '../../lib/seo-grid/crypto.ts';
+import { PLACES_LEAD, type PlaceHub } from '../../lib/seo-grid/hub.ts';
+import { RULES_GUIDE } from '../../lib/seo-grid/rules.ts';
 
 /** The pull-down tray on every public screen: start a project, live chat, search. */
 export const PULL: PullAct[] = [
@@ -57,7 +64,7 @@ export const LAUNCH_TRACK = ['Strategy', 'Community', 'Launch', 'Orbit'];
 const formatNumber = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(0)}m` : n >= 1000 ? `${(n / 1000).toFixed(0)}k` : String(n));
 /** The website's footer: its links, the compliance note and the copyright line. */
 const footer = (s: SiteData): Block[] => [
-  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
+  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Playbooks', '/playbooks'], ['Crypto by coin', '/crypto'], ['Places', '/in'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
   ...(setting(s, 'compliance.footer_note') ? [{ t: 'quiet', text: setting(s, 'compliance.footer_note') } as Block] : []),
   { t: 'quiet', text: `\u00a9 ${new Date().getFullYear()} ${setting(s, 'brand.legal_name') || 'TokenRocket'}. All rights reserved.` }
 ];
@@ -132,6 +139,7 @@ export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string
     ...proof(s),
     { t: 'h2', text: `Request a proposal for ${v.title.toLowerCase()}` }, link('Request a proposal', `/contact?service=${v.slug}`, 'primary'),
     ...(spokes.length ? [{ t: 'h2', text: `${v.title} by chain` } as Block, { t: 'chips', items: spokes.map((o) => ({ label: o.label, to: o.path })) } as Block] : []),
+    { t: 'list', title: 'Read before you decide', items: playbooksForService(v.slug).slice(0, 4).map((p) => ({ id: p.slug, title: p.title, detail: p.description, to: playbookPath(p.slug) })) },
     { t: 'h2', text: 'Related services' }, { t: 'chips', items: s.services.filter((x) => x.slug !== v.slug).map((o) => ({ label: o.title, to: `/services/${o.slug}` })) }
   ]);
 }
@@ -244,7 +252,7 @@ export function moreDoc(work: Array<[string, string]> = []): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), r('playbooks', 'Playbooks', '/playbooks', 'Launch, community and campaign guides'), r('crypto', 'Crypto by coin', '/crypto'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);
@@ -261,7 +269,7 @@ export function searchDoc(q: string, hits: Hit[], groups: Record<string, string>
 }
 
 // ---- crypto and places ----------------------------------------------------------------------------------------------------
-export interface CoinRow { slug: string; name: string }
+export interface CoinRow { slug: string; name: string; symbol: string }
 export const letterLabel = (l: string): string => (l === '0' ? '0 to 9' : l.toUpperCase());
 export function cryptoIndexDoc(o: { reasons: number; total: number; major: CoinRow[]; letters: string[]; q: string; found: CoinRow[] }): ViewDoc {
   const q = o.q.trim();
@@ -275,36 +283,61 @@ export function cryptoIndexDoc(o: { reasons: number; total: number; major: CoinR
   ], { search: true });
 }
 export function letterDoc(l: string, coins: CoinRow[], q: string): ViewDoc {
-  const t = q.trim().toLowerCase(), shown = t ? coins.filter((c) => c.name.toLowerCase().includes(t)) : coins;
-  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, to: `/crypto/${c.slug}` })) }], { search: true });
+  const t = q.trim().toLowerCase(), shown = t ? coins.filter((c) => `${c.name} ${c.symbol}`.toLowerCase().includes(t)) : coins;
+  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'quiet', text: letterFacts(l) }, { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, detail: c.symbol, to: `/crypto/${c.slug}` })) }], { search: true });
 }
 export function placesDoc(places: Array<{ slug: string; name: string }>, q: string): ViewDoc {
   const t = q.trim().toLowerCase(), shown = t ? places.filter((p) => p.name.toLowerCase().includes(t)) : places;
   return doc('Web3 growth services by country', '/in', [
     kicker('Places'),
-    { t: 'p', text: 'TokenRocket works online with project teams anywhere. Choose a country to see its page; reviews of local rules are coming soon and are never stated here before they are done.' },
+    { t: 'p', text: PLACES_LEAD }, link('Crypto marketing rules by region', RULES_GUIDE),
     { t: 'stats', items: [{ label: 'Countries with a page', value: String(places.length) }] },
     { t: 'list', title: 'Countries', empty: 'No country matches that.', items: shown.map((p) => ({ id: p.slug, title: p.name, to: `/in/${p.slug}` })) },
     { t: 'quiet', text: 'Place data: GeoNames (CC BY 4.0).' }
   ], { search: true });
 }
-export interface PlaceHub { slug: string; name: string; label: string; population: number | null; parent: { slug: string; name: string } | null; neighbourhood: boolean }
-export function placeDoc(p: PlaceHub, o: { services: string[]; kids: Array<{ slug: string; name: string }>; near: Array<{ slug: string; name: string }> }): ViewDoc {
-  const stats = [
-    ...(p.population ? [{ label: 'Population (GeoNames)', value: p.population.toLocaleString('en-CA') }] : []),
-    ...(o.services.length ? [{ label: 'Services we plan here', value: String(o.services.length) }] : []),
-    ...(o.kids.length ? [{ label: `Places in ${p.name} listed`, value: String(o.kids.length) }] : []),
-    ...(o.near.length ? [{ label: 'Places nearby listed', value: String(o.near.length) }] : [])
-  ];
+export function placeDoc(h: PlaceHub): ViewDoc {
+  const { p } = h, list = (title: string, items: Array<{ href: string; label: string }>): Block[] => (items.length ? [{ t: 'list', title, items: items.map((x) => ({ id: x.href, title: x.label, to: x.href })) }] : []);
   return doc(`Web3 growth services for teams in ${p.label}`, `/in/${p.slug}`, [
     kicker('Places'),
-    { t: 'p', text: `TokenRocket works online, so a project team in ${p.label} works with us like a team anywhere: a discovery call, a written plan and reports in your client account.${p.population ? ` ${p.name} has a population of ${p.population.toLocaleString('en-CA')} (GeoNames).` : ''} Our review of the rules that apply in ${p.name} is coming soon, so this page makes no statement about them.` },
-    { t: 'h2', text: `${p.name} in numbers` }, { t: 'stats', items: stats },
-    ...(o.services.length ? [{ t: 'h2', text: `Services in ${p.name}` } as Block, { t: 'list', items: o.services.slice(0, 60).map((b) => ({ id: b, title: b.replace('/services/', '').replace('/', ' on ').replace(/-/g, ' '), to: `${b}/in/${p.slug}` })) } as Block] : []),
-    ...(o.kids.length ? [{ t: 'h2', text: `Places in ${p.name}` } as Block, { t: 'chips', items: o.kids.map((q) => ({ label: q.name, to: `/in/${q.slug}` })) } as Block] : []),
-    ...(o.near.length ? [{ t: 'h2', text: `Near ${p.name}` } as Block, { t: 'chips', items: o.near.map((q) => ({ label: q.name, to: `/in/${q.slug}` })) } as Block] : []),
+    { t: 'p', text: h.intro },
+    ...(h.stats.length ? [{ t: 'h2', text: `${p.name} in numbers` } as Block, { t: 'stats', items: h.stats.map(([label, value]) => ({ label, value })) } as Block] : []),
+    ...(h.where ? [{ t: 'p', text: h.where } as Block] : []),
+    ...(h.census ? [{ t: 'p', text: h.census } as Block] : []),
+    { t: 'h2', text: h.rules.reviewed ? 'What official pages say' : 'Local rules' }, { t: 'p', text: h.rules.paragraph },
+    ...list('Official pages and our playbook', [{ href: RULES_GUIDE, label: 'Crypto marketing rules by region' }, ...h.sources]),
+    ...list(`Services for teams in ${p.say}`, h.services), ...list('By coin', h.coins), ...list(`Largest cities in ${p.say}`, h.cities), ...list(h.cities.length ? `Regions of ${p.say}` : `Places in ${p.say}`, h.kids), ...list(`Near ${p.say}`, h.near),
     ...(p.parent ? [{ t: 'quiet', text: `Part of ${p.parent.name}.` } as Block, link(p.parent.name, `/in/${p.parent.slug}`)] : []),
-    { t: 'quiet', text: `Place data: GeoNames (CC BY 4.0)${p.neighbourhood ? ', OpenStreetMap contributors (ODbL)' : ''}.` }
+    { t: 'quiet', text: `Place data: GeoNames (CC BY 4.0)${h.neighbourhood ? ', OpenStreetMap contributors (ODbL)' : ''}${h.census ? ', Statistics Canada, Census of Population 2021 (Open Licence)' : ''}.` }
+  ]);
+}
+
+// ---- the playbooks (REQ-033) ------------------------------------------------------------------------------------------------
+export function playbooksDoc(q: string): ViewDoc {
+  const t = q.trim().toLowerCase(), shown = t ? PLAYBOOKS.filter((p) => `${p.title} ${p.description} ${p.label}`.toLowerCase().includes(t)) : PLAYBOOKS;
+  const item = (p: Playbook) => ({ id: p.slug, title: p.title, detail: `${p.description}\n${minutesOf(p)} min read`, to: playbookPath(p.slug) });
+  return doc('Crypto launch and growth playbooks', PLAYBOOKS_PATH, [
+    kicker('Playbooks'), { t: 'p', text: LIBRARY_LEAD },
+    ...(t ? [{ t: 'list', empty: 'No playbook matches that. Try "airdrop" or "audit".', items: shown.map(item) } as Block] : TOPICS.map((x): Block => ({ t: 'list', title: x, items: PLAYBOOKS.filter((p) => p.topic === x).map(item) }))),
+    { t: 'quiet', text: DISCLAIMER }
+  ], { search: true });
+}
+export function playbookDoc(p: Playbook, s: SiteData): ViewDoc {
+  const d = datesOf(p.slug), known = new Map(allPages(s).map((x) => [x.path, x.label]));
+  const links = (title: string, items: Array<[string, string]>): Block[] => (items.length ? [{ t: 'h2', text: title }, { t: 'chips', items: items.map(([label, to]) => ({ label, to })) }] : []);
+  return doc(p.h1, playbookPath(p.slug), [
+    kicker(p.topic), { t: 'p', text: p.lead },
+    { t: 'quiet', text: `Published ${longDay(d.published)}.${d.updated !== d.published ? ` Updated ${longDay(d.updated)}.` : ''} ${minutesOf(p)} min read.` },
+    { t: 'h2', text: 'Key facts' }, { t: 'kv', rows: p.facts },
+    ...p.sections.flatMap((x): Block[] => [{ t: 'h2', text: x.heading }, ...mdBlocks(named(x.md)), ...(x.table ? [{ t: 'kv', rows: x.table.rows.map((r): [string, string] => [r[0] ?? '', r.slice(1).map((c, i) => `${x.table!.head[i + 1]}: ${c}`).join('\n')]) } as Block] : [])]),
+    ...faqBlock(p.faq, 'Questions'),
+    link('Start a project', '/contact', 'primary'),
+    ...links('Services that cover this work', p.services.filter((x) => known.has(`/services/${x}`)).map((x) => [known.get(`/services/${x}`)!, `/services/${x}`])),
+    ...links('Free tools', p.tools.filter((x) => known.has(x)).map((x) => [known.get(x)!, x])),
+    ...links('Coins', p.coins.map((x) => coinBySlug(x)).filter((c) => !!c).map((c) => [`${c!.name} (${c!.symbol})`, `/crypto/${c!.slug}`])),
+    ...links('Read next', p.next.map((n) => playbookBySlug(n)).filter((n) => !!n).map((n) => [n!.title, playbookPath(n!.slug)])),
+    { t: 'list', title: 'Sources', items: sourcesOf(p).map((x) => ({ id: x.url, title: `${x.publisher}: ${x.title}`, detail: `${x.dated ? `Dated ${longDay(x.dated)}. ` : ''}Read ${longDay(x.read)}.`, to: x.url })) },
+    { t: 'quiet', text: DISCLAIMER }
   ]);
 }
 

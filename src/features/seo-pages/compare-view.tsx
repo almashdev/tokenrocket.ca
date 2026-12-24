@@ -8,8 +8,10 @@ import { meta, pageGraph } from "@/lib/site-seo"
 import { seoPage } from "@/server/seo-pages"
 import { USE_CASES, useBySlug } from "@/lib/seo-grid/dims"
 import { modPath, parseCompare, parseMods } from "@/lib/seo-grid/grid"
-import { isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
-import { compareText, unsafe, type Compared } from "@/lib/seo-grid/text"
+import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
+import { retiredServiceSlug } from "@/lib/seo-grid/retired"
+import { inServiceGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { comparePlace, compareText, unsafe, type Compared } from "@/lib/seo-grid/text"
 import { linkSection, textSection } from "./viz"
 import type { SeoPage } from "./types"
 
@@ -19,7 +21,7 @@ async function side(family: "tr1", service: string, chain: string): Promise<SeoP
 async function build(slug: string[]) {
   const c = parseCompare(slug); if (!c) return null
   const m = parseMods(c.rest, { stages: false }); if (!m) return null
-  const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return null
+  const row = m.place ? placeBySlug(m.place) : null; if (m.place && (!row || !inServiceGrid(row))) return null
   const place = row ? placeCtx(row) : null, use = useBySlug(m.use)
   const [a, b] = c.kind === "chains" ? [await side("tr1", c.service!, c.a), await side("tr1", c.service!, c.b!)]
     : c.kind === "services" ? [await side("tr1", c.a, c.chain!), await side("tr1", c.b!, c.chain!)]
@@ -38,10 +40,10 @@ export async function compareMetadata(slug: string[]): Promise<Metadata> {
   return meta({ title: x.text.title, description: x.text.description, path: x.path, noindex: !x.indexable })
 }
 export async function CompareView({ slug }: { slug: string[] }) {
-  const x = await build(slug); if (!x) notFound()
+  const x = await build(slug); if (!x) { redirectIfRetired(`/compare/${slug.join("/")}`, retiredServiceSlug); notFound() }
   const { text, place, use, path } = x
   const trail = [["Home", "/"], ["Services", "/services"], ["Compare"], [text.h1]] as const
-  const near = place ? nearby(placeBySlug(place.slug)!, 6) : []
+  const near = place ? nearby(placeBySlug(place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : []
   const stem = x.c.base
   return (
     <InnerPage title={text.h1} kicker="Compare" crumbs={trail.map(([n, h]) => [n, h] as [string, string?])}>
@@ -51,7 +53,7 @@ export async function CompareView({ slug }: { slug: string[] }) {
         ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: "gauge", paras: [], table: { head: ["Item", text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
         ...x.safe.filter((b) => b.id !== "intro").map(textSection),
         ...(use ? [{ id: "use", heading: `For ${use.audience}`, icon: "users", paras: [use.fit] }] : []),
-        ...(place ? [{ id: "place", heading: `Teams in ${place.name}`, icon: "globe", paras: [`TokenRocket works online, so a team in ${place.label} works with us the same way as any other. Our review of the local rules for ${place.name} is coming soon, so this page makes no statement about them.`] }] : [])
+        ...(place ? [textSection(comparePlace(place, path))] : [])
       ]} />
       <VizFaq items={text.faq.map((q) => ({ question: q.q, answer: q.a }))} />
       <VizBoard idPrefix="vz-links" sections={[linkSection("related", "Related", [

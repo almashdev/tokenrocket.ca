@@ -1,6 +1,7 @@
 import type { EntityFacts } from "@almash/kit/seo"
 import { FIXED_PAGES, workPages } from "./pages"
 import { TOOLS } from "@/features/tools/plan"
+import { PLAYBOOKS, playbookPath } from "@/features/playbooks"
 import { ORG_DESCRIPTION, SITE } from "./site-seo"
 import { options, setting, type SiteData } from "./site-types"
 
@@ -11,6 +12,7 @@ export function facts(s: SiteData): EntityFacts {
     sections: [
       { title: "Services", links: s.services.map((v) => ({ name: v.title, path: `/services/${v.slug}`, note: v.summary })) },
       { title: "Free tools", links: TOOLS.map((t) => ({ name: t.name, path: `/tools/${t.slug}`, note: t.blurb })) },
+      { title: "Playbooks", links: PLAYBOOKS.map((p) => ({ name: p.title, path: playbookPath(p.slug), note: p.description })) },
       { title: "Pages", links: FIXED_PAGES.filter((p) => p.path !== "/" && !p.path.startsWith("/tools/")).map((p) => ({ name: p.label, path: p.path })) },
       ...(workPages(s).length ? [{ title: "Client work", links: workPages(s).map((p) => ({ name: p.label, path: p.path, note: p.description })) }] : [])
     ],

@@ -4,7 +4,8 @@ import { TOOLS, toolPath } from "@/features/tools/plan"
 
 type L = [string, string]
 const FIXED: Array<{ title: string; links: L[] }> = [
-  { title: "Company", links: [["About", "/about"], ["How we work", "/how-we-work"], ["Careers", "/careers"], ["Notes", "/notes"]] },
+  { title: "Learn", links: [["Playbooks", "/playbooks"], ["Crypto by coin", "/crypto"], ["Places", "/in"], ["Notes", "/notes"]] },
+  { title: "Company", links: [["About", "/about"], ["How we work", "/how-we-work"], ["Careers", "/careers"]] },
   { title: "Clients", links: [["Start a project", "/contact"], ["Client sign-in", "/account"], ["Client guide", "/guide"], ["FAQ", "/faq"]] },
   { title: "Legal", links: [["Cancellation policy", "/cancellation-policy"], ["Privacy Policy", "/privacy"], ["Terms of Use", "/terms"]] }
 ]
@@ -13,7 +14,7 @@ export function Footer({ telegram, note, legalName, services, work }: { telegram
   return (
     <footer className="site-chrome relative z-20 border-t border-red-600/30 bg-[#020408]">
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 space-y-8">
-        <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-8 font-mono text-sm">
+        <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-8 font-mono text-sm">
           {groups.map((g) => (
             <div key={g.title} className="min-w-0"><p className="font-sans font-bold text-white mb-2">{g.title}</p>
               <ul>{g.links.map(([label, href]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-white/70 hover:text-red-400">{label}</Link></li>)}

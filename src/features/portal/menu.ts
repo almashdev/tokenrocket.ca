@@ -45,6 +45,7 @@ export const MENU: MenuGroup[] = [
     { label: "Social", href: "/staff/social", roles: SALES, words: "calendar posts" },
     { label: "SEO", href: "/admin/seo", roles: ADMIN, words: "google search console index" },
     { label: "Search pages", href: "/admin/seo/pages", roles: ADMIN, words: "chains seo programmatic" },
+    { label: "Notes", href: "/admin/notes", roles: ADMIN, words: "blog posts publish take down" },
     { label: "Lens", href: "/admin/lens", roles: ADMIN, words: "recordings heat maps clicks" },
     { label: "Results stats", href: "/admin/stats", roles: ADMIN, words: "home page numbers" }] },
   { id: "site", label: "Site", items: [

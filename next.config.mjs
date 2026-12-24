@@ -7,7 +7,7 @@ const nextConfig = {
   images: { unoptimized: true },
   outputFileTracingRoot: import.meta.dirname,
   // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
-  outputFileTracingIncludes: Object.fromEntries([...new Set(['/services/[slug]/[chain]/[...rest]', '/cost/[service]/[chain]/[...rest]', '/compare/[...slug]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]', '/crypto', '/crypto/[coin]/[[...rest]]', '/crypto-list/[letter]'])].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*']])),
+  outputFileTracingIncludes: Object.fromEntries([...new Set(['/services/[slug]/[chain]/[...rest]', '/cost/[service]/[chain]/[...rest]', '/compare/[...slug]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]', '/crypto', '/crypto/[coin]/[[...rest]]', '/crypto-list/[letter]', '/playbooks/[slug]'])].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*', './node_modules/@almash/kit/data/place-data/census.json']])),
   // REQ-080: the coin pages also read the shared coin list (kit crypto-coins) from disk at run time
   // the store app's universal links and app links files (src/app/api/app-links, 404 until the store ids are set)
   async rewrites() {

@@ -3,44 +3,46 @@ import { loadCoins, type Coin } from '@almash/kit/crypto-coins';
 import { list } from '../../features/seo-pages/format.ts';
 import { pick, promises, type Block, type Qa } from '../../features/seo-pages/text.ts';
 import type { PlaceCtx } from './places.ts';
+import { placeRules } from './rules.ts';
+import { placeCensus } from './census.ts';
 
 // The coin grid (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>]. Coins come from the shared kit list (about 10,800),
 // reasons are why a team would want us, features are what the work includes. A page is built when asked for; nothing is stored per page.
-// Text states how we plan the work. It never states a price, a listing, a return, or a rule about a place: where we have not reviewed
-// a place the page says "coming soon". Facts about a coin are only its name, symbol and the networks the open list names.
-export interface Reason { slug: string; title: string; short: string; service: string; situation: string; steps: string[] }
+// Text states how we plan the work. It never states a price, a listing or a return. A rule about a place comes only from rules.ts (official
+// pages, cited); elsewhere the page says "coming soon". Facts about a coin are only what the open list holds: names, symbols, networks, counts.
+export interface Reason { slug: string; title: string; short: string; service: string; situation: string; steps: string[]; need: string; measure: string }
 export interface Feature { slug: string; title: string; short: string; with: string; what: string; help: string }
 
-const R = (slug: string, title: string, short: string, service: string, situation: string, steps: string[]): Reason => ({ slug, title, short, service, situation, steps });
+const R = (slug: string, title: string, short: string, service: string, situation: string, steps: string[], need: string, measure: string): Reason => ({ slug, title, short, service, situation, steps, need, measure });
 export const REASONS: readonly Reason[] = [
-  R('launch-a-token', 'Token launch plan', 'Launch plan', 'token-launch-strategy', 'The team is about to put a token into the market and wants one written plan from the first post to the weeks after the launch.', ['a launch calendar with owners and dates', 'a channel plan for each message', 'a launch-day runbook with fallback steps']),
-  R('plan-launch-day', 'Launch-day runbook', 'Launch-day runbook', 'token-launch-strategy', 'The date is set, and the team needs every hour of launch day written down so nobody improvises.', ['who posts what and when', 'a list of questions the community will ask, with answers', 'a fallback for each step that can fail']),
-  R('explain-tokenomics', 'Tokenomics explainer', 'Tokenomics explainer', 'token-launch-strategy', 'Supply, vesting and distribution are decided, and the community needs them explained in plain words.', ['a one-page explainer of supply and vesting', 'answers to the questions holders ask first', 'a review so nothing reads as a promise']),
-  R('prepare-listing-materials', 'Listing application materials', 'Listing materials', 'token-launch-strategy', 'The team plans to apply to trading venues and wants its materials ready and consistent.', ['a project summary written for reviewers', 'links to documents and on-chain addresses people can check', 'a tracker for each application, with no promise of any outcome']),
-  R('grow-a-discord', 'Discord community growth', 'Discord growth', 'community-growth', 'The Discord server exists but is quiet or confusing, and new members do not know where to start.', ['server structure, roles and an onboarding flow', 'a weekly rhythm of updates, calls and threads', 'a monthly report on members and activity']),
-  R('grow-a-telegram-group', 'Telegram group growth', 'Telegram growth', 'community-growth', 'The Telegram group needs rules, daily answers and a reason for members to stay.', ['group rules and pinned links', 'daily answers to common questions', 'member programs that give active people more to do']),
-  R('moderate-your-community', 'Community moderation', 'Moderation', 'community-growth', 'Questions go unanswered and spam gets through, so the team wants moderation cover with a written playbook.', ['a playbook for common questions', 'moderator cover across time zones', 'a weekly summary of what members ask']),
-  R('run-an-ambassador-program', 'Ambassador program', 'Ambassador program', 'community-growth', 'Some members already help others, and the team wants to give them a clear role.', ['roles and expectations in writing', 'tasks and recognition that fit the project', 'a review of who is active each month']),
-  R('host-community-events', 'Community AMAs and events', 'Community events', 'community-growth', 'The team wants regular live sessions, such as AMAs and community calls, that people can plan around.', ['a monthly event calendar', 'a run sheet and a list of questions in advance', 'a short written recap after each event']),
-  R('stop-impersonators', 'Scam and impersonator control', 'Impersonator control', 'community-growth', 'Fake accounts and fake links target the community, and members need one place to see what is official.', ['a pinned list of official links', 'a reporting routine for fake accounts', 'plain-words warnings for members']),
-  R('find-crypto-creators', 'Creator shortlist', 'Creator shortlist', 'kol-influencer-distribution', 'The project wants creators who already speak to its audience, chosen by fit and not by follower count alone.', ['a shortlist matched to category, network and language', 'a check of past posts and engagement', 'an approval step for the team']),
-  R('brief-paid-posts', 'Creator briefs and disclosure', 'Creator briefs', 'kol-influencer-distribution', 'Paid posts must be labelled as paid and must not make claims the project cannot back.', ['a written brief for each creator', 'disclosure wording in every brief', 'a ban on price and return claims in every brief']),
-  R('schedule-creator-campaign', 'Creator campaign schedule', 'Creator schedule', 'kol-influencer-distribution', 'Several creators will post around one date, and the team wants the posts to build on each other.', ['a posting schedule tied to the launch calendar', 'a check of each post when it goes live', 'a report per creator after the campaign']),
-  R('run-a-quest-campaign', 'Quest campaign', 'Quest campaign', 'zealy-galxe-campaigns', 'The team wants people to try the product, not only follow an account.', ['quests tied to real product actions', 'rules that keep duplicate accounts out', 'a closing report of who took part']),
-  R('run-an-airdrop-campaign', 'Airdrop campaign rules', 'Airdrop campaign', 'zealy-galxe-campaigns', 'The project plans to reward early users and needs clear eligibility rules and a way to report who qualified.', ['written eligibility rules', 'wallet and account checks before any reward', 'a report of what was filtered and why']),
-  R('reward-real-users', 'Reward plan for real users', 'Reward plan', 'zealy-galxe-campaigns', 'The team wants rewards to go to people who use the product, so the rules must separate them from bots.', ['a reward plan with clear rules', 'manual review of winners', 'a summary of what the rewards drew in']),
-  R('raise-awareness', 'Awareness campaign', 'Awareness campaign', 'crypto-marketing-campaigns', 'Few people know the project yet, and the team wants one message carried across every channel its audience uses.', ['positioning and messaging written for the audience', 'a channel plan across social, community and media', 'a report per channel']),
-  R('write-crypto-content', 'Content production', 'Content production', 'crypto-marketing-campaigns', 'The team needs articles, threads, graphics and short video that say the same thing the same way.', ['a content calendar', 'drafts reviewed by the team before they go out', 'a style guide for the project']),
-  R('book-media-coverage', 'Media coverage', 'Media coverage', 'crypto-marketing-campaigns', 'The project has news worth telling and wants it placed with crypto media, clearly labelled where it is paid.', ['a news angle and a press note', 'a media list matched to the project', 'a tracker of placements and their labels']),
-  R('partner-with-projects', 'Project partnerships', 'Partnerships', 'crypto-marketing-campaigns', 'The team wants to work with other projects in its ecosystem and needs partners whose communities overlap.', ['a list of fitting partners', 'a co-marketing plan both sides can approve', 'a shared calendar for joint posts']),
-  R('enter-a-new-language-market', 'New language market', 'New language market', 'crypto-marketing-campaigns', 'The project wants to reach people who speak another language and needs the message to travel without losing meaning.', ['a language and channel plan', 'translated core documents reviewed by native speakers', 'a local moderation routine']),
-  R('get-first-users', 'First users for an app', 'First users', 'crypto-marketing-campaigns', 'The product works, and the team wants its first real users and a way to hear from them.', ['a short list of audiences and where they are', 'a sign-up path with clear steps', 'a feedback routine for the first weeks']),
-  R('keep-holders-active', 'Holder retention', 'Holder retention', 'post-launch-retention', 'The launch is over, and the team wants people to stay active instead of drifting away.', ['an update rhythm people can rely on', 'member programs and product campaigns', 'a monthly report on activity']),
-  R('restart-after-quiet-period', 'Restart after a quiet period', 'Restart plan', 'post-launch-retention', 'The project went quiet, and the team needs a clear restart with a message people can follow.', ['a plain account of what changed', 'a restart plan for channels that went quiet', 'a calendar for the first weeks']),
-  R('report-what-works', 'Marketing reporting', 'Reporting', 'post-launch-retention', 'The team wants to know which channels bring people who stay, using actions and not token price.', ['a report per channel', 'a measure of sign-ups and return visits', 'a review point after each campaign']),
-  R('announce-a-rebrand', 'Rebrand announcement', 'Rebrand announcement', 'crypto-marketing-campaigns', 'The project is changing its name or look and wants holders to hear it from the team first.', ['an announcement plan by channel', 'a page of answers for common questions', 'a list of every place the old name still appears']),
-  R('prepare-an-nft-mint', 'NFT mint plan', 'NFT mint plan', 'crypto-marketing-campaigns', 'A collection is about to mint, and the team wants the weeks before and after planned as one calendar.', ['a calendar from first announcement to the weeks after the mint', 'clear words on what a holder receives', 'moderation cover for mint day']),
-  R('explain-risks-plainly', 'Plain-words risk notes', 'Plain-words notes', 'crypto-marketing-campaigns', 'The team wants its public material to say plainly what is not promised, so nobody reads a promise into it.', ['a review of public copy for claims', 'standard risk wording for each channel', 'a checklist for every new post'])
+  R('launch-a-token', 'Token launch plan', 'Launch plan', 'token-launch-strategy', 'The team is about to put a token into the market and wants one written plan from the first post to the weeks after the launch.', ['a launch calendar with owners and dates', 'a channel plan for each message', 'a launch-day runbook with fallback steps'], 'the supply table, the state of the contract audit and the name of the lawyer who reviews public copy', 'each launch task done by its date, and how many people finish the first product step'),
+  R('plan-launch-day', 'Launch-day runbook', 'Launch-day runbook', 'token-launch-strategy', 'The date is set, and the team needs every hour of launch day written down so nobody improvises.', ['who posts what and when', 'a list of questions the community will ask, with answers', 'a fallback for each step that can fail'], 'the signers of the admin wallet, their time zones and one person who may pause the launch', 'every step done at its planned time, or the fallback used and written down'),
+  R('explain-tokenomics', 'Tokenomics explainer', 'Tokenomics explainer', 'token-launch-strategy', 'Supply, vesting and distribution are decided, and the community needs them explained in plain words.', ['a one-page explainer of supply and vesting', 'answers to the questions holders ask first', 'a review so nothing reads as a promise'], 'the final supply table with every allocation, start date, cliff and end date', 'the same question about supply asked less often each week'),
+  R('prepare-listing-materials', 'Listing application materials', 'Listing materials', 'token-launch-strategy', 'The team plans to apply to trading venues and wants its materials ready and consistent.', ['a project summary written for reviewers', 'links to documents and on-chain addresses people can check', 'a tracker for each application, with no promise of any outcome'], 'the company documents, the contract addresses and the audit report', 'complete applications sent, questions from reviewers answered and the time each took'),
+  R('grow-a-discord', 'Discord community growth', 'Discord growth', 'community-growth', 'The Discord server exists but is quiet or confusing, and new members do not know where to start.', ['server structure, roles and an onboarding flow', 'a weekly rhythm of updates, calls and threads', 'a monthly report on members and activity'], 'owner access to the server, the list of current moderators and the last month of server figures', 'the share of new members who write at least once in their first week'),
+  R('grow-a-telegram-group', 'Telegram group growth', 'Telegram growth', 'community-growth', 'The Telegram group needs rules, daily answers and a reason for members to stay.', ['group rules and pinned links', 'daily answers to common questions', 'member programs that give active people more to do'], 'admin rights in the group, the languages members write in and the official links', 'questions answered within the agreed time, and members still in the group after 30 days'),
+  R('moderate-your-community', 'Community moderation', 'Moderation', 'community-growth', 'Questions go unanswered and spam gets through, so the team wants moderation cover with a written playbook.', ['a playbook for common questions', 'moderator cover across time zones', 'a weekly summary of what members ask'], 'the rules you enforce today, past incidents and who decides on a ban appeal', 'time to first answer, spam removed before a member reports it, and appeals upheld'),
+  R('run-an-ambassador-program', 'Ambassador program', 'Ambassador program', 'community-growth', 'Some members already help others, and the team wants to give them a clear role.', ['roles and expectations in writing', 'tasks and recognition that fit the project', 'a review of who is active each month'], 'the members who already help others and what the project can offer them, in writing', 'tasks done per ambassador and how many ambassadors are still active after three months'),
+  R('host-community-events', 'Community AMAs and events', 'Community events', 'community-growth', 'The team wants regular live sessions, such as AMAs and community calls, that people can plan around.', ['a monthly event calendar', 'a run sheet and a list of questions in advance', 'a short written recap after each event'], 'the people who can speak for the project and the dates they are free', 'people who stay past the first ten minutes, and questions answered on air'),
+  R('stop-impersonators', 'Scam and impersonator control', 'Impersonator control', 'community-growth', 'Fake accounts and fake links target the community, and members need one place to see what is official.', ['a pinned list of official links', 'a reporting routine for fake accounts', 'plain-words warnings for members'], 'the full list of accounts and domains you own, and access to report from the official accounts', 'hours from a report to a warning, and fake accounts taken down'),
+  R('find-crypto-creators', 'Creator shortlist', 'Creator shortlist', 'kol-influencer-distribution', 'The project wants creators who already speak to its audience, chosen by fit and not by follower count alone.', ['a shortlist matched to category, network and language', 'a check of past posts and engagement', 'an approval step for the team'], 'a description of the audience, the languages and any creators you have paid before', 'visits and sign-ups per creator, counted with a separate link for each'),
+  R('brief-paid-posts', 'Creator briefs and disclosure', 'Creator briefs', 'kol-influencer-distribution', 'Paid posts must be labelled as paid and must not make claims the project cannot back.', ['a written brief for each creator', 'disclosure wording in every brief', 'a ban on price and return claims in every brief'], 'the approved description of the token and the claims your lawyer has ruled out', 'posts that go live with the paid label in place and no edit needed'),
+  R('schedule-creator-campaign', 'Creator campaign schedule', 'Creator schedule', 'kol-influencer-distribution', 'Several creators will post around one date, and the team wants the posts to build on each other.', ['a posting schedule tied to the launch calendar', 'a check of each post when it goes live', 'a report per creator after the campaign'], 'the launch calendar and a contact for each creator', 'posts live on their day, and actions per creator set against the fee'),
+  R('run-a-quest-campaign', 'Quest campaign', 'Quest campaign', 'zealy-galxe-campaigns', 'The team wants people to try the product, not only follow an account.', ['quests tied to real product actions', 'rules that keep duplicate accounts out', 'a closing report of who took part'], 'the product action a real user takes and a test account for it', 'people who come back to the product after the reward is paid'),
+  R('run-an-airdrop-campaign', 'Airdrop campaign rules', 'Airdrop campaign', 'zealy-galxe-campaigns', 'The project plans to reward early users and needs clear eligibility rules and a way to report who qualified.', ['written eligibility rules', 'wallet and account checks before any reward', 'a report of what was filtered and why'], 'the usage data that shows who was an early user, and the budget in tokens', 'claims by eligible wallets, wallets filtered with the reason, and use of the product a month later'),
+  R('reward-real-users', 'Reward plan for real users', 'Reward plan', 'zealy-galxe-campaigns', 'The team wants rewards to go to people who use the product, so the rules must separate them from bots.', ['a reward plan with clear rules', 'manual review of winners', 'a summary of what the rewards drew in'], 'a definition of real use, and the data that proves it', 'rewarded accounts that are still active after 30 days'),
+  R('raise-awareness', 'Awareness campaign', 'Awareness campaign', 'crypto-marketing-campaigns', 'Few people know the project yet, and the team wants one message carried across every channel its audience uses.', ['positioning and messaging written for the audience', 'a channel plan across social, community and media', 'a report per channel'], 'one sentence on what the project does and the proof behind it', 'first visits per channel and the share that takes a next step'),
+  R('write-crypto-content', 'Content production', 'Content production', 'crypto-marketing-campaigns', 'The team needs articles, threads, graphics and short video that say the same thing the same way.', ['a content calendar', 'drafts reviewed by the team before they go out', 'a style guide for the project'], 'the documents, the product and one person who can check facts within a day', 'pieces published on their day, and the questions they stop from being asked'),
+  R('book-media-coverage', 'Media coverage', 'Media coverage', 'crypto-marketing-campaigns', 'The project has news worth telling and wants it placed with crypto media, clearly labelled where it is paid.', ['a news angle and a press note', 'a media list matched to the project', 'a tracker of placements and their labels'], 'news with a date, a spokesperson and documents a reporter can check', 'articles that ran, whether each is labelled as paid, and visits from each'),
+  R('partner-with-projects', 'Project partnerships', 'Partnerships', 'crypto-marketing-campaigns', 'The team wants to work with other projects in its ecosystem and needs partners whose communities overlap.', ['a list of fitting partners', 'a co-marketing plan both sides can approve', 'a shared calendar for joint posts'], 'the projects you already talk to and what you can offer their users', 'joint posts that ran and people who used both products'),
+  R('enter-a-new-language-market', 'New language market', 'New language market', 'crypto-marketing-campaigns', 'The project wants to reach people who speak another language and needs the message to travel without losing meaning.', ['a language and channel plan', 'translated core documents reviewed by native speakers', 'a local moderation routine'], 'native speakers in the team or community, and the documents to translate first', 'questions answered in that language and local members active each week'),
+  R('get-first-users', 'First users for an app', 'First users', 'crypto-marketing-campaigns', 'The product works, and the team wants its first real users and a way to hear from them.', ['a short list of audiences and where they are', 'a sign-up path with clear steps', 'a feedback routine for the first weeks'], 'a working product, a test account and the list of who has tried it', 'sign-ups, people who finish the first action and people who come back'),
+  R('keep-holders-active', 'Holder retention', 'Holder retention', 'post-launch-retention', 'The launch is over, and the team wants people to stay active instead of drifting away.', ['an update rhythm people can rely on', 'member programs and product campaigns', 'a monthly report on activity'], 'the product calendar and the last three months of activity figures', 'weekly active members and the share who return after a month'),
+  R('restart-after-quiet-period', 'Restart after a quiet period', 'Restart plan', 'post-launch-retention', 'The project went quiet, and the team needs a clear restart with a message people can follow.', ['a plain account of what changed', 'a restart plan for channels that went quiet', 'a calendar for the first weeks'], 'an honest account of what happened and what the team can ship in the next eight weeks', 'old members who come back, and updates sent on the promised day'),
+  R('report-what-works', 'Marketing reporting', 'Reporting', 'post-launch-retention', 'The team wants to know which channels bring people who stay, using actions and not token price.', ['a report per channel', 'a measure of sign-ups and return visits', 'a review point after each campaign'], 'access to site analytics, channel figures and past campaign costs', 'cost per action for each channel, and decisions made from the report'),
+  R('announce-a-rebrand', 'Rebrand announcement', 'Rebrand announcement', 'crypto-marketing-campaigns', 'The project is changing its name or look and wants holders to hear it from the team first.', ['an announcement plan by channel', 'a page of answers for common questions', 'a list of every place the old name still appears'], 'the new name, the switch date, and every account, domain and listing that carries the old one', 'places still showing the old name each week, and scam reports about the change'),
+  R('prepare-an-nft-mint', 'NFT mint plan', 'NFT mint plan', 'crypto-marketing-campaigns', 'A collection is about to mint, and the team wants the weeks before and after planned as one calendar.', ['a calendar from first announcement to the weeks after the mint', 'clear words on what a holder receives', 'moderation cover for mint day'], 'the mint rules, the supply, the contract address and what a holder receives', 'mint-day questions answered, failed transactions reported and holders active a month later'),
+  R('explain-risks-plainly', 'Plain-words risk notes', 'Plain-words notes', 'crypto-marketing-campaigns', 'The team wants its public material to say plainly what is not promised, so nobody reads a promise into it.', ['a review of public copy for claims', 'standard risk wording for each channel', 'a checklist for every new post'], 'every public page, pinned post and creator brief in use today', 'claims removed or reworded, and new posts that pass the checklist the first time')
 ];
 const F = (slug: string, title: string, short: string, w: string, what: string, help: string): Feature => ({ slug, title, short, with: w, what, help });
 export const FEATURES: readonly Feature[] = [
@@ -56,21 +58,49 @@ export const featureBySlug = (s: string | null | undefined): Feature | null => F
 export type { Coin };
 const NATIVE_OK = new Set(['bitcoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'bitcoin-cash', 'stellar', 'monero', 'cosmos', 'near', 'algorand', 'hedera-hashgraph', 'internet-computer', 'aptos', 'sui', 'the-open-network', 'kaspa', 'zcash', 'solana', 'ethereum', 'binancecoin', 'avalanche-2', 'matic-network']);
 const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'crypto-coins');
-let cache: { rows: Coin[]; by: Map<string, Coin>; indexable: Coin[]; ok: Set<string>; letters: Map<string, Coin[]> } | null = null;
+let cache: { rows: Coin[]; by: Map<string, Coin>; indexable: Coin[]; ok: Set<string>; letters: Map<string, Coin[]>; bySymbol: Map<string, Coin[]>; byWord: Map<string, Coin[]>; perNetwork: Map<string, number> } | null = null;
+/** The coins with a network of their own (every NATIVE_OK coin except POL, which is a token on several). */
+export const ownNetwork = (c: Coin): boolean => NATIVE_OK.has(c.slug) && c.slug !== 'matic-network';
+const OWN_NAME = new Set(['ethereum|Ethereum', 'binancecoin|BNB Chain', 'avalanche-2|Avalanche C-Chain']);
 /** A coin is served only when its name and symbol read as plain words: no promise, no price claim. */
 export const cleanName = (c: Coin): boolean => promises(`${c.name} ${c.symbol}`).length === 0 && !/guarantee|\d+x|mo{2}n|pump|rug|risk[- ]free/i.test(c.name) && /^[\p{L}\p{N} .,'&+()\-:/]+$/u.test(c.name) && /^[\p{L}\p{N}.\-$]+$/u.test(c.symbol);
+const firstWord = (name: string): string => name.toLowerCase().split(/[\s-]+/)[0]!;
 function index() {
   if (cache) return cache;
   const rows = loadCoins(dir()).all().filter(cleanName), seen = new Set<string>(), indexable: Coin[] = [];
   for (const c of rows) { const key = `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`; if ((c.networks.length > 0 || NATIVE_OK.has(c.slug)) && !seen.has(key)) { seen.add(key); indexable.push(c); } }
   const letters = new Map<string, Coin[]>(); for (const c of indexable) { const l = letterOf(c.slug); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); }
-  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), indexable, ok: new Set(indexable.map((c) => c.slug)), letters });
+  const bySymbol = new Map<string, Coin[]>(), byWord = new Map<string, Coin[]>(), perNetwork = new Map<string, number>();
+  const add = (m: Map<string, Coin[]>, k: string, c: Coin) => { (m.get(k) ?? m.set(k, []).get(k)!).push(c); };
+  for (const c of rows) { add(bySymbol, c.symbol.toLowerCase(), c); add(byWord, firstWord(c.name), c); for (const n of c.networks) perNetwork.set(n, (perNetwork.get(n) ?? 0) + 1); }
+  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), indexable, ok: new Set(indexable.map((c) => c.slug)), letters, bySymbol, byWord, perNetwork });
 }
 export const letterOf = (slug: string): string => (/^[a-z]/.test(slug) ? slug[0]! : '0');
 export const LETTERS = [...'abcdefghijklmnopqrstuvwxyz', '0'];
 export const coinBySlug = (s: string): Coin | null => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 60 ? index().by.get(s) ?? null : null);
 export const indexableCoins = (): readonly Coin[] => index().indexable;
 export const coinsByLetter = (l: string): readonly Coin[] => index().letters.get(l) ?? [];
+/** One letter's coins folded by their first two letters. */
+export function groupCoins(l: string): Array<{ name: string; coins: Coin[] }> {
+  const m = new Map<string, Coin[]>();
+  for (const c of coinsByLetter(l)) { const k = l === '0' ? c.slug[0]! : c.slug.replace(/[^a-z0-9]/g, '').slice(0, 2); (m.get(k) ?? m.set(k, []).get(k)!).push(c); }
+  // neighbours with a handful of coins share one fold, so a letter is about ten folds and not thirty
+  const big = (k: string) => k.charAt(0).toUpperCase() + k.slice(1), out: Array<{ from: string; to: string; coins: Coin[] }> = [];
+  for (const [k, coins] of [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1))) { const last = out[out.length - 1]; if (last && last.coins.length + coins.length <= 40) { last.to = k; last.coins.push(...coins); } else out.push({ from: k, to: k, coins: [...coins] }); }
+  return out.map((g) => ({ name: g.from === g.to ? big(g.from) : `${big(g.from)} to ${big(g.to)}`, coins: g.coins.sort((a, b) => a.name.localeCompare(b.name, 'en')) }));
+}
+/** Two sentences about one letter's coins, counted from the open list. */
+export function letterFacts(l: string): string {
+  const coins = coinsByLetter(l), nets = new Map<string, number>(); for (const c of coins) for (const n of c.networks) nets.set(n, (nets.get(n) ?? 0) + 1);
+  const top = [...nets].sort((a, b) => b[1] - a[1]).slice(0, 3), shared = coins.filter((c) => coinFacts(c).sameSymbol.length > 0).length;
+  return `The open token lists we read hold ${coins.length.toLocaleString('en-CA')} coins and tokens whose name starts with ${l === '0' ? 'a number' : l.toUpperCase()}. ${top.length ? `Most are on ${list(top.map(([n, k]) => `${n} (${k.toLocaleString('en-CA')})`))}. ` : ''}${shared ? `${shared.toLocaleString('en-CA')} of them share a symbol with another token, so check the full name before you open a page.` : ''}`.trim();
+}
+/** Coins whose symbol is the words typed, then those whose name starts with them, then those that hold them. */
+export function findCoins(q: string, n = 60): Coin[] {
+  const t = q.trim().toLowerCase(); if (!t) return [];
+  const rank = (c: Coin) => { const name = c.name.toLowerCase(), s = c.symbol.toLowerCase(); return name === t ? 0 : s === t ? 1 : name.startsWith(t) ? 2 : name.includes(t) || s.includes(t) ? 3 : 9; };
+  return index().indexable.map((c) => [rank(c), c] as const).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, n).map(([, c]) => c);
+}
 export const coinCount = (): number => index().rows.length;
 export const coinIndexable = (slug: string): boolean => index().ok.has(slug);
 
@@ -105,6 +135,7 @@ export function sitemapAt(k: number): string {
 }
 
 // ---- titles ----------------------------------------------------------------------------------------------------------
+const titled = (t: string) => t.split(' ').map((w) => (/^(a|an|and|for|in|of|the|to)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 const within = (t: string) => t.length >= 20 && t.length <= 46;
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}`);
 /** The first candidate that fits 20 to 46 characters; the last one is cut to fit. The place stays before the feature and the reason are dropped. */
@@ -116,9 +147,9 @@ function fit(cands: string[], head?: string, tail?: string): string {
 export function cryptoTitle(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
   const N = c.name, S = c.symbol, P = place ? ` in ${place.name}` : '';
   if (!m.reason) return fit([`${N} Crypto Marketing and Launch${P}`, `${N} Marketing and Launch Help${P}`, `${N} Crypto Marketing${P}`, `${S} Crypto Marketing${P}`], `${N} Marketing`, P);
-  const r = m.reason.short;
+  const r = titled(m.reason.short);
   if (!m.feature) return fit([`${N} ${r} Services${P}`, `${N} ${r}${P}`, `${S} ${r}${P}`], `${S} ${r}`, P);
-  const f = m.feature.short;
+  const f = titled(m.feature.short);
   return fit([`${N} ${r}: ${f}${P}`, `${S} ${r}: ${f}${P}`], `${S} ${r}`, `: ${f}${P}`);
 }
 export const cryptoH1 = (c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string => {
@@ -127,21 +158,52 @@ export const cryptoH1 = (c: Coin, m: { reason: Reason | null; feature: Feature |
   return `${m.reason.title} for ${c.name} projects${m.feature ? `, with ${m.feature.with}` : ''}${tail}`;
 };
 export function cryptoDescription(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
-  const tail = place ? ` for teams in ${place.name}` : '';
+  const tail = place ? ` for teams in ${place.say}` : '';
   const t = !m.reason ? `How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`
     : `${m.reason.title} for ${c.name} (${c.symbol}) projects${tail}: ${m.reason.steps.slice(0, 2).join(' and ')}${m.feature ? `, ${m.feature.with}` : ''}.`;
   const s = t.length > 158 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}.` : t;
   return s.length >= 70 ? s : `${s} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
 }
 
+// ---- what the open list itself says about a coin (REQ-023): real, computed, different for each coin ----------------------
+export interface CoinFacts { sameSymbol: Coin[]; similar: Coin[]; onNetwork: Array<[string, number]> }
+export function coinFacts(c: Coin): CoinFacts {
+  const x = index(), sym = c.symbol.toLowerCase(), first = firstWord(c.name);
+  return { sameSymbol: (x.bySymbol.get(sym) ?? []).filter((o) => o.slug !== c.slug), similar: first.length < 4 ? [] : (x.byWord.get(first) ?? []).filter((o) => o.slug !== c.slug && o.symbol.toLowerCase() !== sym),
+    onNetwork: ownNetwork(c) ? [] : c.networks.map((n): [string, number] => [n, x.perNetwork.get(n) ?? 0]).sort((a, b) => b[1] - a[1]) };
+}
+/** The rows of the coin's facts table, every one read from the open list. */
+export function coinRows(c: Coin): Array<[string, string, string]> {
+  const f = coinFacts(c), src = 'Open token lists', own = ownNetwork(c), nets = own ? c.networks.filter((n) => !OWN_NAME.has(`${c.slug}|${n}`)) : c.networks;
+  return [['Name', c.name, src], ['Symbol', c.symbol, src], ...(own ? [['Network', 'Its own network', 'TokenRocket'] as [string, string, string]] : []), ...(nets.length ? [[own ? 'Tokens with its name on' : nets.length > 1 ? 'Networks' : 'Network', nets.join(', '), src] as [string, string, string]] : []),
+    [`Other tokens using ${c.symbol}`, f.sameSymbol.length ? String(f.sameSymbol.length) : 'none', src], ...(f.similar.length ? [['Similar names listed', String(f.similar.length), src] as [string, string, string]] : [])];
+}
+const nameSym = (o: Coin) => `${o.name} (${o.symbol})`;
+function identityBlock(c: Coin, key: string): Block {
+  const f = coinFacts(c), N = c.name, S = c.symbol, k = f.sameSymbol.length, out: string[] = [];
+  out.push(k > 0 ? pick(key, 'sym', [
+    `${k === 1 ? 'One other entry' : `${k} other entries`} in the open token lists use${k === 1 ? 's' : ''} the symbol ${S}: ${list(f.sameSymbol.slice(0, 3).map((o) => o.name))}${k > 3 ? ` and ${k - 3} more` : ''}. A post that says only ${S} can therefore point a reader at the wrong token, so we write the full name and link the official address every time.`,
+    `The symbol ${S} is not unique. The lists we read also give it to ${list(f.sameSymbol.slice(0, 3).map((o) => o.name))}${k > 3 ? ` and ${k - 3} more` : ''}. Every ${N} post should carry the full name and a link to the official contract address.`,
+    `Search for ${S} and you can land on another token: ${list(f.sameSymbol.slice(0, 3).map((o) => o.name))}${k > 3 ? ` or ${k - 3} more` : ''} ${k === 1 ? 'uses' : 'use'} it in the open lists. That is why the plan starts with one page of official ${N} links.`])
+    : pick(key, 'sym', [`No other entry in the open token lists uses the symbol ${S}. A copy can still appear at any time, so the plan keeps one public page with the official ${N} links.`, `In the lists we read, ${S} belongs to ${N} alone. We still ask for one page of official links, because a fake token needs only minutes to appear.`, `${S} is used by one entry only, ${N}, in the open lists. The plan still pins the official address in every channel.`]));
+  if (f.similar.length) out.push(pick(key, 'sim', [`Names that start the same way: ${list(f.similar.slice(0, 3).map(nameSym))}${f.similar.length > 3 ? `, with ${f.similar.length - 3} more in the lists` : ''}. Moderators should know them, because members mix them up.`, `Members may confuse ${N} with ${list(f.similar.slice(0, 3).map(nameSym))}${f.similar.length > 3 ? ` or ${f.similar.length - 3} other similar names` : ''}.`, `The lists hold ${f.similar.length} other name${f.similar.length === 1 ? '' : 's'} beginning with the same word, such as ${list(f.similar.slice(0, 3).map(nameSym))}.`]));
+  const [top] = f.onNetwork;
+  if (top) out.push(f.onNetwork.length > 1 ? pick(key, 'per', [`${N} is on ${f.onNetwork.length} networks in the lists, and on each one the token is a separate contract. A post must say which network it means. ${top[0]} is the most crowded of them, with ${top[1].toLocaleString('en-CA')} listed tokens.`, `With ${f.onNetwork.length} networks listed, a holder can send ${S} on the wrong one. Every guide we write names the network first. ${top[0]} alone has ${top[1].toLocaleString('en-CA')} tokens in the lists.`])
+    : pick(key, 'per', [`The lists hold ${top[1].toLocaleString('en-CA')} tokens on ${top[0]}, so being found there takes more than a listing in a directory.`, `${N} is one of ${top[1].toLocaleString('en-CA')} listed tokens on ${top[0]}. A reader needs a reason to remember it.`]));
+  return { id: 'identity', heading: `Telling ${N} apart`, paragraphs: out };
+}
+
 // ---- text ------------------------------------------------------------------------------------------------------------
 export interface CPage { blocks: Block[]; faq: Qa[]; chainLinks: Array<{ network: string; chain: string }> }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** Lower case inside a sentence, except names (Discord, Telegram) and abbreviations (NFT, AMA). */
+const low = (s: string) => (/^(Discord|Telegram|[A-Z]{2})/.test(s) ? s : lowerFirst(s));
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: PlaceCtx | null): CPage {
   const key = `${c.slug}|${r?.slug ?? ''}|${f?.slug ?? ''}|${place?.slug ?? ''}`, hub = `${c.slug}|`, N = c.name;
   const blocks: Block[] = []; const nets = c.networks;
-  const netSentence = nets.length ? pick(hub, 'net', [`${N} (${c.symbol}) is listed in the open token lists on ${list(nets)}.`, `The open token lists name ${list(nets)} as ${nets.length > 1 ? 'networks' : 'the network'} for ${N}, with the symbol ${c.symbol}.`, `${N}, symbol ${c.symbol}, appears on ${list(nets)} in the open token lists we read.`]) : pick(hub, 'nonet', [`${N} has the symbol ${c.symbol}. The open token lists we read do not name a network for it, so this page does not either.`, `The symbol is ${c.symbol}. We name no network for ${N}, because the lists we read give none.`, `${N} trades under the symbol ${c.symbol}; its network is not named in the lists we read, so we leave it out.`]);
+  const own = ownNetwork(c), copies = own ? nets.filter((n) => !OWN_NAME.has(`${c.slug}|${n}`)) : [];
+  const netSentence = own ? pick(hub, 'own', [`${N} (${c.symbol}) is the coin of its own network.`, `${N}, symbol ${c.symbol}, runs on its own network.`]) + (copies.length ? ` The open token lists also name ${list(copies)}, where a token carries its name.` : '') : nets.length ? pick(hub, 'net', [`${N} (${c.symbol}) is listed in the open token lists on ${list(nets)}.`, `The open token lists name ${list(nets)} as ${nets.length > 1 ? 'networks' : 'the network'} for ${N}, with the symbol ${c.symbol}.`, `${N}, symbol ${c.symbol}, appears on ${list(nets)} in the open token lists we read.`]) : pick(hub, 'nonet', [`${N} has the symbol ${c.symbol}. The open token lists we read do not name a network for it, so this page does not either.`, `The symbol is ${c.symbol}. We name no network for ${N}, because the lists we read give none.`, `${N} trades under the symbol ${c.symbol}; its network is not named in the lists we read, so we leave it out.`]);
   if (!r) {
     blocks.push({ id: 'intro', heading: '', paragraphs: [
       pick(key, 'i1', [`TokenRocket plans marketing, community growth and launches for crypto projects, and a team behind ${N} can use the same plan we write for any project: one calendar, one message and a report on what ran.`, `A project built around ${N} gets the same service as any team that works with us: a written plan, people to run the channels with you, and reports you can check.`, `If your team works on ${N}, this is how we would approach it: understand the project first, write the plan with you, then run it and report.`]),
@@ -150,19 +212,24 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
   } else {
     const S = low(r.title);
     blocks.push({ id: 'intro', heading: '', paragraphs: [
-      pick(key, 'i1', [`${cap(S)} is the work this page covers for ${N} (${c.symbol}). ${r.situation}`, `For a team behind ${N}, ${S} starts from a simple question. ${r.situation}`, `${r.situation} That is where ${S} begins for a ${N} project.`]),
+      pick(key, 'i1', [`This page covers one piece of work for ${N} (${c.symbol}): ${S}. ${r.situation}`, `For a team behind ${N}, the starting point is this. ${r.situation}`, `${r.situation} This page shows how we handle that for ${N}.`]),
       netSentence] });
-    blocks.push({ id: 'steps', heading: `How we run ${S} for ${N}`, paragraphs: [
+    blocks.push({ id: 'steps', heading: `${r.title} for ${N}: how we run it`, paragraphs: [
       `${pick(key, 'st', ['In this plan we write', 'The plan for this work includes', 'What goes into the plan'])}: ${list(r.steps)}.`,
       pick(key, 'st2', [`We write it with your team, so ${N} is described the way your community already talks about it.`, `Your team reviews each step before it goes out, so what we say about ${N} is accurate and approved.`, `Nothing about ${N} is published until your team has read it.`])] });
+    if (!f) blocks.push({ id: 'need', heading: 'What we need, and what we count', paragraphs: [
+      `${pick(key, 'need', [`From the ${N} team we ask for`, 'Before we write the plan we ask for', 'To start, we need'])} ${r.need}.`,
+      `${pick(key, 'meas', ['We count', 'The report shows', 'What we measure:'])} ${r.measure}. ${pick(key, 'meas2', ['Token price is never one of our measures.', 'We never report a token price as a result.', 'A price chart is not in the report.'])}`] });
   }
+  if (!f) blocks.push(identityBlock(c, hub));
   if (f && r) blocks.push({ id: 'feature', heading: f.title, paragraphs: [f.what, pick(key, 'fh', [`For ${low(r.title)} on ${N}: ${low(f.help)}`, `${f.help} That holds for ${low(r.title)} on ${N} as for any other project.`, `Applied to ${N}: ${low(f.help)}`])] });
   if (place) {
     const pop = place.population !== null && place.population > 0 ? place.population.toLocaleString('en-CA') : null;
-    blocks.push({ id: 'place', heading: `Teams in ${place.name}`, paragraphs: [
-      pick(key, 'online', [`TokenRocket works online, so a ${N} team in ${place.label} works with us the same way as a team anywhere: a discovery call, a written plan, and reports in your client account.`, `A ${N} team in ${place.label} needs no office visit. The work runs online, in your channels, with plans and reports in your account.`, `We work with teams in ${place.label} remotely: calls, a proposal you sign online and milestones you approve in your account.`]),
-      ...(pop ? [pick(key, 'pop', [`${place.name} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.name} with a population of ${pop}.`, `Population of ${place.name}: ${pop} (GeoNames).`])] : []),
-      pick(key, 'soon', [`Rules for crypto marketing and token offers differ from place to place. Our review of the rules in ${place.name} is coming soon, so this page makes no statement about them. Ask your own legal adviser what applies to your project.`, `We have not yet reviewed the local rules for ${place.name}: that page is coming soon, and until then we say nothing about them. Your legal adviser decides what applies to your project.`, `A review of the rules that apply to a project in ${place.name} is coming soon. Nothing on this page is legal advice or a statement about them, and your own adviser should confirm what applies.`])] });
+    blocks.push({ id: 'place', heading: `Teams in ${place.say}`, paragraphs: [
+      pick(key, 'online', [`TokenRocket works online, so a team behind ${N} in ${place.label} works with us the same way as a team anywhere: a discovery call, a written plan, and reports in your client account.`, `A team behind ${N} in ${place.label} needs no office visit. The work runs online, in your channels, with plans and reports in your account.`, `We work with teams in ${place.label} remotely: calls, a proposal you sign online and milestones you approve in your account.`]),
+      ...(pop ? [pick(key, 'pop', [`${cap(place.say)} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.say} with a population of ${pop}.`, `Population of ${place.say}: ${pop} (GeoNames).`])] : []),
+      ...(placeCensus(place.slug, place.name, key) ? [placeCensus(place.slug, place.name, key)!.paragraph] : []),
+      placeRules(place.iso, place.say, key).paragraph] });
   }
   blocks.push({ id: 'rules', heading: 'What we do not do', paragraphs: [pick(key, 'rules', [
     `TokenRocket provides marketing, community and launch planning to project teams. We do not sell tokens, we do not give investment advice, and we make no statement about the price or the listings of ${N} or any other token, or its returns.`,
@@ -174,9 +241,9 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
     `To start, send the short form below with your project, stage and budget range. We answer every enquiry by email.`])] });
   const faq: Qa[] = [];
   if (r) faq.push({ q: `What does ${low(r.title)} include for ${N}?`, a: `${cap(list(r.steps))}.`, own: true });
-  else faq.push({ q: `Can TokenRocket work with a ${N} project?`, a: `Yes. We plan marketing, community and launch work for crypto projects of any network. The plan is written for your project, with your team.`, own: false });
+  else faq.push({ q: `Can TokenRocket work with a team behind ${N}?`, a: `Yes. We plan marketing, community and launch work for crypto projects of any network. The plan is written for your project, with your team.`, own: false });
   if (f) faq.push({ q: `What does ${low(f.title)} mean for ${N}?`, a: f.what, own: true });
-  if (place) faq.push({ q: `Can a ${N} team in ${place.name} work with TokenRocket?`, a: `Yes, the work is online. Our review of the local rules for ${place.name} is coming soon, so we make no statement about them here; your own adviser confirms what applies.`, own: false });
+  if (place) faq.push({ q: `Can a team behind ${N} in ${place.say} work with TokenRocket?`, a: `Yes, the work is online. ${placeRules(place.iso, place.say, `${key}|faq`).short}`, own: false });
   faq.push({ q: `Do you promise a price, a listing or a return for ${N}?`, a: 'No. We provide planning, marketing and community services to project teams. We do not sell tokens, and we make no statement about prices, listings or returns.', own: false });
   const chainLinks = nets.filter((n) => NETWORK_CHAIN[n]).map((n) => ({ network: n, chain: NETWORK_CHAIN[n]! }));
   return { blocks, faq, chainLinks };

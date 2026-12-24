@@ -1,5 +1,5 @@
 // REQ-085: the starting posts of the quiet blog, written by hand. Added to the database by the notes job (kit syncSeedTexts); a post an
-// Admin unpublished stays unpublished. Checked by notes.test.ts.
+// Admin took down (Admin > Notes) stays down. Checked by notes.test.ts.
 export const NOTE_SEEDS: Record<string, string> = {
   'changing-the-scope-of-a-project-halfway-through': `---
 title: "Changing the scope of a project halfway through"

@@ -1,4 +1,5 @@
 import { cases, publicReviews, type SiteData } from './site-types.ts';
+import { PLAYBOOKS, PLAYBOOKS_PATH, datesOf, newestUpdate, playbookPath } from '../features/playbooks/index.ts';
 
 // Every indexable page with its own title and description: the sitemap, llms.txt and the meta unit test read this list.
 export interface PageInfo { path: string; title: string; description: string; lastmod?: string | null; label: string }
@@ -16,6 +17,8 @@ export const FIXED_PAGES: PageInfo[] = [
   { path: '/tools/unlock-schedule', label: 'Token unlock schedule planner', title: 'Token Unlock Schedule Planner', description: 'Enter the total supply, each group, its cliff and its months of unlocking. Get the month by month unlocked amount as a chart, table and CSV.' },
   { path: '/guide', label: 'Client guide', title: 'Client Guide to Working With TokenRocket', description: 'Step by step for clients: send an enquiry, save it and finish later, what happens after you send it and how the proposal and the work are run.' },
   { path: '/crypto', label: 'Crypto', title: 'Crypto Marketing and Launch Help by Coin', description: 'Pick your coin to see how TokenRocket plans marketing, community growth and a launch for it, with a page for each reason a team comes to us.' },
+  { path: '/in', label: 'Places', title: 'TokenRocket Services by Country', description: 'Where TokenRocket works with project teams: every country, online. Pick a country for its figures, its cities, our services and the official pages we read.' },
+  { path: '/playbooks', label: 'Playbooks', title: 'Crypto Launch and Growth Playbooks', description: 'Practical guides for token teams: launch checklist, tokenomics, vesting, audits, safe communities, quests, airdrops, creators, rules by region and reporting.' },
   { path: '/careers', label: 'Careers', title: 'Careers at TokenRocket', description: 'Open roles at TokenRocket. Every application goes through the central Almash careers page, with the role already selected for you.' },
   { path: '/cancellation-policy', label: 'Cancellation policy', title: 'TokenRocket Cancellation and Refund Policy', description: 'What happens to your deposit and your payments if you cancel a TokenRocket project: before work starts, after it starts, and how a refund is sent.' },
   { path: '/privacy', label: 'Privacy Policy', title: 'TokenRocket Privacy Policy', description: 'What TokenRocket collects through this website, why we collect it, who sees it, how long we keep it and the choices you have.' },
@@ -37,8 +40,9 @@ export const workPages = (s: Pick<SiteData, 'case_studies' | 'reviews'>): PageIn
 export function allPages(s: SiteData): PageInfo[] {
   const at = s.content_at;
   return [
-    ...FIXED_PAGES.map((p) => ({ ...p, lastmod: p.path === '/privacy' || p.path === '/terms' ? s.legal.find((l) => `/${l.code}` === p.path)?.published_at ?? at : at })),
+    ...FIXED_PAGES.map((p) => ({ ...p, lastmod: p.path === '/privacy' || p.path === '/terms' ? s.legal.find((l) => `/${l.code}` === p.path)?.published_at ?? at : p.path === PLAYBOOKS_PATH ? newestUpdate() : at })),
     ...s.services.map((v) => ({ path: `/services/${v.slug}`, label: v.title, title: v.seo_title, description: v.seo_description, lastmod: v.updated_at })),
+    ...PLAYBOOKS.map((p) => ({ path: playbookPath(p.slug), label: p.label, title: p.title, description: p.description, lastmod: datesOf(p.slug).updated })),
     ...workPages(s)
   ];
 }

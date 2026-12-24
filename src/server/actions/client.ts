@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { linkTokenHash, newLinkToken } from "@/lib/link-token";
@@ -21,7 +22,7 @@ export async function requestLink(_p: ClientState, f: FormData): Promise<ClientS
   const token = newLinkToken();
   try {
     await rpc('client_link_begin', { p_email: email, p_token: token, p_token_sha256: await linkTokenHash(token), p_rate_key: await rateKey(await headers()) });
-    await kickEmail();
+    after(kickEmail);   // after the answer: a slower answer would tell who has an account
   } catch (e) { return { ok: false, message: e instanceof DbError ? e.message : 'That did not work. Try again in a moment.' }; }
   return { ok: true, message: 'If that address has a client account, a sign-in link is on its way. It works once, for 20 minutes.' };
 }

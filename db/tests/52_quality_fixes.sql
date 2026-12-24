@@ -1,0 +1,130 @@
+-- 0075 REQ-029: what broke when every flow was broken on purpose stays fixed.
+select test.suite('quality fixes');
+select test.mk_staff('qfadm', 'admin') as adm \gset
+select test.mk_staff('qffin', 'finance') as fin \gset
+select test.mk_staff('qfsal', 'sales') as sal \gset
+select test.mk_staff('qfdel', 'delivery') as del \gset
+
+-- enquiry: the same day, a new message
+select app.capture_enquiry('{"name":"Quin Fix","email":"qf@example.test","project_name":"Quin","stage":"idea","budget_band":"25k-50k","message":"First words","form":"contact"}', 'qf1') as c1 \gset
+select test.ok('the enquiry is taken', (:'c1'::jsonb ->> 'ok')::boolean and not (:'c1'::jsonb ->> 'duplicate')::boolean);
+select app.capture_enquiry('{"name":"Quin Fix","email":"qf@example.test","project_name":"Quin","stage":"idea","budget_band":"25k-50k","message":"Other words","form":"contact"}', 'qf1');
+select app.capture_enquiry('{"name":"Quin Fix","email":"qf@example.test","project_name":"Quin","stage":"idea","budget_band":"25k-50k","message":"Other words","form":"contact"}', 'qf1');
+select test.eq('a second message the same day is kept once as a note on the lead', (select count(*) from app.lead_note where lead_id = (:'c1'::jsonb ->> 'lead_id')::uuid and body = 'Sent again with a new message: Other words'), 1::bigint);
+insert into app.email_suppression (address, reason) values ('qf-unsub@example.test', 'unsubscribe'), ('qf-bounce@example.test', 'bounce') on conflict do nothing;
+select test.ok('someone who only left the marketing list still gets the link they ask for', (app.draft_save('{"email":"qf-unsub@example.test"}', 'qf2') ->> 'ok')::boolean);
+select test.ok('an address that bounced does not', not (app.draft_save('{"email":"qf-bounce@example.test"}', 'qf2') ->> 'ok')::boolean);
+
+-- a signed project with two invoices of the same amount
+select (:'c1'::jsonb ->> 'enquiry_id') as enq, (:'c1'::jsonb ->> 'lead_id') as lead \gset
+select app.door(:'adm', 'aal2', 'staff_do', 'proposal_save', jsonb_build_object('enquiry_id', :'enq', 'lines', jsonb_build_array(jsonb_build_object('name', 'Launch', 'amount', '1000'))));
+insert into app.client (email, name, closed_at) values ('qf@example.test', 'Quin Fix', now());
+select app.door(:'adm', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = :'enq'), 'token', 'tokentokentokentokenqf01', 'token_sha256', repeat('8', 63) || '1'));
+select test.ok('a new proposal reopens a closed account, on record', (select closed_at is null from app.client where email = 'qf@example.test') and exists (select 1 from app.audit_log where action = 'client_reopened'));
+select app.proposal_accept(repeat('8', 63) || '1', '{"terms":true}');
+select id as proj, client_id as cl from app.project where enquiry_id = :'enq' \gset
+update app.project set status = 'signed', signed_at = now() where id = :'proj';
+select app.invoice_add(:'proj', 'other', 'One', 20000) as i1 \gset
+select app.invoice_add(:'proj', 'other', 'Two', 20000) as i2 \gset
+select app.crypto_pay_begin(jsonb_build_object('invoice_id', :'i1', 'client_id', :'cl', 'token_sha256', repeat('7', 63) || 'a'));
+select app.crypto_pay_begin(jsonb_build_object('invoice_id', :'i2', 'client_id', :'cl', 'token_sha256', repeat('7', 63) || 'b'));
+update app.crypto_wallet set active = false, retired_at = now() where chain = 'base' and active;
+select app.door(:'adm', 'aal2', 'admin_do', 'wallet_save', '{"chain":"base","address":"0x00000000000000000000000000000000000075a1","label":"Qf"}');
+select id as wal from app.crypto_wallet where address = '0x00000000000000000000000000000000000075a1' \gset
+create function pg_temp.save(p_asset text, p_hash text, p_units text, p_conf integer) returns jsonb language sql as $$
+  select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', p_asset, 'tx_hash', '0x' || md5(p_hash) || md5(p_hash || 'q'), 'to', '0x00000000000000000000000000000000000075a1', 'units', p_units, 'confirmations', p_conf)))) $$;
+
+-- prices
+select test.throws('a stablecoin price from a broken feed is refused', format($$select app.crypto_quote_make(%L, '{"asset_code":"usdc-base","wallet_id":"%s","rate":"0.0001","rate_source":"test","base_units":"1"}')$$, repeat('7', 63) || 'a', :'wal'), '%one to one%');
+select app.crypto_quote_make(repeat('7', 63) || 'a', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '200000000')) ->> 'id' as q1 \gset
+insert into app.crypto_quote (invoice_id, client_id, asset_code, wallet_id, address, currency, due_cents, rate, rate_source, amount_units, expires_at, watch_until, status)
+  values (:'i2', :'cl', 'eth-ethereum', :'wal', '0x00000000000000000000000000000000000075ff', 'usd', 20000, 4000, 'test', 77, now(), now(), 'lapsed');
+update app.crypto_asset set enabled = true where code = 'eth-ethereum';
+insert into app.crypto_wallet (chain, address) select 'ethereum', '0x00000000000000000000000000000000000075a2' where not exists (select 1 from app.crypto_wallet where chain = 'ethereum' and active);
+select id as wale from app.crypto_wallet where chain = 'ethereum' and active \gset
+select test.throws('a coin price a hundred times too low is refused', format($$select app.crypto_quote_make(%L, '{"asset_code":"eth-ethereum","wallet_id":"%s","rate":"40","rate_source":"test","base_units":"5000000000000000000"}')$$, repeat('7', 63) || 'b', :'wale'), '%could not be trusted%');
+select test.lives('a normal move of the price is not', format($$select app.crypto_quote_make(%L, '{"asset_code":"eth-ethereum","wallet_id":"%s","rate":"5000","rate_source":"test","base_units":"40000000000000000"}')$$, repeat('7', 63) || 'b', :'wale'));
+
+-- a network that cannot be read is not a payment that is gone
+select amount_units as u1 from app.crypto_quote where id = :'q1' \gset
+select pg_temp.save('usdc-base', 'qf-1', :'u1', 1);
+select test.throws('an invoice with a payment on its way is not voided', format($$select app.door(%L, 'aal2', 'staff_do', 'invoice_void', '{"id":"%s","reason":"Mistake"}')$$, :'fin', :'i1'), '%on its way%');
+select test.throws('nor is its project cancelled', format($$select app.door(%L, 'aal2', 'staff_do', 'project_status', '{"id":"%s","status":"cancelled","reason":"Stop"}')$$, :'adm', :'proj'), '%on its way%');
+update app.crypto_transfer set last_seen_at = now() - interval '7 hours' where to_address like '%75a1';
+select app.crypto_transfers_save('{"transfers":[],"down":["base"]}');
+select app.crypto_tick();
+select test.eq('while the network is down the transfer stays seen', (select status from app.crypto_transfer where to_address like '%75a1'), 'seen');
+select pg_temp.save('usdc-base', 'qf-1', :'u1', 40);
+select test.eq('and it is credited when the network answers', (select status from app.invoice where id = :'i1'), 'paid');
+
+-- the second payment and the wrong coin
+select test.ok('a paid invoice is watched on until its watch ends, for every coin of the address', (select count(distinct x ->> 'asset_code') from jsonb_array_elements(app.crypto_watch_list()) x where x ->> 'address' like '%75a1' and x ->> 'asset_code' in ('usdc-base', 'eth-base', 'usdt-ethereum')) = 3);
+select app.crypto_quote_make(repeat('7', 63) || 'b', jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '200000000')) ->> 'id' as q2 \gset
+update app.crypto_quote set amount_units = amount_units + 10000 where id = :'q2' and amount_units = :'u1';
+select pg_temp.save('usdc-base', 'qf-2', :'u1', 40);
+select test.ok('the same amount sent twice belongs to the paid invoice, never to the other one', (select status from app.crypto_quote where id = :'q1') = 'overpaid' and (select paid_cents from app.invoice where id = :'i2') = 0
+  and exists (select 1 from app.todo where subject = 'crypto_overpaid:' || :'q1' and role = 'finance'));
+select pg_temp.save('eth-base', 'qf-3', '50000000000000000', 40);
+select test.ok('the wrong coin is recorded and handed to Finance', (select match from app.crypto_transfer where asset_code = 'eth-base' and to_address like '%75a1') = 'none');
+
+-- part paid, then cancelled
+select amount_units as u2 from app.crypto_quote where id = :'q2' \gset
+select pg_temp.save('usdc-base', 'qf-4', (:'u2'::numeric / 2)::bigint::text, 40);
+select app.door(:'adm', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'proj', 'status', 'cancelled', 'reason', 'Stopped'));
+select test.ok('Finance is asked to settle what was paid', exists (select 1 from app.todo where subject = 'project_cancelled_money:' || :'proj' and done_at is null));
+select test.throws('a cancelled project takes no new payment, also with an old link', format($$select app.crypto_quote_prepare(%L, 'usdc-base')$$, repeat('7', 63) || 'b'), '%was cancelled%');
+update app.invoice set due_on = current_date - 9 where id = :'i2';
+select app.r2_jobs();
+select test.eq('and sends no reminder', (select chase_count from app.invoice where id = :'i2'), 0);
+select test.throws('its proposal cannot be signed any more', format($$select app.proposal_accept(%L, '{"terms":true}')$$, repeat('8', 63) || '1'), '%was cancelled%');
+insert into app.scope_change (id, project_id, asked_by, body, status, amount_cents) values (test.id('qf-s'), :'proj', 'client', 'More', 'quoted', 5000);
+select test.throws('a change on it cannot be accepted', format($$select app.client_post(%L, '{"kind":"change_answer","id":"%s","accept":true}')$$, :'cl', test.id('qf-s')), '%project is closed%');
+insert into app.refund_ask (project_id, payment_id, amount_cents, reason, asked_by, asset_code, to_address) select :'proj', id, 100, 'Test', :'fin', 'usdc-base', '0x0000000000000000000000000000000000000001' from app.payment where party_id = :'cl' limit 1;
+select test.ok('an account we owe a refund is not deleted', app.client_delete_blocker(:'cl') like '%owe you a refund%');
+
+-- email: one sender at a time, quiet hours in Toronto
+insert into app.notification_outbox (to_address, subject, html, body_text, category) values ('qf-once@example.test', 's', 'h', 't', 'transactional');
+select test.eq('a row is taken once', (select count(*) from jsonb_array_elements(app.outbox_due(200) -> 'rows') x where x ->> 'to' = 'qf-once@example.test'), 1::bigint);
+select test.eq('the next sender does not get it', (select count(*) from jsonb_array_elements(app.outbox_due(200) -> 'rows') x where x ->> 'to' = 'qf-once@example.test'), 0::bigint);
+select test.ok('the clock is Toronto''s', (app.outbox_due() ->> 'offset_minutes')::int in (-300, -240));
+
+-- staff doors
+insert into app.todo (id, title, role) values (test.id('qf-t'), 'Money', 'finance');
+select test.throws('Sales cannot close a Finance to-do', format($$select app.door(%L, 'aal2', 'staff_do', 'todo_close', '{"id":"%s"}')$$, :'sal', test.id('qf-t')), '%another team%');
+select test.lives('Finance can', format($$select app.door(%L, 'aal2', 'staff_do', 'todo_close', '{"id":"%s"}')$$, :'fin', test.id('qf-t')));
+select test.throws('Delivery does not mark an enquiry won', format($$select app.door(%L, 'aal2', 'staff_do', 'enquiry_status', '{"id":"%s","status":"won"}')$$, :'del', :'enq'), '%cannot do this%');
+
+-- every door name, for every role, a suspended person and a session without its second step
+create temp table qf_door (name text, who text, state text);
+do $$
+declare c text; r record; v text; v_names text[];
+begin
+  select array_agg(distinct x[1]) into v_names from regexp_matches(pg_get_functiondef('app.door_route'::regproc), 'when ''((?:staff|admin)_(?:read|do):[a-z_]+)''', 'g') x;
+  for r in select * from (values ('admin', test.mk_staff('qfm1', 'admin'), 'aal2'), ('sales', test.mk_staff('qfm2', 'sales'), 'aal2'), ('delivery', test.mk_staff('qfm3', 'delivery'), 'aal2'),
+      ('finance', test.mk_staff('qfm4', 'finance'), 'aal2'), ('suspended', test.mk_staff('qfm5', 'admin'), 'aal2'), ('one step', test.mk_staff('qfm6', 'admin'), 'aal1')) v(who, id, aal) loop
+    if r.who = 'suspended' then update app.staff set active = false where id = r.id; end if;
+    foreach c in array v_names loop
+      begin
+        perform app.door(r.id, r.aal, split_part(c, ':', 1), split_part(c, ':', 2), jsonb_build_object('id', gen_random_uuid()));
+        raise exception 'undo' using errcode = 'P0099';
+      exception when others then v := sqlstate; end;
+      insert into qf_door values (c, r.who, v);
+    end loop;
+  end loop;
+end $$;
+select test.ok('more than a hundred doors were tried', (select count(distinct name) from qf_door) > 100);
+select test.eq('a suspended person passes no door', (select string_agg(name, ',') from qf_door where who = 'suspended' and state <> '42501'), null);
+select test.eq('nor does a session without its second step', (select string_agg(name, ',') from qf_door where who = 'one step' and state <> '42501'), null);
+select test.eq('an Admin door is closed to every other role', (select string_agg(name || ' ' || who, ',') from qf_door where name like 'admin%' and who in ('sales', 'delivery', 'finance') and state <> '42501'), null);
+select test.eq('money doors are closed to Sales and Delivery', (select string_agg(name || ' ' || who, ',') from qf_door where who in ('sales', 'delivery') and state <> '42501'
+  and name in ('staff_read:money', 'staff_read:payments', 'staff_read:accounting', 'staff_do:refund_ask', 'staff_do:refund_sent', 'staff_do:invoice_void', 'staff_do:invoice_other', 'staff_do:invoice_record_payment', 'staff_do:crypto_transfer_link', 'staff_do:crypto_transfer_ignore', 'staff_do:ledger_entry')), null);
+
+-- the prize game: one prize a day per address
+create temp table qf_set as select key, value from app.setting where key like 'game.%';
+update app.setting set value = 'true' where key = 'game.on';
+update app.setting set value = '"Free audit"' where key = 'game.prize';
+select app.game_claim(jsonb_build_object('token', app.game_start(jsonb_build_object('visitor', gen_random_uuid()), 'qfg') ->> 'token', 'name', 'Quin', 'email', 'qf-game@example.test'), 'qfg') ->> 'ok' as g1 \gset
+select app.game_claim(jsonb_build_object('token', app.game_start(jsonb_build_object('visitor', gen_random_uuid()), 'qfg') ->> 'token', 'name', 'Quin', 'email', 'QF-game@example.test'), 'qfg') ->> 'message' as g2 \gset
+select test.ok('a second prize the same day for one address is refused', :'g1' = 'true' and :'g2' like '%already has a prize%');
+update app.setting s set value = q.value from qf_set q where q.key = s.key;
+delete from app.game_play;

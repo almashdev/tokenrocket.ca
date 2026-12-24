@@ -4,6 +4,8 @@ import type { SeenTransfer, Watch } from './adapter';
 // parse.test.ts). Anything not in shape is left out, never guessed.
 type J = Record<string, unknown>;
 const obj = (v: unknown): J => (v && typeof v === 'object' ? (v as J) : {});
+/** The list an answer must hold. An answer of another shape is a network we could not read, never "nothing arrived". */
+export const must = (v: unknown): unknown[] => { if (!Array.isArray(v)) throw new Error('WatcherShape'); return v; };
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const int = (v: unknown): number | null => { const n = Number(str(v)); return Number.isSafeInteger(n) && str(v) !== '' ? n : null; };
@@ -14,7 +16,8 @@ const after = (w: Watch, at: string) => Date.parse(at) >= Date.parse(w.since);
 /** Esplora (Bitcoin): /address/:a/txs and the tip height. One transfer per output paying the address. */
 export function esploraTransfers(txs: unknown, tip: number, w: Watch): SeenTransfer[] {
   const out: SeenTransfer[] = [];
-  for (const raw of arr(txs)) {
+  if (!Number.isSafeInteger(tip) || tip < 1) throw new Error('WatcherShape');
+  for (const raw of must(txs)) {
     const tx = obj(raw), status = obj(tx.status), txid = str(tx.txid).toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(txid)) continue;
     const height = status.confirmed === true ? int(status.block_height) : null;
@@ -32,7 +35,7 @@ export function esploraTransfers(txs: unknown, tip: number, w: Watch): SeenTrans
 /** Explorer API in the common account module shape (EVM chains): tokentx for a token, txlist for the chain's coin. */
 export function evmTransfers(result: unknown, w: Watch): SeenTransfer[] {
   const out: SeenTransfer[] = [], perTx = new Map<string, number>();
-  for (const raw of arr(result)) {
+  for (const raw of must(result)) {
     const r = obj(raw), hash = str(r.hash).toLowerCase(), u = units(r.value);
     if (!/^0x[0-9a-f]{64}$/.test(hash) || !u || str(r.to).toLowerCase() !== w.address.toLowerCase()) continue;
     if (w.contract ? str(r.contractAddress).toLowerCase() !== w.contract.toLowerCase() : (str(r.isError) !== '0' || str(r.input) !== '0x' && str(r.input) !== '')) continue;
@@ -48,7 +51,7 @@ export function evmTransfers(result: unknown, w: Watch): SeenTransfer[] {
 /** TronGrid trc20 history (only_to); `confirmed` holds the ids the solidified list returned. */
 export function tronTransfers(data: unknown, confirmed: ReadonlySet<string>, w: Watch): SeenTransfer[] {
   const out: SeenTransfer[] = [], perTx = new Map<string, number>();
-  for (const raw of arr(data)) {
+  for (const raw of must(data)) {
     const r = obj(raw), id = str(r.transaction_id).toLowerCase(), u = units(r.value);
     if (!/^[0-9a-f]{64}$/.test(id) || !u || str(r.to) !== w.address || str(obj(r.token_info).address) !== w.contract || str(r.type) && str(r.type) !== 'Transfer') continue;
     const ms = int(r.block_timestamp), at = new Date(ms ?? Date.now()).toISOString();

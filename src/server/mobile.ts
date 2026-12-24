@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { DbError, rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
@@ -81,7 +82,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
           const token = newLinkToken();
           await rpc('client_link_begin', { p_email: email, p_token: token, p_token_sha256: await linkTokenHash(token), p_rate_key: ip });
-          await kickEmail();
+          after(kickEmail);   // after the answer: a slower answer would tell who has an account
         }
         data = { sent: true }; break;
       }

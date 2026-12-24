@@ -39,6 +39,9 @@ export function EnquiryForm(p: EnquiryFormProps) {
 
   const missing = [!f.name.trim() && "your name", !f.email.trim() && "your email address", !f.project_name.trim() && "the project name", !f.stage && "the project stage", !f.budget_band && "the budget range"].filter(Boolean) as string[]
 
+  // a check token works once: after a failed send the next try needs a new one
+  const failed = (message: string) => { setProblem(message); setStatus("error"); (window as unknown as { turnstile?: { reset(): void } }).turnstile?.reset() }
+
   async function send(e: React.FormEvent) {
     e.preventDefault()
     if (missing.length) { setProblem(`Still needed: ${missing.join(", ")}.`); setStatus("error"); return }
@@ -49,8 +52,8 @@ export function EnquiryForm(p: EnquiryFormProps) {
         body: JSON.stringify({ ...f, services, consent_marketing: consent, form: p.form, service_slug: p.serviceSlug, turnstile, visitor: read("tr_vid"), sid: read("tr_sid"), path: window.location.pathname, referrer: document.referrer.slice(0, 300) }) })
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; number?: string }
       if (res.ok && j.ok) { setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } }) }
-      else { setProblem(j.message ?? "Something went wrong. Your answers are still here: try again."); setStatus("error") }
-    } catch { setProblem("We could not reach the server. Your answers are still here: check your connection and try again."); setStatus("error") }
+      else failed(j.message ?? "Something went wrong. Your answers are still here: try again.")
+    } catch { failed("We could not reach the server. Your answers are still here: check your connection and try again.") }
   }
 
   // Save and finish later: keeps the answers so far and emails a link to the address typed above.

@@ -1,5 +1,6 @@
 import { checkItems, type Item } from '@almash/kit/search';
 import { FIXED_PAGES } from '../../lib/pages.ts';
+import { PLAYBOOKS, playbookPath } from '../playbooks/index.ts';
 import type { SiteData } from '../../lib/site-types.ts';
 
 export const GROUPS = { services: 'Services', pages: 'Pages', portals: 'Sign in' } as const;
@@ -8,10 +9,11 @@ export const GROUPS = { services: 'Services', pages: 'Pages', portals: 'Sign in'
 export function searchItems(s: Pick<SiteData, 'services'>): Item[] {
   const pages: Item[] = FIXED_PAGES.filter((p) => p.path !== '/').map((p) => ({ t: p.label, s: p.description.slice(0, 90), h: p.path, g: 'pages' }));
   const services: Item[] = s.services.map((v) => ({ t: v.title, s: v.seo_description.slice(0, 90), h: `/services/${v.slug}`, g: 'services' }));
+  const books: Item[] = PLAYBOOKS.map((p) => ({ t: p.title, s: p.description.slice(0, 90), h: playbookPath(p.slug), g: 'pages', w: `playbook guide how to ${p.label} ${p.sections.map((x) => x.heading).join(' ')}`.toLowerCase().slice(0, 300) }));
   const doors: Item[] = [
     { t: 'Client sign in', s: 'Follow your project, proposals and invoices', h: '/account/sign-in', g: 'portals', w: 'login log in account portal client' }
   ];
-  const items = [{ t: 'Home', s: 'TokenRocket Web3 growth agency', h: '/', g: 'pages' } as Item, ...services, ...pages, ...doors];
+  const items = [{ t: 'Home', s: 'TokenRocket Web3 growth agency', h: '/', g: 'pages' } as Item, ...services, ...pages, ...books, ...doors];
   const bad = checkItems(items, GROUPS);
   if (bad.length) throw new Error(`search list: ${bad.join('; ')}`);
   return items;

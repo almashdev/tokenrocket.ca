@@ -122,14 +122,15 @@ test('legal, careers, notes, guide, search', () => {
 
 test('crypto index, letters, places', async () => {
   const { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } = await import('./lib/seo-grid/crypto.ts');
-  const { countries, placeBySlug, placeCtx, childrenOf, nearby } = await import('./lib/seo-grid/places.ts');
+  const { countries, placeBySlug } = await import('./lib/seo-grid/places.ts');
+  const { chainLabel, placeHub } = await import('./lib/seo-grid/hub.ts');
   const major = ['bitcoin', 'ethereum'].map((s) => coinBySlug(s)!);
   const d = cryptoIndexDoc({ reasons: REASONS.length, total: indexableCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
   assert.ok(JSON.stringify(cryptoIndexDoc({ reasons: 1, total: 1, major, letters: LETTERS, q: 'zzz', found: [] })).includes('No coin matches'));
-  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); assert.ok((lt.blocks[1] as Extract<Block, { t: 'list' }>).items.length > 100);
+  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); assert.ok((lt.blocks[2] as Extract<Block, { t: 'list' }>).items.length > 100);
   const pl = placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), ''); sound(pl, 'places'); assert.ok(JSON.stringify(pl).includes('/in/canada'));
-  const row = placeBySlug('canada-ontario-toronto')!, p = placeCtx(row);
-  const hub = placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: false }, { services: ['/services/community-growth/solana'], kids: childrenOf(row, 5), near: nearby(row, 4) }); sound(hub, 'place');
+  const row = placeBySlug('canada-ontario-toronto')!;
+  const hub = placeDoc(placeHub(row, [{ slug: 'community-growth', title: 'Community Growth' }], ['/services/community-growth/solana'], chainLabel)); sound(hub, 'place');
   assert.ok(hub.title.includes('Toronto') && JSON.stringify(hub).includes('/services/community-growth/solana/in/canada-ontario-toronto'));
 });
 
@@ -170,4 +171,12 @@ test('vizBlocks: tables become rows, tiles stand in when there is no table, link
   const b = vizBlocks([{ id: 'a', heading: 'H', paras: ['p1'], table: { head: ['Fact', 'Value', 'Source'], rows: [['Fee', '$1', 'Src']] }, stats: [{ value: '$1', label: 'Fee' }] }, { id: 'b', heading: '', paras: [], stats: [{ value: '1', label: 'x' }], links: [{ href: '/a', label: 'A' }] }]);
   assert.deepEqual(b.map((x) => x.t), ['h2', 'p', 'kv', 'stats', 'list']);
   assert.deepEqual((b[2] as Extract<Block, { t: 'kv' }>).rows, [['Fee', '$1 · Src']]);
+});
+
+test('the playbooks: the library lists every one, and each opens with its facts, its text and its sources', async () => {
+  const { playbookDoc, playbooksDoc } = await import('./server/mobile-views/site-pages.ts');
+  const { PLAYBOOKS } = await import('./features/playbooks/index.ts');
+  const all = playbooksDoc(''); sound(all, 'playbooks'); for (const p of PLAYBOOKS) assert.ok(JSON.stringify(all).includes(`/playbooks/${p.slug}`), p.slug);
+  assert.ok(JSON.stringify(playbooksDoc('airdrop')).includes('plan-an-airdrop') && JSON.stringify(playbooksDoc('zzzz')).includes('No playbook matches'));
+  for (const p of PLAYBOOKS) { const d = playbookDoc(p, S); sound(d, p.slug); const t = JSON.stringify(d); assert.ok(!/\[\[[a-z]/.test(t) && t.includes('Sources') && t.includes(p.faq[0]!.q.slice(0, 20)), p.slug); }
 });

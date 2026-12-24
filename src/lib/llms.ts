@@ -1,5 +1,6 @@
 import type { EntityFacts } from "@almash/kit/seo"
 import { FIXED_PAGES } from "./pages"
+import { PLAYBOOKS, playbookPath } from "@/features/playbooks"
 import { ORG_DESCRIPTION, SITE } from "./site-seo"
 import { options, setting, type SiteData } from "./site-types"
 
@@ -9,6 +10,7 @@ export function facts(s: SiteData): EntityFacts {
     serviceArea: "Worldwide, except regions on the sanctions lists we follow", updated: s.content_at?.slice(0, 10) ?? null,
     sections: [
       { title: "Services", links: s.services.map((v) => ({ name: v.title, path: `/services/${v.slug}`, note: v.summary })) },
+      { title: "Playbooks", links: PLAYBOOKS.map((p) => ({ name: p.title, path: playbookPath(p.slug), note: p.description })) },
       { title: "Pages", links: FIXED_PAGES.filter((p) => p.path !== "/").map((p) => ({ name: p.label, path: p.path })) }
     ],
     facts: [["Budget ranges on the enquiry form (USD)", options(s, "form.budget_bands").map((b) => b.label).join(", ")], ["Reply time", setting(s, "contact.reply_promise")], ["What we do not do", "We do not sell tokens and we make no statement about token prices, listings or returns."]],

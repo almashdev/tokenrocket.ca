@@ -5,7 +5,7 @@ export const MENU: MenuItem[] = [
   { label: 'Services', href: '/services', hint: 'What we do for your token' },
   { label: 'How we work', href: '/how-we-work', hint: 'From brief to launch' },
   { label: 'Resources', href: '/guide', allLabel: 'Founder guide', children: [
-    { label: 'Guide', href: '/guide' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
+    { label: 'Guide', href: '/guide' }, { label: 'Playbooks', href: '/playbooks' }, { label: 'Crypto by coin', href: '/crypto' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
   ] },
   { label: 'About', href: '/about' },
 ];

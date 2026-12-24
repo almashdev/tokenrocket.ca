@@ -1,4 +1,4 @@
--- 0075 REQ-031 results reports, REQ-030 case studies and published reviews, and the client's payment page and account.
+-- 0078 REQ-031 results reports, REQ-030 case studies and published reviews, and the client's payment page and account.
 -- Reports: one per project per week. Every figure names where it comes from (a link or a note): the table refuses one without.
 -- Only the project's delivery lead or an Admin writes. A published report changes only with a correction note the client sees.
 -- Case studies: written from a delivered project with figures from its published reports. The client approves the exact text by a
@@ -6,7 +6,7 @@
 -- Reviews: shown on the site once reviews.minimum_to_show are published, with the first name or company only as the client allowed.
 -- Payments: how a payment is credited does not change. The payment page now shows the amount a client already sent for first, coin
 -- amounts print with every decimal, and a client can report a transfer that does not show. New code: no inventory row covers it.
--- docs/changes/0075_reports_case_studies.md. Tests: db/tests/51_reports_case_studies.sql.
+-- docs/changes/0078_reports_case_studies.md. Tests: db/tests/51_reports_case_studies.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -603,4 +603,4 @@ do $$ declare f record; begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 75, applied_at = now();
+update app.schema_marker set version = 78, applied_at = now();

@@ -579,7 +579,7 @@ export function reports(r: Rep): ViewDoc {
 export interface Rv { admin: boolean; average: string | null; counts: Record<string, number>
   rows: Array<{ id: string; project: string; number: string; client: string; status: string; rating: number | null; body: string | null; show_name: boolean; show_company?: boolean; asked_at: string; received_at: string | null }>
   ready: Array<{ project_id: string; number: string; project: string; client: string; delivered_at: string | null }> }
-// ---- Results reports and case studies (0075) ------------------------------------------------------------------------------------
+// ---- Results reports and case studies (0078) ------------------------------------------------------------------------------------
 export interface ReportDesk { remind_days: number; rows: Array<{ project_id: string; number: string; project: string; status: string; lead: string | null; last_week: string | null; last_at: string | null; draft: boolean; due: boolean }> }
 export const clientReports = (r: ReportDesk): ViewDoc => doc('Results reports', '/staff/client-reports', [{ t: 'quiet', text: `Each live project gets one report a week from its delivery lead. A report is due after ${r.remind_days} days.` },
   list(r.rows.map((x) => ({ id: x.project_id, title: `${x.number} ${x.project}`, detail: `${x.lead ?? 'No lead'}, ${x.last_week ? `last report week of ${longDate(x.last_week)}` : 'no report yet'}`, ...(x.due ? { badge: { text: 'due', tone: 'bad' as Tone } } : x.draft ? { badge: { text: 'draft', tone: 'warn' as Tone } } : {}), to: `/staff/projects/${x.project_id}/reports` })), 'No project is under way. Reports start when a deposit is paid.')]);

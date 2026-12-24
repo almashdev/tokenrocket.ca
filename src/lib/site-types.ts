@@ -16,7 +16,7 @@ export interface SiteData {
   content_at: string | null;
   case_studies?: CaseCard[]; reviews?: PublicReviews | null;
 }
-/** A published case study as the lists show it (0075); `result` is its first figure. */
+/** A published case study as the lists show it (0078); `result` is its first figure. */
 export interface CaseCard { slug: string; title: string; name: string | null; challenge: string; updated_at: string; result: { label: string; value: string; unit: string } | null }
 /** Published reviews, only from reviews.minimum_to_show on. */
 export interface PublicReviews { count: number; average: string; rows: Array<{ rating: number; body: string | null; at: string; name: string | null }> }

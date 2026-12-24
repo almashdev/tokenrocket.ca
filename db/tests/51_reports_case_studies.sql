@@ -1,4 +1,4 @@
--- 0075: results reports (REQ-031), case studies and published reviews (REQ-030), and what the client's pay page and account read.
+-- 0078: results reports (REQ-031), case studies and published reviews (REQ-030), and what the client's pay page and account read.
 select test.suite('51 reports, case studies, reviews');
 select test.mk_staff('rcadm', 'admin') as adm \gset
 select test.mk_staff('rcdel', 'delivery') as del \gset

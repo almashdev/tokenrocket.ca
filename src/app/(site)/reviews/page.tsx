@@ -15,7 +15,7 @@ export default async function Reviews() {
   return (
     <InnerPage title="Client reviews" kicker="Reviews" crumbs={[["Home", "/"], ["Reviews"]]}>
       <JsonLd json={pageGraph({ path: REVIEWS_PAGE.path, trail: [["Home", "/"], ["Reviews"]] })} />
-      <p className="text-white/70 font-mono leading-relaxed">{r.average} out of 5 across {r.count} published reviews. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.</p>
+      <p className="text-white/70 font-mono leading-relaxed">{r.average} out of 5 across {r.count} published {r.count === 1 ? "review" : "reviews"}. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.</p>
       <ReviewCards rows={r.rows} />
     </InnerPage>)
 }

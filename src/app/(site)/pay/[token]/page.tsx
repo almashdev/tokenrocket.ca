@@ -40,7 +40,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
   const uri = q ? quoteLink(q) : null
   return (
     <InnerPage title={v.status === "paid" ? "Invoice paid" : `Pay invoice ${v.number}`} kicker="Payment" crumbs={[["Home", "/"], ["Account", "/account"], ["Payment"]]}>
-      <dl className="rounded-xl border border-white/10 bg-white/[0.03] p-5 divide-y divide-white/10 font-mono text-sm">{rows.map(([k, val]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="text-white/60">{k}</dt><dd className="text-white text-right">{val}</dd></div>)}</dl>
+      <dl className="rounded-xl border border-white/10 bg-white/[0.03] p-5 divide-y divide-white/10 font-mono text-sm">{rows.map(([k, val]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="text-white/60 whitespace-nowrap">{k}</dt><dd className="text-white text-right">{val}</dd></div>)}</dl>
 
       {v.status === "paid" ? <div role="status" data-testid="paid" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 font-mono text-emerald-100 space-y-3">
           <p>Paid: {money(v.total_cents, v.currency)}. Thank you. Your receipt is on its way by email.</p>

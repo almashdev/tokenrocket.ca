@@ -1,23 +1,23 @@
 [
   {
     "id": "r2",
-    "title": "R2 release notes (first cut: search pages and store app)",
+    "title": "Release 2: search pages and the first phone app",
     "date": "2026-11-13",
-    "summary": "Search pages and the staff portal are ready for the server; every staff role now has a written guide and a training path, and a lead's number can be shown to one salesperson on request.",
+    "summary": "Search pages for the services on each chain, and the first version of the phone app.",
     "points": [
-      "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on",
-      "Nothing is invented. A figure with no value has no sentence. No page says anything about token prices, listings or",
-      "Synonyms (BSC, SOL, ETH, \"token launch\", \"KOL campaigns\" and others) redirect in one hop; the page lists them as",
-      "A service page lists its chain pages that pass the gate.",
-      "Admin > Search pages (Admin only): switch on the chains we deliver on and the number of projects delivered there,",
-      "Settings > Seo: the gate, fewest facts, data age limit, a switch per family, the currency of the shown prices and"
+      "Each service has a page for every chain we deliver on, with its standard, tools and live figures, each with its source and date.",
+      "A cost page explains what shapes the price of a service on a chain.",
+      "A figure we do not have is left out: nothing on a page is invented, and no page talks about token prices or returns.",
+      "An Admin chooses which chains appear. A page stays out of search engines until it has enough facts of its own.",
+      "The first version of the phone app opens the same account and pages as the website.",
+      "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on"
     ]
   },
   {
     "id": "r2-2",
     "title": "Release 2.2: planning tools, playbooks, results reports and an easier staff portal",
     "date": "2026-12-24",
-    "summary": "Built 2026-12-24. Change records: docs/changes, 0075 to 0081.",
+    "summary": "Planning tools for visitors, weekly results for clients and an easier portal for staff.",
     "points": [
       "Visitors get three free planning tools (launch readiness, launch timeline, token unlock schedule) and can send the plan with their enquiry.",
       "Thirteen playbooks answer what a project team asks before hiring help, each with its public sources and dates.",
@@ -31,24 +31,27 @@
     "id": "r2-1",
     "title": "Release 2.1: About, FAQ and client guide pages",
     "date": "2026-11-15",
-    "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r2-1-pages.md.",
+    "summary": "About, FAQ and client guide pages, open to everyone.",
     "points": [
-      "About, FAQ (general questions plus every service's own, with FAQPage structured data) and the client guide (the written client chapters, public at /guide), in the footer, the sitemap and llms.txt.",
-      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation."
+      "An About page, and an FAQ that answers general questions and the questions of each service.",
+      "The client guide is public, so a team can read how a project runs before it signs.",
+      "The pages keep working when a browser translates them.",
+      "The three pages are linked from the footer and listed for search engines and AI assistants.",
+      "Every search engine may read the public pages, and the site can be verified with Google and Bing."
     ]
   },
   {
     "id": "r1",
-    "title": "R1 release notes",
+    "title": "Release 1: the new website",
     "date": "2026-11-13",
-    "summary": "R1 turns the one-page site into a platform that takes project enquiries. Everything that needs no live server is built and passes every check that can run without a browser, a server or GitHub. What waits for those is under \"Waiting for the server, GitHub or a browser\".",
+    "summary": "A new website that takes project enquiries, with a page for each service and a private page where a visitor follows a request.",
     "points": [
-      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. The site is a Next.js standalone server in its own container on the Almash server behind Caddy; Cloudflare is DNS and proxy only. Vercel...",
-      "Email: every email is in the TokenRocket theme; SES for transactional and staff mail, Resend for marketing.",
-      "Careers: /careers reads the central role feed and sends applicants to the central application. No applicant data or pay figures here.",
-      "The home page keeps its look, copy and anchors. It is now rendered on the server, loads no third-party script, and its fonts are served from the site.",
-      "Each of the six services has its own page with what is included, how it runs, questions and answers, and the enquiry form.",
-      "New pages: Services, Start a project, Careers, Privacy Policy, Terms of Use, a 404 page, and \"My request\" (opened from the confirmation email)."
+      "The home page is faster: it is made on our own server and loads no outside tracker.",
+      "Each of the six services has its own page: what is included, how it runs, questions and answers, and the enquiry form.",
+      "A visitor can follow a request on a private page opened from the confirmation email.",
+      "Every email carries the TokenRocket look.",
+      "The careers page shows open roles from one central list.",
+      "The privacy policy, the terms of use and a helpful page for a wrong address are in place."
     ]
   }
 ]

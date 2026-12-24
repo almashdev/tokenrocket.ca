@@ -17,15 +17,15 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Aw
     <Notice q={q} />
     <Tabs label="Task lists" items={[{ label: "Mine and my role", href: "/staff/tasks", on: !mine }, { label: "Only mine", href: "/staff/tasks?mine=1", on: mine }]} />
     <Card title="Add a task">
-      <Do name="task_add" back={here} className="grid md:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-3 items-end">
+      <Do name="task_add" back={here} className="grid md:grid-cols-5 gap-3 items-end">
         <label className="text-xs font-mono text-white/50">What needs doing<input name="p.title" required minLength={3} maxLength={200} className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">Due<input type="date" name="p.due" className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">How soon<select name="p.priority:int" defaultValue="2" className={INPUT}><option value="1" className="bg-gray-900">Urgent</option><option value="2" className="bg-gray-900">Normal</option><option value="3" className="bg-gray-900">When there is time</option></select></label>
-        {r.staff.length ? <label className="text-xs font-mono text-white/50">Give to<select name="p.assignee_id" defaultValue="" className={INPUT}><option value="" className="bg-gray-900">Me, or the role below</option>{r.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
+        {r.staff.length ? <label className="text-xs font-mono text-white/50">Give to<select name="p.assignee_id" defaultValue="" className={INPUT}><option value="" className="bg-gray-900">Me, or the role chosen</option>{r.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
           : <span className="hidden md:block" />}
-        <button data-bm="primary" className={BTN}>Add</button>
-        {r.staff.length > 0 && <label className="text-xs font-mono text-white/50 md:col-span-2">Or give to a whole role<select name="p.role" defaultValue="" className={INPUT}><option value="" className="bg-gray-900">No role</option>{ROLES.map((x) => <option key={x} value={x} className="bg-gray-900">{x}</option>)}</select></label>}
+        {r.staff.length > 0 && <label className="text-xs font-mono text-white/50">Or give to a whole role<select name="p.role" defaultValue="" className={INPUT}><option value="" className="bg-gray-900">No role</option>{ROLES.map((x) => <option key={x} value={x} className="bg-gray-900">{x}</option>)}</select></label>}
         <label className="text-xs font-mono text-white/50 md:col-span-5">Details (optional)<textarea name="p.detail" rows={2} maxLength={1000} className="min-h-10 px-3 py-2 rounded-md bg-white/5 border border-white/15 text-white text-sm font-mono w-full" /></label>
+        <button data-bm="primary" className={`${BTN} md:justify-self-start`}>Add</button>
       </Do>
     </Card>
     <Card title={`Open (${r.open.length})`}>

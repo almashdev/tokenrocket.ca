@@ -14,8 +14,8 @@ export default async function Messages({ searchParams }: { searchParams: Q }) {
     <Card>
       {r.rows.length ? <Table head={["", "Project", "Client", "Last message", "Messages", "Owner", "When"]} rows={r.rows.map((m) => [
         m.waiting ? <Badge key="s" tone="hot">Needs a reply</Badge> : <Badge key="s" tone="muted">Answered</Badge>,
-        <Link key="p" href={`/staff/projects/${m.project_id}`} className="underline text-white">{m.project}<span className="block text-white/50">{m.number}</span></Link>, m.client,
-        <span key="e"><span className="text-white/50">{m.last_author === "client" ? "Client: " : "Us: "}</span>{m.excerpt}</span>, m.count, m.owner ?? "", when(m.at)])} /> : <Empty>No client has written yet. Messages from the client portal land here.</Empty>}
+        <Link key="p" href={`/staff/projects/${m.project_id}`} className="block sm:min-w-36 underline text-white">{m.project}<span className="block text-white/50">{m.number}</span></Link>, m.client,
+        <span key="e" className="wrap-anywhere"><span className="text-white/50">{m.last_author === "client" ? "Client: " : "Us: "}</span>{m.excerpt}</span>, m.count, m.owner ?? "", when(m.at)])} /> : <Empty>No client has written yet. Messages from the client portal land here.</Empty>}
     </Card>
   </>)
 }

@@ -36,7 +36,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     <Notice q={await searchParams} />
     <Card title="Owner" action={l.owner_id ? (l.mine ? <Do name="lead_release" back={back} params={{ id }}><button data-bm="ghost" className={BTN_QUIET}>Release to the pool</button></Do> : undefined) : <Do name="lead_claim" back={back} params={{ id }}><button data-bm="primary" className={BTN}>Claim this lead</button></Do>}>
       <p className="text-sm font-mono text-white/70">{l.owner_id ? `${l.mine ? "You" : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ""}.` : "In the open pool. Contact details show in full once the lead is yours."} {l.first_reply_at ? `First reply sent ${when(l.first_reply_at)}` : `First reply due ${when(l.reply_due_at)}`}</p>
-      {l.mine && <Do name="lead_hold" back={back} params={{ id, "minutes:int": "10" }}><button data-bm="ghost" className={BTN_QUIET}>I am on a call with this lead (hold 10 minutes)</button></Do>}
+      {l.mine && <Do name="lead_hold" back={back} params={{ id, "minutes:int": "10" }}><button data-bm="ghost" className={BTN_QUIET}>I am with this lead: hold 10 minutes</button></Do>}
     </Card>
     <Card title="Details"><Facts rows={facts} />
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
@@ -66,6 +66,6 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <ul className="space-y-1 text-sm font-mono text-white/80 list-disc pl-5">{e.plan!.lines.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <p className="text-sm font-mono"><Link href={`/tools/${e.plan!.tool}?${e.plan!.query}`} className="underline text-white">Open it in the tool</Link></p></Card>)}
     <Card title="Enquiries">{l.enquiries.length ? <Table head={["Number", "Status", "Received", "Proposal"]} rows={l.enquiries.map((e) => [e.number, e.status, when(e.created_at), <Link key="p" href={`/staff/proposals/${e.id}`} className="underline text-white">{["proposal", "won"].includes(e.status) ? "Open the proposal" : "Write the proposal"}</Link>])} /> : <Empty>No enquiry form was sent for this lead.</Empty>}</Card>
-    <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only, or came by phone.</Empty>}</Card>
+    <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only.</Empty>}</Card>
   </>)
 }

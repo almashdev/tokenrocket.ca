@@ -117,7 +117,7 @@ const proof = (s: SiteData): Block[] => {
 export const casesDoc = (s: SiteData): ViewDoc | null => (cases(s).length ? doc('Case studies', '/case-studies', [kicker('Our work'), { t: 'p', text: 'Real projects. Each client read and approved the text, and every figure comes from a weekly report we published to them. Results differ from project to project.' }, ...cases(s).map(caseCard), link('Start a project', '/contact', 'primary')]) : null);
 export function reviewsDoc(s: SiteData): ViewDoc | null {
   const r = publicReviews(s);
-  return r ? doc('Client reviews', '/reviews', [{ t: 'p', text: `${r.average} out of 5 across ${r.count} published reviews. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.` }, ...r.rows.map(reviewCard)]) : null;
+  return r ? doc('Client reviews', '/reviews', [{ t: 'p', text: `${r.average} out of 5 across ${r.count} published ${r.count === 1 ? 'review' : 'reviews'}. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.` }, ...r.rows.map(reviewCard)]) : null;
 }
 export function caseStudyDoc(c: PublicCase): ViewDoc {
   return doc(c.title, `/case-studies/${c.slug}`, [kicker('Case study'), { t: 'quiet', text: `${c.name ?? 'A TokenRocket client who asked to stay anonymous'}. Published ${longDate(c.published_at)}.` },

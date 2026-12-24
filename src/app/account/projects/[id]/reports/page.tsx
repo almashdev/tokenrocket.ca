@@ -38,7 +38,7 @@ export default async function ClientReports({ params, searchParams }: { params: 
       {p.reports.length > 1 && <section className={`${BOX} print:hidden`} aria-labelledby="all"><h2 id="all" className={H2}>Every week</h2>
         <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Every week's figures"><table className="min-w-full font-mono text-sm">
           <thead><tr className="text-left text-white/60"><th scope="col" className="py-2 pr-4">Week of</th><th scope="col" className="py-2">Figures</th></tr></thead>
-          <tbody>{p.reports.map((x, i) => <tr key={x.id} className="border-t border-white/10 align-top"><th scope="row" className="py-2 pr-4 font-normal whitespace-nowrap">{i === at ? <span className="text-white" aria-current="page">{longDate(x.week_start)}</span> : <Link href={`${here}?week=${x.week_start}`} className="underline text-red-400">{longDate(x.week_start)}</Link>}</th>
+          <tbody>{p.reports.map((x, i) => <tr key={x.id} className="border-t border-white/10 align-top"><th scope="row" className="text-left py-2 pr-4 font-normal whitespace-nowrap">{i === at ? <span className="text-white" aria-current="page">{longDate(x.week_start)}</span> : <Link href={`${here}?week=${x.week_start}`} className="underline text-red-400">{longDate(x.week_start)}</Link>}</th>
             <td className="py-2 text-white/80">{x.figures.map((f) => `${f.label}: ${numText(f.value)} ${f.unit}`).join(". ")}</td></tr>)}</tbody></table></div></section>}
     </>}
   </div>)

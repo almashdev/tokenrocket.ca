@@ -304,7 +304,7 @@ export function lead(l: Lead): ViewDoc {
     { t: 'badges', items: [{ text: l.status, tone: l.status === 'won' ? 'ok' : undefined }, intent(l.intent_level, l.intent_score)] },
     section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ''}.` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${when(l.first_reply_at)}` : ''}.`.replaceAll('m..', 'm.') },
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
-      l.mine ? btn(a('lead_hold', 'I am on a call with this lead (hold 10 minutes)', { id, minutes: 10 })) : null]),
+      l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
     l.phone && l.phone_people ? section('Who sees the phone', [{ t: 'quiet', text: "Sales see a lead's contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else." },
@@ -315,7 +315,7 @@ export function lead(l: Lead): ViewDoc {
       list(l.notes.map((n) => ({ id: n.id, title: n.body, detail: [when(n.at), n.author].filter(Boolean).join(' ') })), 'No notes yet.')]),
     ...l.enquiries.flatMap((e) => (e.plan ? [section('Plan from our tools', [{ t: 'p', text: `${e.plan.title} (${e.number})` }, { t: 'bullets', items: e.plan.lines }, go('Open it in the tool', `/tools/${e.plan.tool}?${e.plan.query}`)])] : [])),
     section('Enquiries', [list(l.enquiries.map((e) => ({ id: e.id, title: e.number, detail: `${e.status}, ${when(e.created_at)}`, trailing: ['proposal', 'won'].includes(e.status) ? 'Open the proposal' : 'Write the proposal', to: `/staff/proposals/${e.id}` })), 'No enquiry form was sent for this lead.')]),
-    section('Visitor history', [list(l.visits.map((v, i) => ({ id: String(i), title: v.path, detail: `${when(v.at)}, ${v.kind.replace(/_/g, ' ')}` })), 'No page history. The visitor chose essential cookies only, or came by phone.')])
+    section('Visitor history', [list(l.visits.map((v, i) => ({ id: String(i), title: v.path, detail: `${when(v.at)}, ${v.kind.replace(/_/g, ' ')}` })), 'No page history. The visitor chose essential cookies only.')])
   ].filter(Boolean) as Block[], { pull: [{ id: 'leads', label: 'Leads', to: '/staff/leads' }] });
 }
 export function leadOrigins(o: { rows: Array<{ source: string; path: string; leads: number; won: number }> }, d: { rows: Array<{ key: string; ids: string[]; names: string[] }> }): ViewDoc {
@@ -558,7 +558,7 @@ const pct = (bp: number) => `${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%`;
 export function referrals(r: Ref, admin: boolean): ViewDoc {
   return doc('Referrals', '/staff/referrals', [
     section('Add a referral partner', [form('partner', [txt('name', 'Name', { required: true }), txt('email', 'Email (to tell them about rewards)', { kind: 'email' }),
-      ...(admin ? [txt('reward_bp', 'Reward, basis points of what the new client pays (500 = 5%)', { kind: 'number', value: '0' })] : [])], a('referral_partner_add', 'Add partner', {}, 'primary')),
+      ...(admin ? [txt('reward_pct', 'Reward, percent of what the new client pays (0 to 30)', { kind: 'number', value: '0' })] : [])], a('referral_partner_add', 'Add partner', {}, 'primary')),
       { t: 'quiet', text: `A client gets their own link automatically on Account > Rewards at ${r.default_client_bp ? pct(r.default_client_bp) : 'no reward yet (set referral.client_reward_bp in Settings)'}. Share a partner link as tokenrocket.ca/r/CODE.` }]),
     section('Partners and clients who refer', r.partners.length ? r.partners.map((p) => card([{ t: 'h3', text: p.name }, ...(p.active ? [] : [{ t: 'badges', items: [{ text: 'off', tone: 'warn' }] } as Block]),
       kv([['Email', p.email], ['Link code', p.code], ['Kind', p.kind === 'client' ? 'Client' : 'Partner'], ['Reward', p.reward_bp ? pct(p.reward_bp) : 'none'], ['Leads sent', p.sent], ['Won', p.won],
@@ -656,7 +656,7 @@ export function tasks(r: { open: Task[]; done: Array<{ id: string; title: string
   return doc('Tasks', '/staff/tasks', [
     { t: 'chips', items: [{ label: 'Mine and my role', to: '/staff/tasks', on: !mine }, { label: 'Only mine', to: '/staff/tasks?mine=1', on: mine }] },
     section('Add a task', [form('task', [txt('title', 'What needs doing', { required: true }), { id: 'due', kind: 'date', label: 'Due' }, sel('priority', 'How soon', [['1', 'Urgent'], ['2', 'Normal'], ['3', 'When there is time']], '2'),
-      ...(r.staff.length ? [sel('assignee_id', 'Give to', [['', 'Me, or the role below'], ...r.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`])], ''), sel('role', 'Or give to a whole role', [['', 'No role'], ...ROLES.map((x): [string, string] => [x, x])], '')] : []),
+      ...(r.staff.length ? [sel('assignee_id', 'Give to', [['', 'Me, or the role chosen'], ...r.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`])], ''), sel('role', 'Or give to a whole role', [['', 'No role'], ...ROLES.map((x): [string, string] => [x, x])], '')] : []),
       txt('detail', 'Details (optional)', { kind: 'long' })], a('task_add', 'Add', {}, 'primary'))]),
     { t: 'h2', text: `Open (${r.open.length})` },
     ...(r.open.length ? r.open.map((x) => card([

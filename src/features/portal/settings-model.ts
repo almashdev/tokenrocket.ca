@@ -11,6 +11,7 @@ export const SECTIONS: Section[] = [
   { id: "accounting", title: "Accounting", about: "The books, the exchange rate and the monthly statement.", groups: ["ledger"] },
   { id: "emails", title: "Emails we send", about: "Sender, daily limits, quiet hours and the daily digest.", groups: ["email", "notices"] },
   { id: "growth", title: "Referrals and reviews", about: "The referral reward and when ratings show.", groups: ["referral", "reviews"] },
+  { id: "reports", title: "Results reports", about: "When a live project is due its next report.", groups: ["reports"] },
   { id: "seo", title: "Search engines", about: "Which pages may be indexed and the daily limits.", groups: ["seo"] },
   { id: "social", title: "Social plan", about: "Channels, how often and what the plan is about.", groups: ["social"] },
   { id: "game", title: "Prize game", about: "The game on the site and its prize.", groups: ["game"] },
@@ -99,6 +100,7 @@ const PLAIN: Record<string, Plain> = {
   "game.on": { label: "Show the game on the site", help: "Write the prize first." },
   "game.prize": { label: "Prize", help: "In words, for example: 5% off your first project. Every player wins it." },
   "game.valid_days": { label: "A prize code works for", unit: "days" },
+  "reports.remind_days": { label: "Remind the delivery lead when a live project has had no report for", unit: "days" },
   "portal.link_minutes": { label: "A sign-in link works for", unit: "minutes", help: "Each link works once." },
   "portal.data_check_later_hours": { label: "\"Remind me later\" hides a data check for", unit: "hours" }
 }

@@ -278,12 +278,16 @@ button:active:not(:disabled) { transform: scale(0.98); }
 [data-testid="portal-top"] .gm-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 @media (min-width: 40rem) { [data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; } }
 
-/* Portal tables on a phone: each row is a card, its first cell the title and every other cell its column name and value. */
-@media (max-width: 39.99rem) {
+/* Portal tables with too little room: each row is a card, its first cell the title and every other cell its column name and
+   value. The room of the table counts, not the screen, so a tablet or a split window beside the menu gets cards too. In a
+   container query 1em is the box's own font size: a table of many columns (.pt-6, .pt-8) turns to cards at a wider box. */
+.pt-box { container-type: inline-size; font-size: 1rem; }
+.pt-box.pt-6 { font-size: 1.25rem; } .pt-box.pt-8 { font-size: 1.5rem; }
+@container (max-width: 35.99em) {
   .pt, .pt tbody { display: block; }
   .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
-  .pt td { display: grid; align-items: start; grid-template-columns: minmax(5.5rem, 34%) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .pt td { display: grid; align-items: start; grid-template-columns: clamp(5.5rem, 34%, 10rem) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
   .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.6); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
   .pt td:is(:first-child, [data-label=""]) { grid-template-columns: minmax(0, 1fr); }
   .pt td:first-child { font-size: 0.95rem; color: #fff; }
@@ -376,3 +380,11 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
   --akal-ink: #ffffff; --akal-line: rgba(255, 255, 255, 0.15); --akal-muted: rgba(255, 255, 255, 0.7); --akal-surface: #0a0a0f; --akal-accent: #f87171; --akal-urgent: #fca5a5; --akal-radius: 12px;
   --akld-ink: #ffffff; --akld-line: rgba(255, 255, 255, 0.15); --akld-muted: rgba(255, 255, 255, 0.7); --akld-surface: #0a0a0f; --akld-accent: #f87171; --akld-second: #fbbf24; --akld-third: #4ade80; --akld-radius: 12px;
 }
+/* wide tables: a long transaction id or message wraps in its own cell and never squeezes the dates beside it */
+@media (min-width: 40rem) { .pt td .block { overflow-wrap: anywhere; } }
+/* kit screens whose first line touched the card under it */
+.dark p:has(> .lr-btn:only-child), .dark .lr-small:has(+ .lr-card), .dark p:has(+ .iv-kind) { margin-bottom: 1rem; }
+/* while the cookie bar asks, the chat button waits: on a tablet the bar covered it */
+@media (max-width: 64rem) { body:has(.ckbar) [data-ak-float] { display: none !important; } }
+/* What's new for investors: real bullets, and air under the line above the list */
+.dark .iv-wn { display: grid; gap: 1.25rem; margin-top: 0.75rem; } .dark .iv-wn ul { list-style: disc; padding-left: 1.1rem; margin-top: 0.35rem; display: grid; gap: 0.25rem; }

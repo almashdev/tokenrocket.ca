@@ -11,5 +11,5 @@ export function StaffGuide({ role }: { role: string }) {
   return <GuideMe flows={FLOWS} portal="staff" admin={role === "admin"} functions={[role]} bases={BASES} buttonClass={QUIET} quietClass={QUIET} />
 }
 export function ClientGuide() {
-  return <GuideMe flows={FLOWS} portal="account" people="client" bases={BASES} endpoint="/api/guide-me?as=client" buttonClass="underline text-red-400 font-mono text-sm" quietClass="underline text-red-400 font-mono text-sm" />
+  return <GuideMe flows={FLOWS} portal="account" people="client" bases={BASES} endpoint="/api/guide-me?as=client" buttonClass="inline-flex items-center gap-2 underline text-red-400 font-mono text-sm" quietClass="underline text-red-400 font-mono text-sm" />
 }

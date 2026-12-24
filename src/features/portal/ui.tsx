@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import type { Need } from "./needs"
 import { shortWhen } from "@/lib/dates"
-import type { ReactNode } from "react"
+import { isValidElement, type ReactNode } from "react"
 import { act } from "@/server/actions/staff"
 import { BTN, BTN_QUIET, INPUT } from "./look"
 import { SaidOnce } from "@almash/kit/ui/said"
@@ -22,12 +22,17 @@ export const Tile = ({ label, value, href }: { label: string; value: ReactNode; 
   return href ? <Link href={href} className="block rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4 hover:border-red-600/40">{body}</Link> : <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">{body}</div>
 }
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm font-mono text-white/60 py-4">{children}</p>
+/** A number, an amount, a reference or a plain date stays on one line of a wide table; a time breaks only after its day. */
+const ONE_LINE = /^(TR-[\w-]+|\d{4}-\d\d-\d\d|[A-Z]{3} [\d,.]+|[\d,.$%]+)$/
+const oneLine = (c: ReactNode): boolean => { const t = isValidElement<{ children?: ReactNode }>(c) ? c.props.children : c; return typeof t === "string" && ONE_LINE.test(t) }
+const DAY_TIME = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}:\d\d) ([ap]\.m\.)$/
+const cell = (c: string | number): string => String(c).replace(DAY_TIME, "$1\u00a0$2, $3\u00a0$4")
 /** Rows and columns; on a phone each row is a card (globals.css, .pt). An empty cell is left out of the card. */
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500" tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
+    <div className={`pt-box ${head.length >= 7 ? "pt-8" : head.length >= 6 ? "pt-6" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
       <thead role="rowgroup"><tr role="row">{head.map((h, i) => <th key={i} role="columnheader" scope="col" className="text-left font-semibold text-white/60 px-3 first:pl-0 py-2 whitespace-nowrap">{h}</th>)}</tr></thead>
-      <tbody role="rowgroup">{rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className="px-3 first:pl-0 py-2 align-top text-white/80">{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{c}</span>) : c}</td>)}</tr>)}</tbody>
+      <tbody role="rowgroup">{rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)}</tbody>
     </table></div>)
 }
 /** Names and values, one line each; a line with no value is left out. */
@@ -54,7 +59,7 @@ export const Needs = ({ rows, none }: { rows: Need[]; none: ReactNode }) => rows
     <span className="text-2xl font-sans font-extrabold text-white tabular-nums min-w-8">{n.count}</span><span className="flex-1 min-w-0 text-sm font-mono text-white/85">{n.label}{n.late && <span className="block text-xs text-red-300">late</span>}</span><ChevronRight size={18} aria-hidden="true" className="text-white/60 shrink-0" /></Link></li>)}</ul>) : <Empty>{none}</Empty>
 export const Failed = ({ children }: { children: ReactNode }) => <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100">{children}</p>
 export const Badge = ({ tone, children }: { tone?: "hot" | "warm" | "ok" | "muted"; children: ReactNode }) => (
-  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
+  <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
 export const when = (iso: string | null | undefined): string => shortWhen(iso)
 
 /** A form that calls one door action and returns to `back`. */

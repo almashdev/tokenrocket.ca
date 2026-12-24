@@ -33,7 +33,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       <ul className="space-y-4 font-mono text-sm">
         {h.proposals.map((p) => <li key={p.number} className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-white">{p.number} {p.project_name}: {money(p.total_cents, p.currency)}, open until {longDate(p.expires_at)}</span>
           <Link href={`/proposal/${p.token}`} className="inline-flex items-center min-h-11 underline text-red-400" data-guide="client-proposal-open">Open the proposal</Link></li>)}
-        {waiting.map(({ p, w }, i) => <li key={i}><Link href={waitingUrl(w, p.id)} className="inline-flex items-center min-h-11 underline text-red-400">{WAITING_WORDS[w.kind] ?? "Answer"}: {w.title}</Link>{h.projects.length > 1 && <span className="text-white/60"> . {p.project_name}</span>}</li>)}
+        {waiting.map(({ p, w }, i) => <li key={i}><Link href={waitingUrl(w, p.id)} className="inline-flex items-center min-h-11 underline text-red-400">{WAITING_WORDS[w.kind] ?? "Answer"}: {w.title}</Link>{h.projects.length > 1 && <span className="text-white/60"> · {p.project_name}</span>}</li>)}
         {open.map((i) => <li key={i.id} className="space-y-2"><p className="text-white">{i.number} {i.label}: {money(i.total_cents - i.paid_cents, i.currency)}, due {longDate(i.due_on)}{i.overdue && <span className="text-red-300"> (overdue)</span>}</p>
           <PayButton invoiceId={i.id} label={`Pay ${money(i.total_cents - i.paid_cents, i.currency)}`} /></li>)}
       </ul></section>
@@ -42,7 +42,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {h.projects.length ? <ul className="grid gap-3 sm:grid-cols-2">{h.projects.map((p) => (
         <li key={p.id} className="rounded-lg border border-white/10 p-4 space-y-2 font-mono text-sm min-w-0">
           <Link href={`/account/projects/${p.id}`} data-guide="client-project-open" className="inline-flex items-center min-h-11 text-white font-sans font-bold text-lg underline-offset-4 hover:underline">{p.project_name}</Link>
-          <p className="text-white/60">{p.number} . {STATUS[p.status] ?? p.status}</p>
+          <p className="text-white/60">{p.number} · {STATUS[p.status] ?? p.status}</p>
           {p.milestones > 0 && <Progress done={p.done} of={p.milestones} />}
           {p.next && <p className="text-white/80">Next: {p.next.title}{p.next.due_on ? `, ${longDate(p.next.due_on)}` : ""}</p>}
           {p.report && <p className="text-white/80">Latest results, week of {longDate(p.report.week_start)}: <Link href={`/account/projects/${p.id}/reports`} className="underline text-red-400">open the report</Link></p>}
@@ -53,7 +53,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
     <section className={BOX} aria-labelledby="latest"><h2 id="latest" className={H2}>Latest updates</h2>
       {h.updates.length ? <ul className="space-y-1 font-mono text-sm">{h.updates.slice(0, 5).map((u, i) => <li key={i} className="text-white/80"><span className="text-white/50">{longDate(u.at)}:</span> {UPDATE[u.code]?.(u.vars) ?? "An update on your project."}</li>)}</ul>
         : <p className="font-mono text-sm text-white/60">Nothing yet.</p>}
-      <Link href="/account/updates" className="underline text-red-400 font-mono text-sm">See every update</Link> <ClientGuide />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2"><Link href="/account/updates" className="inline-flex items-center min-h-11 underline text-red-400 font-mono text-sm">See every update</Link><ClientGuide /></div>
     </section>
   </>)
 }

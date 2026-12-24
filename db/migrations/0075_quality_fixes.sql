@@ -1,4 +1,4 @@
--- 0075 REQ-029: faults found by breaking every flow on purpose. Money first: a payment is no longer called lost while a
+-- 0075 REQ-034: faults found by breaking every flow on purpose. Money first: a payment is no longer called lost while a
 -- network cannot be read, a second or a wrong-coin transfer is found instead of missed, an email is taken by one sender
 -- at a time. Then races (double click, two runs at once) and doors that stayed open on closed work.
 -- Test: db/tests/52_quality_fixes.sql.

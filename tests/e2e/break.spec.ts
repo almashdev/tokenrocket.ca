@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 
-// REQ-029: the forms, broken on purpose: a double click, a server that does not answer, odd characters, a dead link.
+// REQ-034: the forms, broken on purpose: a double click, a server that does not answer, odd characters, a dead link.
 const sql = (q: string) => execFileSync('psql', [process.env.DATABASE_URL!, '-tAc', q], { encoding: 'utf8' }).trim();
 
 test('the enquiry form: a failed send keeps the answers, a double click sends once', async ({ page }, info) => {

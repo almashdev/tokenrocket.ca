@@ -6,7 +6,7 @@ import type { PublicCase } from '../case-studies.ts';
 import { figureText, numText, sourceText } from '../../features/account/reports.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
 import { planOf, type Plan } from '../../features/tools/plan.ts';
-import { cases, list as settingList, options, publicReviews, setting, team, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
+import { cases, list as settingList, operatedBy, options, publicReviews, setting, team, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
 import { PLAYBOOKS, PLAYBOOKS_PATH, TOPICS, datesOf, minutesOf, named, playbookBySlug, playbookPath, playbooksForService, sourcesOf } from '../../features/playbooks/index.ts';
 import { DISCLAIMER, LIBRARY_LEAD, longDay } from '../../features/playbooks/words.ts';
 import type { Playbook } from '../../features/playbooks/types.ts';
@@ -169,7 +169,7 @@ export function aboutDoc(s: SiteData): ViewDoc {
     { t: 'h2', text: 'What we will not do' },
     { t: 'p', text: 'We do not give financial, investment or legal advice, and we do not market projects we believe mislead their community. You stay responsible for your token, its legal status and your claims; we tell you plainly when something we see puts that at risk.' },
     { t: 'h2', text: 'Who we are' },
-    { t: 'p', text: 'TokenRocket is part of Almash Corp, a Toronto company working with teams worldwide.' },
+    { t: 'p', text: `${operatedBy(s)} We work with teams worldwide.` },
     ...(team(s).length ? [{ t: 'h2', text: 'Meet the team' }, { t: 'list', items: team(s).map((m) => ({ id: m.handle, title: m.name, detail: m.headline ?? undefined, to: pagePath(m.handle) })) }] as Block[] : []),
     { t: 'chips', items: [{ label: 'FAQ', to: '/faq' }, { label: 'Client guide', to: '/guide' }, { label: 'Start a project', to: '/contact' }] }
   ]);
@@ -206,9 +206,9 @@ export function howDoc(): ViewDoc {
     link('Start a project', '/contact', 'primary'), link('Client guide', '/guide'), link('FAQ', '/faq'), link('Sign in to your account', '/account/sign-in')
   ]);
 }
-export function legalDoc(l: Legal | undefined): ViewDoc | null {
+export function legalDoc(l: Legal | undefined, s: Pick<SiteData, 'settings'>): ViewDoc | null {
   if (!l) return null;
-  return doc(l.title, `/${l.code}`, [{ t: 'quiet', text: `Last updated ${longDate(l.published_at)}` }, ...mdBlocks(l.body, { dropH1: true })]);
+  return doc(l.title, `/${l.code}`, [{ t: 'quiet', text: `Last updated ${longDate(l.published_at)}` }, { t: 'quiet', text: operatedBy(s) }, ...mdBlocks(l.body, { dropH1: true })]);
 }
 export function cancelDoc(pct: string): ViewDoc {
   return doc('Cancellation and refunds', '/cancellation-policy', [

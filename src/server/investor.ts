@@ -6,6 +6,7 @@ import { investorCookie, investorFeed, investorLibrary, investorMe, investorNoti
 import type { DeckUpdate } from '@almash/kit/learn';
 import updates from '@/content/deck-updates.json';
 import { rpc } from '@/lib/db/repo';
+import { COMPANY, COMPANY_PLACE } from '@/lib/site-types';
 import { env } from '@/lib/env';
 import { SLUG } from '@/lib/schema-marker';
 import { BRAND, investorHtml } from '@/emails/theme';
@@ -21,7 +22,7 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: SLUG, base: '/investor', secure: env.appUrl.startsWith('https://'),
     fileSecret: (process.env.FILE_LINK_SECRET ?? '').trim() || env.sessionSecret || '',
-    brand: { name: BRAND.name, origin: env.appUrl, accent: BRAND.accent, accentText: '#ffffff', footer: 'TokenRocket, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@tokenrocket.ca' },
+    brand: { name: BRAND.name, origin: env.appUrl, accent: BRAND.accent, accentText: '#ffffff', footer: `TokenRocket, a brand of ${COMPANY}, ${COMPANY_PLACE}.`, contactEmail: 'investors@tokenrocket.ca' },
     call: async <T,>(name: string, p: Record<string, unknown>) => rpc<T>('investor', { p_name: name, p: await dressed(p) })
   };
   return deps!;

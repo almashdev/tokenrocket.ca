@@ -3,6 +3,7 @@ import { after } from 'next/server';
 import { DbError, rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { appExchange, appStart } from './almash-login';
 import { kickEmail } from './email-pipeline';
 import { clientOfToken, endClientToken, newClientToken } from './client-session';
 import { countryOf, rateKey } from './request';
@@ -127,6 +128,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         if (!m || !(await endClientToken(m[1]))) throw new ApiRefusal('auth', 'Sign in again.', 401);
         data = {}; break;
       }
+      // the Almash login for clients (src/server/almash-login.ts)
+      case 'POST /auth/almash/start': data = appStart(); break;
+      case 'POST /auth/almash/exchange': data = await appExchange(body); break;
       // staff sign-in through the hub (two-step), see mobile-views/staff-signin.ts
       case 'POST /auth/staff/start': data = staffStart(); break;
       case 'POST /auth/staff/exchange': data = await staffExchange(body); break;

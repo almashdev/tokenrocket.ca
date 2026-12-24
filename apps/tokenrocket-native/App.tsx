@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, View, useWindowDimensions } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, StackActions, type LinkingOptions } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
@@ -66,8 +66,7 @@ function Columns({ side, roles, children }: { side: number; roles: string[]; chi
 }
 
 function Main({ roles }: { roles: string[] }) {
-  const { c, dark } = useTheme();
-  const base = dark ? DarkTheme : DefaultTheme;
+  const { c } = useTheme();
   const { width } = useWindowDimensions(), i = useSafeAreaInsets();
   const [portal, setPortal] = useState(at.portal);
   const side = roles.length ? sideWidth(width, i, portal || 'site') : 0;
@@ -77,7 +76,7 @@ function Main({ roles }: { roles: string[] }) {
   useEffect(() => { if (was.current && !side && portal === 'site' && navRef.isReady() && navRef.canGoBack()) navRef.dispatch(StackActions.popToTop()); was.current = side; }, [side, portal]);
   useEffect(() => onAlertTap(go), []);
   return (
-    <NavigationContainer ref={navRef} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
@@ -133,7 +132,6 @@ function Root() {
   );
 }
 
-function Bar() { const { dark } = useTheme(); return <StatusBar style={dark ? 'light' : 'dark'} />; }
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><Bar /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><StatusBar style="light" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

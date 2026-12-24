@@ -377,3 +377,35 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: layouts follow the window width, never the device; folding keeps the screen, the scroll and the typed text; nothing sits under a side bar or in the fold. The website is checked at the same window sizes.
 - Done when: every screen of every role was opened and looked at on iPhone Duo (closed, open, half open, Split View), a regular iPhone and an iPad, and the faults are fixed or listed.
+
+### REQ-036 One Almash login for clients (platform REQ-114)
+- Status: done on the branch, deploy follows; the hub switches it on per business after the deploy
+- Asked: Dec 24 2026
+- Rule: a client can sign in with the one Almash customer login. The hub proves the email address; only an account that is open here gets a session, and signing in never makes one. The emailed link stays.
+- Proof: src/server/almash-login.ts, src/app/account/almash, db/migrations/0082_almash_login.sql, apps/tokenrocket-native/src/almash-signin.ts
+- Test: db/tests/13_r2_projects.sql, tests/e2e/client-path.spec.ts
+- Done when: a proven address opens its own account on the website and in the app, an address without one is told so in plain words, and a used code or a wrong secret opens nothing.
+
+### REQ-037 The site says which company runs it (platform REQ-040)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: the terms, the privacy policy and About say "TokenRocket is run by" the company in Admin > Settings > Legal name, Toronto, Ontario, Canada. The name is in one place because it may change.
+- Proof: src/lib/site-types.ts (operatedBy), db/migrations/0082_almash_login.sql
+- Test: src/site.test.ts
+- Done when: changing the Legal name changes every page and the app.
+
+### REQ-038 A page for each person in Sales (platform REQ-041, REQ-115)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: a person in Sales or an Admin writes and publishes a page at /p/<name>; its enquiries are theirs. Nothing is sold: TokenRocket takes crypto only, so an Admin gives the full page by hand.
+- Proof: db/migrations/0083_personal_pages.sql, src/app/(site)/p, src/app/staff/my-page, src/app/admin/pages
+- Test: db/tests/53_personal_pages.sql, tests/e2e/personal-page.spec.ts
+- Done when: the path from writing to an enquiry works on the website and in the app, and a taken down page answers 404.
+
+### REQ-039 The phone app looks like the website (platform REQ-117)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: the site is dark only, so the app is dark only, with the site's colours. The red is one step brighter in the app because small red text is drawn with it.
+- Proof: apps/tokenrocket-native/src/theme.ts, .github/workflows/ci.yml (almash-native-style)
+- Test: the native job in .github/workflows/ci.yml
+- Done when: the style check passes with no baseline.

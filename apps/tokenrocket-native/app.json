@@ -6,11 +6,11 @@
     "version": "1.0.0",
     "orientation": "default",
     "icon": "../tokenrocket/assets/icon-only.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "splash": {
       "image": "../tokenrocket/assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0A0A0A"
+      "backgroundColor": "#020408"
     },
     "ios": {
       "bundleIdentifier": "ca.tokenrocket.app",

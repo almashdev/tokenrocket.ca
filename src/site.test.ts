@@ -120,8 +120,8 @@ test('service pages, lists, plain pages', () => {
 });
 
 test('legal, careers, notes, guide, search', () => {
-  const l = legalDoc(S.legal[0]); assert.ok(l); sound(l, 'privacy'); assert.ok(JSON.stringify(l).includes('November 30, 2026'));
-  assert.equal(legalDoc(undefined), null);
+  const l = legalDoc(S.legal[0], S); assert.ok(l); sound(l, 'privacy'); assert.ok(JSON.stringify(l).includes('November 30, 2026'));
+  assert.equal(legalDoc(undefined, S), null);
   const c = careersDoc([], true, 'https://almash.ca/careers'); sound(c, 'careers'); assert.ok(JSON.stringify(c).includes('No open roles right now'));
   const r = careersDoc([{ id: 'a', title: 'Writer', location: 'Remote', type: 'Full time', summary: 'Write.', applyUrl: 'https://almash.ca/apply/a' }], true, 'x'); assert.ok(JSON.stringify(r).includes('Apply for Writer'));
   const posts = [{ slug: 'a-note', title: 'A note', description: 'About notes.', bodyMd: '# A note\n\nBody text.', personaId: 'desk', publishedAt: '2026-11-02T10:00:00Z' }];

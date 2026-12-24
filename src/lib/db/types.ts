@@ -28,6 +28,7 @@ export interface RpcFunctions {
   client_delete_state: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
+  client_for_almash: ['p_email'];
   client_home: ['p_client'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];

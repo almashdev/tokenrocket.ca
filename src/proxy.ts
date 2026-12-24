@@ -44,7 +44,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
 
   // client account pages need the client session: no client cookie at all is a real 307 to sign-in here (the account
   // layout checks the session itself, above the skeleton's Suspense boundary)
-  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|documents|invoices|statement)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
+  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|almash|documents|invoices|statement)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
     const to = new URL('/account/sign-in', req.url); to.searchParams.set('next', path);
     return NextResponse.redirect(to, { status: 307, headers: base });
   }

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
-import { checkPage, signIn, freshVisitor } from './helpers.ts';
+import { checkPage, freshVisitor, signIn } from './helpers.ts';
+import { CONTROL_PORT } from './stack.ts';
 
 test.beforeEach(freshVisitor);
 
@@ -147,12 +148,46 @@ test('weekly results: written, published, read, corrected; then a case study the
   expect(await (await request.get('/llms.txt')).text()).not.toContain(slug);
 });
 
+test('the Almash login opens the account of the proven address, and nobody else\'s', async ({ page }) => {
+  const key = `7${test.info().project.name.replace(/\D/g, '').slice(0, 4)}`, pj = project(key, 'live');
+  const holder = (email: string) => fetch(`http://127.0.0.1:${CONTROL_PORT}/customer/${encodeURIComponent(email)}`, { method: 'POST' });
+  await page.goto('/account/almash/callback?code=x&state=y');
+  await expect(page.getByText('That sign-in took too long or was started in another browser.')).toBeVisible();
+  await checkPage(page, '/account/sign-in?almash=cancelled');
+  await holder('stranger@example.test');
+  await page.getByRole('link', { name: 'Continue with your Almash account' }).click();
+  await expect(page.getByText('There is no account here for that email address yet.')).toBeVisible();
+  expect(sql(`select count(*) from app.client where email = 'stranger@example.test'`)).toBe('0');
+  await holder(pj.email);
+  await page.goto('/account/sign-in?next=/account/profile');
+  await page.getByRole('link', { name: 'Continue with your Almash account' }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page.getByText(pj.email).first()).toBeVisible();
+  // the app: the verifier never leaves it, and the browser hands back a code that is worth nothing alone
+  const post = async (path: string, body: unknown) => (await page.request.post(`/api/m/v1/auth/almash/${path}`, { data: body, headers: { 'x-tr-build': '1' } })).json() as Promise<{ ok: boolean; data: { url: string; verifier: string; token: string } }>;
+  const start = (await post('start', {})).data;
+  await page.goto(start.url);
+  await expect(page).toHaveURL(/\/app\/account-callback\?code=/);
+  const code = new URL((await page.getByRole('link', { name: 'Open the app' }).getAttribute('href'))!).searchParams.get('code');
+  expect((await post('exchange', { code, verifier: 'A'.repeat(43) })).ok).toBe(false);
+  const again = (await post('start', {})).data;
+  await page.goto(again.url);
+  const good = new URL((await page.getByRole('link', { name: 'Open the app' }).getAttribute('href'))!).searchParams.get('code');
+  const done = await post('exchange', { code: good, verifier: again.verifier });
+  expect(done.ok).toBe(true);
+  const me = await (await page.request.get('/api/m/v1/me', { headers: { 'x-tr-build': '1', authorization: `Bearer ${done.data.token}` } })).json() as { data: { email: string } };
+  expect(me.data.email).toBe(pj.email);
+  expect((await post('exchange', { code: good, verifier: again.verifier })).ok).toBe(false);
+});
+
 test('payment: the exact link and warning, half sent, too late, sent for the first coin, and help from Finance', async ({ page }) => {
   test.setTimeout(180_000);
   await signIn(page, 'admin');
   const key = `8${test.info().project.name.replace(/\D/g, '').slice(0, 4)}`, pj = project(key, 'live');
   sql(`select app.door(id, 'aal2', 'admin_do', 'wallet_save', '{"chain":"base","address":"${ADDR}"}') from app.staff where role = 'admin' and active and not exists (select 1 from app.crypto_wallet where chain = 'base' and active) limit 1`);
   sql(`select app.invoice_add('${pj.id}', 'other', 'Extra', 123457)`);
+  // one wallet serves every invoice: a half payment that fits two open amounts waits for Finance, so an earlier run's amount ends here
+  sql(`update app.crypto_quote set status = 'lapsed' where status in ('open', 'seen', 'underpaid', 'expired', 'replaced')`);
   await clientIn(page, pj.email, '/account');
   await page.getByTestId('needs-you').getByRole('button', { name: 'Pay USD 1,234.57' }).click();
   await expect(page).toHaveURL(/\/pay\//);

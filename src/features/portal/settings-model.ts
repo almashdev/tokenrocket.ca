@@ -26,7 +26,7 @@ export interface Field extends Plain { key: string; kind: Kind; shown: string; i
 
 const PLAIN: Record<string, Plain> = {
   "brand.name": { label: "Brand name" },
-  "brand.legal_name": { label: "Legal name", help: "Shown in the footer and in emails. Empty hides the line." },
+  "brand.legal_name": { label: "Legal name", help: "The company that runs TokenRocket: shown in the terms, the privacy policy, About, the footer and emails." },
   "brand.mailing_address": { label: "Mailing address", help: "Goes at the end of emails. Marketing email stays off until this is filled in." },
   "brand.telegram_handle": { label: "Telegram name", help: "Without the @. The contact link uses it." },
   "brand.timezone": { label: "Staff time zone", help: "A name like America/Toronto. Digests and staff times use it." },

@@ -174,7 +174,7 @@ test('payment: the exact link and warning, half sent, too late, sent for the fir
   // too late: the amount is gone at its time, before the database's own tick
   await page.getByRole('button', { name: 'USDC on Base' }).click();
   await expect(page.getByTestId('quote')).toBeVisible();
-  sql(`update app.crypto_quote set created_at = now() - interval '40 minutes', expires_at = now() - interval '1 second' where invoice_id = ${inv} and status = 'open'`);
+  sql(`update app.crypto_quote set expires_at = created_at + interval '1 millisecond' where invoice_id = ${inv} and status = 'open'`);
   await page.reload();
   await expect(page.getByText('The time for this amount is over.')).toBeVisible();
   await expect(page.getByTestId('address')).toHaveCount(0);

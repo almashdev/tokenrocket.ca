@@ -3,6 +3,7 @@ import 'server-only';
 // The public website as mobile views (REQ-094). Every view reads what the page reads (site(), pageInfo, seo-pages, seo-grid, notes,
 // careers, learn) and hands it to the pure builders in site-pages.ts and site-family.ts. The enquiry form's writes are here too.
 import { rankItems } from '@almash/kit/search';
+import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import { site, setting } from '@/lib/site';
 import { CENTRAL_CAREERS } from '@/features/careers/feed';
@@ -17,7 +18,9 @@ import { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } from '@/l
 import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { parseMods } from '@/lib/seo-grid/grid';
 import type { Family, SeoPage } from '@/features/seo-pages/types';
+import { TOOLS, planOf } from '@/features/tools/plan';
 import { refuse, view, type Ctx } from './index';
+import { toolActions, toolDoc, toolsDoc } from './site-tools';
 import { aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
@@ -46,6 +49,10 @@ pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch((
 pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
 pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });
 pub('/search', async (c) => { const s = await site(), term = q(c); return searchDoc(term, term ? rankItems(searchItems(s), term, 20) : [], GROUPS); });
+
+// ---- the free planning tools (REQ-029): the same rules as /tools on the website -------------------------------------------------
+pub('/tools', async () => toolsDoc());
+for (const { slug } of TOOLS) pub(`/tools/${slug}`, async (c) => toolDoc(slug, c.query), toolActions(slug, env.appUrl));
 
 // ---- the programmatic families ----------------------------------------------------------------------------------------------
 const passing = async (): Promise<string[]> => (await seoSitemap().catch(() => [])).map((r) => r.path);
@@ -95,6 +102,8 @@ function enquiryParams(b: Record<string, unknown>): Record<string, unknown> {
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = (b[k] as string).slice(0, 4000);
   p.services = Object.keys(b).filter((k) => k.startsWith(FORM_SERVICE_PREFIX) && b[k] === true).map((k) => k.slice(FORM_SERVICE_PREFIX.length)).slice(0, 12);
+  const plan = planOf({ tool: b.plan_tool, query: b.plan_query });
+  if (plan) p.plan = plan;
   if (typeof b.service_slug === 'string') p.service_slug = b.service_slug.slice(0, 80);
   return p;
 }
@@ -107,7 +116,7 @@ async function gate(c: Ctx, what: string, max: number): Promise<void> {
 pub('/contact', async (c) => {
   const s = await site(), t = c.query.get('continue') ?? '';
   const draft = /^[0-9a-f]{64}$/.test(t) ? await rpc<Record<string, unknown> | null>('draft_read', { p_token: t }).catch(() => null) : null;
-  return contactDoc(s, { draft, token: !!t, service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
+  return contactDoc(s, { draft, token: !!t, plan: planOf({ tool: c.query.get('plan'), query: c.query.get('inputs') }), service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
 }, {
   send: async (c) => {
     await gate(c, 'enq', 5);

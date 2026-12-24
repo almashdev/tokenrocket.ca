@@ -47,7 +47,7 @@ test('public keys are read at run time: no NEXT_PUBLIC_ value in the code', () =
 });
 
 test('the enquiry form sends the bot check answer the server checks', () => {
-  assert.match(read('src/features/site/enquiry-form.tsx'), /cf-turnstile-response[\s\S]*turnstile,/);
+  assert.match(read('src/features/site/enquiry-form.tsx'), /token\.current = x[\s\S]*turnstile: token\.current/);
   assert.match(read('src/server/capture.ts'), /verifyTurnstile\(\{ secret: env\.turnstileSecret, token: typeof b\.turnstile/);
 });
 

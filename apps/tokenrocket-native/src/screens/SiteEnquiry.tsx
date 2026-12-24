@@ -28,7 +28,7 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const [done, setDone] = useState('');
   const set = (id: string, x: unknown) => setV((o) => ({ ...o, [id]: x }));
   const busy = useRef(false);
-  const body = async () => ({ ...v, form: kind, path, install: await installId() });
+  const body = async () => ({ ...v, ...form.submit.params, form: kind, path, install: await installId() });
   async function send() {
     const missing = stillNeeded(form.fields, v);
     if (missing.length) { setProblem(`Still needed: ${missing.join(', ')}.`); return; }

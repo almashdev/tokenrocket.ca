@@ -14,6 +14,8 @@ export interface SiteData {
   legal: Legal[];
   redirects: Array<{ from: string; to: string; code: number }>;
   content_at: string | null;
+  /** Lowest package price per service in US cents; empty until an Admin turns pricing.show_on_site on. */
+  price_from?: Array<{ slug: string; cents: number }>;
 }
 export const setting = (s: SiteData, key: string): string => { const x = s.settings[key]; return typeof x === 'string' ? x : ''; };
 export const options = (s: SiteData, key: string): Option[] => { const x = s.settings[key]; return Array.isArray(x) ? (x as Option[]).filter((o) => o && typeof o.id === 'string') : []; };

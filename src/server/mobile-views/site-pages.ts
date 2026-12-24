@@ -3,6 +3,7 @@
 import type { Block, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, longDate, mdBlocks } from './site-text.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
+import { planOf, type Plan } from '../../features/tools/plan.ts';
 import { list as settingList, options, setting, telegramUrl, type Legal, type Service, type SiteData } from '../../lib/site-types.ts';
 
 /** The pull-down tray on every public screen: start a project, live chat, search. */
@@ -19,10 +20,10 @@ const link = (label: string, to: string, kind: 'primary' | 'quiet' = 'quiet'): B
 export type Form = Extract<Block, { t: 'form' }>;
 export const FORM_SERVICE_PREFIX = 'svc:';
 /** The same fields as src/features/site/enquiry-form.tsx. Services are one switch each (`svc:<slug>`), consent is `consent`. */
-export function enquiryForm(s: SiteData, initial: Record<string, unknown> = {}, serviceSlug?: string): Form {
+export function enquiryForm(s: SiteData, initial: Record<string, unknown> = {}, serviceSlug?: string, plan?: Pick<Plan, 'tool' | 'query'> | null): Form {
   const v = (k: string): string => (typeof initial[k] === 'string' ? (initial[k] as string) : '');
   const picked = new Set<string>(Array.isArray(initial.services) ? (initial.services as unknown[]).filter((x): x is string => typeof x === 'string') : serviceSlug ? [serviceSlug] : []);
-  return { t: 'form', id: 'enquiry', submit: { act: 'send', label: 'Start a Project' }, fields: [
+  return { t: 'form', id: 'enquiry', submit: { act: 'send', label: 'Start a Project', ...(plan ? { params: { plan_tool: plan.tool, plan_query: plan.query } } : {}) }, fields: [
     { id: 'name', kind: 'text', label: 'Name', value: v('name'), required: true, hint: 'Your name' },
     { id: 'email', kind: 'email', label: 'Email', value: v('email'), required: true, hint: 'you@project.xyz' },
     { id: 'project_name', kind: 'text', label: 'Project Name', value: v('project_name'), required: true, hint: 'Your project name' },
@@ -54,7 +55,7 @@ export const LAUNCH_TRACK = ['Strategy', 'Community', 'Launch', 'Orbit'];
 const formatNumber = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(0)}m` : n >= 1000 ? `${(n / 1000).toFixed(0)}k` : String(n));
 /** The website's footer: its links, the compliance note and the copyright line. */
 const footer = (s: SiteData): Block[] => [
-  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
+  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
   ...(setting(s, 'compliance.footer_note') ? [{ t: 'quiet', text: setting(s, 'compliance.footer_note') } as Block] : []),
   { t: 'quiet', text: `\u00a9 ${new Date().getFullYear()} ${setting(s, 'brand.legal_name') || 'TokenRocket'}. All rights reserved.` }
 ];
@@ -74,7 +75,7 @@ export function homeDoc(s: SiteData): ViewDoc {
     kicker('Services'), { t: 'h2', text: 'Everything You Need To Launch & Scale' },
     ...s.services.map((v): Block => ({ t: 'card', to: `/services/${v.slug}`, blocks: [{ t: 'h3', text: v.title }, { t: 'quiet', text: v.summary }, { t: 'p', text: v.outcome }] })),
     kicker('How It Works'), { t: 'h2', text: 'Four Steps. One Trajectory.' }, { t: 'steps', items: PROCESS },
-    kicker('Results'), { t: 'h2', text: 'Proven Execution. Real Outcomes.' },
+    kicker('Results'), { t: 'h2', text: s.stats.length ? 'Proven Execution. Real Outcomes.' : 'Reports You Can Check.' },
     ...(s.stats.length ? [{ t: 'stats', items: s.stats.map((x) => ({ label: x.label, value: `${formatNumber(x.value)}${x.suffix}` })) } as Block] : [{ t: 'list', items: REPORTED.map((x, i) => ({ id: String(i), title: x })) } as Block]),
     kicker('About'), { t: 'h2', text: 'Built for the Crypto-Native World' },
     { t: 'p', text: "TokenRocket was founded by a team of crypto-native marketers, community builders, and growth strategists who have been in the trenches since 2017. We've seen bull runs and bear markets, rug pulls and moonshots." },
@@ -183,16 +184,18 @@ export function careersDoc(roles: RoleRow[], reachable: boolean, central: string
 }
 
 // ---- contact --------------------------------------------------------------------------------------------------------------
-export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string }): ViewDoc {
+export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string; plan?: Plan | null }): ViewDoc {
   const tg = telegramUrl(s), desk = setting(s, 'contact.desk_email');
   const initial: Record<string, unknown> = o.draft ?? (o.chain ? { chain: o.chain } : {});
+  const plan = o.plan ?? planOf(o.draft?.plan);
   const slug = typeof o.draft?.service_slug === 'string' ? (o.draft.service_slug as string) : s.services.some((v) => v.slug === o.service) ? o.service : undefined;
   return doc('Ready to Launch Properly?', '/contact', [
     kicker('Contact'),
     { t: 'p', text: `Let's talk about your project. Fill out the form and we'll get back to you ${setting(s, 'contact.reply_promise')}.` },
     ...(tg ? [link('Message us on Telegram', tg)] : []), ...(desk ? [link(`Or email ${desk}`, `mailto:${desk}`)] : []), link('Live chat', '/chat'),
     ...(o.token ? [{ t: 'note', tone: o.draft ? 'ok' : 'warn', text: o.draft ? 'Welcome back. Your saved answers are in the form below.' : 'That link has expired or was already used up. Please fill in the form again.' } as Block] : []),
-    enquiryForm(s, initial, slug), ...formEnd(s)
+    ...(plan ? [{ t: 'panel', title: `Your plan goes with it. ${plan.title}`, blocks: [{ t: 'bullets', items: plan.lines.slice(0, 6) }] } as Block] : []),
+    enquiryForm(s, initial, slug, plan), ...formEnd(s)
   ]);
 }
 
@@ -218,7 +221,7 @@ export function moreDoc(): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);

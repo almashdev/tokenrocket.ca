@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
 
-export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in'];
+export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/tools', '/tools/launch-readiness', '/tools/launch-timeline', '/tools/unlock-schedule', '/notes', '/cancellation-policy', '/account/sign-in'];
 export const STAFF_PAGES = ['/staff', '/staff/enquiries', '/staff/projects', '/staff/alerts', '/staff/activity', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/bug-reports'];
 export const MONEY_PAGES = ['/staff/payments', '/staff/approvals', '/staff/money'];
 export const SALES_PAGES = ['/staff/leads', '/staff/visitors', '/staff/reports', '/staff/referrals', '/staff/reviews'];

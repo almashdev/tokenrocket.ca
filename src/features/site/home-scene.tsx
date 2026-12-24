@@ -1,33 +1,16 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import { RocketController } from "./rocket-controller"
-import { StarField } from "./star-field"
 
-// The animated layer of the home page: the star field and the rocket follow the section in view. The sections
-// themselves are rendered on the server and passed in.
-export function HomeScene({ children }: { children: ReactNode }) {
-  const [currentSection, setCurrentSection] = useState(0)
+// The rocket follows the section that crosses the middle of the screen. The sections themselves are server-rendered.
+export function HomeRocket() {
+  const [section, setSection] = useState(0)
   useEffect(() => {
-    const sections = document.querySelectorAll(".snap-section")
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) { const index = Array.from(sections).indexOf(entry.target as Element); if (index !== -1) setCurrentSection(index) }
-      })
-    }, { threshold: 0.5 })
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
+    const all = [...document.querySelectorAll(".home > section")]
+    const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setSection(all.indexOf(e.target)) }, { rootMargin: "-50% 0px -50% 0px" })
+    all.forEach((s) => seen.observe(s))
+    return () => seen.disconnect()
   }, [])
-  return (
-    <>
-      <StarField intensity={currentSection} />
-      <div className="hidden lg:block fixed left-0 top-0 w-[35%] h-screen z-10 pointer-events-none" aria-hidden="true">
-        <div className="h-full flex items-center justify-center"><RocketController currentSection={currentSection} /></div>
-      </div>
-      <main className="snap-container">
-        <div className="lg:hidden fixed top-20 right-3 z-10 pointer-events-none" aria-hidden="true"><RocketController currentSection={currentSection} isMobile /></div>
-        {children}
-      </main>
-    </>
-  )
+  return <div className="home-rocket" aria-hidden="true"><RocketController section={section} /></div>
 }

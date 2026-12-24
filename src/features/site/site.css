@@ -1,0 +1,62 @@
+/* The public site's own styles (REQ-029). Tokens and shared parts stay in globals.css. */
+html:has(.home) { scroll-behavior: smooth; }
+#contact, #start, #services, #process, #results, #about, #tools { scroll-margin-top: 4rem; }
+/* every heading in the site face, also on pages the kit draws */
+.site :is(h1, h2, h3, h4) { font-family: var(--font-space-grotesk), system-ui, sans-serif; }
+.site .bl { padding: 0 1.5rem; } .site .bl__wrap { max-width: 56rem; }
+@media (min-width: 64rem) { .site .bl { padding: 0 2rem; } }
+.site .bl__h1 { font-size: clamp(1.875rem, 4.5vw, 3rem); font-weight: 800; color: #fff; text-wrap: balance; }
+.site .bl__title { font-weight: 700; color: #fff; } .site .bl__body h2 { font-weight: 700; color: #fff; }
+.site .bl__body, .site .bl__list { max-width: 46rem; }
+/* the client guide in the site's own look: the kit's learn styles read these */
+.guide-dark { --text: rgb(255 255 255 / .82); --text-2: rgb(255 255 255 / .68); --bg: rgb(255 255 255 / .06); --surface: rgb(255 255 255 / .03); --border: rgb(255 255 255 / .16); --accent: #f87171; --accent-fg: #0a0a0f; --accent-ink: #0a0a0f; --destructive: #f87171; --green-bg: rgb(74 222 128 / .1); --green: #4ade80; --red-bg: rgb(248 113 113 / .1); --red: #f87171; }
+.guide-dark .lr { max-width: none; } .guide-dark .lr-h1 { font-size: clamp(1.875rem, 4.5vw, 3rem); font-weight: 800; color: #fff; }
+.guide-dark :is(.lr-h2, .lr-h3, .gd-h, .gd h3) { color: #fff; } .guide-dark .lr-toc ol { list-style: decimal; } .guide-dark .lr-toc li { padding: .25rem 0; } .guide-dark .lr-card { scroll-margin-top: 5.5rem; }
+.guide-dark .gd-ol { list-style: decimal; } .guide-dark .gd-ul { list-style: disc; }
+
+/* header search: the kit button takes the header's dark ink on its white bar */
+.s-search { color: #374151; } .s-search .aksr-btn { --line: #d1d5db; --muted: #4b5563; } .s-search .aksr-btn:hover { color: #b91c1c; --brand: #b91c1c; }
+@media (max-width: 63.99rem) { .s-search .aksr-btn { border-color: transparent; } }
+.s-menu { animation: s-drop .18s ease-out; }
+@keyframes s-drop { from { transform: translateY(-.5rem); opacity: 0; } }
+
+/* cookie notice on a phone: two short lines and one row of buttons, so the first screen keeps its main button */
+@media (max-width: 40rem) {
+  .ckbar { padding: .5rem .75rem; gap: .25rem .75rem; flex-wrap: nowrap; bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .ckbar__text { font-size: .75rem; flex: 1 1 0; } .ckbar .ckbar__btns { width: auto; flex-direction: column; gap: 0; } .ckbar__ok, .ckbar__quiet { min-height: 2.25rem; } .ckbar__quiet { white-space: nowrap; }
+}
+
+/* the closing band */
+.s-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding: 1.25rem 1.5rem; border: 1px solid rgb(220 38 38 / .4); border-radius: 1rem; background: linear-gradient(120deg, rgb(220 38 38 / .16), rgb(255 255 255 / .02)); }
+.s-band > div { flex: 1 1 18rem; }
+
+/* ---- home. One page scroll; the words sit left on the header's own edge, the rocket flies on the right. ---- */
+.home { position: relative; z-index: 1; }
+.home-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #020408, #0a1020); }
+.home-sky::before, .home-sky::after { content: ""; position: absolute; inset: 0; background-repeat: repeat; }
+.home-sky::before { background-size: 340px 340px; background-image: radial-gradient(1.5px 1.5px at 40px 60px, #fff, transparent), radial-gradient(1px 1px at 130px 210px, rgb(255 255 255 / .8), transparent), radial-gradient(1px 1px at 260px 90px, rgb(255 255 255 / .7), transparent), radial-gradient(2px 2px at 300px 290px, rgb(255 255 255 / .8), transparent), radial-gradient(1px 1px at 190px 20px, rgb(255 255 255 / .6), transparent); opacity: .55; }
+.home-sky::after { background-size: 510px 510px; background-image: radial-gradient(1.5px 1.5px at 90px 400px, #fff, transparent), radial-gradient(1px 1px at 420px 130px, #fff, transparent), radial-gradient(1.5px 1.5px at 250px 270px, #fff, transparent); opacity: .5; }
+@media (prefers-reduced-motion: no-preference) { html:not([data-motion="reduced"]) .home-sky::after { animation: s-twinkle 4s ease-in-out infinite alternate; } }
+@keyframes s-twinkle { to { opacity: .9; } }
+.home-col { width: 100%; max-width: 80rem; margin-inline: auto; padding: 4rem 1.5rem; }
+@media (min-width: 64rem) { .home-col { padding: 6rem 2rem; } .home-col > * { max-width: 61%; } }
+.home-hero { display: flex; align-items: center; min-height: min(100svh, 56rem); }
+.home-hero .home-col { padding-top: 6.5rem; padding-bottom: 3rem; }
+@media (max-width: 63.99rem) { .home-hero { min-height: 0; } .home-hero .home-col { padding-top: 5.5rem; } }
+.home-rocket { position: absolute; top: 5rem; right: 1rem; z-index: 1; width: 4.5rem; height: 8rem; pointer-events: none; }
+@media (min-width: 64rem) { .home-rocket { position: fixed; top: 4rem; bottom: 0; right: max(2rem, calc((100vw - 80rem) / 2 + 2rem)); width: min(30vw, 24rem); height: auto; display: grid; place-items: center; } }
+.home-rocket__in { position: relative; width: 100%; height: 100%; max-height: 40rem; display: grid; place-items: center; }
+.home-rocket__glow { position: absolute; inset: 8% 0; background: radial-gradient(ellipse at center, rgb(220 38 38 / .28), transparent 66%); transition: opacity .3s; }
+.home-rocket svg { position: relative; width: 100%; height: 100%; max-height: min(34rem, 72vh); }
+/* cards rise as they enter: position only, never hidden, so nothing waits to be read */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .rise { animation: s-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  @keyframes s-rise { from { transform: translateY(2rem); } to { transform: none; } } } }
+
+/* the enquiry form */
+.ef-steps { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; list-style: none; margin: 0; padding: 0; font: 600 .8125rem/1.4 var(--font-space-grotesk), sans-serif; color: rgb(255 255 255 / .65); }
+.ef-steps li { padding-top: .5rem; border-top: 3px solid rgb(255 255 255 / .18); } .ef-steps li[data-on="true"] { border-color: #ef4444; color: #fff; }
+.ef-bad { font-size: .8125rem; color: #fca5a5; }
+.ef-form [aria-invalid="true"] { border-color: #f87171; }
+
+@media print { .site-chrome, [data-ak-float], .ckbar, .no-print, nav[aria-label="Breadcrumb"] { display: none !important; } body { background: #fff !important; color: #000; } .site main { padding: 0 !important; min-height: 0; } .site h1 { color: #000; font-size: 1.25rem; } .site header > span { display: none; } }

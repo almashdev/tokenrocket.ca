@@ -17,9 +17,10 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       subject: subjectLine(`We have your enquiry ${s(d.number)}`),
       html: layout({ title, preview: `Reference ${s(d.number)}. We will reply by email.`, ctx: c, body:
         para(esc(hello)) + para(`Thanks for telling us about <strong>${esc(d.project_name)}</strong>. Your reference is <strong>${esc(d.number)}</strong>.`)
+        + (s(d.plan) ? para(`We have your plan too: <strong>${esc(d.plan)}</strong>.`) : '')
         + para('A member of our team reads every enquiry and replies by email. You can see what you sent and where it stands at any time:')
         + button('View my request', url) + para('If anything changes, reply to this email and we will update your request.') }),
-      text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
+      text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, ...(s(d.plan) ? [`We have your plan too: ${s(d.plan)}.`] : []), '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
     };
   },
   chat_reply(d, c) {
@@ -50,7 +51,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   staff_enquiry_new(d, c) {
     const url = `${c.appUrl}/staff/leads/${encodeURIComponent(s(d.lead_id))}`;
     const title = `New enquiry ${s(d.number)}`;
-    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', d.stage], ['Budget', d.budget_band], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.join(', ') : ''], ['Intent', d.intent_level]];
+    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', d.stage], ['Budget', d.budget_band], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.join(', ') : ''], ['Plan attached', d.plan], ['Intent', d.intent_level]];
     return {
       subject: subjectLine(`New enquiry ${s(d.number)}: ${s(d.project_name)}`),
       html: layout({ title, preview: 'Claim it in the staff portal.', ctx: c, body: para('A new project enquiry is waiting in the open pool.') + rows(facts) + button('Open the lead', url) + para('Contact details are in the portal, not in this email.') }),

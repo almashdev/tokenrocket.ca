@@ -6,6 +6,9 @@ import type { SeoPage } from './features/seo-pages/types.ts';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, mdBlocks, plain } from './server/mobile-views/site-text.ts';
 import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
+import { toolActions, toolDoc, toolQuery, toolsDoc } from './server/mobile-views/site-tools.ts';
+import { EXAMPLE } from './features/tools/unlock.ts';
+import { planFrom } from './features/tools/plan.ts';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './server/mobile-views/site-family.ts';
 import type { SiteData } from './lib/site-types.ts';
 
@@ -170,4 +173,17 @@ test('vizBlocks: tables become rows, tiles stand in when there is no table, link
   const b = vizBlocks([{ id: 'a', heading: 'H', paras: ['p1'], table: { head: ['Fact', 'Value', 'Source'], rows: [['Fee', '$1', 'Src']] }, stats: [{ value: '$1', label: 'Fee' }] }, { id: 'b', heading: '', paras: [], stats: [{ value: '1', label: 'x' }], links: [{ href: '/a', label: 'A' }] }]);
   assert.deepEqual(b.map((x) => x.t), ['h2', 'p', 'kv', 'stats', 'list']);
   assert.deepEqual((b[2] as Extract<Block, { t: 'kv' }>).rows, [['Fee', '$1 · Src']]);
+});
+test('planning tools: the hub, each form, a result with its send button, and what a form answers', async () => {
+  sound(toolsDoc(), 'tools');
+  const none = new URLSearchParams();
+  for (const t of ['launch-readiness', 'launch-timeline', 'unlock-schedule'] as const) { const d = toolDoc(t, none); sound(d, t); assert.equal(d.blocks.filter((b) => b.t === 'form').length, 1); assert.ok(!JSON.stringify(d).includes('Send this plan')); }
+  const u = toolDoc('unlock-schedule', new URLSearchParams(EXAMPLE)); sound(u, 'unlock'); assert.ok(u.blocks.some((b) => b.t === 'bars') && u.blocks.some((b) => b.t === 'table') && JSON.stringify(u).includes('/contact?plan=unlock-schedule'));
+  assert.ok(JSON.stringify(toolDoc('unlock-schedule', new URLSearchParams('supply=10&p1=50'))).includes('must add up to 100'));
+  assert.equal(toolQuery({ date: '2027-06-30', 'scope:audit': true, 'scope:legal': false, install: 'x', path: '/x', n1: 'A B', p1: 40 }), 'date=2027-06-30&scope=audit&n1=A+B&p1=40');
+  const acts = toolActions('unlock-schedule', 'https://x.test');
+  assert.equal((await acts.check!({ body: { supply: '10' } })).to, '/tools/unlock-schedule?supply=10');
+  assert.ok((await acts.file!({ body: { query: EXAMPLE } })).file!.url.startsWith('https://x.test/tools/unlock-schedule/csv?supply='));
+  const plan = planFrom('unlock-schedule', EXAMPLE)!, c = contactDoc(S, { draft: null, token: false, plan }); sound(c, 'contact with a plan');
+  assert.deepEqual((c.blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).submit.params, { plan_tool: 'unlock-schedule', plan_query: plan.query });
 });

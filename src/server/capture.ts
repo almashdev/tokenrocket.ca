@@ -3,6 +3,7 @@ import 'server-only';
 import { verifyTurnstile } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
+import { planOf } from '@/features/tools/plan';
 import { clientIp, countryOf, rateKey } from './request';
 
 export interface CaptureResult { ok: boolean; code?: string; message?: string; missing?: string[]; number?: string; token?: string; duplicate?: boolean }
@@ -19,6 +20,8 @@ export async function captureEnquiry(body: unknown, headers: Headers): Promise<C
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = k === 'path' || k === 'referrer' ? pageField(b[k]) : (b[k] as string).slice(0, 4000);
   if (Array.isArray(b.services)) p.services = b.services.filter((x): x is string => typeof x === 'string').slice(0, 12);
+  const plan = planOf(b.plan);
+  if (plan) p.plan = plan;
   if (b.utm && typeof b.utm === 'object' && !Array.isArray(b.utm)) p.utm = Object.fromEntries(Object.entries(b.utm as Record<string, unknown>).filter(([k, v]) => /^[a-z]{3,10}$/.test(k) && typeof v === 'string').slice(0, 5).map(([k, v]) => [k, (v as string).slice(0, 120)]));
   p.consent_marketing = b.consent_marketing === true;
   const ref = /(?:^|;\s*)tr_ref=([A-Z0-9]{6,12})(?:;|$)/.exec(headers.get('cookie') ?? '')?.[1];

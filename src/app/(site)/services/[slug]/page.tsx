@@ -4,8 +4,9 @@ import { notFound } from "next/navigation"
 import { faq } from "@almash/kit/seo"
 import { EnquiryForm } from "@/features/site/enquiry-form"
 import { formProps } from "@/features/site/form-props"
+import { CtaLink, PriceFrom, TrustFacts } from "@/features/site/ui"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
-import { options, site } from "@/lib/site"
+import { options, setting, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
 import { seoSpokes } from "@/server/seo-pages"
 
@@ -32,6 +33,7 @@ export default async function ServicePage({ params }: Props) {
       <JsonLd json={pageGraph({ path, trail, nodes: [serviceNode({ name: v.title, path, description: v.seo_description }), faq(v.faq.map((f) => ({ question: f.q, answer: f.a })))] })} />
       <p className="text-lg text-red-500 font-mono">{v.summary}</p>
       <p className="text-white/70 font-mono leading-relaxed">{v.intro}</p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><CtaLink href="#start">Request a proposal</CtaLink><p className="text-sm text-white/70 font-mono">A person replies {setting(s, "contact.reply_promise")}.</p></div>
       <section aria-labelledby="includes" className="space-y-4">
         <h2 id="includes" className="text-2xl font-sans font-bold text-white">What is included</h2>
         <ul className="space-y-2 list-disc pl-6 text-white/70 font-mono">{v.includes.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -44,6 +46,7 @@ export default async function ServicePage({ params }: Props) {
       <section aria-labelledby="pricing" className="space-y-3">
         <h2 id="pricing" className="text-2xl font-sans font-bold text-white">Pricing</h2>
         <p className="text-white/70 font-mono leading-relaxed">Every engagement is scoped to the project, so there is no fixed price list. The enquiry form asks for a budget range{bands.length ? ` (${bands.map((b) => b.label).join(", ")} USD)` : ""} and the proposal is built to fit it.</p>
+        <PriceFrom s={s} slug={v.slug} />
       </section>
       <section aria-labelledby="faq" className="space-y-4">
         <h2 id="faq" className="text-2xl font-sans font-bold text-white">Questions about {v.title.toLowerCase()}</h2>
@@ -52,6 +55,7 @@ export default async function ServicePage({ params }: Props) {
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal for {v.title.toLowerCase()}</h2>
         <div className="grid"><EnquiryForm {...formProps(s, "service", v.slug)} /></div>
+        <TrustFacts s={s} />
       </section>
       {spokes.length > 0 && (
         <section aria-labelledby="chains" className="space-y-3">

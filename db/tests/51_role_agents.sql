@@ -41,6 +41,7 @@ select id as chat from app.chat_conversation where token = :'tok' \gset
 select app.todo_open('invoice_overdue:' || test.id('ra-inv'), 'invoice', 'Overdue invoice TR-9802-B', 'finance', '/staff/projects/' || test.id('ra-pj'), 2);
 select app.todo_open('project_kickoff:' || test.id('ra-pj2'), 'project_kickoff', 'Assign a delivery lead for TR-9803', 'admin', '/staff/projects/' || test.id('ra-pj2'), 2);
 select app.todo_open('refund_send:ra', 'approval', 'Send the approved refund RA', 'finance', '/staff/approvals', 1);
+select app.todo_open('crypto_late:ra', 'payment', 'A late transfer RA', 'finance', '/staff/payments', 1);
 insert into app.todo (title, kind, role, source) values ('Refund the RA client', 'task', 'finance', 'staff:x'), ('Prepare the RA deck', 'task', 'delivery', 'staff:x'), ('AG-1 needs a person RA', 'agent_handback', 'sales', 'agent_handback:sales:x');
 
 create temp view ra_work as select r.role, w.* from app.agent_role r cross join lateral app._agent_work(r.role) w;
@@ -138,6 +139,7 @@ select pg_temp.use('finance', :'it', 'project', jsonb_build_object('id', test.id
 select test.ok('the reminder is sent and the To do closed', pg_temp.both('finance', :'it', 'project_message', jsonb_build_object('project_id', test.id('ra-pj'), 'body', 'Invoice TR-9802-B for the extra campaign has 500.00 USD due. You can pay it on the payment page in your account.')) #>> '{result,ok}' = 'true'
   and pg_temp.both('finance', :'it', 'todo_close', jsonb_build_object('id', :'todo')) #>> '{result,ok}' = 'true');
 select test.ok('the To do is done', (select done_at is not null from app.todo where id = :'todo'));
+select test.ok('a To do about a refund or a transfer is closed by a person', (select count(*) = 2 and bool_and(pg_temp.use('finance', :'it', 'todo_close', jsonb_build_object('id', id)) ->> 'message' ~ 'about money') from app.todo where subject in ('refund_send:ra', 'crypto_late:ra')));
 select test.ok('a project with an open invoice cannot be closed', pg_temp.use('finance', :'it', 'project_close', jsonb_build_object('id', test.id('ra-pj'))) ->> 'message' ~ 'cannot go|still open');
 select pg_temp.op('finance', 'finish', jsonb_build_object('id', :'it', 'result', 'done', 'summary', 'Reminded about TR-9802-B.'));
 

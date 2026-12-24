@@ -1,3 +1,4 @@
+import { cache } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { BTN, BTN_QUIET, Card, Do, INPUT, Notice, Table, when } from "@/features/portal/ui"
@@ -7,10 +8,16 @@ import { KINDS } from "@/features/company-documents/kinds"
 
 interface Doc { id: string; kind: string; title: string; notes: string | null; current_version: number; archived_at: string | null; versions: Array<{ version: number; bytes: number; sha256: string; note: string | null; uploaded_by: string | null; created_at: string }> }
 
+const UUID = /^[0-9a-f-]{36}$/
+const read = cache((id: string) => door<Doc>("admin_read", "company_documents", { id }).catch(() => null))
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  return { title: (UUID.test(id) ? (await read(id))?.title : null) ?? "Company document" }
+}
 export default async function CompanyDocument({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const d = await door<Doc>("admin_read", "company_documents", { id }).catch(() => null)
+  if (!UUID.test(id)) notFound()
+  const d = await read(id)
   if (!d) notFound()
   const back = `/admin/company-documents/${id}`
   return (<>

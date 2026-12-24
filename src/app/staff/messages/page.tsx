@@ -3,6 +3,8 @@ import { Badge, Card, Empty, Notice, Table, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Messages" }
+
 // One line per client conversation, newest first. A conversation where the client spoke last is marked "Needs a reply"; the thread opens on the project.
 export default async function Messages({ searchParams }: { searchParams: Q }) {
   const r = await door<{ rows: Array<{ project_id: string; number: string; project: string; client: string; last_author: string; excerpt: string; at: string; count: number; waiting: boolean; owner: string | null }> }>("staff_read", "messages", { limit: 100 })

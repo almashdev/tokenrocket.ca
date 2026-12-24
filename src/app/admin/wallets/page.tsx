@@ -1,7 +1,11 @@
+import Link from "next/link"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { chainName } from "@/lib/crypto/chains"
 import { door } from "@/server/staff-session"
+
+export const metadata = { title: "Wallets" }
 
 interface W { assets: Array<{ code: string; chain: string; symbol: string; name: string; contract: string | null; stable: string | null; confirmations: number; enabled: boolean; offered: boolean }>
   wallets: Array<{ id: string; chain: string; label: string | null; address: string | null; xpub: string | null; next_index: number; active: boolean; created_at: string; created_by: string | null; retired_at: string | null }>
@@ -19,7 +23,7 @@ export default async function Wallets({ searchParams }: { searchParams: Q }) {
     <Notice q={q} />
     <p role="note" className="rounded-md border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-mono text-amber-100">Paste public receiving addresses only. Never a private key, a seed or recovery phrase, or a key file: nobody at TokenRocket ever needs one here, and the site refuses them. Copy each address from the wallet itself and check the first and last characters.</p>
     <Card title="Receiving wallets in use">{active.length ? <Table head={["Network", "Label", "Address", "Since", ""]} rows={active.map((x) => [chainName(x.chain), x.label ?? "",
-      <span key="a" className="break-all">{x.xpub ? `${x.xpub.slice(0, 14)}...${x.xpub.slice(-6)} (a new address per invoice, ${x.next_index} used)` : x.address}</span>, `${when(x.created_at)}${x.created_by ? `, ${x.created_by}` : ""}`,
+      <span key="a" className="break-all">{x.xpub ? `${x.xpub.slice(0, 14)}...${x.xpub.slice(-6)} (a new address per invoice, ${x.next_index} used)` : x.address ? <CopyText value={x.address} label="address" /> : ""}</span>, `${when(x.created_at)}${x.created_by ? `, ${x.created_by}` : ""}`,
       <Do key="r" admin name="wallet_retire" back="/admin/wallets" params={{ id: x.id }}><button data-bm="ghost" className={BTN_QUIET}>Stop using</button></Do>])} /> : <Empty>No wallet yet, so no coin is offered to clients. Add one below.</Empty>}</Card>
     <Card title="Add or replace a wallet">
       <Do admin name="wallet_save" back="/admin/wallets" className="grid gap-3 md:grid-cols-[1fr_2fr_1fr_auto] items-end">
@@ -38,7 +42,7 @@ export default async function Wallets({ searchParams }: { searchParams: Q }) {
           <input name="p.confirmations" defaultValue={String(a.confirmations)} aria-label={`Confirmations for ${a.symbol} on ${chainName(a.chain)}`} inputMode="numeric" className={`${INPUT} w-20`} />
           <select name="p.enabled" defaultValue={String(a.enabled)} aria-label={`Offer ${a.symbol} on ${chainName(a.chain)}`} className={`${INPUT} w-24`}><option value="true" className="bg-gray-900">On</option><option value="false" className="bg-gray-900">Off</option></select>
           <button data-bm="ghost" className={BTN_QUIET}>Save</button></Do>, ""])} />
-      <p className="text-xs font-mono text-white/50">Rate hold, late-payment watch and tolerances are under Settings, Crypto.</p>
+      <p className="text-xs font-mono text-white/50">Rate hold, late-payment watch and tolerances are in <Link href="/admin/settings?section=crypto" className="underline text-white/80">Settings, Crypto payments</Link>.</p>
     </Card>
     {w.wallets.some((x) => !x.active) && <Card title="Wallets no longer used"><Table head={["Network", "Label", "Address", "Retired"]} rows={w.wallets.filter((x) => !x.active).map((x) => [chainName(x.chain), x.label ?? "", <span key="a" className="break-all">{x.address ?? "xpub"}</span>, when(x.retired_at)])} /></Card>}
   </>)

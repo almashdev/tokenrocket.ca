@@ -2,6 +2,8 @@ import { BTN_QUIET, Card, Do, INPUT, Notice } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Results stats" }
+
 interface Stat { code: string; value: number; suffix: string; label: string; source_note: string | null }
 // Results stats appear on the site only with a source note on file (what the number is counted from, and when).
 export default async function Stats({ searchParams }: { searchParams: Q }) {

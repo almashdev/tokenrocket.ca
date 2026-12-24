@@ -3,6 +3,8 @@ import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Prices" }
+
 interface Item { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null; active: boolean; sort: number }
 const usd = (c: number | null) => (c ? String(c / 100) : "")
 

@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { SCHEMA_MARKER } from "@/lib/schema-marker"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Site health" }
+
 interface H { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { site_url?: string } | null; schema: number }
 export default async function Health({ searchParams }: { searchParams: Q }) {
   const h = await door<H>("admin_read", "health")

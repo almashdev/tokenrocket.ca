@@ -6,6 +6,8 @@ import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } fr
 import type { AlertRow, Q, SiteAlert } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Alerts" }
+
 export default async function Alerts({ searchParams }: { searchParams: Q }) {
   const r = await door<{ rows: AlertRow[]; site: SiteAlert[]; unread: number }>("staff_read", "alerts", { limit: 100 })
   const pr = await door<{ prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; held: number; timezone: string; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }>("staff_read", "alert_prefs")
@@ -28,6 +30,6 @@ export default async function Alerts({ searchParams }: { searchParams: Q }) {
       </Do>
       <Table head={["Alerts for my role", "How loud", ""]} rows={pr.rules.map((x) => [<span key="l">{x.label}{x.hint && <span className="block text-white/50">{x.hint}</span>}</span>, x.tier === "urgent" ? "Urgent: always at once" : x.tier === "digest" ? "Quiet: listed, no badge rush" : "Ordinary: waits for quiet hours", x.enabled ? "On" : "Off"])} />
     </Card>
-    <Card title="Report a problem"><p className="text-sm font-mono text-white/70">Use the Report a problem button at the bottom right of any page: it takes a picture of the page and sends what the browser saw. <Link href="/staff/bug-reports" className="underline">See your reports</Link>.</p></Card>
+    <Card title="Report a problem"><p className="text-sm font-mono text-white/70">Use the Report a bug button at the end of any page: it takes a picture of the page and sends what the browser saw. <Link href="/staff/bug-reports" className="underline">See your reports</Link>.</p></Card>
   </>)
 }

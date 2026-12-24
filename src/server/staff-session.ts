@@ -36,7 +36,7 @@ export async function requireStaff(admin = false): Promise<Staff> {
 
 /** Staff reads and writes: app.door decides. A refusal comes back as plain words. */
 export async function door<T = Record<string, unknown>>(call: 'staff_read' | 'staff_do' | 'admin_read' | 'admin_do', name: string, params: Record<string, unknown> = {}): Promise<T> {
-  const s = await requireStaff();
+  const s = await requireStaff(call === 'admin_read');   // a page and its layout run together: send others away before the read refuses and counts as a crash
   return rpc<T>('door', { p_staff: s.id, p_aal: s.aal, p_call: call, p_name: name, p: params });
 }
 export async function doorAction(call: 'staff_do' | 'admin_do', name: string, params: Record<string, unknown>): Promise<{ ok: true } | { ok: false; message: string }> {

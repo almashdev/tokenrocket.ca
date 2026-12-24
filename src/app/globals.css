@@ -52,11 +52,8 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: rgba(255, 255, 255, 0.05);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: rgba(255, 255, 255, 0.05);
   --muted-foreground: rgba(255, 255, 255, 0.5);
-  --accent: #dc2626;
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: #dc2626;
   --destructive-foreground: oklch(0.985 0 0);
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.05);
@@ -76,6 +73,21 @@
   --sidebar-ring: #dc2626;
 }
 
+/* The kit's tokens in this brand's dark colours (REQ-028). Every kit screen (guide, academy, deck, investors, live chat,
+   Lens, search, the bug form) reads these; without them its light fallbacks put white text on white. The kit reads --muted,
+   --accent and --destructive as text colours, so the Tailwind names of the same words are fixed colours in @theme below. */
+.dark {
+  color-scheme: dark;
+  --bg: #020408; --surface: #0a0d16; --soft: #181d29; --note: #2b230c;
+  --text: #ffffff; --ink: #ffffff; --text-2: #b9bdc7; --muted: #b9bdc7;
+  --line: #2b313e; --accent: #f87171; --accent-fg: #0a0d16; --accent-ink: #0a0d16; --destructive: #fca5a5;
+  --brand: #dc2626; --on-brand: #ffffff; --alert: #dc2626; --focus: #f87171;
+  --green-bg: #0c2f21; --green: #6ee7b7; --red-bg: #3a1215; --red: #fca5a5; --warn: #f59e0b;
+  --gm-accent: #f87171; --gm-on-accent: #0a0d16; --gm-surface: #0a0d16; --gm-ink: #ffffff; --gm-line: #2b313e; --gm-muted: #b9bdc7; --gm-card: #181d29;
+  --akdc-warn-bg: #1c1608; --akdc-block-bg: #210c0f; --akdc-block: #dc2626; --akdc-ink: #ffffff; --akdc-muted: #d3d6dd; --akdc-line: #4a5162; --akdc-focus: #f87171;
+  --akbr-error: #fca5a5; --akbr-focus: #f87171;
+}
+
 @theme inline {
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
@@ -89,11 +101,11 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-muted: rgb(255 255 255 / 0.05);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
+  --color-accent: #dc2626;
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
+  --color-destructive: #dc2626;
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -121,11 +133,16 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* the page colour behind everything: pulling past either end shows this, never white */
+  html { background: #020408; }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    min-height: 100dvh;
     background: linear-gradient(180deg, #020408 0%, #060918 100%);
     background-attachment: fixed;
   }
+  /* one heading face everywhere: a kit screen's headings match ours (the body is the mono face) */
+  h1, h2, h3, h4 { font-family: var(--font-space-grotesk), system-ui, sans-serif; }
 }
 
 /* Snap scroll container */
@@ -217,13 +234,65 @@ button:active:not(:disabled) { transform: scale(0.98); }
 @media (hover: hover) { a:hover, button:hover:not(:disabled) { transition-duration: var(--t-1); } }
 @media (prefers-reduced-motion: reduce) { .skel, .logo-line path, .logo-line circle { animation: none; } .hero-logo path, .hero-logo circle { animation: none; stroke-dashoffset: 0; } button:active:not(:disabled) { transform: none; } }
 
-/* Kit learn-style panels (Admin > Settings, Emails to you; Admin > Self-healing) on the dark portal: the kit's
-   light defaults would put white text on a white card. */
-.lr-dark { --surface: #0a0a0f; --text: oklch(0.985 0 0); --text-2: rgba(255, 255, 255, 0.72); --bg: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.14); --accent: #f87171; --accent-fg: #0a0a0f; color: var(--text); }
-.lr-dark select { background: #0a0a0f; color: inherit; border: 1px solid var(--border); border-radius: 0.35rem; padding: 0.3rem 0.4rem; }
-/* Guide me in the staff top row keeps its word on a phone: the row wraps, and the kit's visually hidden label measures
-   past its button (labels-in-buttons e2e). */
-[data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+/* Kit screens inside the portals: the same headings, cards, fields and buttons as our own (colours come from the tokens above). */
+.dark .lr { max-width: none; }
+.dark :is(.lr-lead, .lr-guide, .gd) { max-width: 60rem; }
+.dark .lr-h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 800; margin: 0 0 1.5rem; }
+.dark .lr-h2 { font-size: 1.125rem; }
+.dark :is(.lr-card, .lr-slide) { border-color: rgb(255 255 255 / 0.1); border-radius: 0.75rem; margin-bottom: 1.5rem; }
+.dark .lr-lead { font-size: 0.95rem; color: var(--text-2); }
+.dark .lr-note { background: var(--soft); }
+.dark .lr-locked { opacity: 1; color: var(--text-2); }
+.dark .lr-btn { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.375rem; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 0.875rem; text-decoration: none; }
+.dark .lr-btn:not(.lr-ghost, .lr-danger) { background: #dc2626; border-color: #dc2626; color: #fff; }
+.dark .lr-ghost { border-color: rgb(255 255 255 / 0.2); color: #fff; }
+.dark :is(.lr-form input:not([type="checkbox"]), .lr-form textarea, .lr select, .iv-field input, .iv-field select) { background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.15); border-radius: 0.375rem; color: inherit; min-height: 2.75rem; padding: 0.45rem 0.7rem; }
+.dark :is(.lr, .iv, .lens) option { background: #0a0d16; color: #fff; }
+.dark .gd-pin { color: #0a0d16; }
+.dark .iv { background: transparent; }
+.dark :is(.iv-field, .iv-field input, .iv-field select) { min-width: 0; max-width: 100%; }
+/* a word in a button, a badge or a table stays whole; long addresses elsewhere may still break */
+.dark :is(.lr :is(button, .lr-btn, .lr-badge, .lr-table *), .rw *) { overflow-wrap: break-word; }
+.dark .lr :is(button, .lr-btn, .lr-badge) { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 39.99rem) {
+  .dark .lr-table { font-size: 0.75rem; } .dark .lr-table :is(th, td) { padding: 0.4rem 0.3rem 0.4rem 0; }
+  .dark .rw__table, .dark .rw__table tbody { display: block; } .dark .rw__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dark .rw__row { display: grid; gap: 0.4rem; padding: 0.875rem 0.5rem; } .dark .rw__row > * { padding: 0; border: 0; }
+  .dark .rw__row td { display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 0.75rem; }
+  .dark .rw__row td::before { color: rgb(255 255 255 / 0.7); font-size: 0.75rem; }
+  .dark .rw__row td:nth-of-type(1)::before { content: "State"; } .dark .rw__row td:nth-of-type(2)::before { content: "Last message in"; } .dark .rw__row td:nth-of-type(3)::before { content: "Last reply"; }
+  .dark .rw__row td:nth-of-type(4)::before { content: "Answered this week by"; } .dark .rw__row td:nth-of-type(5)::before { content: "Waiting over the limit"; }
+}
+.dark .akch-error { color: #fca5a5; }
+.dark .akch-inbox :is(textarea, input) { background: rgb(255 255 255 / 0.05); }
+.dark .akdc-btn { background: transparent; }
+.dark .gm-flows button:hover { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.15); }
+.dark .aknew__ok { background: var(--brand); }
+/* Lens is drawn from the grey ramp: panels dark, the chosen tab light */
+.dark .lens { --white: #0a0d16; --grey-100: #10141f; --grey-200: #262c39; --grey-300: #3b4252; --grey-400: #8d94a3; --grey-600: #b9bdc7; --grey-950: #ffffff; --red-50: #3a1215; --red-700: #fca5a5; }
+/* Report a bug inside the menu sheet: at its end, not over the lines */
+.dark [data-testid="portal-sheet"] .akbr-float { position: static; transform: none; margin: 0 1.5rem 1.5rem; }
+/* The search button on the public site's white header was white on white */
+:is(.bg-white\/95, .bg-white\/98) .aksr-btn { color: #111827; --line: #9ca3af; --muted: #4b5563; }
+/* Guide me in the portal's top row: its word shows from a tablet up; on a phone the button is a 44 pixel square. */
+[data-testid="portal-top"] .gm-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+@media (min-width: 40rem) { [data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; } }
+
+/* Portal tables on a phone: each row is a card, its first cell the title and every other cell its column name and value. */
+@media (max-width: 39.99rem) {
+  .pt, .pt tbody { display: block; }
+  .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
+  .pt td { display: grid; align-items: start; grid-template-columns: minmax(5.5rem, 34%) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.6); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
+  .pt td:is(:first-child, [data-label=""]) { grid-template-columns: minmax(0, 1fr); }
+  .pt td:first-child { font-size: 0.95rem; color: #fff; }
+  .pt td:is(:first-child, [data-label=""])::before { content: none; }
+  .pt td:empty { display: none; }
+  .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
+  .pt td > :is(form, div) { flex-wrap: wrap; }
+  .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: nowrap; flex-shrink: 0; }
+}
 
 
 /* Hero launch sequence (REQ-069): four steps light up in turn along a line. Decorative. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
 import { STAFF_NAV, navFor } from './portals/staff-nav.ts';
+import { MENU } from '../../../src/features/portal/menu.ts';
 import { screenFor } from './routes.ts';
 import { PENDING_MS, RELOCK_MS, needsUnlock, pendingFor, readCallback } from './staff-signin.ts';
 
@@ -36,9 +36,10 @@ test('staff unlock: first open, and again after a minute away', () => {
 });
 
 test('staff menu: same list and roles as the website portal', () => {
-  const m = /const STAFF_NAV: [^=]+= (\[\[.*\]\])\n/.exec(readFileSync('../../src/features/portal/shell.tsx', 'utf8'));
-  assert.ok(m);
-  assert.deepEqual(JSON.parse(m[1]!), STAFF_NAV);
+  // an Admin's own reports are under Bug reports in the Admin area on the website, so that line is compared by its address only
+  const plain = (l: Array<[string, string, string[]]>) => l.filter(([, h]) => h !== '/staff/bug-reports').map(([label, h, roles]) => `${h} ${label} ${[...roles].sort().join()}`).sort();
+  assert.deepEqual(plain(STAFF_NAV), plain(MENU.flatMap((g) => g.items).filter((i) => i.href.startsWith('/staff')).map((i) => [i.label, i.href, i.roles])));
+  assert.ok(STAFF_NAV.some(([, h]) => h === '/staff/bug-reports'));
   assert.ok(navFor('finance').some(([, h]) => h === '/staff/payments'));
   assert.ok(!navFor('delivery').some(([, h]) => h === '/staff/payments'));
 });

@@ -1,6 +1,8 @@
 import { BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table } from "@/features/portal/ui"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Lead origins" }
+
 interface Origins { rows: Array<{ source: string; path: string; leads: number; won: number }> }
 interface Dupes { rows: Array<{ key: string; ids: string[]; names: string[] }> }
 

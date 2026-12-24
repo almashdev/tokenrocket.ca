@@ -1,58 +1,61 @@
 import { settle } from "@/lib/settle"
 import { StaffGuide } from "@/features/guide-me/Help"
 import Link from "next/link"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { Bell } from "lucide-react"
 import { gateAllows } from "@almash/kit/learn"
 import { learn, LEARN } from "@/features/learn/server"
 import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
+import { QuickFind } from "./find"
+import { dailyFor, menuFor } from "./menu"
+import { NavState, PhoneBar, Sidebar } from "./nav"
+import { NAV_COOKIE, readOpen } from "./nav-state"
+import { BTN, BTN_QUIET } from "./ui"
 import { AlertSound, MuteButton } from "@almash/kit/fx"
-import "@almash/kit/fx/motion.css"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
 import { BugReportButton } from "@almash/kit/bug-report/button"
 import { VoiceEnhancer } from "@almash/kit/dictation/enhancer"
 import "@almash/kit/bug-report/bug-report.css"
 
-const BTN_CLASS = "inline-flex items-center justify-center min-h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold"
-const BTN_QUIET_CLASS = "inline-flex items-center justify-center min-h-10 px-4 rounded-md border border-white/20 bg-[#020408] text-white text-sm font-sans font-semibold hover:bg-white/5"
-const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Tasks", "/staff/tasks", []], ["Unanswered", "/staff/unanswered", []], ["Messages", "/staff/messages", ["admin", "delivery", "sales"]], ["Live now", "/staff/live", []], ["Enquiries", "/staff/enquiries", []], ["Projects", "/staff/projects", []], ["Data checks", "/staff/data-checks", []], ["Money", "/staff/money", ["admin", "finance"]], ["Payments", "/staff/payments", ["admin", "finance"]], ["Accounting", "/staff/accounting", ["admin", "finance"]], ["Approvals", "/staff/approvals", ["admin", "finance"]], ["Reviews", "/staff/reviews", ["admin", "sales", "delivery"]], ["Referrals", "/staff/referrals", ["admin", "sales", "finance"]], ["Reports", "/staff/reports", ["admin", "sales", "finance"]], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Social", "/staff/social", ["admin", "sales"]], ["Lead origins", "/staff/leads/origins", ["admin", "sales"]], ["Alerts", "/staff/alerts", []], ["Live chat", "/staff/chat", ["admin", "sales"]], ["Bug reports", "/staff/bug-reports", []], ["Activity", "/staff/activity", []], ["Notifications", "/staff/notifications", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]]
-const ADMIN_NAV: Array<[string, string]> = [["Settings", "/admin/settings"], ["Prices", "/admin/prices"], ["Wallets", "/admin/wallets"], ["Statement of work", "/admin/sow"], ["Company documents", "/admin/company-documents"], ["Clients", "/admin/clients"], ["SEO", "/admin/seo"], ["Search pages", "/admin/seo/pages"], ["Redirects", "/admin/redirects"], ["Alert rules", "/admin/alerts"], ["KPIs", "/admin/kpis"], ["Results stats", "/admin/stats"], ["Emails", "/admin/emails"], ["Team", "/admin/team"], ["Bug reports", "/admin/bug-reports"], ["Audit", "/admin/audit"], ["Site health", "/admin/health"], ["Self-healing", "/admin/self-healing"], ["Reply channels", "/admin/reply-channels"], ["Lens", "/admin/lens"], ["Academy setup", "/admin/academy"], ["Investor deck", "/admin/deck"], ["Investors", "/admin/investors"]]
-
-// One portal for every staff role. What a role sees is decided here for the menu and by app.door for the data.
+// One portal for every staff role. What a role sees is decided by the menu list (menu.ts) for the links and by app.door for the data.
 export async function PortalShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const s = await requireStaff(admin)
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   const path = (await headers()).get("x-pathname") ?? "/staff"
   if (!gateAllows(path, LEARN) && (await learn.gate(s.id).catch(() => null))?.blocked) redirect(LEARN.academy)
-  const me = await door<{ name: string; role: string }>("staff_read", "whoami")
   // the alert count beside the menu never takes the portal down (release 46 port: per-section fallbacks)
-  const alerts = await settle(door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 }), { unread: 0, site: [] }, "menu alerts")
-  const link = "px-3 py-2 rounded-md text-sm font-sans font-semibold text-white/70 hover:text-white hover:bg-white/5 whitespace-nowrap"
+  const [me, alerts, jar] = await Promise.all([door<{ name: string; role: string }>("staff_read", "whoami"),
+    settle(door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 }), { unread: 0, site: [] }, "menu alerts"), cookies()])
+  const count = alerts.unread + alerts.site.length
+  const brand = <Link href="/staff" className="inline-flex items-center min-h-11 font-sans font-bold text-white whitespace-nowrap">Token<span className="text-red-500">Rocket</span></Link>
+  const person = (
+    <div className="flex items-center justify-between gap-3 text-sm font-mono"><span className="min-w-0 break-words text-white/70">{me.name}<span className="block text-xs text-white/60">{me.role}{s.local ? ", local" : ""}</span></span>
+      <form method="post" action="/sso/logout"><button className="min-h-11 text-white/80 hover:text-white underline whitespace-nowrap">Sign out</button></form></div>)
   return (
-    <div className="min-h-screen">
-      <header className="relative sm:sticky top-0 z-30 border-b border-white/10 bg-[#020408]/95 backdrop-blur">
-        <div data-testid="portal-top" className="max-w-7xl mx-auto px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] flex flex-wrap items-center gap-x-4 gap-y-1 min-h-14 py-2">
-          <Link href="/staff" className="font-sans font-bold text-white min-w-0">Token<span className="text-red-500">Rocket</span> <span className="text-white/40 font-mono text-xs">staff</span></Link>
-          <div className="flex-1" />
-          <Link href="/staff/alerts" className="text-sm font-mono text-white/70 hover:text-white" aria-label={`Alerts, ${alerts.unread} unread`}>Alerts{alerts.unread + alerts.site.length > 0 && <span className="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{alerts.unread + alerts.site.length}</span>}</Link>
-          <span className="hidden sm:inline text-sm font-mono text-white/50">{me.name} ({me.role}{s.local ? ", local" : ""})</span>
-          <StaffGuide role={s.role} />
-          <MuteButton />
-          <AlertSound count={alerts.unread + alerts.site.length} />
-          <WhatsNew />
-          <form method="post" action="/sso/logout"><button className="text-sm font-mono text-white/70 hover:text-white underline">Sign out</button></form>
-        </div>
-        <nav aria-label="Portal" className="max-w-7xl mx-auto px-2 flex flex-wrap gap-1 pb-2">
-          {STAFF_NAV.filter(([, , roles]) => !roles.length || roles.includes(s.role)).map(([label, href]) => <Link key={href} href={href} className={link}>{label}</Link>)}
-          {s.role === "admin" && ADMIN_NAV.map(([label, href]) => <Link key={href} href={href} className={link}>{label}</Link>)}
-        </nav>
-      </header>
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">{children}</main>
-      <VoiceEnhancer buttonClass={BTN_QUIET_CLASS} />
-      {/* Report a problem sits at the end of every page, in the flow so it never covers a button (the kit button opens the form and sends to /api/bug-report) */}
-      <footer className="max-w-7xl mx-auto px-4 pb-6 flex justify-end"><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={BTN_QUIET_CLASS} primaryClass={BTN_CLASS} /></footer>
-      <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />
-    </div>)
+    <NavState groups={menuFor(s.role)} saved={readOpen(jar.get(NAV_COOKIE)?.value)}>
+      <div className="min-h-dvh lg:pl-60">
+        <a href="#page" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-3 focus:rounded-md focus:bg-red-600 focus:text-white focus:text-sm focus:font-sans focus:font-semibold">Skip to the page</a>
+        <Sidebar brand={brand} foot={person} />
+        <header className="sticky top-0 z-20 print:hidden border-b border-white/10 bg-[#020408]">
+          <div data-testid="portal-top" className="max-w-7xl mx-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] lg:px-8 flex items-center gap-2 h-14">
+            <div className="lg:hidden min-w-0 mr-auto">{brand}</div>
+            <div className="lg:mr-auto"><QuickFind /></div>
+            <StaffGuide role={s.role} />
+            <Link href="/staff/alerts" className="relative inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2 rounded-md text-sm font-mono text-white/80 hover:text-white hover:bg-white/5" aria-label={count ? `Alerts, ${count} waiting` : "Alerts"}>
+              <Bell size={18} aria-hidden="true" /><span className="hidden sm:inline">Alerts</span>{count > 0 && <span data-testid="alert-count" className="absolute -top-0.5 right-0 sm:static px-1.5 rounded-full bg-red-700 text-white text-xs">{count > 99 ? "99+" : count}</span>}</Link>
+            <AlertSound count={count} />
+          </div>
+        </header>
+        <main id="page" tabIndex={-1} className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6 outline-none">{children}</main>
+        <VoiceEnhancer buttonClass={BTN_QUIET} />
+        {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
+        <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">
+          <WhatsNew /><MuteButton /><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
+        <PhoneBar daily={dailyFor(s.role)} foot={person} />
+        <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments"]} />
+      </div>
+    </NavState>)
 }

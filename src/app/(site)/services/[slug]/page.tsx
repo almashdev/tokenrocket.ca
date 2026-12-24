@@ -7,6 +7,8 @@ import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { options, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
+import { playbooksForService } from "@/features/playbooks"
+import { PlaybookCard } from "@/features/playbooks/view"
 import { seoSpokes } from "@/server/seo-pages"
 
 type Props = { params: Promise<{ slug: string }> }
@@ -58,6 +60,10 @@ export default async function ServicePage({ params }: Props) {
           <h2 id="chains" className="text-2xl font-sans font-bold text-white">{v.title} by chain</h2>
           <ul className="flex flex-wrap gap-3">{spokes.map((o) => <li key={o.path}><Link href={o.path} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{o.label}</Link></li>)}</ul>
         </section>)}
+      <section aria-labelledby="playbooks" className="space-y-4">
+        <h2 id="playbooks" className="text-2xl font-sans font-bold text-white">Read before you decide</h2>
+        <ul className="grid sm:grid-cols-2 gap-4">{playbooksForService(v.slug).slice(0, 4).map((p) => <li key={p.slug}><PlaybookCard p={p} /></li>)}</ul>
+      </section>
       <section aria-labelledby="related" className="space-y-3">
         <h2 id="related" className="text-2xl font-sans font-bold text-white">Related services</h2>
         <ul className="flex flex-wrap gap-3">{others.map((o) => <li key={o.slug}><Link href={`/services/${o.slug}`} className="inline-block px-4 py-2 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white">{o.title}</Link></li>)}</ul>

@@ -1,19 +1,26 @@
 import type { Metadata } from "next"
-import "@almash/kit/seo-viz/viz.css"
-import { VizBoard } from "@almash/kit/seo-viz"
+import Link from "next/link"
+import { LinkFilter } from "@/features/seo-pages/link-filter"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph } from "@/lib/site-seo"
+import { PLACES_LEAD, byLetter } from "@/lib/seo-grid/hub"
+import { RULES_GUIDE } from "@/lib/seo-grid/rules"
 import { countries } from "@/lib/seo-grid/places"
 
 export const dynamic = "force-dynamic"
-export const generateMetadata = (): Metadata => meta({ title: "TokenRocket Services by Country", description: "Where TokenRocket works with project teams: every country, online. Pick a country to see the services and what is coming soon.", path: "/in" })
+const info = pageInfo("/in")
+export const generateMetadata = (): Metadata => meta({ title: info.title, description: info.description, path: "/in" })
+const FIRST: Array<[string, string]> = [["/in/canada", "Canada"], ["/in/united-states", "United States"], ["/in/united-kingdom", "United Kingdom"], ["/in/germany", "Germany"], ["/in/france", "France"], ["/in/singapore", "Singapore"], ["/in/united-arab-emirates", "United Arab Emirates"], ["/in/japan", "Japan"]]
 export default function Places() {
   return (
     <InnerPage title="Web3 growth services by country" kicker="Places" crumbs={[["Home", "/"], ["Places"]]}>
       <JsonLd json={pageGraph({ path: "/in", trail: [["Home", "/"], ["Places"]] as never })} />
-      <p className="text-white/70 font-mono leading-relaxed">TokenRocket works online with project teams anywhere. Choose a country to see its page; reviews of local rules are coming soon and are never stated here before they are done.</p>
-      <VizBoard sections={[{ id: "countries", heading: "Countries", icon: "globe", paras: [], stats: [{ value: String(countries().length), label: "Countries with a page", key: true }], links: countries().map((c) => ({ href: `/in/${c.slug}`, label: c.name })) }]} />
-      <p className="text-xs text-white/50 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0).</p>
+      <p className="text-white/75 font-mono leading-relaxed">{PLACES_LEAD}</p>
+      <p><Link href={RULES_GUIDE} className="text-red-400 font-mono underline underline-offset-4">Crypto marketing rules by region, with sources</Link></p>
+      <ul className="flex flex-wrap gap-2">{FIRST.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex items-center min-h-11 px-4 rounded-full border border-white/10 text-sm font-mono text-white/80 hover:border-red-600/40 hover:text-white">{label}</Link></li>)}</ul>
+      <LinkFilter noun="country" hint="Type a country" groups={byLetter(countries())} />
+      <p className="text-xs text-white/60 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0).</p>
     </InnerPage>
   )
 }

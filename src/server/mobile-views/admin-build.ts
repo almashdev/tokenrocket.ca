@@ -32,7 +32,7 @@ export { when, money, chainName, pct };
 export const PAGES: Record<string, Array<[string, string, string]>> = {
   overview: [['/admin/settings', 'Settings', 'Everything an Admin may change without a deploy'], ['/admin/investors', 'Investors', 'Documents library and the people let into the investor portal'], ['/admin/academy', 'Academy setup', 'Pass mark, gate, lessons and quizzes'], ['/admin/deck', 'Investor deck', 'The slides and updates'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   money: [['/admin/wallets', 'Wallets', 'Where clients pay, and which coins are offered'], ['/admin/prices', 'Prices', 'Packages and add-ons that proposals are written from']],
-  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
+  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   team: [['/admin/team', 'Team', 'People and roles'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
@@ -96,6 +96,17 @@ export function teamDoc(r: { rows: Array<{ id: string; name: string; role: strin
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
   const rows = r.rows.filter((a) => has(q, a.actor, a.action, a.subject));
   return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.action.replace(/_/g, ' '), detail: [a.actor, a.subject].filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
+}
+
+// ---------------------------------------------------------------- notes (the quiet blog)
+export interface NoteRow { slug: string; title: string; description: string; status: 'published' | 'draft'; source: 'seed' | 'pipeline'; topic: string; published_at: string | null; updated_at: string }
+export function notesAdminDoc(r: { rows: NoteRow[] }, q: string | null, writer: string): ViewDoc {
+  const rows = r.rows.filter((x) => has(q, x.title, x.description)), live = r.rows.filter((x) => x.status === 'published').length;
+  const blocks: Block[] = [stats([['Live', live], ['Taken down', r.rows.length - live]]), { t: 'quiet', text: writer }];
+  if (!rows.length) blocks.push(list([], q ? 'No note matches that search.' : 'No notes yet. The hourly job adds the first ones.'));
+  for (const x of rows) { const on = x.status === 'published'; blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.title }, { t: 'kv', rows: [['Status', on ? 'Live' : 'Taken down'], ['Written', x.source === 'seed' ? 'By hand' : 'By the model'], ['Published', x.published_at ? when(x.published_at) : 'never']] },
+    { t: 'button', label: on ? 'Take down' : 'Publish', kind: 'quiet', act: act('note_set', on ? 'Take down' : 'Publish', { kind: on ? 'danger' : undefined, params: { slug: x.slug, live: on ? 'off' : 'on' }, confirm: on ? `Take "${x.title}" off the site?` : `Publish "${x.title}"?` }) }] }); }
+  return { title: 'Notes', blocks, search: true, path: '/admin/notes' };
 }
 
 // ---------------------------------------------------------------- redirects

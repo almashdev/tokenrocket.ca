@@ -1,3 +1,4 @@
+import { writerState } from '@/features/notes/writer';
 import 'server-only';
 // Views for the admin area (REQ-094): every /admin page as a server view with auth 'admin'. Each GET reads what the website
 // page reads (same app.door call, through mobileDoor); each act is the same door name or rpc as the website's server action.
@@ -79,6 +80,7 @@ plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { li
 plainView('/admin/emails', (c) => read<{ rows: B.Outbox[]; suppressed: number }>(c, 'outbox', { limit: 100 }), (r, c) => B.emailsDoc(r, q(c)));
 plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));
 plainView('/admin/audit', (c) => read<Parameters<typeof B.auditDoc>[0]>(c, 'audit', { limit: 200 }), (r, c) => B.auditDoc(r, q(c)));
+plainView('/admin/notes', (c) => read<{ rows: B.NoteRow[] }>(c, 'notes'), (r, c) => B.notesAdminDoc(r, q(c), writerState(process.env)), { note_set: door('note_set', (b) => ({ slug: str(b.slug), live: str(b.live) })) });
 plainView('/admin/redirects', (c) => read<Parameters<typeof B.redirectsDoc>[0]>(c, 'redirects'), (r, c) => B.redirectsDoc(r, q(c)), {
   redirect_save: door('redirect_save', (b) => ({ from: str(b.from), to: str(b.to), code: Number.parseInt(str(b.code) || '301', 10) })),
   redirect_delete: door('redirect_delete', (b) => ({ from: str(b.from) }), 'The redirect is removed.') });

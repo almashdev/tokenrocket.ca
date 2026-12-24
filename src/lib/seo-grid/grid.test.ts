@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { placeRules, regionSources } from './rules.ts';
+import { placeCensus } from './census.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
@@ -8,7 +10,7 @@ import type { Family, SeoPage } from '../../features/seo-pages/types.ts';
 import { STAGES, USE_CASES } from './dims.ts';
 import { addressable, compareBases, familyFiles, familyTotal, familyUrl, modPath, parseCompare, parseMods, perBase, variantAt } from './grid.ts';
 import { corePlaces, childrenOf, isCore, nearby, placeBySlug, placeCount, placeCtx } from './places.ts';
-import { compareText, gridBlocks, gridFaq, gridH1, hubTitle, unsafe, variantTitle, type Ctx } from './text.ts';
+import { compareText, gridBlocks, gridFaq, gridH1, hubTitle, pageBlocks, unsafe, variantTitle, type Ctx } from './text.ts';
 
 const site = readFileSync(new URL('../../../db/migrations/0007_site.sql', import.meta.url), 'utf8');
 const seo = readFileSync(new URL('../../../db/migrations/0016_seo_pages.sql', import.meta.url), 'utf8');
@@ -82,9 +84,9 @@ test('two variants of one page share little text', () => {
   const f = (x: typeof a) => x.flatMap((bl) => bl.paragraphs).join(' ');
   assert.ok(similarity(f(a), f(b)) < 0.5, String(similarity(f(a), f(b))));
 });
-test('a place with no population gets no population sentence and still says what is coming soon', () => {
+test('a place with no population gets no population sentence and keeps its rules paragraph', () => {
   const d = page('tr1', SERVICES[0]!, CHAINS[0]!); const c = ctxOf(null, null, 'canada-ontario'); const t = gridBlocks(d, c).flatMap((b) => b.paragraphs).join(' ');
-  assert.ok(!/population/i.test(t) && /coming soon/.test(t));
+  assert.ok(!/population/i.test(t) && /not legal advice/.test(t));
 });
 test('comparison pages: all four kinds have text, a table and no promise', () => {
   const a = page('tr1', SERVICES[0]!, CHAINS[0]!), b = page('tr1', SERVICES[0]!, CHAINS[1]!), b2 = page('tr1', SERVICES[1]!, CHAINS[0]!);
@@ -102,4 +104,19 @@ test('place hub titles fit 46 characters, and two places of one name get differe
   }
   const dup = new Map<string, string>(); for (const c of all) { const t = hubTitle(c); assert.ok(t.length <= 46, t); assert.ok(!dup.has(t), `${t}: ${dup.get(t)} and ${c.slug}`); dup.set(t, c.slug); }
   assert.ok(all.length > 600);
+});
+test('local rules: stated only for the four regions we read, always with a publisher and a day; coming soon elsewhere', () => {
+  for (const iso of ['GB', 'DE', 'FR', 'CA', 'US']) for (const k of ['a', 'b', 'c', 'd', 'e']) {
+    const r = placeRules(iso, 'X', k); assert.ok(r.reviewed && /not legal advice/.test(r.paragraph) && /read .* on December \d+, 2026/i.test(r.paragraph), r.paragraph); assert.deepEqual(promises(r.paragraph), []);
+    assert.ok(regionSources(iso).length >= 3);
+  }
+  for (const iso of ['JP', 'CH', 'SG', 'AE', 'PR']) { const r = placeRules(iso, 'X', 'a'); assert.ok(!r.reviewed && /coming soon/.test(r.paragraph)); assert.deepEqual(regionSources(iso), []); }
+});
+test('a Canadian place carries its census figures, and a place with no row carries none', () => {
+  const t = placeCensus('canada-ontario-toronto', 'Toronto', 'k')!; assert.ok(t.stats.some(([k, v]) => k.startsWith('Median age') && v === '39.2') && /mostly another language/.test(t.paragraph));
+  assert.ok(/needs French/.test(placeCensus('canada-quebec-montreal', 'Montreal', 'k')!.paragraph)); assert.equal(placeCensus('japan', 'Japan', 'k'), null);
+});
+test('a variant page repeats little of its sibling', () => {
+  const d = page('tr1', SERVICES[0]!, CHAINS[0]!), text = (pl: string) => { const c = ctxOf(null, null, pl); return pageBlocks(d, c, `${d.path}/in/${pl}`).flatMap((b) => b.paragraphs).join(' '); };
+  assert.ok(similarity(text('canada-ontario-toronto'), text('japan')) < 0.5, String(similarity(text('canada-ontario-toronto'), text('japan'))));
 });

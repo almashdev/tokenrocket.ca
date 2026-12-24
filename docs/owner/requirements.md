@@ -55,8 +55,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo has a catalog with each CarmaCars feature marked ported or not relevant, and the ported ones pass tests.
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
-- Status: not started
-- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template)
+- Status: done in code, deploy follows
+- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template); docs/seo/grid.md (families, gates, counts and likeness measured Dec 24)
 - Test: GAP
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
 - Owner: (recorded wording, Nov 30) give every Almash business its own SEO page multipliers and per-page information, as thorough as the CarmaCars spec, using it as the base template; figure out the relevant multipliers and info for each business
@@ -271,8 +271,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 
 ### REQ-023 The most SEO pages after Ajar: every coin, every reason, every feature, every place (platform REQ-080)
-- Status: in progress
-- Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md; coin facts, search and folded lists (Dec 24)
 - Test: src/lib/seo-grid/crypto.test.ts (grammar, counts, titles, text lint over a sample of every kind of page)
 - Asked: Dec 6 05:51
 - Owner: "Token Rocket and Piggy Bank should have a lot of pages because they work literally anywhere. And there's a lot of different types of cryptocurrency, so it can get indexed. Like another multiplier could be all of the different types of cryptocurrency. And then another multiplier could be all the reasons why you might want, our service. So for Token Rocket, it's crypto marketing. And for Piggy Bank, it's non-KYC'd charge cards or debit cards or credit cards, whatever you want to call it. And then another multiplier is one of our features maybe, or information about us or something like that. I'm sure you can figure it out, but that has to have the most indexed pages out of all of them because those ones rely the most on just organic traffic."
@@ -282,7 +282,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-024 No business has more than 5 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
+- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts; whole site 4,894,521,689 with nine chains, src/lib/seo-grid/retired.test.ts (service pages in a place cut to 4,427 places)
 - Test: crypto.test.ts asserts the coin grid addressable count is between 3 and 5 billion
 - Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
 - Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically." Then (08:14): "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
@@ -291,8 +291,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.
 
 ### REQ-025 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
-- Status: in progress
-- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages; the same redirect on service, cost and comparison pages
 - Test: src/lib/seo-grid/retired.test.ts (a foreign city goes to its country, a small Canadian place to its province, served and unknown slugs untouched, no chains)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
@@ -349,6 +349,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the store check and parity check pass in CI and both compile jobs are green; the store accounts and the final submit are owner steps.
 
 ### REQ-033 A guides library with real answers
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: src/features/playbooks (13 guides at /playbooks), playbooks.test.ts
 - Rule: guides that answer what a project team searches for before hiring help, each with facts from named public sources, linked from the services, tools and coin pages. No price, listing or return claims, no invented figures.
 - Done when: the guides are in the menu, search, sitemap and llms.txt and pass the SEO audit.

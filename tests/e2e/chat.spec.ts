@@ -13,6 +13,7 @@ test('live chat: a visitor asks for a person, staff see it, take it and answer',
 
   const ctx = await browser.newContext();
   const staff = await ctx.newPage();
+  await staff.addLocatorHandler(staff.getByTestId('whats-new-dismiss'), (b) => b.click()); // What's new opens by itself once
   await signIn(staff, 'sales');
   await staff.goto('/staff/chat');
   await staff.getByRole('button', { name: /Waiting for a person/ }).first().click();

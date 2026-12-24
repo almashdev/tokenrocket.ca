@@ -48,7 +48,7 @@ test('Agents: off for staff, an Admin writes instructions, a refusal comes in wo
   await page.goto('/staff');
   await page.locator('nav[aria-label="Portal"]').getByRole('link', { name: 'Agents' }).click();
   await expect(page.getByText('No agent is switched on. An Admin switches them on.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Switch the/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Switch (on|off) the/ })).toHaveCount(0);
   await page.context().clearCookies();
   await signIn(page, 'admin');
   await page.goto('/admin/agents');
@@ -58,7 +58,7 @@ test('Agents: off for staff, an Admin writes instructions, a refusal comes in wo
   await card.getByRole('textbox').fill('Ask for the chain first.');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
-  const on = card.getByRole('button', { name: 'Switch the Sales agent on' });
+  const on = card.getByRole('button', { name: 'Switch on the Sales agent' });
   await expect(on).toBeDisabled();
   await on.evaluate((b) => { (b as HTMLButtonElement).disabled = false; });
   await on.click();

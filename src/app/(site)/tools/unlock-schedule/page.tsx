@@ -23,7 +23,7 @@ function Chart({ u }: { u: Unlock }) {
         <path d={line} fill="none" stroke="#ef4444" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         {u.rows.map((r, i) => <rect key={r.month} x={i * step} y="0" width={step} height={h}><title>{`Month ${r.month}: ${num(r.total)} unlocked, ${shareOf(r.total, u.supply)} of the supply`}</title></rect>)}
       </svg>
-      <div className="tl-chart__x" aria-hidden="true">{ticks.map((t) => <span key={t}>{t ? `Month ${t}` : "Start"}</span>)}</div>
+      <div className="tl-chart__x" aria-hidden="true">{ticks.map((t) => <span key={t}>{t || "Start"}</span>)}</div>
     </figure>
   )
 }

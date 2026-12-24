@@ -192,7 +192,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
       <div className="hidden" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" name="website" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></label></div>
       <div className="flex flex-col-reverse sm:flex-row gap-3">
         {step === 2 && <Button type="button" variant="outline" size="lg" onClick={() => show(1)} className="h-12 px-6 text-base border-white/25 text-white hover:bg-white/5 font-sans font-semibold">Back</Button>}
-        <Button type="submit" size="lg" disabled={status === "sending"} aria-busy={status === "sending"} title={status === "sending" ? "One moment: this is still working." : undefined} className="h-12 flex-1 bg-red-600 hover:bg-red-700 text-white font-sans font-semibold text-base shadow-lg shadow-red-600/25 disabled:opacity-70">
+        <Button type="submit" size="lg" disabled={status === "sending"} aria-busy={status === "sending"} title={status === "sending" ? "One moment: this is still working." : undefined} className="h-12 w-full sm:w-auto sm:flex-1 bg-red-600 hover:bg-red-700 text-white font-sans font-semibold text-base shadow-lg shadow-red-600/25 disabled:opacity-70">
           {step === 1 ? "Continue" : status === "sending" ? "Sending..." : "Start a Project"}
         </Button>
       </div>

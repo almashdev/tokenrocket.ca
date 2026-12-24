@@ -8,7 +8,7 @@ export const MENU: MenuItem[] = [
     { label: 'Launch readiness check', href: '/tools/launch-readiness' }, { label: 'Launch timeline planner', href: '/tools/launch-timeline' }, { label: 'Unlock schedule planner', href: '/tools/unlock-schedule' },
   ] },
   { label: 'Resources', href: '/guide', allLabel: 'Founder guide', children: [
-    { label: 'Guide', href: '/guide' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
+    { label: 'Client guide', href: '/guide' }, { label: 'FAQ', href: '/faq' },
   ] },
   { label: 'About', href: '/about' },
 ];

@@ -1,6 +1,6 @@
 # TokenRocket knowledge base
 
-What exists and where. History is in `docs/changes`, `docs/releases` and git. Correct at migration 0075, Dec 24, 2026.
+What exists and where. History is in `docs/changes`, `docs/releases` and git. Correct at migration 0076, Dec 24, 2026.
 
 ## Where things stand
 

@@ -76,7 +76,7 @@ Also from the shared working rules (CLAUDE.md): output is final; answer, next st
 
 Built and tested. Not live: the domain step in section 9 comes first.
 
-- Website, client account, investor portal, staff and Admin portals and phone app on one code base; database migrations up to 0075.
+- Website, client account, investor portal, staff and Admin portals and phone app on one code base; database migrations up to 0076.
 - Proposal, signing, crypto payment, projects, milestones, scope changes, refunds and the books. Every coin on every network is tested for exact, short, over, late, dropped and wrong-coin payments.
 - Search pages with sitemaps and share images; lead dashboard, live chat, grouped alerts, self-healing, spend guard on AI calls.
 - 55 emails in one design.

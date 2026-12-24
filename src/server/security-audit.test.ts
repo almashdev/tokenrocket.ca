@@ -57,7 +57,7 @@ test('the SES webhook refuses a notice older than an hour', () => {
   assert.ok(s.indexOf('MAX_AGE_MS)') < s.indexOf('email_suppress'));
 });
 
-// Dec 24 2026 (0075, REQ-034)
+// Dec 24 2026 (0076, REQ-034)
 test('every job name is one the database accepts, or its failure would never raise an alert', () => {
   const names = [...read('src/server/jobs/tick.ts').matchAll(/\{ name: '([^']+)', every/g)].map((m) => m[1]!);
   assert.ok(names.length > 15);

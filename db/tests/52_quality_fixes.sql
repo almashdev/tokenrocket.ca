@@ -1,4 +1,4 @@
--- 0075 REQ-034: what broke when every flow was broken on purpose stays fixed.
+-- 0076 REQ-034: what broke when every flow was broken on purpose stays fixed.
 select test.suite('quality fixes');
 select test.mk_staff('qfadm', 'admin') as adm \gset
 select test.mk_staff('qffin', 'finance') as fin \gset

@@ -322,29 +322,38 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 
 ### REQ-028 The staff portal is easy to move around in and readable on every page
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: src/features/portal/menu.ts, db/migrations/0077_portal_ease.sql
+- Test: tests/e2e/portal-pages.ts (every portal page, every role), db/tests/51_portal_ease.sql
 - Found: on Dec 24 every portal page opened with 48 flat menu links (the whole first screen of a phone), every tab was called "Staff | TokenRocket", and nine pages drew white text on white (academy, academy setup, staff guide, live chat, investors, investor deck, investor sign-in, Lens parts, the header search)
 - Rule: a grouped menu per role with a quick find, a phone bar for the daily pages, a page title per page, Settings in sections with a search. Every page of every role passes the contrast and accessibility check, not a sample.
-- Test: tests/e2e/staff.spec.ts and tests/e2e/public.spec.ts crawl every route
 - Done when: the crawl covers every page and passes at 375 and 1440, and it is deployed.
 
 ### REQ-029 Free planning tools that bring enquiries
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: src/features/tools, db/migrations/0079_tool_plans.sql
+- Test: tests/e2e/tools.spec.ts, db/tests/51_tool_plans.sql
 - Rule: a launch readiness check, a launch timeline planner (dated steps, calendar file) and a token unlock schedule planner, free and with no sign-in. They plan work only: no price, listing or return is ever shown or promised. Each can hand its result to the enquiry form, and Sales see it on the lead.
 - Done when: the three tools work on site and app, are in the menu, search, sitemap and llms.txt, and a sent result shows on the lead.
 
 ### REQ-030 Case studies and published reviews from real projects only
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: src/features/case-studies, db/migrations/0078_reports_case_studies.sql
+- Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
 - Rule: staff write a case study from a delivered project, the client approves its text by link, and only then can an Admin publish it. Published reviews show on the site once reviews.minimum_to_show is reached. Nothing is seeded or invented; with nothing published the pages are not linked or indexed.
 - Done when: an unapproved case study cannot be published (database test), and an approved one shows on the site, in the sitemap and with its markup.
 
 ### REQ-031 Results reports in the client account
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: src/features/reports, src/features/account/reports.ts, db/migrations/0078_reports_case_studies.sql
+- Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
 - Rule: the site promises reports a client can check, so Delivery records each week's figures per project with where each number comes from, the client gets an email and sees figures and charts in the account and the app. A figure without a source is refused.
 - Done when: a published report reaches the client by email, the account and the app, and an unpublished one is never visible to them (database test).
 
 ### REQ-032 The phone app is complete and ready to submit
-- Status: in progress
+- Status: done in code, deploy follows
+- Proof: apps/tokenrocket-native, docs/apps/native-publish.md
+- Test: tests/e2e/app-views.spec.ts, the native job in .github/workflows/ci.yml
 - Rule: every site page has its native screen, the known gaps (PDF upload and download, bug report pictures, universal links) are closed, the store listing pack passes the kit store check, and the iPhone and Android builds compile.
 - Done when: the store check and parity check pass in CI and both compile jobs are green; the store accounts and the final submit are owner steps.
 
@@ -361,3 +370,10 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0076_quality_fixes.sql, docs/changes/0076_quality_fixes.md, docs/security/audit-2026-12.md
 - Test: db/tests/52_quality_fixes.sql, src/server/security-audit.test.ts, tests/e2e/break.spec.ts
 - Done when: the full checks pass and the open list holds only points the owner has seen.
+
+### REQ-035 The phone app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
+- Status: in progress
+- Asked: Dec 24 2026 21:58 UTC
+- Owner: "please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
+- Rule: layouts follow the window width, never the device; folding keeps the screen, the scroll and the typed text; nothing sits under a side bar or in the fold. The website is checked at the same window sizes.
+- Done when: every screen of every role was opened and looked at on iPhone Duo (closed, open, half open, Split View), a regular iPhone and an iPad, and the faults are fixed or listed.

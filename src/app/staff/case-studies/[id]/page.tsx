@@ -7,6 +7,8 @@ import type { Q } from "@/features/portal/types"
 import { publishCase } from "@/server/actions/case-studies"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Case study" }
+
 // One case study: its text and figures while it is ours to change, the approved text after that.
 export default async function StaffCaseStudy({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q] = await Promise.all([params, searchParams])

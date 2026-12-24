@@ -8,13 +8,15 @@ sort: 2
 > kind: start
 > blurb: The Admin pages beside the staff menu.
 
-As an Admin you see every staff page and the Admin pages in the same menu. Everything in the staff guide applies to you too.
+As an Admin you see every staff page and the Admin pages in the same menu, in groups: Today, Clients and leads, Projects, Money, Growth, Site, Team and learning. **Admin home** shows what waits for your decision, the set-up still missing, money and site health. Everything in the staff guide applies to you too.
 
 | Admin page | What it is for |
 | --- | --- |
+| **Admin home** | What needs a decision, and what is still to set up |
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
+| **Notes** | The notes on the site: take one down or put it back |
 | **Redirects** | Old addresses sent to new ones |
 | **Alert rules** | Which events alert which staff |
 | **Results stats** | The home page numbers, each with its source |
@@ -29,7 +31,7 @@ As an Admin you see every staff page and the Admin pages in the same menu. Every
 | **Investor deck** | The deck and the investor updates |
 
 ## Change a setting {#settings}
-1. Open **Settings**. Change a value and press **Save** on its row.
+1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section.
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}

@@ -13,7 +13,6 @@ import { learn } from '@/features/learn/server';
 import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
 import { openRoles } from '@/server/careers';
 import { publishedNote, publishedNotes } from '@/server/notes';
-import { env } from '@/lib/env';
 import { kickEmail } from '@/server/email-pipeline';
 import { LETTERS, REASONS, coinBySlug, coinsByLetter, findCoins, indexableCoins } from '@/lib/seo-grid/crypto';
 import { countries, placeBySlug } from '@/lib/seo-grid/places';

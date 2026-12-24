@@ -7,7 +7,8 @@ import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
 import { COPY } from "./copy"
 import { ToolCards } from "./cards"
-import { CopyButton, PrintButton } from "./buttons"
+import { PrintButton } from "@/features/account/PrintButton"
+import { CopyButton } from "./buttons"
 import { sendPath, TOOLS, toolPath, type Plan, type Tool } from "./plan"
 
 const info = (tool: Tool) => pageInfo(toolPath(tool))
@@ -45,7 +46,7 @@ export function Result({ plan, title, children, extra }: { plan: Plan; title: st
     <section id="result" aria-labelledby="result-title" data-testid="tool-result" className="tl-result">
       <h2 id="result-title" className="text-2xl font-sans font-bold text-white">{title}</h2>
       {children}
-      <div className="tl-actions no-print">{extra}<CopyButton text={[plan.title, "", ...plan.lines].join("\n")} label="Copy as text" /><CopyButton text="address" label="Copy the link" /><PrintButton /></div>
+      <div className="tl-actions no-print">{extra}<CopyButton text={[plan.title, "", ...plan.lines].join("\n")} label="Copy as text" /><CopyButton text="address" label="Copy the link" /><PrintButton className="tl-btn" /></div>
       <div className="tl-send no-print">
         <p className="text-sm text-white/80 font-mono leading-relaxed">Want a second pair of eyes? Send it with an enquiry and we reply with what we would do first.</p>
         <CtaLink href={sendPath(plan)}>Send this plan to TokenRocket</CtaLink>

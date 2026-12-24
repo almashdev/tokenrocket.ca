@@ -8,7 +8,7 @@ sort: 1
 > kind: start
 > blurb: Sign in and find your pages.
 
-You sign in through the Almash hub with your own account. The top row shows your name and role, **Alerts** and **Sign out**. The menu under it shows the pages your role uses.
+You sign in through the Almash hub with your own account. The top row shows your name and role, **Alerts** and **Sign out**. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Find**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
 2. **Today** shows the open pool, your leads, open enquiries, unanswered enquiries and your to-dos.

@@ -7,6 +7,8 @@ import type { FigureRow } from "@/features/reports/rows"
 import { longDate } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Project results reports" }
+
 export interface StaffReports { project: { id: string; number: string; project_name: string; status: string; lead: string | null }; may_write: boolean; this_week: string; reports: Report[] }
 const rowsOf = (r: Report): FigureRow[] => r.figures.map((f) => ({ id: f.id, label: f.label, value: f.value, unit: f.unit, source: f.source_url ?? f.source_note ?? "" }))
 

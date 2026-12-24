@@ -1,7 +1,7 @@
 [
   {
     "id": "r2",
-    "title": "R2 release notes (first cut: search pages, store app prep, kit 0.1.3)",
+    "title": "R2 release notes (first cut: search pages and store app)",
     "date": "2026-11-13",
     "summary": "Search pages and the staff portal are ready for the server; every staff role now has a written guide and a training path, and a lead's number can be shown to one salesperson on request.",
     "points": [
@@ -14,13 +14,27 @@
     ]
   },
   {
+    "id": "r2-2",
+    "title": "Release 2.2: planning tools, playbooks, results reports and an easier staff portal",
+    "date": "2026-12-24",
+    "summary": "Built 2026-12-24. Change records: docs/changes, 0075 to 0081.",
+    "points": [
+      "Visitors get three free planning tools (launch readiness, launch timeline, token unlock schedule) and can send the plan with their enquiry.",
+      "Thirteen playbooks answer what a project team asks before hiring help, each with its public sources and dates.",
+      "Clients get a weekly results report with the source of every figure, by email, in the account and in the app.",
+      "Case studies and reviews show on the site only when they are real and the client agreed.",
+      "The payment page opens the client's own wallet with the exact amount and network, and explains a payment that is short, late or on the wrong network.",
+      "Staff get a grouped menu, a quick find, one start page per role and settings in sections with a search."
+    ]
+  },
+  {
     "id": "r2-1",
-    "title": "Release 2.1: About, FAQ and client guide pages, kit 0.1.7",
+    "title": "Release 2.1: About, FAQ and client guide pages",
     "date": "2026-11-15",
     "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r2-1-pages.md.",
     "points": [
       "About, FAQ (general questions plus every service's own, with FAQPage structured data) and the client guide (the written client chapters, public at /guide), in the footer, the sitemap and llms.txt.",
-      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
+      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation."
     ]
   },
   {
@@ -32,9 +46,9 @@
       "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. The site is a Next.js standalone server in its own container on the Almash server behind Caddy; Cloudflare is DNS and proxy only. Vercel...",
       "Email: every email is in the TokenRocket theme; SES for transactional and staff mail, Resend for marketing.",
       "Careers: /careers reads the central role feed and sends applicants to the central application. No applicant data or pay figures here.",
-      "Shared phone line: no number, key or greeting with the business name in this repo; the hub looks callers up through customers/lookup.",
       "The home page keeps its look, copy and anchors. It is now rendered on the server, loads no third-party script, and its fonts are served from the site.",
-      "Each of the six services has its own page with what is included, how it runs, questions and answers, and the enquiry form."
+      "Each of the six services has its own page with what is included, how it runs, questions and answers, and the enquiry form.",
+      "New pages: Services, Start a project, Careers, Privacy Policy, Terms of Use, a 404 page, and \"My request\" (opened from the confirmation email)."
     ]
   }
 ]

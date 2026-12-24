@@ -5,6 +5,8 @@ import { NOTES } from "@/features/notes/config"
 import { writerState } from "@/features/notes/writer"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Notes" }
+
 interface Row { slug: string; title: string; description: string; status: "published" | "draft"; source: "seed" | "pipeline"; topic: string; published_at: string | null; updated_at: string }
 // Admin > Notes: every note of the quiet blog, who wrote it, and a button to take one off the site or put it back.
 export default async function NotesAdmin({ searchParams }: { searchParams: Q }) {

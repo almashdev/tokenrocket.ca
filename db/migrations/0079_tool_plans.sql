@@ -24,10 +24,10 @@ alter table app.enquiry add column plan jsonb constraint enquiry_plan_shape chec
 -- the enquiry keeps the plan; the same project sent again the same day (one lead) keeps its first plan
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$  v_country text := upper($o$, $n$  v_plan jsonb := app.enquiry_plan(p -> 'plan');
   v_country text := upper($n$);
-select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$order by created_at desc limit 1;
-    return$o$, $n$order by created_at desc limit 1;
+select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$where lead_id = v_lead order by created_at desc limit 1;
+$o$, $n$where lead_id = v_lead order by created_at desc limit 1;
     if v_plan is not null then update app.enquiry set plan = v_plan, updated_at = now() where id = v_enq and plan is null; end if;
-    return$n$);
+$n$);
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$links, service_slug, token_hash)$o$, $n$links, service_slug, token_hash, plan)$n$);
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$v_slug, app.sha(v_token))$o$, $n$v_slug, app.sha(v_token), v_plan)$n$);
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$'project_name', v_project, 'token', v_token)$o$, $n$'project_name', v_project, 'token', v_token, 'plan', v_plan ->> 'title')$n$);

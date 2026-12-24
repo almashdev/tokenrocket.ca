@@ -8,9 +8,11 @@ sort: 12
 > kind: start
 > blurb: Tell us about your project.
 
-1. Open the contact section and fill the form: your name, email, project name, project stage and budget range.
-2. Add the chain, the services you want, your launch date and a message if you know them.
-3. Press **Start a Project**. We email you a confirmation with your reference.
+1. Open the contact section and fill the first step: your name, email, project name, project stage and budget range. Press **Continue**.
+2. Add the chain, the services you want, your launch date and a message if you know them. You may leave these empty.
+3. Press **Start a Project**. You see your reference and what happens next, and we email you a confirmation.
+
+> Tip: The free planning tools (launch readiness, launch timeline, unlock schedule) have a **Send this plan to TokenRocket** button. Your plan then comes with the form.
 
 > Tip: not ready to send? Press **Save and finish later** and we email you a link to pick it up again.
 

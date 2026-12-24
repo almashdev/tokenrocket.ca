@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { longDate } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Results reports" }
+
 export interface Desk { remind_days: number; rows: Array<{ project_id: string; number: string; project: string; status: string; lead: string | null; mine: boolean | null; last_week: string | null; last_at: string | null; reports: number; draft: boolean; due: boolean }> }
 // Weekly results reports across every project under way: which are due, which have a draft waiting.
 export default async function ClientReportsDesk({ searchParams }: { searchParams: Q }) {

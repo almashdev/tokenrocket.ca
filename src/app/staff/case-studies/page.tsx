@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { CASE_STATUS, type CaseList } from "@/features/case-studies/staff"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Case studies" }
+
 // Case studies from delivered projects: start one, follow the client's answer, publish (Admin).
 export default async function CaseStudies({ searchParams }: { searchParams: Q }) {
   const [r, q] = await Promise.all([door<CaseList>("staff_read", "case_studies"), searchParams])

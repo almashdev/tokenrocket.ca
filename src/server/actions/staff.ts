@@ -7,6 +7,7 @@ import { socialDecideInput } from "@almash/kit/social/model"
 import { door, doorAction } from "../staff-session"
 import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email"
 import { DbError } from "@/lib/db/repo"
+import { freshSite } from "@/lib/site"
 import { investorDeps } from "../investor"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
@@ -26,6 +27,7 @@ export async function act(form: FormData): Promise<void> {
     else params[key] = typeof params[key] === "string" ? `${params[key] as string},${v}` : v   // a group of tick boxes arrives as one comma list
   }
   const r = NAMES.test(name) ? await doorAction(call, name, params) : { ok: false as const, message: "That action is not available." }
+  if (r.ok && /^(page|plan)_/.test(name)) freshSite()   // a personal page goes on or off the site's lists at once
   revalidatePath(back.split("?")[0]!)
   const sep = back.includes("?") ? "&" : "?"
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)

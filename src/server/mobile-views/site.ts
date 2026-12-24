@@ -25,8 +25,10 @@ import { refuse, view, type Ctx } from './index';
 import { POW_S, newQuestion, rightAnswer } from './bot-check-logic';
 import { toolActions, toolDoc, toolsDoc } from './site-tools';
 import { workPages } from '@/lib/pages';
+import { handleOf, photoUrl } from '@/lib/team';
 import { publicCase } from '../case-studies';
-import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
+import { publicPage } from '../personal-page';
+import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, personDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
@@ -43,6 +45,7 @@ pub('/services/:slug', async (c) => {
   return serviceDoc(s, v, await seoSpokes(v.slug).catch(() => []));
 });
 pub('/about', async () => aboutDoc(await site()));
+pub('/p/:handle', async (c) => { const h = handleOf(par(c, 'handle')), [s, d] = await Promise.all([site(), h ? publicPage(h) : null]); return d ? personDoc(s, d, d.photo_key ? env.appUrl + photoUrl(d.handle, d.photo_key) : null) : gone(); });
 pub('/faq', async () => faqDoc(await site()));
 pub('/how-we-work', async () => howDoc());
 pub('/privacy', async () => legalDoc((await site()).legal.find((l) => l.code === 'privacy')) ?? gone());
@@ -128,7 +131,8 @@ async function gate(c: Ctx, what: string, max: number): Promise<void> {
 pub('/contact', async (c) => {
   const s = await site(), t = c.query.get('continue') ?? '';
   const draft = /^[0-9a-f]{64}$/.test(t) ? await rpc<Record<string, unknown> | null>('draft_read', { p_token: t }).catch(() => null) : null;
-  return contactDoc(s, { draft, token: !!t, plan: planOf({ tool: c.query.get('plan'), query: c.query.get('inputs') }), service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
+  const who = handleOf(c.query.get('page'));
+  return contactDoc(s, { draft, page: who ? await publicPage(who) : null, token: !!t, plan: planOf({ tool: c.query.get('plan'), query: c.query.get('inputs') }), service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
 }, {
   // the bot check's question for one form; the app answers it with the send or the save
   check: async () => (env.sessionSecret ? { reload: false, ...newQuestion(env.sessionSecret) } : refuse('refused', 'The form is not ready on this server yet.', 503)),
@@ -136,7 +140,8 @@ pub('/contact', async (c) => {
     await gate(c, 'enq', 5);
     const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';
     const p = { ...enquiryParams(c.body), form, path: pageField(c.body.path, 200) ?? '/contact', referrer: 'tokenrocket-app', consent_marketing: c.body.consent === true };
-    const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>('capture_enquiry', { p, p_rate_key: c.ip, p_country: country(c) });
+    const page = handleOf(c.body.page);   // the form of a personal page: the enquiry is that person's
+    const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>(page ? 'page_lead' : 'capture_enquiry', { p: page ? { ...p, page } : p, p_rate_key: c.ip, p_country: country(c) });
     if (!r.ok) return refuse(r.code === 'rate' ? 'rate' : 'refused', r.message ?? 'We could not save your enquiry just now. Your answers are still here: try again.', r.code === 'rate' ? 429 : 422);
     if (!r.duplicate) await kickEmail();
     return { message: `Sent! We'll be in touch. ${r.number && r.number !== 'TR-0' ? `Your reference is ${r.number}. ` : ''}We have emailed you a confirmation with a link to view your request.`, reload: false };

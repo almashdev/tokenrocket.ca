@@ -1,4 +1,5 @@
-import { cases, publicReviews, type SiteData } from './site-types.ts';
+import { cases, publicReviews, team, type SiteData } from './site-types.ts';
+import { personInfo } from './team.ts';
 import { PLAYBOOKS, PLAYBOOKS_PATH, datesOf, newestUpdate, playbookPath } from '../features/playbooks/index.ts';
 
 // Every indexable page with its own title and description: the sitemap, llms.txt and the meta unit test read this list.
@@ -37,13 +38,16 @@ export const workPages = (s: Pick<SiteData, 'case_studies' | 'reviews'>): PageIn
   ...(cases(s).length ? [{ ...CASES_PAGE, lastmod: cases(s).map((c) => c.updated_at).sort().at(-1) }] : []), ...(publicReviews(s) ? [{ ...REVIEWS_PAGE, lastmod: publicReviews(s)!.rows[0]?.at ?? null }] : []),
   ...cases(s).map((c) => ({ path: `/case-studies/${c.slug}`, label: c.title, title: c.title, description: caseSummary(c.challenge), lastmod: c.updated_at }))];
 
+/** The personal pages, listed only while they are live (REQ-115). */
+export const teamPages = (s: Pick<SiteData, 'team'>): PageInfo[] => team(s).map(personInfo);
+
 export function allPages(s: SiteData): PageInfo[] {
   const at = s.content_at;
   return [
     ...FIXED_PAGES.map((p) => ({ ...p, lastmod: p.path === '/privacy' || p.path === '/terms' ? s.legal.find((l) => `/${l.code}` === p.path)?.published_at ?? at : p.path === PLAYBOOKS_PATH ? newestUpdate() : at })),
     ...s.services.map((v) => ({ path: `/services/${v.slug}`, label: v.title, title: v.seo_title, description: v.seo_description, lastmod: v.updated_at })),
     ...PLAYBOOKS.map((p) => ({ path: playbookPath(p.slug), label: p.label, title: p.title, description: p.description, lastmod: datesOf(p.slug).updated })),
-    ...workPages(s)
+    ...workPages(s), ...teamPages(s)
   ];
 }
 export const pageInfo = (path: string): PageInfo => FIXED_PAGES.find((p) => p.path === path)!;

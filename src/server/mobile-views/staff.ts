@@ -6,7 +6,7 @@ import { staffAction } from '@almash/kit/chat';
 import { figureRows } from '@/features/reports/rows';
 import { DbError } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { freshSite } from '@/lib/site';
+import { freshSite, site as siteData } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
 import { staffDbFor } from '../chat';
@@ -15,10 +15,11 @@ import { refuse, view, type Ctx } from './index';
 import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
 import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
-import { bugShots, staffFile } from './staff-files';
+import { bugShots, staffFile, staffFileLink } from './staff-files';
 import { doorParams } from './staff-views';
 import { findInDoc } from './find-in-doc';
 import { sendBugReport } from './staff-bug';
+import { savePagePhoto, type MyPage } from '../personal-page';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
 // act is one of the page's Do forms: the same door name, call (staff_do, or admin_do where the page says admin) and
@@ -179,6 +180,13 @@ const site = (run: (c: Ctx) => Promise<ActResult>) => async (c: Ctx) => { const 
 staff('/staff/case-studies/:id', async (c) => V.caseStudy(await read(c, 'case_study', { id: uuid(c) })), {
   case_save: act('case_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { id: uuid(c), title: g('title'), challenge: g('challenge'), work: g('work'), quote: g('quote'), quote_by: g('quote_by'), figures: Object.keys(b).filter((k) => k.startsWith('fig:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)).filter((x) => UUID.test(x)).slice(0, 12) }; } }),
   case_send: async (c) => { const r = await act('case_send')(c); await kickEmail().catch(() => undefined); return r; }, case_take_back: act('case_take_back'), case_publish: site(act('case_publish', { call: 'admin_do' })), case_unpublish: site(act('case_unpublish', { call: 'admin_do' })) });
+const photoAct = (file: (c: Ctx) => unknown) => async (c: Ctx): Promise<ActResult> => { const r = await savePagePhoto(me(c).id, file(c)); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message, 422); };
+staff('/staff/my-page', async (c) => {
+  const [my, who, s] = await Promise.all([read<MyPage>(c, 'my_page'), read<{ name: string }>(c, 'whoami'), siteData()]);
+  return V.myPage(my, who, s.services, my.page?.photo_key ? await staffFileLink(me(c), `/staff/my-page/photo?v=${my.page.photo_key.replace(/^.*\//, '')}`) : null);
+}, {
+  page_save: site(act('page_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { handle: g('handle'), name: g('name'), headline: g('headline'), bio: g('bio'), items: Object.keys(b).filter((k) => k.startsWith('svc:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)) }; } })),
+  page_publish: site(act('page_publish')), page_domain: site(act('page_domain')), photo: photoAct((c) => c.body.file), photo_remove: photoAct(() => null) });
 staff('/staff/reviews', async (c) => V.reviews(await read(c, 'reviews')), { review_ask: act('review_ask'), review_decide: act('review_decide', { call: 'admin_do' }) });
 staff('/staff/social', async (c) => {
   const m = c.query.get('month') ?? '';

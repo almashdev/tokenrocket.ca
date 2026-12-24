@@ -27,6 +27,13 @@ test('alerts: params match the website form (switch is on, roles are one list)',
   assert.equal(B.alertParams({ rule: 'r', enabled: false, tier: 'normal' }).enabled, undefined);
   assert.deepEqual(B.alertParams({ rule: 'r', fixed: true, tier_fixed: 'urgent', who_admin: true }), { rule: 'r', enabled: 'on', tier: 'urgent', who: 'admin' });
 });
+test('personal pages: take down asks a reason, the full page is given or ended, never sold', () => {
+  const x = { subject: 's1', handle: 'jordan-lee', name: 'Jordan Lee', staff: 'Jordan', live: true, taken_down: false, reason: null, domain: null, domain_live: false, full: false, until: null, leads: 2, updated_at: '2026-12-24T00:00:00Z' };
+  const d = B.pagesDoc({ rows: [x, { ...x, handle: 'max', live: false, taken_down: true, reason: 'An old photo.', full: true }] }, null);
+  assert.deepEqual(acts(d), ['page_takedown', 'plan_grant', 'page_takedown', 'plan_grant_end']);
+  assert.ok(!/paid|upgrade|price/i.test(JSON.stringify(d))); noDash(d);
+  assert.equal(B.pagesDoc({ rows: [x] }, 'nobody').blocks.length, 2);
+});
 test('settings: scalar is one line, list is a long field, email rules listed', () => {
   const d = B.settingsDoc([{ key: 'a', value: 'x', grp: 'seo', label: 'A', is_public: true }, { key: 'b', value: [1], grp: 'seo', label: 'B', is_public: false }], [{ template: 'staff_x', label: null, default: 'digest', mine: null, locked: false }], null);
   const f = forms(d).map((b) => (b as Extract<Block, { t: 'form' }>).fields[0]!.kind);

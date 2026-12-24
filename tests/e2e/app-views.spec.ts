@@ -76,7 +76,7 @@ async function staffToken(page: import('@playwright/test').Page, role: string): 
 const src = (f: string) => readFileSync(new URL(`../../apps/tokenrocket-native/${f}`, import.meta.url), 'utf8');
 const SCREENS = ['site', 'account', 'staff'].flatMap((k) => [...src(`src/routes-${k}.ts`).matchAll(/^ {2,}\[?\['(\/[^']*)'|, \['(\/[^']*)'/gm)].map((m) => (m[1] ?? m[2])!)).concat('/admin', '/admin/*');
 // a public page with no screen of its own is drawn by the generic one
-const PUBLIC = /^\/(services|cost|compare|crypto|crypto-list|in|notes|about|faq|how-we-work|privacy|terms|cancellation-policy|careers|guide|more|search|tools|playbooks|case-studies|reviews)(\/|$)/;
+const PUBLIC = /^\/(services|cost|compare|crypto|crypto-list|in|notes|about|faq|how-we-work|privacy|terms|cancellation-policy|careers|guide|more|search|tools|playbooks|case-studies|reviews|p)(\/|$)/;
 const matches = (route: string, path: string): boolean => { const a = route.split('/').filter(Boolean), b = path.split('/').filter(Boolean), star = a.at(-1) === '*'; return (star ? b.length >= a.length - 1 : a.length === b.length) && a.every((s, i) => s === '*' || s.startsWith(':') || s === b[i]); };
 const hasScreen = (p: string) => PUBLIC.test(p) || SCREENS.some((r) => matches(r, p));
 const CUSTOM = new Set([...src('src/ViewScreen.tsx').matchAll(/^ {4}['"]?([a-z-]+)['"]?: \(/gm)].map((m) => m[1]!));
@@ -231,10 +231,25 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   sql(`update app.setting set value = '1' where key = 'reviews.minimum_to_show'; insert into app.review (project_id, client_id, status, rating, body, received_at, token_sha256) select id, client_id, 'published', 5, 'They kept every date.', now(), repeat('9', 64) from app.project where id = '${project}'`);
   await submit(story, 'case_publish', {}, admin);
 
+  // a sales person's own page, with a photo, on the site; the contact form opened from it gives them the lead
+  const clearPages = () => sql(`delete from app.personal_page where handle = 'sam-phone' or subject = (select owner_id from app.lead where email = '${email}')`);
+  clearPages();
+  await submit('/staff/my-page', 'page_save', { name: 'Sam Example', handle: 'sam-phone', headline: 'Launch plans', bio: 'I plan launches with small teams.', 'svc:community-growth': true }, sales);
+  const photo = await upload('/staff/my-page', 'photo', {}, ['file', 'me.png', 'image/png', png], sales);
+  expect(photo.body.ok, photo.body.error).toBe(true);
+  const preview = inside((await open('/staff/my-page', sales)).blocks).find((b) => b.t === 'image');
+  expect((await fetch(new URL(preview?.t === 'image' ? preview.src : '', base()))).status, 'the photo opens before the page is published').toBe(200);
+  await submit('/staff/my-page', 'page_publish', {}, sales);
+  const ask = (await api('POST', '/v/contact?act=check', null, {})).body.data as { question: string; bits: number };
+  const solved = await solve(ask.question, ask.bits);
+  await new Promise((r) => setTimeout(r, 2200));
+  await submit('/contact?page=sam-phone', 'send', { ...enquiry, email: `page-${email}` }, null, { install, question: ask.question, answer: solved });
+  expect(sql(`select source || ' ' || (owner_id = (select subject from app.personal_page where handle = 'sam-phone')) from app.lead where email = 'page-${email}'`)).toBe('page:sam-phone true');
+
   // the walk: from what each portal opens with, through every link
   const site = (p: string) => !/^\/(staff|admin|account|investor)(\/|$|\?)/.test(p), area = (a: string) => (p: string) => new RegExp(`^/${a}(/|$|\\?)`).test(p);
   const roles: Array<[string, string | null, string[], (p: string) => boolean]> = [
-    ['visitor', null, ['/', '/more', '/services', '/contact', '/crypto', '/crypto-list/a', '/in', '/notes', '/services/token-launch-strategy/base', '/cost/token-launch-strategy/base', '/compare/chains/base-vs-solana/token-launch-strategy', '/compare/in-house-vs-agency/token-launch-strategy/base', '/search?q=launch', '/investor/sign-in', '/account/delete', '/unsubscribe', '/review/not-a-link', '/tools', '/playbooks', '/case-studies', '/reviews', approve, proposal, pay, `/my-request/${sql(`select data->>'token' from app.email_job where code = 'enquiry_received' and to_address = '${email}' limit 1`)}`], site],
+    ['visitor', null, ['/', '/more', '/p/sam-phone', '/services', '/contact', '/crypto', '/crypto-list/a', '/in', '/notes', '/services/token-launch-strategy/base', '/cost/token-launch-strategy/base', '/compare/chains/base-vs-solana/token-launch-strategy', '/compare/in-house-vs-agency/token-launch-strategy/base', '/search?q=launch', '/investor/sign-in', '/account/delete', '/unsubscribe', '/review/not-a-link', '/tools', '/playbooks', '/case-studies', '/reviews', approve, proposal, pay, `/my-request/${sql(`select data->>'token' from app.email_job where code = 'enquiry_received' and to_address = '${email}' limit 1`)}`], site],
     ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile'], area('account')],
     ['investor', investor!, ['/investor', '/investor/documents', '/investor/updates'], area('investor')],
     ['admin', admin, ['/staff', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
@@ -259,6 +274,7 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   for (const [role, token, w] of walks) problems.push(...(await actionsAnswer(w, token)).map((p) => `${role} action ${p}`));
   expect(problems).toEqual([]);
   // the next test starts with nothing published
+  clearPages();
   sql(`delete from app.review where project_id = '${project}'; update app.setting set value = '${least}' where key = 'reviews.minimum_to_show'`);
   expect(sql(`select status from app.case_study where project_id = '${project}'`), 'the walk pressed "Take it off the site"').not.toBe('published');
 

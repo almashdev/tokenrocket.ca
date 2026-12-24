@@ -22,6 +22,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
 | **Team** | Who is on staff and their role |
+| **Personal pages** | The public page of each person in Sales |
 | **Audit** | Every sensitive change, by person |
 | **Site health** | Schema, emails, browser errors and problem reports |
 | **Self-healing** | What the site fixed by itself, and what needs you |
@@ -124,6 +125,14 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 | Base | 30 |
 | Tron | 20 |
 | Solana | 32 (finalized) |
+
+## Personal pages {#personal-pages}
+> blurb: Take a page down, or give someone the full page.
+
+1. Open **Personal pages**. Each page shows who it belongs to, if it is published and how many enquiries came from it.
+2. To take one down, write the reason and press **Take it down**. It is off the site at once and the person reads the reason. **Allow it again** lets them publish it again.
+3. **Give the full page** adds the person's own domain, no limit on services and no "Powered by TokenRocket" line. Choose an end date or leave it empty. **End the full page** stops it.
+4. Own domains stay off until the server is ready for them: the setting is under Personal pages in **Settings**.
 
 ## Projects, refunds and clients {#projects-admin}
 > blurb: Delivery leads, cancellations, approvals, accounts.

@@ -8,6 +8,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "Press Ctrl+K or Find to jump to a page, a lead, a client, a project or an invoice.",
       "Results reports: the delivery lead sends each client the week's figures, each with its source.",
       "Case studies: write one from a delivered project, send it to the client, and an Admin publishes it.",
+      "My page (Sales): publish a page about you. Enquiries from it are your leads.",
       "A lead shows the plan the visitor made with our free tools.",
       "Settings are in sections with a search and one Save for each section."
     ] },

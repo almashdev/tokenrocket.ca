@@ -4,6 +4,7 @@ import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/nati
 import { money } from '../../lib/money.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
+import { FULL_PAGE, pageState, type PageRow } from '../../features/personal-page/admin.ts';
 import { emailName } from '../../features/portal/settings-model.ts';
 
 export const KINDS: Array<[string, string]> = [['terms', 'Terms'], ['policy', 'Policy'], ['insurance', 'Insurance'], ['registration', 'Registration'], ['contract', 'Contract'], ['other', 'Other']];
@@ -34,7 +35,7 @@ export const PAGES: Record<string, Array<[string, string, string]>> = {
   overview: [['/admin/settings', 'Settings', 'Everything an Admin may change without a deploy'], ['/admin/investors', 'Investors', 'Documents library and the people let into the investor portal'], ['/admin/academy', 'Academy setup', 'Pass mark, gate, lessons and quizzes'], ['/admin/deck', 'Investor deck', 'The slides and updates'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   money: [['/admin/wallets', 'Wallets', 'Where clients pay, and which coins are offered'], ['/admin/prices', 'Prices', 'Packages and add-ons that proposals are written from']],
   content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
-  team: [['/admin/team', 'Team', 'People and roles'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
+  team: [['/admin/team', 'Team', 'People and roles'], ['/admin/pages', 'Personal pages', 'The public page of each person: take one down or give it the full page'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
 const TITLE: Record<string, string> = { overview: 'Overview', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
@@ -110,6 +111,24 @@ export function notesAdminDoc(r: { rows: NoteRow[] }, q: string | null, writer: 
   for (const x of rows) { const on = x.status === 'published'; blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.title }, { t: 'kv', rows: [['Status', on ? 'Live' : 'Taken down'], ['Written', x.source === 'seed' ? 'By hand' : 'By the model'], ['Published', x.published_at ? when(x.published_at) : 'never']] },
     { t: 'button', label: on ? 'Take down' : 'Publish', kind: 'quiet', act: act('note_set', on ? 'Take down' : 'Publish', { kind: on ? 'danger' : undefined, params: { slug: x.slug, live: on ? 'off' : 'on' }, confirm: on ? `Take "${x.title}" off the site?` : `Publish "${x.title}"?` }) }] }); }
   return { title: 'Notes', blocks, search: true, path: '/admin/notes' };
+}
+
+// ---------------------------------------------------------------- personal pages (REQ-115)
+export function pagesDoc(r: { rows: PageRow[] }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((x) => has(q, x.name, x.staff, x.handle)), blocks: Block[] = [{ t: 'quiet', text: `People in Sales write their own page under My page. ${FULL_PAGE}` }];
+  if (!rows.length) blocks.push(list([], q ? 'No page matches that search.' : 'Nobody has written a page yet.'));
+  for (const x of rows) {
+    const st = pageState(x), at = `/p/${x.handle}`;
+    blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.name }, { t: 'badges', items: [{ text: st.text, tone: st.tone === 'hot' ? 'bad' : st.tone === 'ok' ? 'ok' : undefined }] },
+      { t: 'kv', rows: [['Person', x.staff], ['Address', at], ...(x.taken_down ? [['Reason', x.reason ?? '']] as Array<[string, string]> : []), ['Enquiries from it', String(x.leads)], ['Full page', x.full ? (x.until ? `Until ${when(x.until)}` : 'Yes, with no end date') : 'No'],
+        ...(x.domain ? [['Own domain', `${x.domain}${x.domain_live ? '' : ' (not working yet)'}`]] as Array<[string, string]> : []), ['Changed', when(x.updated_at)]] },
+      ...(x.live ? [{ t: 'button', label: 'See the page', to: at, kind: 'quiet' } as Block] : []),
+      x.taken_down ? { t: 'button', label: 'Allow it again', kind: 'quiet', act: act('page_takedown', 'Allow it again', { params: { handle: x.handle, on: 'false' } }) }
+        : form(`down-${x.handle}`, [txt('reason', 'Reason (the person reads it)', '', { required: true })], act('page_takedown', 'Take it down', { kind: 'danger', params: { handle: x.handle, on: 'true' } })),
+      x.full ? { t: 'button', label: 'End the full page', kind: 'quiet', act: act('plan_grant_end', 'End the full page', { params: { subject: x.subject }, confirm: `End the full page of ${x.name}?` }) }
+        : form(`full-${x.handle}`, [{ id: 'until', kind: 'date', label: 'Until (empty: no end)', value: '' }, txt('note', 'Note (optional)')], act('plan_grant', 'Give the full page', { params: { subject: x.subject } }))] });
+  }
+  return { title: 'Personal pages', blocks, search: true, path: '/admin/pages' };
 }
 
 // ---------------------------------------------------------------- redirects

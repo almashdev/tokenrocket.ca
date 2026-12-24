@@ -9,6 +9,7 @@ import { refuse, view, type Ctx } from './index';
 import { mobileDoor } from './staff-auth';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
+import { freshSite } from '@/lib/site';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
@@ -84,6 +85,8 @@ plainView('/admin/notes', (c) => read<{ rows: B.NoteRow[] }>(c, 'notes'), (r, c)
 plainView('/admin/redirects', (c) => read<Parameters<typeof B.redirectsDoc>[0]>(c, 'redirects'), (r, c) => B.redirectsDoc(r, q(c)), {
   redirect_save: door('redirect_save', (b) => ({ from: str(b.from), to: str(b.to), code: Number.parseInt(str(b.code) || '301', 10) })),
   redirect_delete: door('redirect_delete', (b) => ({ from: str(b.from) }), 'The redirect is removed.') });
+const paged = (name: string) => async (c: Ctx): Promise<ActResult> => { const r = await door(name)(c); freshSite(); return r; };   // the site's team list is read afresh
+plainView('/admin/pages', (c) => read<Parameters<typeof B.pagesDoc>[0]>(c, 'pages'), (r, c) => B.pagesDoc(r, q(c)), { page_takedown: paged('page_takedown'), plan_grant: paged('plan_grant'), plan_grant_end: paged('plan_grant_end') });
 plainView('/admin/wallets', (c) => read<B.Wallets>(c, 'wallets', {}), (w) => B.walletsDoc(w), {
   wallet_save: door('wallet_save', (b) => ({ chain: str(b.chain), address: str(b.address), label: str(b.label), xpub: str(b.xpub) })),
   wallet_retire: door('wallet_retire', (b) => ({ id: str(b.id) }), 'The wallet is no longer used.'),

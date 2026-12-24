@@ -136,6 +136,11 @@ export interface RpcFunctions {
   notify_digest_sweep: [];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];
+  page_domain_result: ['p'];
+  page_domains_due: [];
+  page_host_allowed: ['p_host'];
+  page_lead: ['p', 'p_rate_key', 'p_country'];
+  page_public: ['p'];
   pdf_job_claim: ['p_limit'];
   pdf_job_done: ['p_id', 'p_document'];
   pdf_job_failed: ['p_id', 'p_error'];

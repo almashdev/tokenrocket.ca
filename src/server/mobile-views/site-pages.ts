@@ -6,11 +6,13 @@ import type { PublicCase } from '../case-studies.ts';
 import { figureText, numText, sourceText } from '../../features/account/reports.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
 import { planOf, type Plan } from '../../features/tools/plan.ts';
-import { cases, list as settingList, options, publicReviews, setting, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
+import { cases, list as settingList, options, publicReviews, setting, team, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
 import { PLAYBOOKS, PLAYBOOKS_PATH, TOPICS, datesOf, minutesOf, named, playbookBySlug, playbookPath, playbooksForService, sourcesOf } from '../../features/playbooks/index.ts';
 import { DISCLAIMER, LIBRARY_LEAD, longDay } from '../../features/playbooks/words.ts';
 import type { Playbook } from '../../features/playbooks/types.ts';
 import { allPages } from '../../lib/pages.ts';
+import { firstName } from '../../lib/team.ts';
+import { pagePath, type PersonalPageData } from '@almash/kit/personal-page/model';
 import { coinBySlug, letterFacts } from '../../lib/seo-grid/crypto.ts';
 import { PLACES_LEAD, type PlaceHub } from '../../lib/seo-grid/hub.ts';
 import { RULES_GUIDE } from '../../lib/seo-grid/rules.ts';
@@ -145,6 +147,18 @@ export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string
 }
 
 // ---- plain pages ----------------------------------------------------------------------------------------------------------
+/** A personal page (REQ-115). The form is the contact screen's own one, sent to this person. */
+export function personDoc(s: SiteData, d: PersonalPageData, photo: string | null): ViewDoc {
+  const first = firstName(d.name);
+  return doc(d.name, pagePath(d.handle), [
+    kicker('Our team'),
+    ...(photo ? [{ t: 'image', src: photo, alt: d.name, ratio: 1 } as Block] : []),
+    ...(d.headline ? [{ t: 'h2', text: d.headline } as Block] : []), ...(d.bio ? [{ t: 'p', text: d.bio } as Block] : []),
+    link(`Write to ${first}`, `/contact?page=${d.handle}`, 'primary'),
+    ...(d.items.length ? [{ t: 'h2', text: `What ${first} works on` }, { t: 'list', items: s.services.filter((v) => d.items.includes(v.slug)).map((v) => ({ id: v.slug, title: v.title, detail: v.summary, to: `/services/${v.slug}` })) }] as Block[] : []),
+    ...(d.badge ? [{ t: 'quiet', text: 'Powered by TokenRocket' } as Block] : [])
+  ]);
+}
 export function aboutDoc(s: SiteData): ViewDoc {
   return doc('About TokenRocket', '/about', [
     kicker('About'),
@@ -156,6 +170,7 @@ export function aboutDoc(s: SiteData): ViewDoc {
     { t: 'p', text: 'We do not give financial, investment or legal advice, and we do not market projects we believe mislead their community. You stay responsible for your token, its legal status and your claims; we tell you plainly when something we see puts that at risk.' },
     { t: 'h2', text: 'Who we are' },
     { t: 'p', text: 'TokenRocket is part of Almash Corp, a Toronto company working with teams worldwide.' },
+    ...(team(s).length ? [{ t: 'h2', text: 'Meet the team' }, { t: 'list', items: team(s).map((m) => ({ id: m.handle, title: m.name, detail: m.headline ?? undefined, to: pagePath(m.handle) })) }] as Block[] : []),
     { t: 'chips', items: [{ label: 'FAQ', to: '/faq' }, { label: 'Client guide', to: '/guide' }, { label: 'Start a project', to: '/contact' }] }
   ]);
 }
@@ -215,18 +230,20 @@ export function careersDoc(roles: RoleRow[], reachable: boolean, central: string
 }
 
 // ---- contact --------------------------------------------------------------------------------------------------------------
-export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string; plan?: Plan | null }): ViewDoc {
+export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string; plan?: Plan | null; page?: PersonalPageData | null }): ViewDoc {
   const tg = telegramUrl(s), desk = setting(s, 'contact.desk_email');
   const initial: Record<string, unknown> = o.draft ?? (o.chain ? { chain: o.chain } : {});
   const plan = o.plan ?? planOf(o.draft?.plan);
   const slug = typeof o.draft?.service_slug === 'string' ? (o.draft.service_slug as string) : s.services.some((v) => v.slug === o.service) ? o.service : undefined;
+  const form = enquiryForm(s, initial, slug, plan), person = o.page?.handle;
   return doc('Ready to Launch Properly?', '/contact', [
     kicker('Contact'),
     { t: 'p', text: `Let's talk about your project. Fill out the form and we'll get back to you ${setting(s, 'contact.reply_promise')}.` },
     ...(tg ? [link('Message us on Telegram', tg)] : []), ...(desk ? [link(`Or email ${desk}`, `mailto:${desk}`)] : []), link('Live chat', '/chat'),
     ...(o.token ? [{ t: 'note', tone: o.draft ? 'ok' : 'warn', text: o.draft ? 'Welcome back. Your saved answers are in the form below.' : 'That link has expired or was already used up. Please fill in the form again.' } as Block] : []),
     ...(plan ? [{ t: 'panel', title: `Your plan goes with it. ${plan.title}`, blocks: [{ t: 'bullets', items: plan.lines.slice(0, 6) }] } as Block] : []),
-    enquiryForm(s, initial, slug, plan), ...formEnd(s)
+    ...(o.page ? [{ t: 'note', tone: 'accent', text: `Your message goes straight to ${o.page.name}.` } as Block] : []),
+    person ? { ...form, submit: { ...form.submit, params: { ...form.submit.params, page: person } } } : form, ...formEnd(s)
   ]);
 }
 

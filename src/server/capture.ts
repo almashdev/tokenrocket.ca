@@ -1,8 +1,10 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
+import { readPageRef } from '@almash/kit/personal-page/model';
 import { verifyTurnstile } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
+import { handleOf } from '@/lib/team';
 import { planOf } from '@/features/tools/plan';
 import { clientIp, countryOf, rateKey } from './request';
 
@@ -26,5 +28,10 @@ export async function captureEnquiry(body: unknown, headers: Headers): Promise<C
   p.consent_marketing = b.consent_marketing === true;
   const ref = /(?:^|;\s*)tr_ref=([A-Z0-9]{6,12})(?:;|$)/.exec(headers.get('cookie') ?? '')?.[1];
   if (ref) p.ref = ref;
-  return rpc<CaptureResult>('capture_enquiry', { p, p_rate_key: await rateKey(headers), p_country: countryOf(headers) });
+  const who = { p_rate_key: await rateKey(headers), p_country: countryOf(headers) };
+  // the form on a personal page; any other form still goes to the person whose page sent the visitor (the cookie ak_page)
+  const person = handleOf(b.page);
+  if (person) return rpc<CaptureResult>('page_lead', { p: { ...p, page: person }, ...who });
+  const sentBy = readPageRef(headers.get('cookie'));
+  return rpc<CaptureResult>('capture_enquiry', { p: sentBy ? { ...p, page: sentBy } : p, ...who });
 }

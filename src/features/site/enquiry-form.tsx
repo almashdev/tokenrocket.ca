@@ -14,12 +14,14 @@ import type { Option } from "@/lib/site-types"
 export interface EnquiryFormProps {
   stages: Option[]; budgets: Option[]; chains: string[]; heardFrom: string[]
   services: Array<{ slug: string; title: string }>
-  form: "home" | "contact" | "service"; serviceSlug?: string
+  form: "home" | "contact" | "service" | "page"; serviceSlug?: string
   note: string; replyPromise: string; turnstileKey?: string; nonce?: string
   /** A saved draft opened from the continue email. */
   initial?: Record<string, unknown>
   /** The result of a planning tool that goes with the enquiry. The server works it out again from the inputs. */
   plan?: { tool: string; title: string; query: string }
+  /** The form on a personal page: the enquiry goes to that person. */
+  page?: { handle: string; first: string }
 }
 type Status = "idle" | "sending" | "sent" | "error"
 interface Turnstile { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void }
@@ -95,7 +97,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
     const fail = (m: string) => { setProblem(m); setStatus("error"); token.current = ""; if (widget.current) turnstile()?.reset(widget.current) }
     try {
       const res = await fetch("/api/capture", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...f, services, plan: p.plan && { tool: p.plan.tool, query: p.plan.query }, consent_marketing: consent, form: p.form, service_slug: p.serviceSlug, turnstile: token.current || undefined, visitor: read("tr_vid"), sid: read("tr_sid"), path: window.location.pathname, referrer: document.referrer.slice(0, 300) }) })
+        body: JSON.stringify({ ...f, services, plan: p.plan && { tool: p.plan.tool, query: p.plan.query }, consent_marketing: consent, form: p.form, page: p.page?.handle, service_slug: p.serviceSlug, turnstile: token.current || undefined, visitor: read("tr_vid"), sid: read("tr_sid"), path: window.location.pathname, referrer: document.referrer.slice(0, 300) }) })
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; number?: string }
       if (!res.ok || !j.ok) { fail(j.message ?? "Something went wrong. Your answers are still here: try again."); return }
       setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } })
@@ -117,11 +119,11 @@ export function EnquiryForm(p: EnquiryFormProps) {
   if (status === "sent") {
     return (
       <div ref={done} tabIndex={-1} role="status" className="lg:col-span-3 p-6 rounded-xl bg-white/[0.04] border border-red-600/40 space-y-4 outline-none">
-        <p className="text-xl font-sans font-bold text-white">Sent! We{"'"}ll be in touch.</p>
+        <p className="text-xl font-sans font-bold text-white">Sent! {p.page ? `${p.page.first} will` : "We'll"} be in touch.</p>
         <p className="text-white/80 font-mono text-sm leading-relaxed">{number && number !== "TR-0" ? <>Your reference is <strong className="text-white">{number}</strong>. </> : ""}We have emailed you a confirmation with a link to view your request. If it is not there in a few minutes, look in your spam folder.</p>
         <div className="space-y-2"><p className="font-sans font-bold text-white">What happens next</p>
           <ol className="list-decimal pl-5 space-y-1 text-sm text-white/80 font-mono leading-relaxed">
-            <li>A person from our team reads it and replies by email {p.replyPromise}.</li>
+            <li>{p.page?.first ?? "A person from our team"} reads it and replies by email {p.replyPromise}.</li>
             <li>We ask what we still need to know, then send one written proposal with the work, the milestones and the price.</li>
             <li>Nothing starts and nothing is owed until you sign it online.</li>
           </ol></div>

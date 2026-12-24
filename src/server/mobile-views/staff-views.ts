@@ -13,6 +13,8 @@ import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { waitWords } from '../../features/portal/wait.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { htmlBlocks } from './site-text.ts';
+import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
+import { verifyName } from '@almash/kit/personal-page/domains';
 
 type R = Record<string, unknown>;
 export const STAFF = '/staff';
@@ -623,9 +625,23 @@ export function caseStudy(c: StaffCase): ViewDoc {
       ...pickList(c).map((f): Field => ({ id: `fig:${f.id}`, kind: 'switch', label: `${f.label}: ${f.text} (${f.week})`, value: picked.has(f.id) }))], a('case_save', 'Save draft', { id: c.id }))]) : section('The text', [{ t: 'h3', text: c.title }, { t: 'p', text: c.challenge }, { t: 'p', text: c.work }, c.quote ? { t: 'p', text: c.quote } : null])]);
 }
 
+/** My page (REQ-115): the website's editor (src/app/staff/my-page). A service is one switch, `svc:<slug>`. */
+export function myPage(my: PersonalPageMine & { domain_target: string }, me: { name: string }, services: Array<{ slug: string; title: string }>, photo: string | null): ViewDoc {
+  const p = my.page, dom = p?.domain;
+  return doc('My page', '/staff/my-page', ([{ t: 'quiet', text: 'Your own page on the site, with the enquiry form. An enquiry sent from it is your lead at once.' },
+    my.on ? null : { t: 'note', tone: 'warn', text: 'Personal pages are switched off right now. Ask an Admin.' },
+    p?.taken_down ? { t: 'note', tone: 'bad', text: `An Admin took your page down: ${p.taken_down_reason}. Change it, then ask them to allow it again.` } : null,
+    p ? section('On the site', [{ t: 'badges', items: [{ text: p.live ? 'Published' : 'Not published', tone: p.live ? 'ok' : undefined }] },
+      p.taken_down ? null : btn(p.status === 'live' ? a('page_publish', 'Take it off the site', { live: 'off' }) : a('page_publish', 'Publish my page', { live: 'on' }, 'primary')), p.live ? go('See my page', pagePath(p.handle)) : null]) : null,
+    section('The text', [form('page', [txt('name', 'Name', { value: p?.name ?? me.name, required: true }), txt('handle', 'Address after tokenrocket.ca/p/', { value: p?.handle ?? suggestHandle(me.name), required: true }), txt('headline', 'Headline (one line, up to 100 characters)', { value: p?.headline ?? '' }),
+      txt('bio', 'About you (up to 800 characters)', { kind: 'long', value: p?.bio ?? '' }), ...services.map((x): Field => ({ id: `svc:${x.slug}`, kind: 'switch', label: x.title, value: !!p?.items.includes(x.slug) }))], a('page_save', 'Save my page', {}, 'primary'))]),
+    p ? section('Photo', [photo ? { t: 'image', src: photo, alt: 'Your photo', ratio: 1 } : null, form('photo', [{ id: 'file', kind: 'file', label: 'JPG or PNG, up to 5 MB', accept: 'image/jpeg,image/png', maxBytes: 5 * 1024 * 1024, required: true }], a('photo', 'Save the photo')), photo ? btn(a('photo_remove', 'Remove the photo', {}, 'quiet', 'Remove your photo?')) : null]) : null,
+    p && my.own_domain ? section('Your own web address', [form('domain', [txt('domain', 'Your domain (empty removes it)', { value: dom?.name ?? '', hint: 'www.example.com' })], a('page_domain', 'Save the domain')),
+      dom ? { t: 'quiet', text: dom.live ? 'It works.' : 'Add these two records where you bought the domain. We look every few minutes.' } : null, dom ? kv([['TXT name', verifyName(dom.name)], ['TXT value', dom.token], ['CNAME name', dom.name], ['CNAME value', my.domain_target]]) : null]) : null] as Array<Block | null>).filter((b): b is Block => !!b));
+}
 export function reviews(r: Rv): ViewDoc {
   return doc('Reviews', '/staff/reviews', [
-    { t: 'stats', items: [{ label: 'Average rating', value: r.average ?? 'none yet' }, { label: 'Asked', value: String(r.counts.asked ?? 0) }, { label: 'To decide', value: String(r.counts.received ?? 0) }, { label: 'Published', value: String(r.counts.published ?? 0) }, { label: 'Hidden', value: String(r.counts.hidden ?? 0) }] },
+    { t: 'stats', items: [{ label: 'Average rating', value: String(r.average ?? 'none yet') }, { label: 'Asked', value: String(r.counts.asked ?? 0) }, { label: 'To decide', value: String(r.counts.received ?? 0) }, { label: 'Published', value: String(r.counts.published ?? 0) }, { label: 'Hidden', value: String(r.counts.hidden ?? 0) }] },
     section('Ready to ask', r.ready.length ? r.ready.map((x) => card([{ t: 'h3', text: `${x.number} ${x.project}` }, kv([['Client', x.client], ['Delivered', x.delivered_at ? when(x.delivered_at) : '']]), btn(a('review_ask', 'Ask for a review', { project_id: x.project_id }, 'primary'))])) : [{ t: 'quiet', text: 'Every delivered project has been asked.' }]),
     section('Reviews', r.rows.length ? r.rows.map((x) => card([{ t: 'h3', text: `${x.number} ${x.project}` }, { t: 'badges', items: [{ text: x.status, tone: x.status === 'published' ? 'ok' : x.status === 'received' ? 'warn' : undefined }] },
       kv([['When', when(x.received_at ?? x.asked_at)], ['Client', x.client], ['Rating', x.rating ? `${x.rating} of 5` : 'waiting']]), x.body ? { t: 'p', text: x.body } : null, x.status === 'asked' ? null : { t: 'quiet', text: x.show_name && x.show_company ? 'First name and company may be shown' : x.show_name ? 'First name may be shown' : x.show_company ? 'Company may be shown' : 'Shown with no name' },

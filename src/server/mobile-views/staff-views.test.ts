@@ -150,6 +150,15 @@ test('results reports and case studies', () => {
   assert.ok(!acts(V.caseStudy({ ...c, admin: false })).includes('case_publish'));
   assert.deepEqual(acts(V.caseStudy({ ...c, status: 'sent' })), ['case_take_back']);
 });
+test('my page: the text first, then the photo, the switch and the granted domain', () => {
+  const none = { on: true, item_limit: 10, own_domain: false, badge: true, domain_target: '', page: null }, svc = [{ slug: 'community-growth', title: 'Community Growth' }];
+  const d = V.myPage(none, { name: 'Jordan Lee' }, svc, null); shape(d, '/staff/my-page');
+  assert.deepEqual(acts(d), ['page_save']); assert.ok(text(d).includes('jordan-lee'));
+  const page = { handle: 'jordan-lee', name: 'Jordan Lee', headline: null, bio: null, photo_key: 'pages/x/y.jpg', items: ['community-growth'], status: 'live' as const, live: true, taken_down: false, taken_down_reason: null, domain: { name: 'jordan.example', token: 'abc', verified: false, checked_at: null, live: false } };
+  assert.deepEqual(acts(V.myPage({ ...none, page }, { name: 'x' }, svc, 'https://example.test/p')), ['page_publish', 'page_save', 'photo', 'photo_remove']);
+  const own = V.myPage({ ...none, own_domain: true, domain_target: 'pages.example.test', page }, { name: 'x' }, svc, null); assert.ok(acts(own).includes('page_domain') && text(own).includes('_page-verify.jordan.example'));
+  assert.ok(!acts(V.myPage({ ...none, page: { ...page, live: false, status: 'draft', taken_down: true, taken_down_reason: 'Old' } }, { name: 'x' }, svc, null)).includes('page_publish'));
+});
 test('tasks, unanswered, visitors', () => {
   const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);
   const u = V.unanswered({ leads: [], messages: [], target_min: 60, message_target_min: 240 }); shape(u, '/staff/unanswered'); assert.equal(u.live, 10);

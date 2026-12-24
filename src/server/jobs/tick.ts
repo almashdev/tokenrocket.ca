@@ -2,7 +2,10 @@ import 'server-only';
 import { tick, type Job, type TickResult } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
+import { Resolver } from 'node:dns/promises';
+import { checkPageDomains } from '@almash/kit/personal-page/domains';
 import { rpc, rpcRows } from '@/lib/db/repo';
+import type { RpcName } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
@@ -22,6 +25,9 @@ async function indexNow(): Promise<void> {
     body: JSON.stringify({ host, key: q.key, keyLocation: `${env.appUrl}/indexnow.txt`, urlList: q.paths.map((p) => env.appUrl + (p === '/' ? '/' : p)) }) });
   await rpc('indexnow_done', { p_paths: q.paths, p_status: r.status });
 }
+
+/** The DNS records of the own domains of personal pages (REQ-115): most minutes there is none to look at. */
+const pageDomains = () => { const dns = new Resolver({ timeout: 3000, tries: 1 }); return checkPageDomains({ rpc: <T>(fn: string, args?: Record<string, unknown>) => rpc<T>(fn as RpcName, args ?? {}) }, (name) => dns.resolveTxt(name)); };
 
 export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
@@ -50,6 +56,7 @@ export const JOBS: Job[] = [
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   { name: 'staff_digests', every: 15, run: staffDigests },
+  { name: 'page_domains', every: 5, run: pageDomains },
   { name: 'notes', every: 60, run: () => runNotes() },
   // ported from carmacars release 50 (0043): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },

@@ -7,7 +7,7 @@ export const STAFF_GROUPS: Array<{ title: string; pages: Page[] }> = [
   { title: 'Clients and leads', pages: [['Leads', '/staff/leads', SALES], ['Enquiries', '/staff/enquiries', []], ['Lead origins', '/staff/leads/origins', SALES], ['Referrals', '/staff/referrals', ['admin', 'sales', 'finance']]] },
   { title: 'Projects', pages: [['Projects', '/staff/projects', []], ['Results reports', '/staff/client-reports', []], ['Data checks', '/staff/data-checks', []], ['Reviews', '/staff/reviews', ['admin', 'sales', 'delivery']], ['Case studies', '/staff/case-studies', ['admin', 'sales', 'delivery']]] },
   { title: 'Money', pages: [['Money', '/staff/money', MONEY], ['Payments', '/staff/payments', MONEY], ['Approvals', '/staff/approvals', MONEY], ['Accounting', '/staff/accounting', MONEY]] },
-  { title: 'Growth', pages: [['Live now', '/staff/live', []], ['Visitors', '/staff/visitors', SALES], ['Social', '/staff/social', SALES], ['Reports', '/staff/reports', ['admin', 'sales', 'finance']]] },
+  { title: 'Growth', pages: [['Live now', '/staff/live', []], ['Visitors', '/staff/visitors', SALES], ['Social', '/staff/social', SALES], ['My page', '/staff/my-page', SALES], ['Reports', '/staff/reports', ['admin', 'sales', 'finance']]] },
   { title: 'Team and learning', pages: [['Activity', '/staff/activity', []], ['Notifications', '/staff/notifications', []], ['Guide', '/staff/guide', []], ['Academy', '/staff/academy', []], ['Bug reports', '/staff/bug-reports', []]] }
 ];
 export const STAFF_NAV: Page[] = STAFF_GROUPS.flatMap((g) => g.pages);

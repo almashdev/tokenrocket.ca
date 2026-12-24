@@ -30,6 +30,7 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Reviews** | Admin, Delivery, Sales | Ask for reviews and read them |
 | **Results reports** | Everyone reads, the delivery lead and Admin write | The weekly report each client gets |
 | **Case studies** | Admin, Delivery, Sales | Write one, send it to the client, publish it (Admin) |
+| **My page** | Admin, Sales | Your own page on the site; enquiries from it are yours |
 | **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
 | **Bug reports** | Everyone | Problems you reported and where they stand |
 | **Alerts** | Everyone | Your alerts and your quiet hours |
@@ -141,6 +142,17 @@ Won or lost | The client said yes or no.
 2. Write the title, the challenge and what we did. Tick the figures to show: they come from published reports.
 3. Press **Save and send to the client**. They can change words, choose to be named or anonymous, approve or decline.
 4. Once they approve, an Admin presses **Publish on the site**. Any later change needs a new approval.
+
+## Your own page {#my-page}
+> blurb: For Sales: a page about you, and its enquiries are your leads.
+
+1. Open **My page**. Write your name, the address, a headline and a few lines about you, and tick the services you work on.
+2. Press **Save my page**, then add a JPG or PNG and press **Save the photo**.
+3. Press **Publish my page**. It is on the site and under Meet the team on About. Share the address from **See my page**.
+4. An enquiry from the form on your page is your lead at once, and you get the alert and the email. If a visitor opens your page and sends another form within 30 days, that lead is yours too.
+5. **Take it off the site** hides it at once. Take it off before you change its address.
+
+> Important: write only what is true and can be checked. An Admin can take a page down; the reason shows on **My page**.
 
 ## Changes to the scope {#changes}
 > blurb: Price a change; the client accepts it in their account.

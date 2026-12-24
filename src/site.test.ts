@@ -5,7 +5,7 @@ import { fixtureFacts } from './integrations/chain-feed/fake.ts';
 import type { SeoPage } from './features/seo-pages/types.ts';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, mdBlocks, plain } from './server/mobile-views/site-text.ts';
-import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
+import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, personDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
 import { toolActions, toolDoc, toolQuery, toolsDoc } from './server/mobile-views/site-tools.ts';
 import { EXAMPLE } from './features/tools/unlock.ts';
 import { planFrom } from './features/tools/plan.ts';
@@ -96,6 +96,16 @@ test('contact: intro, links, form, a saved draft, an expired link', () => {
   assert.equal((contactDoc(S, { draft: null, token: false, service: 'token-launch-strategy' }).blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).fields.find((x) => x.id === 'svc:token-launch-strategy')?.kind, 'switch');
 });
 
+test('a personal page, and the contact form that reaches that person', () => {
+  const who = { handle: 'jordan-lee', kind: 'staff' as const, name: 'Jordan Lee', headline: 'Launch plans', bio: 'Ten launches.', photo_key: null, items: ['community-growth'], badge: true, domain: null, updated_at: '2026-12-24T00:00:00Z' };
+  const d = personDoc(S, who, null); sound(d, 'person');
+  assert.ok(tos(d.blocks).includes('/contact?page=jordan-lee') && tos(d.blocks).includes('/services/community-growth'));
+  const f = contactDoc(S, { draft: null, token: false, page: who }).blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
+  assert.equal(f.submit.params?.page, 'jordan-lee');
+  assert.ok(!JSON.stringify(aboutDoc(S)).includes('Meet the team'));
+  const about = aboutDoc({ ...S, team: [{ handle: 'jordan-lee', name: 'Jordan Lee', headline: null, photo: null, updated_at: '2026-12-24T00:00:00Z' }] }); sound(about, 'about with a team');
+  assert.ok(tos(about.blocks).includes('/p/jordan-lee'));
+});
 test('service pages, lists, plain pages', () => {
   const list = servicesDoc(S); sound(list, 'services');
   assert.equal(list.blocks.filter((b) => b.t === 'card').length, 2);

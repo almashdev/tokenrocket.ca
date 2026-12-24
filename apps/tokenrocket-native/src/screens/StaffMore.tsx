@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
-import { Button, Card, H1, Note, Reveal, Row, Screen, Skeleton } from '../ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Button, Card, Field, H1, H2, Note, P, Reveal, Row, Screen, Skeleton } from '../ui';
 import { setToken, views } from '../session';
 import { go } from '../nav';
-import { navFor } from '../portals/staff-nav';
+import { menuFor } from '../portals/staff-nav';
 import { sessionChanged } from '../staff-signin';
 import { StaffGate } from './StaffGate';
 
-// The staff menu: the website portal's top menu (src/features/portal/shell.tsx), the pages this role sees, and Sign out.
-// Signing out ends the hub session id on the server (app.session_revoke), so a copy of the token stops working too.
+// The staff menu: the pages this role sees, in the website portal's groups with a quick find, and Sign out. Signing out ends
+// the hub session id on the server (app.session_revoke), so a copy of the token stops working too.
 export function StaffMore() {
   const [role, setRole] = useState<string | null>(null);
+  const [find, setFind] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { views.get<{ roles: string[] }>('/session').then((r) => { if (r.ok) setRole(r.data.roles.find((x) => ['admin', 'sales', 'delivery', 'finance'].includes(x)) ?? null); }); }, []);
+  const load = useCallback(async () => {
+    setMsg(null);
+    const r = await views.get<{ roles: string[] }>('/session');
+    if (r.ok) setRole(r.data.roles.find((x) => ['admin', 'sales', 'delivery', 'finance'].includes(x)) ?? ''); else setMsg(r.error);
+  }, []);
+  useEffect(() => { Promise.resolve().then(load); }, [load]);
   const signOut = async () => {
     setBusy(true);
     const r = await views.post('/auth/staff/sign-out');
@@ -23,20 +28,19 @@ export function StaffMore() {
     sessionChanged();
     go('/sign-in');
   };
+  const groups = role === null ? [] : menuFor(role, find);
   return (
     <StaffGate>
-      <ScrollView>
-        <Screen>
-          <H1>Menu</H1>
-          {role === null ? <Skeleton lines={6} /> : (
-            <Reveal i={0}>
-              <Card>{navFor(role).map(([label, href]) => <Row key={href} title={label} onPress={() => go(href)} />)}</Card>
-            </Reveal>
-          )}
-          {msg ? <Note kind="bad">{msg}</Note> : null}
-          <Button kind="quiet" title="Sign out" onPress={signOut} busy={busy} />
-        </Screen>
-      </ScrollView>
+      <Screen>
+        <H1>Menu</H1>
+        {role === null ? (msg ? <Button title="Try again" onPress={load} /> : <Skeleton lines={6} />) : <>
+          <Field label="Find a page" value={find} onChangeText={setFind} autoCapitalize="none" autoCorrect={false} />
+          {groups.map((g, i) => <Reveal key={g.title} i={i}><Card><H2>{g.title}</H2>{g.pages.map(([label, href]) => <Row key={href} title={label} onPress={() => go(href)} />)}</Card></Reveal>)}
+          {groups.length ? null : <P quiet>No page has that name.</P>}
+        </>}
+        {msg ? <Note kind="bad">{msg}</Note> : null}
+        <Button kind="quiet" title="Sign out" onPress={signOut} busy={busy} />
+      </Screen>
     </StaffGate>
   );
 }

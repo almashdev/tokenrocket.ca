@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
 import { isId, newId, stillNeeded } from '../site-logic';
+import { solve } from '../bot-check';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
 
 // The enquiry form, native: the website's fields, the same missing-field words, "Save and finish later", and the same server write
-// (POST /v/contact?act=send). Turnstile cannot run in an app, so the write carries this install's id instead (see src/server/mobile-views/site.ts).
+// (POST /v/contact?act=send). The website's bot check needs a web page, so the phone does the app's own one while the person types
+// (bot-check.ts), and the write carries this install's id (see src/server/mobile-views/site.ts).
 type Form = Extract<Block, { t: 'form' }>;
 const KEY = 'tokenrocket.install';
 export async function installId(): Promise<string> {
@@ -28,7 +30,17 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const [done, setDone] = useState('');
   const set = (id: string, x: unknown) => setV((o) => ({ ...o, [id]: x }));
   const busy = useRef(false);
-  const body = async () => ({ ...v, form: kind, path, install: await installId() });
+  // the bot check: asked for when the form is first touched, good for one send or save within half an hour
+  const proof = useRef<{ at: number; done: Promise<{ question: string; answer: string } | null> } | null>(null);
+  const check = useCallback(() => {
+    if (proof.current && Date.now() - proof.current.at < 25 * 60_000) return proof.current.done;
+    const done = views.post<{ question: string; bits: number }>('/v/contact?act=check').then(async (r) => { const answer = r.ok ? await solve(r.data.question, r.data.bits) : null; return r.ok && answer ? { question: r.data.question, answer } : null; });
+    proof.current = { at: Date.now(), done };
+    return done;
+  }, []);
+  const touched = Object.values(v).some((x) => typeof x === 'string' && x.length > 0);
+  useEffect(() => { if (touched) check(); }, [touched, check]);
+  const body = async () => { const p = await check(); proof.current = null; return { ...v, ...p, form: kind, path, install: await installId() }; };
   async function send() {
     const missing = stillNeeded(form.fields, v);
     if (missing.length) { setProblem(`Still needed: ${missing.join(', ')}.`); return; }

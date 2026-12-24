@@ -109,7 +109,7 @@ export function SiteHome() {
     <KitTheme theme={dark}>
       <View style={{ flex: 1, backgroundColor: '#020408' }}>
         <StarField section={now} />
-        <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" snapToOffsets={tops.current.length === sections.length ? tops.current : undefined} decelerationRate="fast"
+        <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={wait} onRefresh={async () => { setWait(true); await load(); setWait(false); }} tintColor={RED} />}>
           {sections.map((blocks, si) => (
             <View key={si} onLayout={(e) => { tops.current[si] = e.nativeEvent.layout.y; }} style={{ minHeight: height, justifyContent: 'center', paddingHorizontal: space.l, paddingTop: si === 0 ? 96 : space.xxl, paddingBottom: space.xxl }}>

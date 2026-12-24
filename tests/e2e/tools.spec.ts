@@ -24,7 +24,7 @@ test('readiness check: 15 answers give a score and gaps, and the plan reaches Sa
   await page.getByLabel('Budget Range').selectOption('25k-50k');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start a Project' }).click();
-  await expect(page.getByText('Your reference is')).toBeVisible();
+  await expect(page.getByText('Your reference is')).toBeInViewport();
   await signIn(page, 'sales');
   await page.goto('/staff/leads?tab=pool');
   await page.getByRole('link', { name: `Lyra ${tag}` }).first().click();

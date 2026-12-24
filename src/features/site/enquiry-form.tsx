@@ -87,6 +87,9 @@ export function EnquiryForm(p: EnquiryFormProps) {
   }
   const show = (n: 1 | 2) => { setStep(n); setProblem(""); setStatus("idle"); window.setTimeout(() => { head.current?.focus({ preventScroll: true }); head.current?.scrollIntoView({ block: "center" }) }, 0) }
 
+  // after the message has replaced the form: the page is now much shorter, so bring the reference into view
+  useEffect(() => { if (status === "sent") { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "center", behavior: "instant" }) } }, [status])
+
   // the bot check is drawn by hand: the widget must also appear after moving between pages, and each answer works once
   const draw = useCallback(() => {
     const t = turnstile()
@@ -108,7 +111,6 @@ export function EnquiryForm(p: EnquiryFormProps) {
       if (!res.ok || !j.ok) { fail(j.message ?? "Something went wrong. Your answers are still here: try again."); return }
       setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } })
       try { window.sessionStorage.removeItem(KEPT) } catch { /* private mode */ }
-      window.setTimeout(() => { done.current?.focus({ preventScroll: true }); done.current?.scrollIntoView({ block: "center" }) }, 0)
     } catch { fail("We could not reach the server. Your answers are still here: check your connection and try again.") }
   }
 

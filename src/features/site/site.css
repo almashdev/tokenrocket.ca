@@ -21,6 +21,8 @@ html:has(.home) { scroll-behavior: smooth; }
 .s-menu { animation: s-drop .18s ease-out; }
 @keyframes s-drop { from { transform: translateY(-.5rem); opacity: 0; } }
 
+/* the small cookie button sits in the left corner, so it never lies over the middle of a form or its button */
+button.ckbar-chip { left: 1rem; transform: none; }
 /* cookie notice on a phone: two short lines and one row of buttons, so the first screen keeps its main button */
 @media (max-width: 40rem) {
   .ckbar { padding: .5rem .75rem; gap: .25rem .75rem; flex-wrap: nowrap; bottom: max(.5rem, env(safe-area-inset-bottom)); }

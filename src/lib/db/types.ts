@@ -9,6 +9,9 @@ export interface RpcFunctions {
   ai_served_add: ['p'];
   ai_spend: ['p_now'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
+  case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
+  case_public: ['p_slug'];
+  case_view: ['p_token_sha256'];
   chat_ai_reply: ['p_token', 'p'];
   chat_contact: ['p_token', 'p'];
   chat_handoff: ['p_token', 'p_reason', 'p_message'];
@@ -36,11 +39,14 @@ export interface RpcFunctions {
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
   client_referral: ['p_client'];
+  client_reports: ['p_client', 'p_project'];
   client_session_client: ['p_sid'];
   client_session_end: ['p_sid'];
   client_session_start: ['p_client'];
+  client_statement: ['p_client'];
   comms_sweep: [];
   crash_todos_sweep: ['p_now'];
+  crypto_help: ['p_token_sha256', 'p', 'p_rate_key'];
   crypto_pay_begin: ['p'];
   crypto_pay_view: ['p_token_sha256'];
   crypto_quote_make: ['p_token_sha256', 'p'];

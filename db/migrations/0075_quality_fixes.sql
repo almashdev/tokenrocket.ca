@@ -38,6 +38,9 @@ select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)', $o$begin
   for x in select$n$);
 -- any coin sent to an address of ours while it is watched is recorded, also the wrong one
 select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)', $o$from app.crypto_quote where asset_code = a.code and address = x ->> 'to') s;$o$, $n$from app.crypto_quote where address = x ->> 'to') s;$n$);
+-- a small rest that is really owed is a payment, not dust
+select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)', $o$if v_units < a.min_units then$o$, $n$if v_units < a.min_units and not exists (select 1 from app.crypto_quote where asset_code = a.code and address = x ->> 'to'
+          and status in ('open', 'seen', 'underpaid', 'expired', 'replaced') and v_units >= (amount_units - received_units) * 0.995) then$n$);
 -- the exact amount of an invoice that is already paid or was cancelled: that payment sent twice, never another invoice's
 select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)', $o$          if q.id is not null then v_quote := q.id; v_match := 'exact';
 $o$, $n$          if q.id is null then

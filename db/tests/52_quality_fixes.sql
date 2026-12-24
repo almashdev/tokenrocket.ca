@@ -67,6 +67,60 @@ select test.ok('the same amount sent twice belongs to the paid invoice, never to
 select pg_temp.save('eth-base', 'qf-3', '50000000000000000', 40);
 select test.ok('the wrong coin is recorded and handed to Finance', (select match from app.crypto_transfer where asset_code = 'eth-base' and to_address like '%75a1') = 'none');
 
+-- every coin on every network: 0.4 percent short is paid, 2 percent short is part paid and the rest can follow, over, twice,
+-- late, gone and back (a chain re-organisation)
+create temp table qf_net (coin text, step text, got text);
+do $$
+declare a app.crypto_asset; v_adm uuid := test.mk_staff('qfadm', 'admin'); v_wal uuid; v_addr text; v_step text; v_inv uuid; v_q app.crypto_quote; v_link text; v_base numeric; v_unit numeric; v_rate numeric;
+  v_proj uuid; v_cl uuid; n integer := 0; v_got text;
+begin
+  select id, client_id into v_proj, v_cl from app.project where number = (select number from app.enquiry where project_name = 'Quin' limit 1);
+  update app.crypto_asset set enabled = true;
+  for a in select * from app.crypto_asset order by sort, code loop
+    v_addr := case a.chain when 'bitcoin' then 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4' when 'tron' then 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE' when 'solana' then '4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T' else '0x00000000000000000000000000000000000075b1' end;
+    select id into v_wal from app.crypto_wallet where chain = a.chain and address = v_addr and active;
+    if v_wal is null then
+      update app.crypto_wallet set active = false, retired_at = now() where chain = a.chain and active;
+      insert into app.crypto_wallet (chain, address) values (a.chain, v_addr) returning id into v_wal;
+    end if;
+    v_rate := case when a.stable is not null then 1 when a.chain = 'bitcoin' then 100000 else 4000 end;
+    v_base := ceil(200 / v_rate * power(10::numeric, a.decimals) / power(10::numeric, a.decimals - a.tag_decimals)) * power(10::numeric, a.decimals - a.tag_decimals);
+    foreach v_step in array array['short 0.4', 'short 2', 'over 3', 'exact', 'twice', 'late', 'gone and back'] loop
+      n := n + 1; v_link := lpad(to_hex(n), 64, 'c');
+      update app.crypto_quote set status = 'lapsed' where address = v_addr and status not in ('paid', 'overpaid');
+      v_inv := app.invoice_add(v_proj, 'other', a.code || ' ' || v_step, 20000);
+      perform app.crypto_pay_begin(jsonb_build_object('invoice_id', v_inv, 'client_id', v_cl, 'token_sha256', v_link));
+      perform app.crypto_quote_make(v_link, jsonb_build_object('asset_code', a.code, 'wallet_id', v_wal, 'rate', v_rate::text, 'rate_source', case when a.stable is not null then 'peg' else 'test' end, 'base_units', v_base::text));
+      select * into v_q from app.crypto_quote where invoice_id = v_inv and status = 'open';
+      v_unit := v_q.amount_units;
+      update app.crypto_quote set created_at = now() - interval '9 minutes' + n * interval '1 second' where id = v_q.id;
+      declare
+        h text := case a.chain when 'solana' then left(translate(md5(n::text) || md5(n::text || 'a') || md5(n::text || 'b'), '0', 'z'), 88) when 'bitcoin' then md5(n::text) || md5(n::text || 'a') when 'tron' then md5(n::text) || md5(n::text || 'a') else '0x' || md5(n::text) || md5(n::text || 'a') end;
+        h2 text := case a.chain when 'solana' then left(translate(md5(n::text || 'x') || md5(n::text || 'y') || md5(n::text || 'w'), '0', 'z'), 88) when 'bitcoin' then md5(n::text || 'x') || md5(n::text || 'y') when 'tron' then md5(n::text || 'x') || md5(n::text || 'y') else '0x' || md5(n::text || 'x') || md5(n::text || 'y') end;
+        u numeric := case v_step when 'short 0.4' then trunc(v_unit * 0.996) when 'short 2' then trunc(v_unit * 0.98) when 'over 3' then trunc(v_unit * 1.03) else v_unit end;
+      begin
+        if v_step = 'late' then update app.crypto_quote set created_at = now() - interval '50 minutes', expires_at = now() - interval '5 minutes' where id = v_q.id; perform app.crypto_tick(); end if;
+        if v_step = 'gone and back' then
+          perform app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', a.code, 'tx_hash', h, 'to', v_addr, 'units', u::text, 'confirmations', 0))));
+          update app.crypto_transfer set last_seen_at = now() - interval '7 hours' where tx_hash = h; perform app.crypto_tick();
+        end if;
+        perform app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', a.code, 'tx_hash', h, 'to', v_addr, 'units', u::text, 'confirmations', a.confirmations))));
+        if v_step in ('twice', 'short 2') then
+          perform app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', a.code, 'tx_hash', h2, 'to', v_addr, 'units', case v_step when 'twice' then u else v_unit - u end::text, 'confirmations', a.confirmations))));
+        end if;
+      end;
+      select i.status || ' ' || i.paid_cents || ' ' || q.status into v_got from app.invoice i join app.crypto_quote q on q.invoice_id = i.id and q.id = v_q.id where i.id = v_inv;
+      insert into qf_net values (a.code, v_step, v_got);
+    end loop;
+  end loop;
+end $$;
+select test.eq('all coins were tried', (select count(distinct coin) from qf_net), (select count(*) from app.crypto_asset));
+select test.eq('0.4 percent short is paid in full on every network', (select string_agg(coin || ': ' || got, ', ') from qf_net where step = 'short 0.4' and got <> 'paid 20000 paid'), null);
+select test.eq('2 percent short, then the rest, is paid in full', (select string_agg(coin || ': ' || got, ', ') from qf_net where step = 'short 2' and got <> 'paid 20000 paid'), null);
+select test.eq('3 percent over and sent twice: credited once, flagged as over-paid', (select string_agg(coin || ' ' || step || ': ' || got, ', ') from qf_net where step in ('over 3', 'twice') and got <> 'paid 20000 overpaid'), null);
+select test.eq('exact, late, and gone then back: paid once', (select string_agg(coin || ' ' || step || ': ' || got, ', ') from qf_net where step in ('exact', 'late', 'gone and back') and got <> 'paid 20000 paid'), null);
+select test.eq('no invoice was ever credited above its total', (select count(*) from app.invoice where paid_cents > total_cents), 0::bigint);
+
 -- part paid, then cancelled
 select amount_units as u2 from app.crypto_quote where id = :'q2' \gset
 select pg_temp.save('usdc-base', 'qf-4', (:'u2'::numeric / 2)::bigint::text, 40);

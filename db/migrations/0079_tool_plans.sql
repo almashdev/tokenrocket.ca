@@ -1,4 +1,4 @@
--- 0075 REQ-029: a planning tool's result travels with the enquiry (app.enquiry.plan): staff read it on the lead and the enquiry
+-- 0079 REQ-029: a planning tool's result travels with the enquiry (app.enquiry.plan): staff read it on the lead and the enquiry
 -- emails name it. It is visitor input, so app.enquiry_plan keeps only the known shape inside fixed limits and the column checks
 -- it again; a plan that does not fit is dropped, never the enquiry. Also: the lowest package price per service can show on the
 -- public site, once an Admin turns pricing.show_on_site on. Test: db/tests/51_tool_plans.sql.
@@ -48,4 +48,4 @@ select pg_temp.patch_fn('app.site_public()'::regprocedure, $o$    'content_at', 
                             where i.active and i.kind = 'package' and i.usd_cents > 0 and app.setting('pricing.show_on_site') = 'true'::jsonb group by i.service_slug) x),
     'content_at', greatest($n$);
 
-update app.schema_marker set version = 75, applied_at = now();
+update app.schema_marker set version = 79, applied_at = now();

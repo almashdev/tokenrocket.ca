@@ -1,4 +1,4 @@
-# 0075: an Admin can take a note down, and the playbook library opens (REQ-085, REQ-033, REQ-023, REQ-024)
+# 0080: an Admin can take a note down, and the playbook library opens (REQ-085, REQ-033, REQ-023, REQ-024)
 
 - Admin > Notes lists every note of the quiet blog, says who wrote it (by hand or by the model) and takes one down or puts it back. Before this, a note written by the model could only be removed in the database.
 - When the model writes a note that fails the checks, the failure raises the site alert for the job "notes write". Before this it was lost.

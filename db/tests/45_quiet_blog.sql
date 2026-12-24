@@ -11,7 +11,7 @@ select test.ok('the list holds it', jsonb_array_length(app.note_list()) >= 1);
 select test.eq('an unknown slug is null', app.note_get('nope'), null::jsonb);
 select test.eq('the table has no browser grant', has_table_privilege('anon', 'app.note_post', 'select') or has_table_privilege('authenticated', 'app.note_post', 'select'), false);
 select test.eq('no browser role can call the functions', has_function_privilege('anon', 'app.note_save(jsonb)', 'execute') or has_function_privilege('authenticated', 'app.note_list()', 'execute'), false);
--- 0075: an Admin takes a note down and puts it back; the first publish date stays and both are audited; nobody else can
+-- 0080: an Admin takes a note down and puts it back; the first publish date stays and both are audited; nobody else can
 select test.eq('an Admin takes a note down', app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'note_set', '{"slug":"t-one","live":"off"}') ->> 'ok', 'true');
 select test.eq('it is no longer published', app.note_get('t-one') ->> 'status', 'draft');
 select test.ok('the Admin list still shows it', app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_read', 'notes', '{}') -> 'rows' @> '[{"slug":"t-one","status":"draft"}]');

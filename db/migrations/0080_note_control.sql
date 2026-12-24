@@ -1,4 +1,4 @@
--- 0075 REQ-085, REQ-033: an Admin sees every note of the quiet blog and can take one down or put it back. Until now a note written by
+-- 0080 REQ-085, REQ-033: an Admin sees every note of the quiet blog and can take one down or put it back. Until now a note written by
 -- the model could only be removed in the database. A note that is taken down stays down: the seed sync and the writer never touch it.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -26,4 +26,4 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
     when 'admin_do:note_set' then return app.admin_note_set(p);
     when 'admin_read:clients' then return app.admin_clients(p);$n$);
 
-update app.schema_marker set version = 75, applied_at = now();
+update app.schema_marker set version = 80, applied_at = now();

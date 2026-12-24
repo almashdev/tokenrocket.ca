@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { HomeScene } from "@/features/site/home-scene"
+import { HomeRocket } from "@/features/site/home-scene"
 import { HeroSection } from "@/features/site/sections/hero-section"
 import { ServicesSection } from "@/features/site/sections/services-section"
 import { ProcessSection } from "@/features/site/sections/process-section"
@@ -23,15 +23,17 @@ export default async function Home() {
   return (
     <>
       <JsonLd json={pageGraph({ path: "/", profiles: tg ? [tg] : [], nodes: [items] })} />
-      <HomeScene>
-        <HeroSection />
+      <div className="home-sky" aria-hidden="true" />
+      <main className="home">
+        <HomeRocket />
+        <HeroSection replyPromise={setting(s, "contact.reply_promise")} />
         <ServicesSection services={s.services.map(({ slug, title, summary, outcome, icon }) => ({ slug, title, summary, outcome, icon }))} />
         <ProcessSection />
-        <ResultsSection stats={s.stats} />
-        {(cases(s).length > 0 || publicReviews(s)) && <div className="relative z-20 max-w-7xl mx-auto px-6 lg:pl-[38%] py-16"><Proof cases={cases(s)} reviews={publicReviews(s)} /></div>}
+        <ResultsSection s={s} />
+        {(cases(s).length > 0 || publicReviews(s)) && <div className="home-col"><Proof cases={cases(s)} reviews={publicReviews(s)} /></div>}
         <AboutSection />
-        <ContactSection form={formProps(s, "home")} telegram={tg} replyPromise={setting(s, "contact.reply_promise")} />
-      </HomeScene>
+        <ContactSection form={formProps(s, "home")} telegram={tg} />
+      </main>
     </>
   )
 }

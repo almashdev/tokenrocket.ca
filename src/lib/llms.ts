@@ -1,5 +1,6 @@
 import type { EntityFacts } from "@almash/kit/seo"
 import { FIXED_PAGES, workPages } from "./pages"
+import { TOOLS } from "@/features/tools/plan"
 import { ORG_DESCRIPTION, SITE } from "./site-seo"
 import { options, setting, type SiteData } from "./site-types"
 
@@ -9,7 +10,8 @@ export function facts(s: SiteData): EntityFacts {
     serviceArea: "Worldwide, except regions on the sanctions lists we follow", updated: s.content_at?.slice(0, 10) ?? null,
     sections: [
       { title: "Services", links: s.services.map((v) => ({ name: v.title, path: `/services/${v.slug}`, note: v.summary })) },
-      { title: "Pages", links: FIXED_PAGES.filter((p) => p.path !== "/").map((p) => ({ name: p.label, path: p.path })) },
+      { title: "Free tools", links: TOOLS.map((t) => ({ name: t.name, path: `/tools/${t.slug}`, note: t.blurb })) },
+      { title: "Pages", links: FIXED_PAGES.filter((p) => p.path !== "/" && !p.path.startsWith("/tools/")).map((p) => ({ name: p.label, path: p.path })) },
       ...(workPages(s).length ? [{ title: "Client work", links: workPages(s).map((p) => ({ name: p.label, path: p.path, note: p.description })) }] : [])
     ],
     facts: [["Budget ranges on the enquiry form (USD)", options(s, "form.budget_bands").map((b) => b.label).join(", ")], ["Reply time", setting(s, "contact.reply_promise")], ["What we do not do", "We do not sell tokens and we make no statement about token prices, listings or returns."]],

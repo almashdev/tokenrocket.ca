@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { faq } from "@almash/kit/seo"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { CtaBand } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
 
@@ -34,6 +35,7 @@ export default function HowWeWork() {
         <li key={t} className="rounded-xl border border-white/10 bg-white/[0.03] p-5"><h2 className="text-xl font-sans font-bold text-white"><span className="text-red-500">{i + 1}.</span> {t}</h2><p className="mt-2 text-white/70 font-mono leading-relaxed">{d}</p></li>))}</ol>
       <h2 className="text-2xl font-sans font-bold text-white pt-4">Questions about the process</h2>
       <dl className="space-y-4">{FAQ.map(([q, a]) => <div key={q}><dt className="font-sans font-bold text-white">{q}</dt><dd className="text-white/70 font-mono leading-relaxed">{a}</dd></div>)}</dl>
-      <p className="text-white/70 font-mono">Ready? <Link href="/contact" className="underline text-red-500">Start a project</Link>, read the <Link href="/guide" className="underline text-red-500">client guide</Link> or the <Link href="/faq" className="underline text-red-500">FAQ</Link>. Already a client? <Link href="/account/sign-in" className="underline text-red-500">Sign in to your account</Link>.</p>
+      <p className="text-white/70 font-mono">Read the <Link href="/guide" className="underline text-red-500">client guide</Link> or the <Link href="/faq" className="underline text-red-500">FAQ</Link>. Already a client? <Link href="/account/sign-in" className="underline text-red-500">Sign in to your account</Link>.</p>
+      <CtaBand />
     </InnerPage>)
 }

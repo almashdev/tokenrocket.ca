@@ -288,7 +288,7 @@ export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine'
 export interface Lead extends LeadRow { telegram: string | null; form: string; chain: string | null; services: string[]; claimed_at: string | null; first_reply_at: string | null; next_step: string | null; country: string | null
   phone_unlocked?: boolean; phone_ask_open?: boolean; phone_unlocks?: Array<{ staff_id: string; name: string; since: string; by: string | null; reason: string | null }> | null; phone_people?: Array<{ id: string; name: string }> | null
   message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
-  enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
+  enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan?: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
 export const LEAD_STATUSES = ['contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
 export function lead(l: Lead): ViewDoc {
   const id = l.id;
@@ -309,6 +309,7 @@ export function lead(l: Lead): ViewDoc {
     section('Update status', [form('status', [sel('status', 'Status', LEAD_STATUSES.map((s): [string, string] => [s, s]), 'contacted'), txt('reason', 'Reason (needed for lost)')], a('lead_status', 'Save status', { id }, 'primary'))]),
     section('Notes', [form('note', [txt('body', 'Note', { kind: 'long', required: true, hint: 'What was said, what happens next' }), txt('next_step', 'Next step (optional)')], a('lead_note', 'Add note', { id }, 'primary')),
       list(l.notes.map((n) => ({ id: n.id, title: n.body, detail: [when(n.at), n.author].filter(Boolean).join(' ') })), 'No notes yet.')]),
+    ...l.enquiries.flatMap((e) => (e.plan ? [section('Plan from our tools', [{ t: 'p', text: `${e.plan.title} (${e.number})` }, { t: 'bullets', items: e.plan.lines }, go('Open it in the tool', `/tools/${e.plan.tool}?${e.plan.query}`)])] : [])),
     section('Enquiries', [list(l.enquiries.map((e) => ({ id: e.id, title: e.number, detail: `${e.status}, ${when(e.created_at)}`, trailing: ['proposal', 'won'].includes(e.status) ? 'Open the proposal' : 'Write the proposal', to: `/staff/proposals/${e.id}` })), 'No enquiry form was sent for this lead.')]),
     section('Visitor history', [list(l.visits.map((v, i) => ({ id: String(i), title: v.path, detail: `${when(v.at)}, ${v.kind.replace(/_/g, ' ')}` })), 'No page history. The visitor chose essential cookies only, or came by phone.')])
   ].filter(Boolean) as Block[], { pull: [{ id: 'leads', label: 'Leads', to: '/staff/leads' }] });

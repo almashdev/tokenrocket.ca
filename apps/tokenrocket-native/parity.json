@@ -109,5 +109,9 @@
   "/staff/unanswered": "StaffView",
   "/staff/visitors": "StaffView",
   "/terms": "SiteView",
+  "/tools": "SiteView",
+  "/tools/launch-readiness": "SiteView",
+  "/tools/launch-timeline": "SiteView",
+  "/tools/unlock-schedule": "SiteView",
   "/unsubscribe": "Unsubscribe"
 }

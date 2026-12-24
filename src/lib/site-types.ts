@@ -15,6 +15,8 @@ export interface SiteData {
   redirects: Array<{ from: string; to: string; code: number }>;
   content_at: string | null;
   case_studies?: CaseCard[]; reviews?: PublicReviews | null;
+  /** Lowest package price per service in US cents; empty until an Admin turns pricing.show_on_site on. */
+  price_from?: Array<{ slug: string; cents: number }>;
 }
 /** A published case study as the lists show it (0078); `result` is its first figure. */
 export interface CaseCard { slug: string; title: string; name: string | null; challenge: string; updated_at: string; result: { label: string; value: string; unit: string } | null }

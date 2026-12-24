@@ -3,6 +3,7 @@ import Link from "next/link"
 import { faq } from "@almash/kit/seo"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { GENERAL_FAQ } from "@/features/site/faq"
+import { CtaBand } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
 import { site } from "@/lib/site"
 import { meta, pageGraph } from "@/lib/site-seo"
@@ -23,7 +24,7 @@ export default async function FaqPage() {
           {g.items.map((f) => (<div key={f.q}><h3 className="font-bold text-white/90">{f.q}</h3><p className="text-white/70 font-mono leading-relaxed">{f.a}</p></div>))}
         </section>
       ))}
-      <p className="text-white/70 font-mono">Still have a question? <Link className="underline hover:text-red-500" href="/contact">Start a project</Link> and ask it there.</p>
+      <CtaBand title="Still have a question?" text="Ask it in the enquiry form. A person reads it and replies." />
     </InnerPage>
   )
 }

@@ -1,5 +1,6 @@
 import { after } from 'next/server';
 import { rpc } from '@/lib/db/repo';
+import { planOf } from '@/features/tools/plan';
 import { kickEmail } from '@/server/email-pipeline';
 import { countryOf, json, rateKey } from '@/server/request';
 
@@ -16,6 +17,8 @@ export async function POST(req: Request): Promise<Response> {
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = (b[k] as string).slice(0, 4000);
   if (Array.isArray(b.services)) p.services = b.services.filter((x): x is string => typeof x === 'string').slice(0, 12);
+  const plan = planOf(b.plan);
+  if (plan) p.plan = plan;
   try {
     const r = await rpc<{ ok: boolean; code?: string; message?: string }>('draft_save', { p, p_rate_key: await rateKey(req.headers), p_country: countryOf(req.headers) });
     if (r.ok) after(kickEmail);

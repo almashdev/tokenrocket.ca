@@ -1,32 +1,29 @@
 import Image from "next/image"
 import Link from "next/link"
+import { TOOLS, toolPath } from "@/features/tools/plan"
 
-export function Footer({ telegram, note, legalName, work }: { telegram: string | null; note: string; legalName: string; work: Array<[string, string]> }) {
+type L = [string, string]
+const FIXED: Array<{ title: string; links: L[] }> = [
+  { title: "Company", links: [["About", "/about"], ["How we work", "/how-we-work"], ["Careers", "/careers"], ["Notes", "/notes"]] },
+  { title: "Clients", links: [["Start a project", "/contact"], ["Client sign-in", "/account"], ["Client guide", "/guide"], ["FAQ", "/faq"]] },
+  { title: "Legal", links: [["Cancellation policy", "/cancellation-policy"], ["Privacy Policy", "/privacy"], ["Terms of Use", "/terms"]] }
+]
+export function Footer({ telegram, note, legalName, services, work }: { telegram: string | null; note: string; legalName: string; services: Array<{ slug: string; title: string }>; work: L[] }) {
+  const groups = [{ title: "Services", links: services.map((s): L => [s.title, `/services/${s.slug}`]) }, { title: "Free tools", links: TOOLS.map((t): L => [t.name, toolPath(t.slug)]) }, ...FIXED.map((g) => (g.title === "Company" ? { ...g, links: [...g.links, ...work] } : g))]
   return (
-    <footer className="relative z-20 border-t border-red-600/20 bg-[#020408]">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-600/50 to-transparent" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Image src="/images/logo-tr-320.png" alt="TokenRocket" width={320} height={186} className="h-8 w-auto brightness-0 invert" />
-          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-mono text-white/60">
-            <Link href="/services" className="hover:text-red-500 transition-colors">Services</Link>
-            <Link href="/contact" className="hover:text-red-500 transition-colors">Start a project</Link>
-            <Link href="/about" className="hover:text-red-500 transition-colors">About</Link>
-            <Link href="/how-we-work" className="hover:text-red-500 transition-colors">How we work</Link>
-            {work.map(([label, href]) => <Link key={href} href={href} className="hover:text-red-500 transition-colors">{label}</Link>)}
-            <Link href="/faq" className="hover:text-red-500 transition-colors">FAQ</Link>
-            <Link href="/guide" className="hover:text-red-500 transition-colors">Client guide</Link>
-            <Link href="/account" className="hover:text-red-500 transition-colors">Client sign-in</Link>
-            <Link href="/careers" className="hover:text-red-500 transition-colors">Careers</Link>
-            <Link href="/cancellation-policy" className="hover:text-red-500 transition-colors">Cancellation policy</Link>
-            <Link href="/privacy" className="hover:text-red-500 transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-red-500 transition-colors">Terms of Use</Link>
-            <Link href="/notes" className="hover:text-red-500 transition-colors">Notes</Link>
-            {telegram && <a href={telegram} target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">Telegram</a>}
-          </nav>
+    <footer className="site-chrome relative z-20 border-t border-red-600/30 bg-[#020408]">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 space-y-8">
+        <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-8 font-mono text-sm">
+          {groups.map((g) => (
+            <div key={g.title} className="min-w-0"><p className="font-sans font-bold text-white mb-2">{g.title}</p>
+              <ul>{g.links.map(([label, href]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-white/70 hover:text-red-400">{label}</Link></li>)}
+                {g.title === "Company" && telegram && <li><a href={telegram} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-white/70 hover:text-red-400">Telegram</a></li>}</ul></div>))}
+        </nav>
+        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row sm:items-center gap-x-8 gap-y-4">
+          <Image src="/images/logo-tr-320.png" alt="TokenRocket" width={320} height={186} className="h-9 w-auto self-start sm:self-center brightness-0 invert" />
+          <div className="space-y-1">{note && <p className="text-xs text-white/60 font-mono leading-relaxed max-w-4xl">{note}</p>}
+            <p className="text-xs text-white/60 font-mono">&copy; {new Date().getFullYear()} {legalName || "TokenRocket"}. All rights reserved.</p></div>
         </div>
-        {note && <p className="text-xs text-white/60 font-mono leading-relaxed max-w-4xl">{note}</p>}
-        <p className="text-sm text-white/50 font-mono">&copy; {new Date().getFullYear()} {legalName || "TokenRocket"}. All rights reserved.</p>
       </div>
     </footer>
   )

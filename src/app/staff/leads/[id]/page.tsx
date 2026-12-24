@@ -11,7 +11,7 @@ import "@almash/kit/ui/lead-email.css"
 
 const UUID = /^[0-9a-f-]{36}$/
 interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
-  enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
+  enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
 const read = cache((id: string) => door<Lead | null>("staff_read", "lead", { id }))
 const nameOf = (l: Lead) => l.project_name ?? (l.source === "missed_call" ? "Missed call" : "Lead")
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -61,6 +61,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
       {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No notes yet.</Empty>}
     </Card>
+    {l.enquiries.filter((e) => e.plan).map((e) => <Card key={e.id} title="Plan from our tools">
+      <p className="text-sm font-mono text-white">{e.plan!.title} <span className="text-white/60">({e.number})</span></p>
+      <ul className="space-y-1 text-sm font-mono text-white/80 list-disc pl-5">{e.plan!.lines.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <p className="text-sm font-mono"><Link href={`/tools/${e.plan!.tool}?${e.plan!.query}`} className="underline text-white">Open it in the tool</Link></p></Card>)}
     <Card title="Enquiries">{l.enquiries.length ? <Table head={["Number", "Status", "Received", "Proposal"]} rows={l.enquiries.map((e) => [e.number, e.status, when(e.created_at), <Link key="p" href={`/staff/proposals/${e.id}`} className="underline text-white">{["proposal", "won"].includes(e.status) ? "Open the proposal" : "Write the proposal"}</Link>])} /> : <Empty>No enquiry form was sent for this lead.</Empty>}</Card>
     <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only, or came by phone.</Empty>}</Card>
   </>)

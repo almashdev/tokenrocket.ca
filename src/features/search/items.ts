@@ -6,7 +6,7 @@ export const GROUPS = { services: 'Services', pages: 'Pages', portals: 'Sign in'
 
 /** The public search list: pages, one entry per service, and the sign-in doors. Words in `w` are what people type. */
 export function searchItems(s: Pick<SiteData, 'services' | 'case_studies' | 'reviews'>): Item[] {
-  const pages: Item[] = [...FIXED_PAGES.filter((p) => p.path !== '/'), ...workPages(s)].map((p) => ({ t: p.label, s: p.description.slice(0, 90), h: p.path, g: 'pages' }));
+  const pages: Item[] = [...FIXED_PAGES.filter((p) => p.path !== '/'), ...workPages(s)].map((p) => ({ t: p.label, s: p.description.slice(0, 90), h: p.path, g: 'pages', ...(p.path.startsWith('/tools') ? { w: 'free tool planner calculator checklist vesting cliff calendar' } : {}) }));
   const services: Item[] = s.services.map((v) => ({ t: v.title, s: v.seo_description.slice(0, 90), h: `/services/${v.slug}`, g: 'services' }));
   const doors: Item[] = [
     { t: 'Client sign in', s: 'Follow your project, proposals and invoices', h: '/account/sign-in', g: 'portals', w: 'login log in account portal client' }

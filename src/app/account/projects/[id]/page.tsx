@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, STATUS, Said } from "@/features/account/ui"
+import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Progress, STATUS, Said } from "@/features/account/ui"
 import { PayButton } from "@/features/pay/PayButton"
 import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
@@ -15,6 +15,7 @@ interface P {
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; asked_by: string; created_at: string }>
   messages: Array<{ author: string; from: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
+  report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null
 }
 const MS: Record<string, string> = { open: "Planned", review: "Waiting for your approval", done: "Done" }
 
@@ -34,9 +35,18 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <Said q={q} />
     {p.proposal.token && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">Next: <Link href={`/proposal/${p.proposal.token}`} className="underline">sign the statement of work and pay the deposit</Link>.</p>}
 
+    {p.case_study?.status === "sent" && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">We wrote a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline">Read it and answer</Link>. Nothing is published without your approval.</p>}
+
+    {(p.report || ["deposit_paid", "live"].includes(p.status)) && <section className={BOX} aria-labelledby="res"><h2 id="res" className={H2}>Results</h2>
+      {p.report ? <><p className="font-mono text-sm text-white/60">Week of {longDate(p.report.week_start)}</p><p className="font-mono text-sm text-white/80 line-clamp-3">{p.report.summary}</p>
+        <Link href={`/account/projects/${p.id}/reports`} className={BTN_QUIET}>Open the results</Link></>
+        : <p className="font-mono text-sm text-white/60">Your lead publishes a report each week once the work is live. It shows here and arrives by email.</p>}
+    </section>}
+
     <section className={BOX} aria-labelledby="ms"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="ms" className={H2}>Milestones</h2>
       <span className="flex flex-wrap gap-4"><a href={`/account/projects/${p.id}/calendar`} className="underline text-red-400 font-mono text-sm">Add the dates to my calendar</a>
         {walletReady() && <a href={`/account/projects/${p.id}/wallet`} className="underline text-red-400 font-mono text-sm">Add to Apple Wallet</a>}</span></div>
+      {p.milestones.length > 0 && <Progress done={p.milestones.filter((m) => m.status === "done").length} of={p.milestones.length} />}
       {p.milestones.length ? <ol className="space-y-3">{p.milestones.map((m) => (
         <li key={m.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
           <p className="text-white">{m.title} <span className="text-white/60">. {MS[m.status]}{m.due_on ? ` . ${longDate(m.due_on)}` : ""}</span></p>
@@ -82,6 +92,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
         <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line">{m.body}</p></li>)}</ol>
     </section>
 
+    {p.case_study && p.case_study.status !== "sent" && <p className="font-mono text-sm text-white/70">You approved a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline text-red-400">See it or withdraw it</Link>.</p>}
     <section className={BOX} aria-labelledby="scope"><h2 id="scope" className={H2}>What we agreed</h2>
       {p.proposal.summary && <p className="font-mono text-sm text-white/80 whitespace-pre-line">{p.proposal.summary}</p>}
       <ul className="space-y-1 font-mono text-sm text-white/80">{p.proposal.lines.map((l, i) => <li key={i}>{l.name}{l.qty > 1 ? ` x ${l.qty}` : ""}: {money(l.amount_cents, p.currency)}</li>)}</ul>

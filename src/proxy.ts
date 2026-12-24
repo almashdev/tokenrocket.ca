@@ -7,8 +7,8 @@ import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 
 // Every request passes here first: framework paths we do not use, writes from other sites, crawlers on portal pages,
 // the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
-const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|r|account)(\/|$)/];
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'approve', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
+const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|approve|r|account)(\/|$)/];
 const COOKIE = cookieName(SLUG);
 const LOCAL_FN = 'break_glass';
 
@@ -37,7 +37,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
 
   // client account pages need the client session: no client cookie at all is a real 307 to sign-in here (the account
   // layout checks the session itself, above the skeleton's Suspense boundary)
-  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|documents|invoices)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
+  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|documents|invoices|statement)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
     const to = new URL('/account/sign-in', req.url); to.searchParams.set('next', path);
     return NextResponse.redirect(to, { status: 307, headers: base });
   }

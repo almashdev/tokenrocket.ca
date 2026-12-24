@@ -3,8 +3,10 @@ import { HALF_HOURS, clock } from '@almash/kit/alerts';
 import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
 import { learnError } from '@almash/kit/learn';
 import { staffAction } from '@almash/kit/chat';
+import { figureRows } from '@/features/reports/rows';
 import { DbError } from '@/lib/db/repo';
 import { env } from '@/lib/env';
+import { freshSite } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
 import { staffDb } from '../chat';
@@ -160,6 +162,15 @@ staff('/staff/referrals', async (c) => {
   return V.referrals(r, w.role === 'admin');
 }, { referral_partner_add: act('referral_partner_add', { ints: ['reward_bp'] }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
 staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
+staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
+staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
+  report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),
+  report_publish: async (c) => { const r = await act('report_publish')(c); await kickEmail().catch(() => undefined); return r; }, report_discard: act('report_discard') });
+staff('/staff/case-studies', async (c) => V.caseStudies(await read(c, 'case_studies')), { case_start: act('case_start') });
+const site = (run: (c: Ctx) => Promise<ActResult>) => async (c: Ctx) => { const r = await run(c); freshSite(); return r; };
+staff('/staff/case-studies/:id', async (c) => V.caseStudy(await read(c, 'case_study', { id: uuid(c) })), {
+  case_save: act('case_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { id: uuid(c), title: g('title'), challenge: g('challenge'), work: g('work'), quote: g('quote'), quote_by: g('quote_by'), figures: Object.keys(b).filter((k) => k.startsWith('fig:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)).filter((x) => UUID.test(x)).slice(0, 12) }; } }),
+  case_send: async (c) => { const r = await act('case_send')(c); await kickEmail().catch(() => undefined); return r; }, case_take_back: act('case_take_back'), case_publish: site(act('case_publish', { call: 'admin_do' })), case_unpublish: site(act('case_unpublish', { call: 'admin_do' })) });
 staff('/staff/reviews', async (c) => V.reviews(await read(c, 'reviews')), { review_ask: act('review_ask'), review_decide: act('review_decide', { call: 'admin_do' }) });
 staff('/staff/social', async (c) => {
   const m = c.query.get('month') ?? '';

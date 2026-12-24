@@ -1,4 +1,5 @@
 import { chainName } from '../../lib/crypto/chains.ts'
+import { longDate } from '../../lib/money.ts'
 
 // The client portal's words, shared by the website pages and the app's view documents (src/server/mobile-views/account-build.ts).
 export const STATUS: Record<string, string> = { accepted: "Booked: sign the statement of work", signed: "Signed: deposit to pay", deposit_paid: "Starting", live: "In progress", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" }
@@ -29,9 +30,18 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,
   referral_reward_paid: () => "Your referral reward was sent.",
   client_staff_message: (v) => `${String(v.from ?? "The team")} wrote to you.`,
+  report_ready: (v) => v.correction ? `We corrected your results report: ${String(v.correction)}` : `Your results for the week of ${longDate(v.week_start)} are ready.`,
+  case_study_ready: () => "A case study waits for your approval. Nothing is published without it.",
+  crypto_dropped: (v) => `Your transfer for ${String(v.invoice ?? "")} left the network before it confirmed. Check your wallet: the invoice is still due.`,
+  account_security_notice: (v) => v.event === "second_contact" ? "The second contact on your account changed." : v.event === "delete_asked" ? "You asked to delete your account." : "There was a new sign-in to your account.",
+  push_stopped: () => "Phone alerts stopped. Open the app to turn them on again.",
   client_data_check: () => "Please check a detail on your account."
 }
 
+export const WAITING_WORDS: Record<string, string> = { milestone: "Approve", change: "Answer the price for", case_study: "Read the case study", sign: "Sign the statement of work for" }
+export interface Waiting { kind: string; title: string; token?: string | null }
+/** The page where a waiting item is answered. */
+export const waitingUrl = (w: Waiting, project: string): string => (w.kind === "case_study" && w.token ? `/approve/${w.token}` : w.kind === "sign" && w.token ? `/proposal/${w.token}` : `/account/projects/${project}#${w.kind === "change" ? "chg" : "ms"}`)
 /** What a client write says when it saved. */
 export const DONE: Record<string, string> = { message: "Message sent. The team is told at once.", change: "Change sent. We price it and you accept or decline it here.", change_answer: "Thank you. Your answer is saved.",
   milestone_answer: "Thank you. Your answer is with the team.", terms: "Thank you. The terms are accepted.", profile: "Profile saved.", delete_sent: "We emailed you a link. Open it to delete the account." }

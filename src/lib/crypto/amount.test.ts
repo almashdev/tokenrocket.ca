@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatUnits, parseUnits, quoteUnits, rateText, unitsToCents, walletUri } from './amount.ts';
+import { formatUnits, parseUnits, quoteUnits, rateText, unitsToCents, payLink, shortAddress } from './amount.ts';
 
 test('a stablecoin at one to one: cents become units exactly, rounded to whole cents', () => {
   assert.equal(quoteUnits(791000, '1', 6, 2), 7_910_000_000n);
@@ -25,8 +25,6 @@ test('the amount is rounded up, never down, to the shown precision', () => {
 test('Bitcoin in satoshis', () => {
   assert.equal(quoteUnits(10000, '100000', 8, 8), 100_000n);
   assert.equal(formatUnits(100_000n, 8), '0.001');
-  assert.equal(walletUri('bitcoin', 'bc1qexample', 100_000n, 8), 'bitcoin:bc1qexample?amount=0.001');
-  assert.equal(walletUri('tron', 'TAddr', 5n, 6), 'TAddr');
 });
 test('decimals parse exactly and refuse what is not a plain amount', () => {
   assert.equal(parseUnits('0.000000000000000001', 18), 1n);
@@ -47,3 +45,30 @@ test('a quote refuses a zero amount or a bad rate', () => {
   assert.throws(() => quoteUnits(100, '1,5', 6, 2));
   assert.throws(() => quoteUnits(100, '1', 6, 8));
 });
+
+const EVM = '0x52908400098527886E0F7030069857D2E4169EE7', USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', USDT = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+const SOL = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+test('payment links: one per coin, in the form of its network, with the exact amount', () => {
+  // Bitcoin, BIP 21: whole bitcoin, 8 decimals
+  assert.equal(payLink({ chain: 'bitcoin', address: 'bc1qexample', units: 100_000n, decimals: 8 }), 'bitcoin:bc1qexample?amount=0.001');
+  assert.equal(payLink({ chain: 'bitcoin', address: 'bc1qexample', units: 1n, decimals: 8 }), 'bitcoin:bc1qexample?amount=0.00000001');
+  // ETH, EIP-681: wei, and the chain id
+  assert.equal(payLink({ chain: 'ethereum', address: EVM, contract: null, units: 1_000_000_000_000_000_001n, decimals: 18 }), `ethereum:${EVM}@1?value=1000000000000000001`);
+  assert.equal(payLink({ chain: 'base', address: EVM, units: 200_012_300_000_000_000n, decimals: 18 }), `ethereum:${EVM}@8453?value=200012300000000000`);
+  // tokens, EIP-681: a transfer on the token's contract, to our address, in its smallest unit
+  assert.equal(payLink({ chain: 'base', address: EVM, contract: USDC, units: 4_000_120_000n, decimals: 6 }), `ethereum:${USDC}@8453/transfer?address=${EVM}&uint256=4000120000`);
+  assert.equal(payLink({ chain: 'ethereum', address: EVM, contract: USDT, units: 1n, decimals: 6 }), `ethereum:${USDT}@1/transfer?address=${EVM}&uint256=1`);
+  // Solana Pay: whole coins, and the mint for a token
+  assert.equal(payLink({ chain: 'solana', address: SOL, units: 1_234_567_891n, decimals: 9 }), `solana:${SOL}?amount=1.234567891`);
+  assert.equal(payLink({ chain: 'solana', address: SOL, contract: MINT, units: 5_650_370_000n, decimals: 6 }), `solana:${SOL}?amount=5650.37&spl-token=${MINT}`);
+  // Tron has no shared form: the page gives the address alone
+  assert.equal(payLink({ chain: 'tron', address: 'TAddr', contract: 'TToken', units: 5n, decimals: 6 }), null);
+});
+test('no payment link rounds an amount a floating point number would lose', () => {
+  const big = 9_007_199_254_740_993n; // 2^53 + 1
+  assert.ok(payLink({ chain: 'ethereum', address: EVM, units: big, decimals: 18 })!.endsWith('value=9007199254740993'));
+  assert.ok(payLink({ chain: 'base', address: EVM, contract: USDC, units: big, decimals: 6 })!.endsWith('uint256=9007199254740993'));
+  assert.ok(payLink({ chain: 'solana', address: SOL, contract: MINT, units: big, decimals: 6 })!.includes('amount=9007199254.740993&'));
+  assert.ok(payLink({ chain: 'bitcoin', address: 'bc1q', units: 2_099_999_999_999_999n, decimals: 8 })!.endsWith('amount=20999999.99999999'));
+});
+test('an address is checked by its ends', () => { assert.equal(shortAddress(EVM), '0x5290...9EE7'); assert.equal(shortAddress('short'), 'short'); });

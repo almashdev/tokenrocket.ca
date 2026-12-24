@@ -28,6 +28,8 @@ export const MENU: MenuGroup[] = [
     { label: "Clients", href: "/admin/clients", roles: ADMIN, words: "accounts customer" }] },
   { id: "projects", label: "Projects", items: [
     { label: "Projects", href: "/staff/projects", roles: [], words: "milestones booked" },
+    { label: "Results reports", href: "/staff/client-reports", roles: [], words: "weekly figures client report" },
+    { label: "Case studies", href: "/staff/case-studies", roles: ["admin", "sales", "delivery"], words: "story approve publish" },
     { label: "Data checks", href: "/staff/data-checks", roles: [], words: "missing details" },
     { label: "Prices", href: "/admin/prices", roles: ADMIN, words: "packages add-ons" },
     { label: "Statement of work", href: "/admin/sow", roles: ADMIN, words: "contract sow terms" }] },

@@ -70,6 +70,10 @@ export default async function StaffProject({ params, searchParams }: { params: P
       </Card>
     </div>
 
+    <Card title="Results reports" action={<Link href={`/staff/projects/${id}/reports`} className="underline text-sm font-mono text-white/80">Open reports</Link>}>
+      <p className="text-sm font-mono text-white/70">One a week while the work is live: figures with their sources, what happened, what is next. The delivery lead or an Admin publishes it to the client.{["delivered", "closed"].includes(p.status) && me.role !== "finance" && <> The work is delivered: <Link href="/staff/case-studies" className="underline">write a case study</Link> from its figures.</>}</p>
+    </Card>
+
     <Card title="Milestones">
       {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Client", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
         ms.client_note ?? "", delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note to the client" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null])} />

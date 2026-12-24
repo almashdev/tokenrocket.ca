@@ -136,6 +136,20 @@ test('referrals, reports, reviews, social', () => {
   shape(s, '/staff/social'); assert.deepEqual(acts(s), ['social_decide', 'social_decide', 'social_decide', 'social_decide']);
   assert.equal(s.pull?.[0]?.to, '/staff/social?month=2026-11-01');
 });
+test('results reports and case studies', () => {
+  const desk = V.clientReports({ remind_days: 8, rows: [{ project_id: ID, number: 'TR-1', project: 'Moon', status: 'live', lead: null, last_week: null, last_at: null, draft: false, due: true }] });
+  shape(desk, '/staff/client-reports'); assert.ok(JSON.stringify(desk).includes(`/staff/projects/${ID}/reports`));
+  const rep = (status: string, week_start: string) => ({ id: week_start, week_start, status, summary: 'S', next_steps: 'N', published_at: AT, figures: [{ id: 'f1', label: 'Members', value: '10', unit: 'members', source_url: null, source_note: 'Counted' }], corrections: [] });
+  const base = { project: { id: ID, number: 'TR-1', project_name: 'Moon', status: 'live', lead: 'Sam' }, may_write: true, this_week: '2026-12-21' };
+  const d = V.projectReports({ ...base, reports: [rep('draft', '2026-12-14'), rep('published', '2026-12-07')] }); shape(d, `/staff/projects/${ID}/reports`);
+  assert.deepEqual(acts(d), ['report_save', 'report_publish', 'report_discard', 'report_save', 'report_save']);
+  assert.deepEqual(acts(V.projectReports({ ...base, may_write: false, reports: [rep('published', '2026-12-07')] })), []);
+  shape(V.caseStudies({ admin: true, rows: [], ready: [{ project_id: ID, number: 'TR-1', project: 'Moon', delivered_at: AT, figures: 2 }] }), '/staff/case-studies');
+  const c = { id: ID, admin: true, status: 'approved', slug: null, title: 'A community first', challenge: 'c', work: 'w', quote: '', quote_by: '', show_name: false, public_name: '', client_note: null, number: 'TR-1', project: 'Moon', project_id: ID, approved_at: AT, sent_at: AT, results: [], figures: [{ id: 'f1', label: 'Members', value: '10', unit: 'members', week_start: '2026-12-07' }] };
+  const cd = V.caseStudy(c); shape(cd, `/staff/case-studies/${ID}`); assert.ok(acts(cd).includes('case_publish') && acts(cd).includes('case_save'));
+  assert.ok(!acts(V.caseStudy({ ...c, admin: false })).includes('case_publish'));
+  assert.deepEqual(acts(V.caseStudy({ ...c, status: 'sent' })), ['case_take_back']);
+});
 test('tasks, unanswered, visitors', () => {
   const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);
   const u = V.unanswered({ leads: [], messages: [], target_min: 60, message_target_min: 240 }); shape(u, '/staff/unanswered'); assert.equal(u.live, 10);

@@ -4,7 +4,10 @@
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
 import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
-import { money } from '../../lib/money.ts';
+import { longDate, money } from '../../lib/money.ts';
+import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
+import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
+import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { waitWords } from '../../features/portal/wait.ts';
@@ -574,14 +577,50 @@ export function reports(r: Rep): ViewDoc {
   ].filter(Boolean) as Block[]);
 }
 export interface Rv { admin: boolean; average: string | null; counts: Record<string, number>
-  rows: Array<{ id: string; project: string; number: string; client: string; status: string; rating: number | null; body: string | null; show_name: boolean; asked_at: string; received_at: string | null }>
+  rows: Array<{ id: string; project: string; number: string; client: string; status: string; rating: number | null; body: string | null; show_name: boolean; show_company?: boolean; asked_at: string; received_at: string | null }>
   ready: Array<{ project_id: string; number: string; project: string; client: string; delivered_at: string | null }> }
+// ---- Results reports and case studies (0078) ------------------------------------------------------------------------------------
+export interface ReportDesk { remind_days: number; rows: Array<{ project_id: string; number: string; project: string; status: string; lead: string | null; last_week: string | null; last_at: string | null; draft: boolean; due: boolean }> }
+export const clientReports = (r: ReportDesk): ViewDoc => doc('Results reports', '/staff/client-reports', [{ t: 'quiet', text: `Each live project gets one report a week from its delivery lead. A report is due after ${r.remind_days} days.` },
+  list(r.rows.map((x) => ({ id: x.project_id, title: `${x.number} ${x.project}`, detail: `${x.lead ?? 'No lead'}, ${x.last_week ? `last report week of ${longDate(x.last_week)}` : 'no report yet'}`, ...(x.due ? { badge: { text: 'due', tone: 'bad' as Tone } } : x.draft ? { badge: { text: 'draft', tone: 'warn' as Tone } } : {}), to: `/staff/projects/${x.project_id}/reports` })), 'No project is under way. Reports start when a deposit is paid.')]);
+export interface ProjectReportsData { project: { id: string; number: string; project_name: string; status: string; lead: string | null }; may_write: boolean; this_week: string; reports: Report[] }
+/** The figure rows of the form: what is there (or carried from the last report with an empty number) and two empty ones. */
+function reportForm(id: string, r: Report | null, carried: Report | null, submit: Act): Block {
+  const have = r?.figures ?? carried?.figures ?? [], rows = Math.min(have.length + (have.length ? 2 : 3), MAX_FIGURES), params: Record<string, string> = { ...(submit.params as Record<string, string>) };
+  have.forEach((f, i) => { if (r) params[`fig_id_${i}`] = f.id; else params[`fig_carried_${i}`] = '1'; });
+  return form(id, [...Array.from({ length: rows }, (_, i): Field[] => { const f = have[i]; return [txt(`fig_label_${i}`, `Figure ${i + 1}`, { value: f?.label ?? '' }), txt(`fig_value_${i}`, 'Number', { value: r ? f?.value ?? '' : '' }), txt(`fig_unit_${i}`, 'Unit', { value: f?.unit ?? '' }), txt(`fig_source_${i}`, 'Where it comes from (https link or a short note)', { value: f?.source_url ?? f?.source_note ?? '' })]; }).flat(),
+    txt('summary', 'What happened this week', { kind: 'long', value: r?.summary ?? '' }), txt('next_steps', 'What is next', { kind: 'long', value: r?.next_steps ?? '' }), ...(r?.status === 'published' ? [txt('note', 'What you corrected and why (the client sees this)', { required: true })] : [])], { ...submit, params });
+}
+export function projectReports(d: ProjectReportsData): ViewDoc {
+  const drafts = d.reports.filter((r) => r.status === 'draft'), published = d.reports.filter((r) => r.status === 'published'), open = ['deposit_paid', 'live', 'delivered'].includes(d.project.status);
+  return doc(`Results reports for ${d.project.project_name}`, `/staff/projects/${d.project.id}/reports`, [go(d.project.number, `/staff/projects/${d.project.id}`),
+    d.may_write ? null : { t: 'quiet', text: `You can read these. The delivery lead (${d.project.lead ?? 'not assigned yet'}) or an Admin writes them.` },
+    ...(d.may_write ? drafts.map((r) => section(`Draft: week of ${longDate(r.week_start)}`, [reportForm(`draft-${r.id}`, r, null, a('report_save', 'Save draft', { id: r.id })), btn(a('report_publish', 'Publish to the client', { id: r.id }, 'primary', 'Publish this report as last saved? The client is emailed.')), btn(a('report_discard', 'Throw away', { id: r.id }, 'quiet', 'Throw this draft away?'))])) : []),
+    d.may_write && open && !d.reports.some((r) => r.week_start === d.this_week) ? section("This week's report", [{ t: 'quiet', text: 'Each figure needs its source. A listed row with no number is left out. Save the draft, then publish it.' }, reportForm('new', null, d.reports[0] ?? null, a('report_save', 'Save draft', { week: d.this_week }))]) : null,
+    ...published.map((r, at) => section(`Week of ${longDate(r.week_start)}`, [kv(r.figures.map((f): [string, unknown] => [f.label, `${figureText(f)}. ${changeText(published, at, f)}. Source: ${sourceText(f)}`])), { t: 'p', text: r.summary }, { t: 'quiet', text: `Next: ${r.next_steps}` },
+      ...r.corrections.map((c): Block => ({ t: 'note', tone: 'warn', text: `Corrected ${when(c.at)}: ${c.note}` })), d.may_write && at === 0 ? reportForm(`fix-${r.id}`, r, null, a('report_save', 'Save the correction and tell the client', { id: r.id })) : null])),
+    published.length ? null : { t: 'quiet', text: 'Nothing published yet. The client sees a report as soon as you publish it.' }].filter(Boolean) as Block[]);
+}
+export const caseStudies = (r: CaseList): ViewDoc => doc('Case studies', '/staff/case-studies', [{ t: 'quiet', text: 'Write it, send it to the client, and an Admin publishes it once they approve the exact text. The client can withdraw it at any time.' },
+  list(r.rows.map((x) => ({ id: x.id, title: x.title || `${x.number} ${x.project}`, detail: x.number, badge: { text: CASE_STATUS[x.status]?.text ?? x.status, tone: tone(CASE_STATUS[x.status]?.tone) }, to: `/staff/case-studies/${x.id}` })), 'No case study yet. Start one from a delivered project below.'),
+  section('Delivered projects without one', r.ready.length ? r.ready.map((x) => card([{ t: 'h3', text: `${x.number} ${x.project}` }, { t: 'quiet', text: `${x.figures} published figures` }, btn(a('case_start', 'Start a case study', { project_id: x.project_id }, 'primary'))])) : [{ t: 'quiet', text: 'No delivered project waits for a case study.' }])]);
+export function caseStudy(c: StaffCase): ViewDoc {
+  const edit = !['sent', 'published'].includes(c.status), picked = new Set(c.results.map((f) => f.figure_id));
+  return doc(c.title || `Case study for ${c.project}`, `/staff/case-studies/${c.id}`, [go(c.number, `/staff/projects/${c.project_id}`), { t: 'badges', items: [{ text: CASE_STATUS[c.status]?.text ?? c.status, tone: tone(CASE_STATUS[c.status]?.tone) }] },
+    section('Next step', [{ t: 'p', text: nextStep(c) }, c.client_note ? { t: 'note', tone: 'warn', text: `The client wrote: ${c.client_note}` } : null, c.status === 'sent' ? btn(a('case_take_back', 'Take it back', { id: c.id })) : null,
+      c.admin && c.status === 'approved' ? btn(a('case_publish', 'Publish on the site', { id: c.id }, 'primary')) : null, c.admin && c.status === 'published' ? btn(a('case_unpublish', 'Take it off the site', { id: c.id })) : null, c.slug && c.status === 'published' ? go('See it on the site', `/case-studies/${c.slug}`) : null,
+      edit ? btn(a('case_send', 'Send to the client', { id: c.id }, 'primary', 'Send the text as last saved to the client?')) : null]),
+    section('Results', [kv(c.results.map((f): [string, unknown] => [f.label, figureText(f)]))]),
+    edit ? section('The text', [form('case', [txt('title', 'Title (10 to 60 characters)', { value: c.title }), txt('challenge', 'The challenge', { kind: 'long', value: c.challenge }), txt('work', 'What we did', { kind: 'long', value: c.work }), txt('quote', 'Quote (only words the client gave you)', { kind: 'long', value: c.quote }), txt('quote_by', 'Who said it', { value: c.quote_by }),
+      ...pickList(c).map((f): Field => ({ id: `fig:${f.id}`, kind: 'switch', label: `${f.label}: ${f.text} (${f.week})`, value: picked.has(f.id) }))], a('case_save', 'Save draft', { id: c.id }))]) : section('The text', [{ t: 'h3', text: c.title }, { t: 'p', text: c.challenge }, { t: 'p', text: c.work }, c.quote ? { t: 'p', text: c.quote } : null])]);
+}
+
 export function reviews(r: Rv): ViewDoc {
   return doc('Reviews', '/staff/reviews', [
     { t: 'stats', items: [{ label: 'Average rating', value: r.average ?? 'none yet' }, { label: 'Asked', value: String(r.counts.asked ?? 0) }, { label: 'To decide', value: String(r.counts.received ?? 0) }, { label: 'Published', value: String(r.counts.published ?? 0) }, { label: 'Hidden', value: String(r.counts.hidden ?? 0) }] },
     section('Ready to ask', r.ready.length ? r.ready.map((x) => card([{ t: 'h3', text: `${x.number} ${x.project}` }, kv([['Client', x.client], ['Delivered', x.delivered_at ? when(x.delivered_at) : '']]), btn(a('review_ask', 'Ask for a review', { project_id: x.project_id }, 'primary'))])) : [{ t: 'quiet', text: 'Every delivered project has been asked.' }]),
     section('Reviews', r.rows.length ? r.rows.map((x) => card([{ t: 'h3', text: `${x.number} ${x.project}` }, { t: 'badges', items: [{ text: x.status, tone: x.status === 'published' ? 'ok' : x.status === 'received' ? 'warn' : undefined }] },
-      kv([['When', when(x.received_at ?? x.asked_at)], ['Client', x.client], ['Rating', x.rating ? `${x.rating} of 5` : 'waiting']]), x.body ? { t: 'p', text: x.body } : null, x.show_name ? { t: 'quiet', text: 'First name may be shown' } : null,
+      kv([['When', when(x.received_at ?? x.asked_at)], ['Client', x.client], ['Rating', x.rating ? `${x.rating} of 5` : 'waiting']]), x.body ? { t: 'p', text: x.body } : null, x.status === 'asked' ? null : { t: 'quiet', text: x.show_name && x.show_company ? 'First name and company may be shown' : x.show_name ? 'First name may be shown' : x.show_company ? 'Company may be shown' : 'Shown with no name' },
       r.admin && x.status !== 'asked' && x.status !== 'published' ? btn(a('review_decide', 'Publish', { id: x.id, to: 'published' }, 'primary')) : null,
       r.admin && x.status !== 'asked' && x.status !== 'hidden' ? btn(a('review_decide', 'Hide', { id: x.id, to: 'hidden' })) : null])) : [{ t: 'quiet', text: 'No review yet.' }])
   ]);

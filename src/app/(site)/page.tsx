@@ -6,10 +6,11 @@ import { ProcessSection } from "@/features/site/sections/process-section"
 import { ResultsSection } from "@/features/site/sections/results-section"
 import { AboutSection } from "@/features/site/sections/about-section"
 import { ContactSection } from "@/features/site/sections/contact-section"
+import { Proof } from "@/features/case-studies/Proof"
 import { JsonLd } from "@/features/site/inner-shell"
 import { formProps } from "@/features/site/form-props"
 import { pageInfo } from "@/lib/pages"
-import { setting, site, telegramUrl } from "@/lib/site"
+import { cases, publicReviews, setting, site, telegramUrl } from "@/lib/site"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
 
 const info = pageInfo("/")
@@ -27,6 +28,7 @@ export default async function Home() {
         <ServicesSection services={s.services.map(({ slug, title, summary, outcome, icon }) => ({ slug, title, summary, outcome, icon }))} />
         <ProcessSection />
         <ResultsSection stats={s.stats} />
+        {(cases(s).length > 0 || publicReviews(s)) && <div className="relative z-20 max-w-7xl mx-auto px-6 lg:pl-[38%] py-16"><Proof cases={cases(s)} reviews={publicReviews(s)} /></div>}
         <AboutSection />
         <ContactSection form={formProps(s, "home")} telegram={tg} replyPromise={setting(s, "contact.reply_promise")} />
       </HomeScene>

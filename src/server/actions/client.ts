@@ -1,18 +1,22 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { linkTokenHash, newLinkToken } from "@/lib/link-token";
 import { safeNext } from '@almash/kit/security';
 import { DbError, rpc } from '@/lib/db/repo';
+import { env } from '@/lib/env';
 import { kickEmail } from '../email-pipeline';
 import { currentClient, endClientSession, startClientSession } from '../client-session';
 import { rateKey } from '../request';
 import { deleteBegin, deleteFinish } from '../mobile-views/account-delete';
 
 // The client portal's writes. The database checks that the project is the client's own and rate-limits every write.
+const NEXT_COOKIE = 'tr_client_next';
+/** A page of the client's own account from a form or a cookie, or null. */
+const clientPage = (v: unknown): string | null => { const p = typeof v === 'string' ? safeNext(v, '') : ''; return /^\/account(\/(projects|updates|notifications|rewards|profile)[A-Za-z0-9/_-]*)?$/.test(p) ? p : null; };
 export interface ClientState { ok: boolean; message: string }
 
 /** Ask for a sign-in link. The answer is the same whether or not the address has an account. */
@@ -23,6 +27,9 @@ export async function requestLink(_p: ClientState, f: FormData): Promise<ClientS
   try {
     await rpc('client_link_begin', { p_email: email, p_token: token, p_token_sha256: await linkTokenHash(token), p_rate_key: await rateKey(await headers()) });
     after(kickEmail);   // after the answer: a slower answer would tell who has an account
+    // the link opens in this browser: remember the page the client wanted, for the link's 20 minutes
+    const next = clientPage(f.get('next'));
+    if (next) (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: 'lax', secure: env.appUrl.startsWith('https://'), path: '/account', maxAge: 1200 });
   } catch (e) { return { ok: false, message: e instanceof DbError ? e.message : 'That did not work. Try again in a moment.' }; }
   return { ok: true, message: 'If that address has a client account, a sign-in link is on its way. It works once, for 20 minutes.' };
 }
@@ -33,7 +40,9 @@ export async function signInWithLink(f: FormData): Promise<void> {
   const id = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? await rpc<string | null>('client_link_use', { p_token_sha256: await linkTokenHash(t) }).catch(() => null) : null;
   if (!id) redirect('/account/sign-in?expired=1');
   if (!(await startClientSession(id))) redirect('/account/sign-in?expired=1');
-  redirect('/account');
+  const jar = await cookies(), next = clientPage(jar.get(NEXT_COOKIE)?.value);
+  jar.delete({ name: NEXT_COOKIE, path: '/account' });
+  redirect(next ?? '/account');
 }
 
 export async function signOut(): Promise<void> {
@@ -50,7 +59,7 @@ export async function clientAct(f: FormData): Promise<void> {
   if (!c) redirect(`/account/sign-in?next=${encodeURIComponent(back)}`);
   const kind = String(f.get('kind') ?? '');
   const p: Record<string, unknown> = { kind };
-  for (const k of ['project_id', 'id', 'body', 'company', 'second_name', 'second_email']) { const v = f.get(k); if (typeof v === 'string') p[k] = v.slice(0, 4000); }
+  for (const k of ['project_id', 'id', 'body', 'company', 'second_name', 'second_email', 'country']) { const v = f.get(k); if (typeof v === 'string') p[k] = v.slice(0, 4000); }
   if (f.has('accept')) p.accept = f.get('accept') === 'true';
   if (f.has('approve')) p.approve = f.get('approve') === 'true';
   let error: string | null = null;

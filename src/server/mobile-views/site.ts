@@ -18,7 +18,9 @@ import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-
 import { parseMods } from '@/lib/seo-grid/grid';
 import type { Family, SeoPage } from '@/features/seo-pages/types';
 import { refuse, view, type Ctx } from './index';
-import { aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
+import { workPages } from '@/lib/pages';
+import { publicCase } from '../case-studies';
+import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
@@ -41,7 +43,10 @@ pub('/privacy', async () => legalDoc((await site()).legal.find((l) => l.code ===
 pub('/terms', async () => legalDoc((await site()).legal.find((l) => l.code === 'terms')) ?? gone());
 pub('/cancellation-policy', async () => cancelDoc(setting(await site(), 'billing.cancel_refund_pct')));
 pub('/careers', async () => { const r = await openRoles(); return careersDoc(r.roles, r.reachable, CENTRAL_CAREERS); });
-pub('/more', async () => moreDoc());
+pub('/more', async () => moreDoc(workPages(await site()).filter((p) => !p.path.startsWith('/case-studies/')).map((p) => [p.label, p.path])));
+pub('/case-studies', async () => casesDoc(await site()) ?? gone());
+pub('/case-studies/:slug', async (c) => { const x = await publicCase(par(c, 'slug')); return x ? caseStudyDoc(x) : gone(); });
+pub('/reviews', async () => reviewsDoc(await site()) ?? gone());
 pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch(() => null); return g ? guideDoc(g, c.query.get('s') ?? '') : gone(); });
 pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
 pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });

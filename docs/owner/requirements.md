@@ -315,3 +315,40 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well." Coordinator, Dec 21: prize empty and game off until an Admin chooses one; no discount invented.
 - Rule: the game cannot be switched on without a written prize; one play a day per visitor; the claim is a lead for Sales.
 - Done when: merged, deployed, and an Admin who writes a prize in Settings can switch the game on and a visitor gets a code.
+
+## Added Dec 24, 2026 (finish everything, test thoroughly, improve)
+
+- Asked: Dec 24 2026 20:13 and 20:14 UTC
+- Owner: "Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+
+### REQ-028 The staff portal is easy to move around in and readable on every page
+- Status: in progress
+- Found: on Dec 24 every portal page opened with 48 flat menu links (the whole first screen of a phone), every tab was called "Staff | TokenRocket", and nine pages drew white text on white (academy, academy setup, staff guide, live chat, investors, investor deck, investor sign-in, Lens parts, the header search)
+- Rule: a grouped menu per role with a quick find, a phone bar for the daily pages, a page title per page, Settings in sections with a search. Every page of every role passes the contrast and accessibility check, not a sample.
+- Test: tests/e2e/staff.spec.ts and tests/e2e/public.spec.ts crawl every route
+- Done when: the crawl covers every page and passes at 375 and 1440, and it is deployed.
+
+### REQ-029 Free planning tools that bring enquiries
+- Status: in progress
+- Rule: a launch readiness check, a launch timeline planner (dated steps, calendar file) and a token unlock schedule planner, free and with no sign-in. They plan work only: no price, listing or return is ever shown or promised. Each can hand its result to the enquiry form, and Sales see it on the lead.
+- Done when: the three tools work on site and app, are in the menu, search, sitemap and llms.txt, and a sent result shows on the lead.
+
+### REQ-030 Case studies and published reviews from real projects only
+- Status: in progress
+- Rule: staff write a case study from a delivered project, the client approves its text by link, and only then can an Admin publish it. Published reviews show on the site once reviews.minimum_to_show is reached. Nothing is seeded or invented; with nothing published the pages are not linked or indexed.
+- Done when: an unapproved case study cannot be published (database test), and an approved one shows on the site, in the sitemap and with its markup.
+
+### REQ-031 Results reports in the client account
+- Status: in progress
+- Rule: the site promises reports a client can check, so Delivery records each week's figures per project with where each number comes from, the client gets an email and sees figures and charts in the account and the app. A figure without a source is refused.
+- Done when: a published report reaches the client by email, the account and the app, and an unpublished one is never visible to them (database test).
+
+### REQ-032 The phone app is complete and ready to submit
+- Status: in progress
+- Rule: every site page has its native screen, the known gaps (PDF upload and download, bug report pictures, universal links) are closed, the store listing pack passes the kit store check, and the iPhone and Android builds compile.
+- Done when: the store check and parity check pass in CI and both compile jobs are green; the store accounts and the final submit are owner steps.
+
+### REQ-033 A guides library with real answers
+- Status: in progress
+- Rule: guides that answer what a project team searches for before hiring help, each with facts from named public sources, linked from the services, tools and coin pages. No price, listing or return claims, no invented figures.
+- Done when: the guides are in the menu, search, sitemap and llms.txt and pass the SEO audit.

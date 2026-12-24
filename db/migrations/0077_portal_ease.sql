@@ -1,4 +1,4 @@
--- 0075 REQ-028: the staff portal is easy to move around in. One quick find over leads, enquiries, projects, clients and
+-- 0077 REQ-028: the staff portal is easy to move around in. One quick find over leads, enquiries, projects, clients and
 -- invoices with the same role rules as their lists; a section of settings saved in one go; the late projects list; the
 -- money desk counts the transfers the payments page lists; the books no longer offer card accounts (crypto only).
 -- Tests: db/tests/51_portal_ease.sql.
@@ -92,4 +92,4 @@ select pg_temp.patch_fn('app.ledger_report(jsonb)'::regprocedure, $o$where a.typ
 select pg_temp.patch_fn('app.ledger_report(jsonb)'::regprocedure, $o$and j.posted_on <= v_to) group by a.code, a.name, a.type) s);$o$,
   $n$and j.posted_on <= v_to) group by a.code, a.name, a.type having a.active or count(l.account_code) > 0) s);$n$);
 
-update app.schema_marker set version = 75, applied_at = now();
+update app.schema_marker set version = 77, applied_at = now();

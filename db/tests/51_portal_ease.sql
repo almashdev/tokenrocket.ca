@@ -1,4 +1,4 @@
--- 0075 REQ-028: quick find follows each list's role rules; a section of settings saves together or not at all; the card
+-- 0077 REQ-028: quick find follows each list's role rules; a section of settings saves together or not at all; the card
 -- accounts are off and the books still balance; late projects are listed; the money desk counts unmatched transfers.
 select test.suite('portal ease');
 select test.mk_staff('pe_adm', 'admin') as adm \gset

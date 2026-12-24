@@ -1,4 +1,4 @@
-# 0075: the staff portal is easy to move around in (REQ-028)
+# 0077: the staff portal is easy to move around in (REQ-028)
 
 - `staff_read:find` (`app.staff_find`): the quick find over projects, leads, enquiries, invoices and clients, at most six of each, with the role rules of their lists. Sales find their own leads and the open pool, and an email only on a lead they hold. Invoices are for Admin and Finance, client accounts for Admin.
 - `admin_do:settings_save` (`app.admin_settings_save`): one save for a section of settings, all or nothing, one audit line per value that changed. A refusal names the setting.

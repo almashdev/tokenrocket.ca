@@ -52,12 +52,12 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
         <h2 id="scope" className={h2}>What we will do</h2>
         {v.summary && <p className="font-mono text-white/80 whitespace-pre-line">{v.summary}</p>}
         <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Proposal lines"><table className="min-w-full text-sm font-mono">
-          <thead><tr className="text-white/60 text-left"><th scope="col" className="py-2 pr-4">Item</th><th scope="col" className="py-2 pr-4">Qty</th><th scope="col" className="py-2 text-right">Amount</th></tr></thead>
-          <tbody>{v.lines.map((l, i) => <tr key={i} className="border-t border-white/10 align-top"><td className="py-2 pr-4 text-white">{l.name}{l.detail && <span className="block text-white/60">{l.detail}</span>}</td><td className="py-2 pr-4 text-white/80">{l.qty}</td><td className="py-2 text-right text-white">{money(l.amount_cents, v.currency)}</td></tr>)}</tbody>
+          <thead><tr className="text-white/60 text-left"><th scope="col" className="py-2 pr-4">Item</th><th scope="col" className="py-2 pr-4 whitespace-nowrap">Qty</th><th scope="col" className="py-2 text-right">Amount</th></tr></thead>
+          <tbody>{v.lines.map((l, i) => <tr key={i} className="border-t border-white/10 align-top"><td className="py-2 pr-4 text-white">{l.name}{l.detail && <span className="block text-white/60">{l.detail}</span>}</td><td className="py-2 pr-4 text-white/80">{l.qty}</td><td className="py-2 text-right text-white whitespace-nowrap">{money(l.amount_cents, v.currency)}</td></tr>)}</tbody>
           <tfoot className="text-white">
-            <tr className="border-t border-white/10"><td className="py-2" colSpan={2}>Project price</td><td className="py-2 text-right">{money(v.subtotal_cents, v.currency)}</td></tr>
-            {v.tax_cents > 0 && <tr><td className="py-1" colSpan={2}>HST</td><td className="py-1 text-right">{money(v.tax_cents, v.currency)}</td></tr>}
-            <tr className="font-bold"><td className="py-2" colSpan={2}>Total</td><td className="py-2 text-right">{money(v.total_cents, v.currency)}</td></tr>
+            <tr className="border-t border-white/10"><td className="py-2" colSpan={2}>Project price</td><td className="py-2 text-right whitespace-nowrap">{money(v.subtotal_cents, v.currency)}</td></tr>
+            {v.tax_cents > 0 && <tr><td className="py-1" colSpan={2}>HST</td><td className="py-1 text-right whitespace-nowrap">{money(v.tax_cents, v.currency)}</td></tr>}
+            <tr className="font-bold"><td className="py-2" colSpan={2}>Total</td><td className="py-2 text-right whitespace-nowrap">{money(v.total_cents, v.currency)}</td></tr>
           </tfoot>
         </table></div>
         <p className="text-sm font-mono text-white/70">Deposit to start: {v.deposit_pct} percent of the project price{v.tax_cents > 0 ? ", with its HST" : ""}. The rest is invoiced on delivery.{v.expires_at && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ""}</p>

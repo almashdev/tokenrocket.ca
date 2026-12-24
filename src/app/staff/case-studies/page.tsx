@@ -12,8 +12,8 @@ export default async function CaseStudies({ searchParams }: { searchParams: Q })
     <Notice q={q} />
     <p className="text-sm font-mono text-white/70">Write it, send it to the client, and an Admin publishes it once they approve the exact text. The client can withdraw it at any time.</p>
     <Card title="Case studies">
-      {r.rows.length ? <Table head={["Project", "Title", "Where it stands", "Changed", ""]} rows={r.rows.map((x) => [`${x.number} ${x.project}`, x.title || "No title yet", <Badge key="s" tone={CASE_STATUS[x.status]?.tone}>{CASE_STATUS[x.status]?.text ?? x.status}</Badge>, when(x.updated_at),
-        <Link key="o" href={`/staff/case-studies/${x.id}`} className="underline">Open</Link>])} /> : <Empty>No case study yet. Start one from a delivered project below.</Empty>}
+      {r.rows.length ? <Table head={["Title", "Where it stands", "Project", "Changed"]} rows={r.rows.map((x) => [<Link key="o" href={`/staff/case-studies/${x.id}`} className="underline">{x.title || "No title yet"}</Link>,
+        <Badge key="s" tone={CASE_STATUS[x.status]?.tone}>{CASE_STATUS[x.status]?.text ?? x.status}</Badge>, `${x.number} ${x.project}`, when(x.updated_at)])} /> : <Empty>No case study yet. Start one from a delivered project below.</Empty>}
     </Card>
     <Card title="Delivered projects without one">
       {r.ready.length ? <Table head={["Project", "Delivered", "Published figures", ""]} rows={r.ready.map((x) => [`${x.number} ${x.project}`, when(x.delivered_at), x.figures,

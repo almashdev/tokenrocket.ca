@@ -99,7 +99,7 @@ test('weekly results: written, published, read, corrected; then a case study the
   sql(`update app.project set status = 'delivered', delivered_at = now() where id = '${pj.id}'`);
   await checkPage(page, '/staff/case-studies');
   await page.getByRole('row', { name: new RegExp(`Orbit ${key}`) }).getByRole('button', { name: 'Start a case study' }).click();
-  await page.getByRole('row', { name: new RegExp(`Orbit ${key}`) }).getByRole('link', { name: 'Open' }).click();
+  await page.getByRole('row', { name: new RegExp(`Orbit ${key}`) }).getByRole('link').click();
   const c = page.getByTestId('case-form'), title = `A community before launch ${key}`;
   await c.getByLabel(/^Title/).fill(title);
   await c.getByLabel('The challenge').fill('The team had a product and no community to tell about it yet.');

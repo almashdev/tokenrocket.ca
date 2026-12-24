@@ -14,9 +14,9 @@ export default async function ClientReportsDesk({ searchParams }: { searchParams
     <Notice q={q} />
     <p className="text-sm font-mono text-white/70">Each live project gets one report a week from its delivery lead. {due ? `${due} ${due === 1 ? "is" : "are"} due: no report for ${r.remind_days} days.` : "None is due."}</p>
     <Card title="Projects under way">
-      {r.rows.length ? <Table head={["Project", "Lead", "Last report", "Published", "Status", ""]} rows={r.rows.map((x) => [`${x.number} ${x.project}`, x.lead ?? "Not assigned", x.last_week ? `Week of ${longDate(x.last_week)}, sent ${when(x.last_at)}` : "None yet", x.reports,
+      {r.rows.length ? <Table head={["Project", "Status", "Last report", "Lead", "Published"]} rows={r.rows.map((x) => [<Link key="o" href={`/staff/projects/${x.project_id}/reports`} className="underline">{x.number} {x.project}</Link>,
         <span key="s" className="flex flex-wrap gap-1"><Badge tone={x.status === "live" ? "ok" : "muted"}>{x.status.replace("_", " ")}</Badge>{x.due && <Badge tone="hot">report due</Badge>}{x.draft && <Badge tone="warm">draft</Badge>}{x.mine && <Badge>mine</Badge>}</span>,
-        <Link key="o" href={`/staff/projects/${x.project_id}/reports`} className="underline whitespace-nowrap">Open reports</Link>])} /> : <Empty>No project is under way. Reports start when a deposit is paid.</Empty>}
+        x.last_week ? `Week of ${longDate(x.last_week)}, sent ${when(x.last_at)}` : "None yet", x.lead ?? "Not assigned", x.reports])} /> : <Empty>No project is under way. Reports start when a deposit is paid.</Empty>}
     </Card>
   </>)
 }

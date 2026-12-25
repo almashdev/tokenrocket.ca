@@ -20,7 +20,7 @@ export function StaffSignIn(_: { path?: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
 
-  const finish = useCallback(async (url: string | null) => {
+  const finish = useCallback(async (url: string | null | undefined) => {
     const cb = readCallback(url);
     if (!cb || !url || handled.has(url)) return;
     handled.add(url);

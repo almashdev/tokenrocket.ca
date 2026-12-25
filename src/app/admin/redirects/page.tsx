@@ -2,6 +2,8 @@ import { BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/f
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Redirects" }
+
 interface Row { from: string; to: string; code: number; created_at: string }
 // Old addresses that should lead to a current page. The database refuses chains, loops and redirects over a live page.
 export default async function Redirects({ searchParams }: { searchParams: Q }) {

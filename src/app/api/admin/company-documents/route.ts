@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { currentStaff } from '@/server/staff-session';
 import { saveCompanyDocument } from '@/server/company-documents';
 
@@ -6,7 +7,7 @@ import { saveCompanyDocument } from '@/server/company-documents';
 // browser form posts here and is sent back to the page with a plain-words result.
 export const dynamic = 'force-dynamic';
 const back = (req: Request, path: string, q: Record<string, string>): Response => {
-  const u = new URL(path, new URL(req.url).origin);
+  const u = new URL(path, env.appUrl);
   for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v.slice(0, 300));
   return Response.redirect(u, 303);
 };

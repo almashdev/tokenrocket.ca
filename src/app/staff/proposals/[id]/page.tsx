@@ -1,5 +1,6 @@
+import { cache } from "react"
 import Link from "next/link"
-import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { saveProposal, sendProposal } from "@/server/actions/projects"
@@ -11,13 +12,18 @@ interface Prop { id: string; status: string; version: number; currency: string; 
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
 interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: Item[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
+const read = cache((id: string) => door<Ed>("staff_read", "proposal_editor", { enquiry_id: id }))
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const e = await read((await params).id).catch(() => null)
+  return { title: e ? `Proposal for ${e.enquiry.project_name}` : "Proposal" }
+}
 const ROWS = 8
 
 // One proposal per enquiry (Sales or an Admin): lines from the price list or written for the project, milestones,
 // the deposit. Save as a draft, then send: the client accepts, signs and pays on one page.
 export default async function ProposalEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
-  const e = await door<Ed>("staff_read", "proposal_editor", { enquiry_id: id })
+  const e = await read(id)
   const live = e.proposals.find((p) => ["draft", "sent", "accepted"].includes(p.status)) ?? null
   const draft = live?.status === "draft" ? live : null
   const back = `/staff/proposals/${id}`
@@ -26,9 +32,9 @@ export default async function ProposalEditor({ params, searchParams }: { params:
     <p className="text-sm font-mono text-white/50"><Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> / {e.enquiry.number}</p>
     <h1 className="text-2xl font-sans font-extrabold text-white">Proposal for {e.enquiry.project_name}</h1>
     <Notice q={q} />
-    <Card title="The enquiry"><Table head={["Client", "Country", "Budget", "Chain", "Timeline", "Services", "Owner"]} rows={[[e.client.name, e.client.country, e.enquiry.budget_band, e.enquiry.chain, e.enquiry.timeline, e.enquiry.services.join(", "), e.enquiry.assignee_name ?? "Open pool"]]} /></Card>
+    <Card title="The enquiry"><Facts rows={[["Client", e.client.name], ["Country", e.client.country], ["Budget", e.enquiry.budget_band], ["Chain", e.enquiry.chain], ["Timeline", e.enquiry.timeline], ["Services", e.enquiry.services.join(", ")], ["Owner", e.enquiry.assignee_name ?? "Open pool"]]} /></Card>
     {live && live.status !== "draft" && <Card title={`Proposal v${live.version}`} action={<Badge tone={live.status === "accepted" ? "ok" : "warm"}>{live.status}</Badge>}>
-      <p className="text-sm font-mono text-white/80">Total {money(live.total_cents, live.currency)}{live.tax_cents > 0 ? " with HST" : ""}. Sent {when(live.sent_at)}{live.status === "sent" ? `, open until ${when(live.expires_at)}` : ""}{live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ""}.</p>
+      <p className="text-sm font-mono text-white/80">Total {money(live.total_cents, live.currency)}{live.tax_cents > 0 ? " with HST" : ""}. Sent {when(live.sent_at)}{live.status === "sent" ? `, open until ${when(live.expires_at)}` : ""}{live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ""}</p>
       {live.project_id && <Link href={`/staff/projects/${live.project_id}`} data-bm="primary" className={BTN}>Open the project</Link>}
       {live.status === "sent" && <Do name="proposal_withdraw" back={back} params={{ id: live.id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-60">Why (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Withdraw the proposal</button></Do>}

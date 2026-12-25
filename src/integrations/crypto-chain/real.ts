@@ -1,7 +1,7 @@
 import 'server-only';
 import { env } from '@/lib/env';
 import type { ChainWatcher, SeenTransfer, Watch } from './adapter';
-import { esploraTransfers, evmTransfers, solanaTransfer, tronTransfers } from './parse';
+import { esploraTransfers, evmTransfers, must, solanaTransfer, tronTransfers } from './parse';
 
 // Public, read-only endpoints. Each base address can be pointed elsewhere (a paid plan, a self-hosted node) with its
 // env var; an API key, when a provider asks for one, goes in the matching *_KEY variable on the server only.
@@ -37,6 +37,7 @@ async function evm(w: Watch): Promise<SeenTransfer[]> {
     ...(w.contract ? { contractaddress: w.contract } : {}), ...(key ? { apikey: key } : {}) });
   const d = await json(`${base(w.chain)}?${q}`) as { status?: string; message?: string; result?: unknown };
   if (d.status !== '1' && !/no transactions/i.test(d.message ?? '')) throw new Error('WatcherAnswer');
+  if (d.status !== '1') return [];
   return evmTransfers(d.result, w);
 }
 async function tron(w: Watch): Promise<SeenTransfer[]> {
@@ -44,15 +45,16 @@ async function tron(w: Watch): Promise<SeenTransfer[]> {
   const q = (confirmed: boolean) => `${b}/v1/accounts/${encodeURIComponent(w.address)}/transactions/trc20?` + new URLSearchParams({ only_to: 'true', limit: '100', contract_address: w.contract ?? '',
     min_timestamp: String(Date.parse(w.since)), ...(confirmed ? { only_confirmed: 'true' } : {}) });
   const [all, done] = await Promise.all([json(q(false), { headers }), json(q(true), { headers })]) as Array<{ data?: unknown }>;
-  const ids = new Set(((done?.data as Array<{ transaction_id?: string }>) ?? []).map((x) => String(x.transaction_id ?? '').toLowerCase()));
+  const ids = new Set((must(done?.data) as Array<{ transaction_id?: string }>).map((x) => String(x.transaction_id ?? '').toLowerCase()));
   return tronTransfers(all?.data, ids, w);
 }
 async function solana(w: Watch): Promise<SeenTransfer[]> {
   const url = base('solana');
   const accounts = await rpc(url, 'getTokenAccountsByOwner', [w.address, { mint: w.contract }, { encoding: 'jsonParsed', commitment: 'confirmed' }]) as { value?: Array<{ pubkey: string }> };
   const slot = Number(await rpc(url, 'getSlot', [{ commitment: 'confirmed' }]));
+  if (!Number.isSafeInteger(slot)) throw new Error('WatcherShape');
   const out: SeenTransfer[] = [];
-  for (const acct of (accounts?.value ?? []).slice(0, 5)) {
+  for (const acct of (must(accounts?.value) as Array<{ pubkey: string }>).slice(0, 5)) {
     const sigs = await rpc(url, 'getSignaturesForAddress', [acct.pubkey, { limit: 50, commitment: 'confirmed' }]) as Array<{ signature: string; slot: number; err: unknown; blockTime: number | null; confirmationStatus?: string }>;
     for (const s of sigs ?? []) {
       if (s.err || (s.blockTime && s.blockTime * 1000 < Date.parse(w.since))) continue;

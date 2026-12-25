@@ -59,6 +59,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
 | `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
 | `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |
+| `report_ready` | client | transactional | A weekly results report is published, or corrected | yes (migration 0078) |
+| `case_study_ready` | client | transactional | Staff send a case study for the client's approval | yes (migration 0078) |
+| `staff_case_study_answered` | staff | staff | A client approves, declines or withdraws a case study | yes (migration 0078) |
 | `review_request` | client | transactional | Staff ask a client for a review of a delivered project | yes (migration 0048) |
 | `staff_review_received` | staff | staff | A client sends a review | yes (migration 0048) |
 | `referral_reward_owed` | client | transactional | A referred project has paid and a reward is recorded | yes (migration 0048) |

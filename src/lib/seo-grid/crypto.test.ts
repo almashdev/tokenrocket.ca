@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { similarity, wordCount, promises } from '../../features/seo-pages/text.ts';
-import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal } from './crypto.ts';
+import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal, LETTERS, coinFacts, coinsByLetter, findCoins, groupCoins, letterFacts } from './crypto.ts';
 import { corePlaces, placeBySlug, coinGridPlaceCount, placeCtx } from './places.ts';
 
 const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...indexableCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
@@ -50,15 +50,24 @@ test('every page of the sample: words enough, no unfilled slot, no promise, no f
   }
   assert.ok(n > 1000);
 });
-test('two pages of one coin share little text, and a coin with no network says so and names none', () => {
+test('two pages of one coin share little text, and a coin with its own network says so', () => {
   const c = coinBySlug('uniswap')!;
   const f = (r: (typeof REASONS)[number] | null) => safeBlocks(cryptoText(c, r, null, null).blocks).flatMap((b) => b.paragraphs).join(' ');
   assert.ok(similarity(f(REASONS[0]!), f(REASONS[5]!)) < 0.5);
-  const none = indexableCoins().find((x) => x.networks.length === 0)!;
-  assert.ok(/not name|names? no network|leave it out/.test(cryptoText(none, null, null, null).blocks[0]!.paragraphs.join(' ')));
+  // a coin with a network of its own says so; a token with that name elsewhere is called what it is
+  const intro = (s: string) => cryptoText(coinBySlug(s)!, null, null, null).blocks[0]!.paragraphs.join(' ');
+  assert.ok(/own network/.test(intro('bitcoin'))); assert.ok(/own network.*BNB Chain, where a token carries its name/.test(intro('dogecoin')));
 });
-test('a place page gives the place section and says the rules review is coming soon', () => {
+test('a coin page says what the open list knows about that coin: shared symbols, similar names, networks', () => {
+  const f = coinFacts(coinBySlug('uniswap')!); assert.ok(f.sameSymbol.length > 0 && f.onNetwork.length > 5);
+  const say = (s: string) => cryptoText(coinBySlug(s)!, null, null, null).blocks.find((b) => b.id === 'identity')!.paragraphs.join(' ');
+  assert.ok(say('uniswap').includes(f.sameSymbol[0]!.name) && similarity(say('uniswap'), say('chainlink')) < 0.5);
+  assert.ok(findCoins('uni')[0]!.symbol === 'UNI' && findCoins('zzzzqq').length === 0);
+  for (const l of LETTERS) { assert.equal(groupCoins(l).reduce((n, g) => n + g.coins.length, 0), coinsByLetter(l).length); assert.ok(letterFacts(l).length > 40, l); }
+});
+test('a place page gives the place section: cited rules where we read them, coming soon elsewhere', () => {
   const t = cryptoText(coinBySlug('bitcoin')!, REASONS[0]!, FEATURES[0]!, placeCtx(placeBySlug('canada')!));
   const text = t.blocks.map((b) => b.paragraphs.join(' ')).join(' ');
-  assert.ok(/coming soon/.test(text) && t.blocks.some((b) => b.id === 'feature') && corePlaces().length > 600);
+  const jp = cryptoText(coinBySlug('bitcoin')!, null, null, placeCtx(placeBySlug('japan')!)).blocks.map((b) => b.paragraphs.join(' ')).join(' ');
+  assert.ok(/coming soon/.test(jp) && !/coming soon/.test(text) && /not legal advice/.test(text) && t.blocks.some((b) => b.id === 'feature') && corePlaces().length > 600);
 });

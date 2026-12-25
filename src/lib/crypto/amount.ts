@@ -57,8 +57,22 @@ export function unitsToCents(units: bigint, rate: string, decimals: number): big
   return (units * rateScaled * 100n) / (pow10(decimals) * pow10(scale));
 }
 
-/** A payment link a wallet app understands: Bitcoin with the amount (BIP21); every other coin as the bare address,
- *  because wallets read token links differently and a wrong one could send the wrong coin. */
-export function walletUri(chain: string, address: string, units: bigint, decimals: number): string {
-  return chain === 'bitcoin' ? `bitcoin:${address}?amount=${formatUnits(units, decimals)}` : address;
+export interface PayTo { chain: string; address: string; contract?: string | null; units: bigint; decimals: number }
+const CHAIN_ID: Record<string, number> = { ethereum: 1, base: 8453 };
+/**
+ * The payment link a wallet app reads, with the exact amount (integers only, never a float), or null where the network has no
+ * shared form (Tron): Bitcoin BIP 21, Ethereum and Base EIP-681 (a token is a transfer on its contract), Solana Pay.
+ */
+export function payLink(q: PayTo): string | null {
+  switch (q.chain) {
+    case 'bitcoin': return `bitcoin:${q.address}?amount=${formatUnits(q.units, q.decimals)}`;
+    case 'ethereum': case 'base': {
+      const at = CHAIN_ID[q.chain];
+      return q.contract ? `ethereum:${q.contract}@${at}/transfer?address=${q.address}&uint256=${q.units}` : `ethereum:${q.address}@${at}?value=${q.units}`;
+    }
+    case 'solana': return `solana:${q.address}?amount=${formatUnits(q.units, q.decimals)}${q.contract ? `&spl-token=${q.contract}` : ''}`;
+    default: return null;
+  }
 }
+/** An address as people check it: the first and last characters. */
+export const shortAddress = (a: string): string => (a.length > 14 ? `${a.slice(0, 6)}...${a.slice(-4)}` : a);

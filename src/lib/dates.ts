@@ -23,3 +23,5 @@ export const dayMonth = (iso: string | number | Date | null | undefined): string
 export const shortWhen = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${clock(p)}` : ''; };
 /** "November 14, 3:05 p.m." */
 export const longWhen = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}, ${clock(p)}` : ''; };
+/** Today in Toronto, as a stored date: "2026-11-14". */
+export const torontoToday = (now: Date = new Date()): string => { const p = parts(now)!; return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };

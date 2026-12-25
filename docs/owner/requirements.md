@@ -55,8 +55,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo has a catalog with each CarmaCars feature marked ported or not relevant, and the ported ones pass tests.
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
-- Status: not started
-- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template)
+- Status: done in code, deploy follows
+- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template); docs/seo/grid.md (families, gates, counts and likeness measured Dec 24)
 - Test: GAP
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
 - Owner: (recorded wording, Nov 30) give every Almash business its own SEO page multipliers and per-page information, as thorough as the CarmaCars spec, using it as the base template; figure out the relevant multipliers and info for each business
@@ -271,8 +271,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 
 ### REQ-023 The most SEO pages after Ajar: every coin, every reason, every feature, every place (platform REQ-080)
-- Status: in progress
-- Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md; coin facts, search and folded lists (Dec 24)
 - Test: src/lib/seo-grid/crypto.test.ts (grammar, counts, titles, text lint over a sample of every kind of page)
 - Asked: Dec 6 05:51
 - Owner: "Token Rocket and Piggy Bank should have a lot of pages because they work literally anywhere. And there's a lot of different types of cryptocurrency, so it can get indexed. Like another multiplier could be all of the different types of cryptocurrency. And then another multiplier could be all the reasons why you might want, our service. So for Token Rocket, it's crypto marketing. And for Piggy Bank, it's non-KYC'd charge cards or debit cards or credit cards, whatever you want to call it. And then another multiplier is one of our features maybe, or information about us or something like that. I'm sure you can figure it out, but that has to have the most indexed pages out of all of them because those ones rely the most on just organic traffic."
@@ -282,7 +282,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-024 No business has more than 5 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts
+- Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts; whole site 4,894,521,689 with nine chains, src/lib/seo-grid/retired.test.ts (service pages in a place cut to 4,427 places)
 - Test: crypto.test.ts asserts the coin grid addressable count is between 3 and 5 billion
 - Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
 - Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically." Then (08:14): "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
@@ -291,8 +291,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.
 
 ### REQ-025 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
-- Status: in progress
-- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages; the same redirect on service, cost and comparison pages
 - Test: src/lib/seo-grid/retired.test.ts (a foreign city goes to its country, a small Canadian place to its province, served and unknown slugs untouched, no chains)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
@@ -315,3 +315,97 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well." Coordinator, Dec 21: prize empty and game off until an Admin chooses one; no discount invented.
 - Rule: the game cannot be switched on without a written prize; one play a day per visitor; the claim is a lead for Sales.
 - Done when: merged, deployed, and an Admin who writes a prize in Settings can switch the game on and a visitor gets a code.
+
+## Added Dec 24, 2026 (finish everything, test thoroughly, improve)
+
+- Asked: Dec 24 2026 20:13 and 20:14 UTC
+- Owner: "Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+
+### REQ-028 The staff portal is easy to move around in and readable on every page
+- Status: done in code, deploy follows
+- Proof: src/features/portal/menu.ts, db/migrations/0077_portal_ease.sql
+- Test: tests/e2e/portal-pages.ts (every portal page, every role), db/tests/51_portal_ease.sql
+- Found: on Dec 24 every portal page opened with 48 flat menu links (the whole first screen of a phone), every tab was called "Staff | TokenRocket", and nine pages drew white text on white (academy, academy setup, staff guide, live chat, investors, investor deck, investor sign-in, Lens parts, the header search)
+- Rule: a grouped menu per role with a quick find, a phone bar for the daily pages, a page title per page, Settings in sections with a search. Every page of every role passes the contrast and accessibility check, not a sample.
+- Done when: the crawl covers every page and passes at 375 and 1440, and it is deployed.
+
+### REQ-029 Free planning tools that bring enquiries
+- Status: done in code, deploy follows
+- Proof: src/features/tools, db/migrations/0079_tool_plans.sql
+- Test: tests/e2e/tools.spec.ts, db/tests/51_tool_plans.sql
+- Rule: a launch readiness check, a launch timeline planner (dated steps, calendar file) and a token unlock schedule planner, free and with no sign-in. They plan work only: no price, listing or return is ever shown or promised. Each can hand its result to the enquiry form, and Sales see it on the lead.
+- Done when: the three tools work on site and app, are in the menu, search, sitemap and llms.txt, and a sent result shows on the lead.
+
+### REQ-030 Case studies and published reviews from real projects only
+- Status: done in code, deploy follows
+- Proof: src/features/case-studies, db/migrations/0078_reports_case_studies.sql
+- Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
+- Rule: staff write a case study from a delivered project, the client approves its text by link, and only then can an Admin publish it. Published reviews show on the site once reviews.minimum_to_show is reached. Nothing is seeded or invented; with nothing published the pages are not linked or indexed.
+- Done when: an unapproved case study cannot be published (database test), and an approved one shows on the site, in the sitemap and with its markup.
+
+### REQ-031 Results reports in the client account
+- Status: done in code, deploy follows
+- Proof: src/features/reports, src/features/account/reports.ts, db/migrations/0078_reports_case_studies.sql
+- Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
+- Rule: the site promises reports a client can check, so Delivery records each week's figures per project with where each number comes from, the client gets an email and sees figures and charts in the account and the app. A figure without a source is refused.
+- Done when: a published report reaches the client by email, the account and the app, and an unpublished one is never visible to them (database test).
+
+### REQ-032 The phone app is complete and ready to submit
+- Status: done in code, deploy follows
+- Proof: apps/tokenrocket-native, docs/apps/native-publish.md
+- Test: tests/e2e/app-views.spec.ts, the native job in .github/workflows/ci.yml
+- Rule: every site page has its native screen, the known gaps (PDF upload and download, bug report pictures, universal links) are closed, the store listing pack passes the kit store check, and the iPhone and Android builds compile.
+- Done when: the store check and parity check pass in CI and both compile jobs are green; the store accounts and the final submit are owner steps.
+
+### REQ-033 A guides library with real answers
+- Status: done in code, deploy follows
+- Proof: src/features/playbooks (13 guides at /playbooks), playbooks.test.ts
+- Rule: guides that answer what a project team searches for before hiring help, each with facts from named public sources, linked from the services, tools and coin pages. No price, listing or return claims, no invented figures.
+- Done when: the guides are in the menu, search, sitemap and llms.txt and pass the SEO audit.
+
+### REQ-034 Every flow tested by trying to break it, and a security audit of today's code
+- Status: done on the branch; not deployed. Open points are listed in the audit and in master-spec section 10
+- Asked: Dec 24 (testing task; recorded here afterwards, so its first commits name REQ-029 by mistake)
+- Rule: test the website, portals, emails, jobs and internal API in a browser and against the database, fix what breaks with a test for each fix, check the 20 security points with proof, and keep the handoff documents true.
+- Proof: db/migrations/0076_quality_fixes.sql, docs/changes/0076_quality_fixes.md, docs/security/audit-2026-12.md
+- Test: db/tests/52_quality_fixes.sql, src/server/security-audit.test.ts, tests/e2e/break.spec.ts
+- Done when: the full checks pass and the open list holds only points the owner has seen.
+
+### REQ-035 The phone app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
+- Status: in progress
+- Asked: Dec 24 2026 21:58 UTC
+- Owner: "please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
+- Rule: layouts follow the window width, never the device; folding keeps the screen, the scroll and the typed text; nothing sits under a side bar or in the fold. The website is checked at the same window sizes.
+- Done when: every screen of every role was opened and looked at on iPhone Duo (closed, open, half open, Split View), a regular iPhone and an iPad, and the faults are fixed or listed.
+
+### REQ-036 One Almash login for clients (platform REQ-114)
+- Status: done on the branch, deploy follows; the hub switches it on per business after the deploy
+- Asked: Dec 24 2026
+- Rule: a client can sign in with the one Almash customer login. The hub proves the email address; only an account that is open here gets a session, and signing in never makes one. The emailed link stays.
+- Proof: src/server/almash-login.ts, src/app/account/almash, db/migrations/0082_almash_login.sql, apps/tokenrocket-native/src/almash-signin.ts
+- Test: db/tests/13_r2_projects.sql, tests/e2e/client-path.spec.ts
+- Done when: a proven address opens its own account on the website and in the app, an address without one is told so in plain words, and a used code or a wrong secret opens nothing.
+
+### REQ-037 The site says which company runs it (platform REQ-040)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: the terms, the privacy policy and About say "TokenRocket is run by" the company in Admin > Settings > Legal name, Toronto, Ontario, Canada. The name is in one place because it may change.
+- Proof: src/lib/site-types.ts (operatedBy), db/migrations/0082_almash_login.sql
+- Test: src/site.test.ts
+- Done when: changing the Legal name changes every page and the app.
+
+### REQ-038 A page for each person in Sales (platform REQ-041, REQ-115)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: a person in Sales or an Admin writes and publishes a page at /p/<name>; its enquiries are theirs. Nothing is sold: TokenRocket takes crypto only, so an Admin gives the full page by hand.
+- Proof: db/migrations/0083_personal_pages.sql, src/app/(site)/p, src/app/staff/my-page, src/app/admin/pages
+- Test: db/tests/53_personal_pages.sql, tests/e2e/personal-page.spec.ts
+- Done when: the path from writing to an enquiry works on the website and in the app, and a taken down page answers 404.
+
+### REQ-039 The phone app looks like the website (platform REQ-117)
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026
+- Rule: the site is dark only, so the app is dark only, with the site's colours. The red is one step brighter in the app because small red text is drawn with it.
+- Proof: apps/tokenrocket-native/src/theme.ts, .github/workflows/ci.yml (almash-native-style)
+- Test: the native job in .github/workflows/ci.yml
+- Done when: the style check passes with no baseline.

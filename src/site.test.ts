@@ -5,7 +5,10 @@ import { fixtureFacts } from './integrations/chain-feed/fake.ts';
 import type { SeoPage } from './features/seo-pages/types.ts';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, mdBlocks, plain } from './server/mobile-views/site-text.ts';
-import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
+import { HOW_FAQ, HOW_STEPS, PROCESS, REPORTED, aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, enquiryForm, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, personDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, vizBlocks } from './server/mobile-views/site-pages.ts';
+import { toolActions, toolDoc, toolQuery, toolsDoc } from './server/mobile-views/site-tools.ts';
+import { EXAMPLE } from './features/tools/unlock.ts';
+import { planFrom } from './features/tools/plan.ts';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './server/mobile-views/site-family.ts';
 import type { SiteData } from './lib/site-types.ts';
 
@@ -29,10 +32,13 @@ const secs = (d: ViewDoc) => d.blocks.filter((b) => b.t === 'badges').length;
 
 test('markdown and html become blocks', () => {
   const b = mdBlocks(S.legal[0]!.body, { dropH1: true });
-  assert.deepEqual(b.map((x) => x.t), ['p', 'h2', 'list', 'p']);
+  assert.deepEqual(b.map((x) => x.t), ['p', 'h2', 'bullets', 'p']);
   assert.equal((b[0] as { text: string }).text, 'We keep little.');
   assert.equal((b[3] as { text: string }).text, 'See the policy.');
-  assert.deepEqual(htmlBlocks('<h2>Hi &amp; bye</h2><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul>').map((x) => x.t), ['h2', 'p', 'list']);
+  assert.deepEqual(htmlBlocks('<h2>Hi &amp; bye</h2><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul>').map((x) => x.t), ['h2', 'p', 'bullets']);
+  const steps = htmlBlocks('<ol class="gd-ol" start="3"><li><span class="gd-n" aria-hidden="true">3</span><div class="gd-t">Sign in with <b>Google</b>.</div></li><li><b>4</b><span>New</span><em>The enquiry</em></li></ol><aside class="gd-box"><span class="gd-lbl">Tip</span><div>Wait.</div></aside><table><thead><tr><th>Who</th><th>Does</th></tr></thead><tbody><tr><td>Sales</td><td>Replies</td></tr></tbody></table>');
+  assert.deepEqual(steps.slice(0, 3), [{ t: 'p', text: '3. Sign in with Google.' }, { t: 'p', text: '4. New The enquiry' }, { t: 'note', tone: 'accent', text: 'Tip Wait.' }]);
+  assert.deepEqual(steps[3], { t: 'card', blocks: [{ t: 'h3', text: 'Sales' }, { t: 'p', text: 'Does: Replies' }] });
   assert.equal(plain('a&nbsp;<br>b &#39;c&#39;'), "a b 'c'");
 });
 
@@ -90,6 +96,16 @@ test('contact: intro, links, form, a saved draft, an expired link', () => {
   assert.equal((contactDoc(S, { draft: null, token: false, service: 'token-launch-strategy' }).blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).fields.find((x) => x.id === 'svc:token-launch-strategy')?.kind, 'switch');
 });
 
+test('a personal page, and the contact form that reaches that person', () => {
+  const who = { handle: 'jordan-lee', kind: 'staff' as const, name: 'Jordan Lee', headline: 'Launch plans', bio: 'Ten launches.', photo_key: null, items: ['community-growth'], badge: true, domain: null, updated_at: '2026-12-24T00:00:00Z' };
+  const d = personDoc(S, who, null); sound(d, 'person');
+  assert.ok(tos(d.blocks).includes('/contact?page=jordan-lee') && tos(d.blocks).includes('/services/community-growth'));
+  const f = contactDoc(S, { draft: null, token: false, page: who }).blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
+  assert.equal(f.submit.params?.page, 'jordan-lee');
+  assert.ok(!JSON.stringify(aboutDoc(S)).includes('Meet the team'));
+  const about = aboutDoc({ ...S, team: [{ handle: 'jordan-lee', name: 'Jordan Lee', headline: null, photo: null, updated_at: '2026-12-24T00:00:00Z' }] }); sound(about, 'about with a team');
+  assert.ok(tos(about.blocks).includes('/p/jordan-lee'));
+});
 test('service pages, lists, plain pages', () => {
   const list = servicesDoc(S); sound(list, 'services');
   assert.equal(list.blocks.filter((b) => b.t === 'card').length, 2);
@@ -104,8 +120,8 @@ test('service pages, lists, plain pages', () => {
 });
 
 test('legal, careers, notes, guide, search', () => {
-  const l = legalDoc(S.legal[0]); assert.ok(l); sound(l, 'privacy'); assert.ok(JSON.stringify(l).includes('November 30, 2026'));
-  assert.equal(legalDoc(undefined), null);
+  const l = legalDoc(S.legal[0], S); assert.ok(l); sound(l, 'privacy'); assert.ok(JSON.stringify(l).includes('November 30, 2026'));
+  assert.equal(legalDoc(undefined, S), null);
   const c = careersDoc([], true, 'https://almash.ca/careers'); sound(c, 'careers'); assert.ok(JSON.stringify(c).includes('No open roles right now'));
   const r = careersDoc([{ id: 'a', title: 'Writer', location: 'Remote', type: 'Full time', summary: 'Write.', applyUrl: 'https://almash.ca/apply/a' }], true, 'x'); assert.ok(JSON.stringify(r).includes('Apply for Writer'));
   const posts = [{ slug: 'a-note', title: 'A note', description: 'About notes.', bodyMd: '# A note\n\nBody text.', personaId: 'desk', publishedAt: '2026-11-02T10:00:00Z' }];
@@ -122,14 +138,18 @@ test('legal, careers, notes, guide, search', () => {
 
 test('crypto index, letters, places', async () => {
   const { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } = await import('./lib/seo-grid/crypto.ts');
-  const { countries, placeBySlug, placeCtx, childrenOf, nearby } = await import('./lib/seo-grid/places.ts');
+  const { countries, placeBySlug } = await import('./lib/seo-grid/places.ts');
+  const { chainLabel, placeHub } = await import('./lib/seo-grid/hub.ts');
   const major = ['bitcoin', 'ethereum'].map((s) => coinBySlug(s)!);
   const d = cryptoIndexDoc({ reasons: REASONS.length, total: indexableCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
   assert.ok(JSON.stringify(cryptoIndexDoc({ reasons: 1, total: 1, major, letters: LETTERS, q: 'zzz', found: [] })).includes('No coin matches'));
-  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); assert.ok((lt.blocks[1] as Extract<Block, { t: 'list' }>).items.length > 100);
+  const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); {
+    const rows = (d: ViewDoc) => (d.blocks[2] as Extract<Block, { t: 'list' }>).items, next = letterDoc('b', [...coinsByLetter('b')], '', 100);
+    assert.equal(rows(lt).length, 100); assert.ok(rows(next).length > 0 && rows(next)[0]!.id !== rows(lt)[0]!.id); assert.ok(JSON.stringify(lt).includes('from=100'));
+  }
   const pl = placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), ''); sound(pl, 'places'); assert.ok(JSON.stringify(pl).includes('/in/canada'));
-  const row = placeBySlug('canada-ontario-toronto')!, p = placeCtx(row);
-  const hub = placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: false }, { services: ['/services/community-growth/solana'], kids: childrenOf(row, 5), near: nearby(row, 4) }); sound(hub, 'place');
+  const row = placeBySlug('canada-ontario-toronto')!;
+  const hub = placeDoc(placeHub(row, [{ slug: 'community-growth', title: 'Community Growth' }], ['/services/community-growth/solana'], chainLabel)); sound(hub, 'place');
   assert.ok(hub.title.includes('Toronto') && JSON.stringify(hub).includes('/services/community-growth/solana/in/canada-ontario-toronto'));
 });
 
@@ -170,4 +190,25 @@ test('vizBlocks: tables become rows, tiles stand in when there is no table, link
   const b = vizBlocks([{ id: 'a', heading: 'H', paras: ['p1'], table: { head: ['Fact', 'Value', 'Source'], rows: [['Fee', '$1', 'Src']] }, stats: [{ value: '$1', label: 'Fee' }] }, { id: 'b', heading: '', paras: [], stats: [{ value: '1', label: 'x' }], links: [{ href: '/a', label: 'A' }] }]);
   assert.deepEqual(b.map((x) => x.t), ['h2', 'p', 'kv', 'stats', 'list']);
   assert.deepEqual((b[2] as Extract<Block, { t: 'kv' }>).rows, [['Fee', '$1 · Src']]);
+});
+test('planning tools: the hub, each form, a result with its send button, and what a form answers', async () => {
+  sound(toolsDoc(), 'tools');
+  const none = new URLSearchParams();
+  for (const t of ['launch-readiness', 'launch-timeline', 'unlock-schedule'] as const) { const d = toolDoc(t, none); sound(d, t); assert.equal(d.blocks.filter((b) => b.t === 'form').length, 1); assert.ok(!JSON.stringify(d).includes('Send this plan')); }
+  const u = toolDoc('unlock-schedule', new URLSearchParams(EXAMPLE)); sound(u, 'unlock'); assert.ok(u.blocks.some((b) => b.t === 'bars') && u.blocks.some((b) => b.t === 'table') && JSON.stringify(u).includes('/contact?plan=unlock-schedule'));
+  assert.ok(JSON.stringify(toolDoc('unlock-schedule', new URLSearchParams('supply=10&p1=50'))).includes('must add up to 100'));
+  assert.equal(toolQuery({ date: '2027-06-30', 'scope:audit': true, 'scope:legal': false, install: 'x', path: '/x', n1: 'A B', p1: 40 }), 'date=2027-06-30&scope=audit&n1=A+B&p1=40');
+  const acts = toolActions('unlock-schedule', 'https://x.test');
+  assert.equal((await acts.check!({ body: { supply: '10' } })).to, '/tools/unlock-schedule?supply=10');
+  assert.ok((await acts.file!({ body: { query: EXAMPLE } })).file!.url.startsWith('https://x.test/tools/unlock-schedule/csv?supply='));
+  const plan = planFrom('unlock-schedule', EXAMPLE)!, c = contactDoc(S, { draft: null, token: false, plan }); sound(c, 'contact with a plan');
+  assert.deepEqual((c.blocks.find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).submit.params, { plan_tool: 'unlock-schedule', plan_query: plan.query });
+});
+
+test('the playbooks: the library lists every one, and each opens with its facts, its text and its sources', async () => {
+  const { playbookDoc, playbooksDoc } = await import('./server/mobile-views/site-pages.ts');
+  const { PLAYBOOKS } = await import('./features/playbooks/index.ts');
+  const all = playbooksDoc(''); sound(all, 'playbooks'); for (const p of PLAYBOOKS) assert.ok(JSON.stringify(all).includes(`/playbooks/${p.slug}`), p.slug);
+  assert.ok(JSON.stringify(playbooksDoc('airdrop')).includes('plan-an-airdrop') && JSON.stringify(playbooksDoc('zzzz')).includes('No playbook matches'));
+  for (const p of PLAYBOOKS) { const d = playbookDoc(p, S); sound(d, p.slug); const t = JSON.stringify(d); assert.ok(!/\[\[[a-z]/.test(t) && t.includes('Sources') && t.includes(p.faq[0]!.q.slice(0, 20)), p.slug); }
 });

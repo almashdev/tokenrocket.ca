@@ -6,6 +6,8 @@ import type { MapRow } from "@/features/visitors/countries"
 import { VisitorMap } from "@/features/visitors/map"
 import { door, requireStaff } from "@/server/staff-session"
 
+export const metadata = { title: "Visitors" }
+
 interface V { sid: string; first_at: string; last_at: string; landing: string | null; last_path: string | null; referrer: string | null; utm: Record<string, string>; device: string | null; country: string | null; pages: number; score: number; level: string; lead_id: string | null; live: boolean }
 // Live visitors with their source and intent. First-party data only; no names until a visitor sends a form.
 export default async function Visitors() {

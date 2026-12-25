@@ -4,7 +4,7 @@ import { kickEmail } from '@/server/email-pipeline';
 import { json } from '@/server/request';
 
 export const dynamic = 'force-dynamic';
-const STATUS: Record<string, number> = { rate: 429, region: 403, bot: 403 };
+const STATUS: Record<string, number> = { rate: 429, region: 403, bot: 403, gone: 410 };
 export async function POST(req: Request): Promise<Response> {
   const raw = await req.text();
   if (raw.length > 20_000) return json({ ok: false, code: 'bad', message: 'That is too much text. Shorten the message and try again.' }, 413);

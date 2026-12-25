@@ -4,8 +4,11 @@ import type { MenuItem } from '@almash/kit/site-menu';
 export const MENU: MenuItem[] = [
   { label: 'Services', href: '/services', hint: 'What we do for your token' },
   { label: 'How we work', href: '/how-we-work', hint: 'From brief to launch' },
+  { label: 'Free tools', href: '/tools', allLabel: 'All free tools', children: [
+    { label: 'Launch readiness check', href: '/tools/launch-readiness' }, { label: 'Launch timeline planner', href: '/tools/launch-timeline' }, { label: 'Unlock schedule planner', href: '/tools/unlock-schedule' },
+  ] },
   { label: 'Resources', href: '/guide', allLabel: 'Founder guide', children: [
-    { label: 'Guide', href: '/guide' }, { label: 'FAQ', href: '/faq' }, { label: 'Contact', href: '/contact' },
+    { label: 'Client guide', href: '/guide' }, { label: 'Playbooks', href: '/playbooks' }, { label: 'Crypto by coin', href: '/crypto' }, { label: 'FAQ', href: '/faq' },
   ] },
   { label: 'About', href: '/about' },
 ];

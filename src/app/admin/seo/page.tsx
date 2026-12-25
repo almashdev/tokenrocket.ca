@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { env } from "@/lib/env"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "SEO" }
+
 interface Seo {
   link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_path: string | null; sitemap_at: string | null; sitemap_error: string | null }
   pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>
@@ -28,7 +30,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
       ? <div className="flex gap-2"><Do admin name="gsc_sync_now" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Sync on the next tick</button></Do><Do admin name="gsc_disconnect" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Disconnect</button></Do></div>
       : <form method="post" action="/admin/seo/connect"><button data-bm="primary" className={BTN}>Connect Search Console</button></form>}>
       {connected
-        ? <p className="text-sm font-mono text-white/70"><Badge tone={g.status === "connected" ? "ok" : "hot"}>{g.status === "connected" ? "connected" : "needs reconnecting"}</Badge> {g.account_email}{g.property ? `, property ${g.property}` : ""}. {g.last_sync_at ? `Last sync ${when(g.last_sync_at)}.` : "The first sync runs within the hour."} {g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}.` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ""}{env.dataMode === "fake" ? " These are test fixtures, not real figures." : ""}</p>
+        ? <p className="text-sm font-mono text-white/70"><Badge tone={g.status === "connected" ? "ok" : "hot"}>{g.status === "connected" ? "connected" : "needs reconnecting"}</Badge> {g.account_email}{g.property ? `, property ${g.property}` : ""}. {g.last_sync_at ? `Last sync ${when(g.last_sync_at)}` : "The first sync runs within the hour."} {g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ""}{env.dataMode === "fake" ? " These are test fixtures, not real figures." : ""}</p>
         : <p className="text-sm font-mono text-white/70">Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
       {g.last_error && <p role="alert" className="text-sm font-mono text-amber-300">{g.last_error}</p>}
     </Card>
@@ -50,7 +52,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
     <Card title="Top pages in search">{d.pages.length ? <Table head={["Page", "Clicks", "Shown", "Click rate", "Position"]} rows={d.pages.map((x) => [x.path, x.clicks, x.impressions, pct(x.ctr), pos(x.position)])} /> : <Empty>No search figures yet.</Empty>}</Card>
     <Card title="Top searches">{d.queries.length ? <Table head={["Search", "Clicks", "Shown"]} rows={d.queries.map((x) => [x.query, x.clicks, x.impressions])} /> : <Empty>No search figures yet.</Empty>}</Card>
     <Card title="IndexNow and scope">
-      <p className="text-sm font-mono text-white/70">{d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ""}${d.indexnow.last_sent ? `, last sent ${when(d.indexnow.last_sent)}` : ""}.` : "IndexNow is off until a key is typed in Settings > Seo."} Search scope is {d.scope || "core"}.</p>
+      <p className="text-sm font-mono text-white/70">{d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ""}${d.indexnow.last_sent ? `, last sent ${when(d.indexnow.last_sent)}` : ""}.` : "IndexNow is off until a key is typed in Settings, Search engines."} Search scope is {d.scope || "core"}.</p>
     </Card>
     <Card title="Sync history">{d.runs.length ? <Table head={["When", "Result", "Pages read", "Pages checked", "Note"]} rows={d.runs.map((x) => [when(x.at), x.ok ? "Synced" : "Failed", x.pages, x.inspected, x.note])} /> : <Empty>No sync has run yet.</Empty>}</Card>
   </>)

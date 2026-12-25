@@ -15,11 +15,15 @@ export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Service titles keep their own capitals inside a sentence only for names (KOL, Zealy, Galxe); the rest reads as words. */
 export const inSentence = (title: string): string => title.split(' ').map((w) => (/^(KOL|Zealy|Galxe|&)$/.test(w) ? w : w.toLowerCase())).join(' ');
 
+/** A chain name with its article: "an Ethereum", "a Solana". */
+export const an = (name: string): string => `${/^[AEIO]/.test(name) ? 'an' : 'a'} ${name}`;
+
 export interface Block { id: string; heading: string; paragraphs: string[] }
 export interface Qa { q: string; a: string; own: boolean }
 
-export function pageText(d: SeoPage): Block[] {
-  const p = d.path, C = d.chain.name, S = d.service.title, s = inSentence(S), f = d.facts, cost = d.family === 'tr4';
+/** `at` is the address of a variant page: its wordings differ from its base page and from its siblings. */
+export function pageText(d: SeoPage, at: string = d.path): Block[] {
+  const p = at, C = d.chain.name, S = d.service.title, s = inSentence(S), f = d.facts, cost = d.family === 'tr4';
   const out: Block[] = [];
   const intro = cost
     ? pick(p, 'intro', [
@@ -65,15 +69,15 @@ export function pageText(d: SeoPage): Block[] {
     `${list(f.top_dexes.value.map((x) => x.name))} carry most of that activity ${cite(f.top_dexes)}.`,
     `By volume the main venues are ${list(f.top_dexes.value.map((x) => x.name))} ${cite(f.top_dexes)}.`]));
   if (market.length) market.push(pick(p, 'mkt', [
-    `These figures describe the network, not any token: we use them to plan where a ${C} community already spends its time.`,
+    `These figures describe the network, not any token: we use them to plan where ${an(C)} community already spends its time.`,
     `We read these numbers as a map of where ${C} users are active. They say nothing about how any one token will trade.`,
-    `They tell us which venues and communities matter for a ${C} project's plan. They are not a forecast for any token.`]));
+    `They tell us which venues and communities matter for ${an(C)} project's plan. They are not a forecast for any token.`]));
   if (market.length) out.push({ id: 'market', heading: `Activity on ${C}`, paragraphs: [market.join(' ')] });
 
   const work: string[] = [];
   const inc = d.service.includes;
   if (inc.length >= 2) { const a = hash(`${p}|inc`) % inc.length, b = (a + 1 + (hash(`${p}|inc2`) % (inc.length - 1))) % inc.length;
-    work.push(pick(p, 'inc', [`On ${C} the work includes, among other things: ${lower(inc[a]!)}; and ${lower(inc[b]!)}.`, `Two parts of the ${C} engagement, as examples: ${lower(inc[a]!)}; ${lower(inc[b]!)}.`, `For a ${C} project that means, for instance, ${lower(inc[a]!)}, and ${lower(inc[b]!)}.`])); }
+    work.push(pick(p, 'inc', [`On ${C} the work includes, among other things: ${lower(inc[a]!)}; and ${lower(inc[b]!)}.`, `Two parts of the ${C} engagement, as examples: ${lower(inc[a]!)}; ${lower(inc[b]!)}.`, `For ${an(C)} project that means, for instance, ${lower(inc[a]!)}, and ${lower(inc[b]!)}.`])); }
   if (d.chain.delivered_count) work.push(pick(p, 'done', [
     `We have delivered ${d.chain.delivered_count} project${d.chain.delivered_count === 1 ? '' : 's'} on ${C} so far.`,
     `So far ${d.chain.delivered_count} of our projects ran on ${C}.`,
@@ -121,7 +125,7 @@ export function pageFaq(d: SeoPage): Qa[] {
   }
   if (f.median_fee_usd) out.push({ q: `What does a transaction cost on ${C}?`, a: `About ${usd(f.median_fee_usd.value)} at the seven-day median ${cite(f.median_fee_usd)}. The network charges it, not TokenRocket.`, own: true });
   if (d.chain.token_standard) out.push({ q: `Which token standard does ${C} use?`, a: `${d.chain.token_standard}${d.chain.vm ? `, on the ${d.chain.vm}` : ''}.`, own: true });
-  if (d.chain.wallets.length && d.chain.explorers.length) out.push({ q: `Which wallets and explorers does a ${C} community use?`, a: `Wallets such as ${list(d.chain.wallets)}, and ${list(d.chain.explorers)} to check transactions.`, own: true });
+  if (d.chain.wallets.length && d.chain.explorers.length) out.push({ q: `Which wallets and explorers does ${an(C)} community use?`, a: `Wallets such as ${list(d.chain.wallets)}, and ${list(d.chain.explorers)} to check transactions.`, own: true });
   out.push({ q: 'Do you sell tokens, or promise a listing or a price?', a: 'No. We provide planning, marketing and community services to project teams. We do not sell tokens and we make no statement about listings, prices or returns.', own: false });
   return out;
 }

@@ -1,5 +1,5 @@
 import { defineTemplates } from '@almash/kit/email';
-import { button, esc, layout, para, rows, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
+import { bullets, button, esc, layout, para, rows, short, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 import { R2_CATEGORIES, R2_TEMPLATES } from './r2-templates.ts';
 
 // Every email TokenRocket sends, by catalogue code (emails/catalogue.json). Data comes from the database job; anything
@@ -17,9 +17,10 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       subject: subjectLine(`We have your enquiry ${s(d.number)}`),
       html: layout({ title, preview: `Reference ${s(d.number)}. We will reply by email.`, ctx: c, body:
         para(esc(hello)) + para(`Thanks for telling us about <strong>${esc(d.project_name)}</strong>. Your reference is <strong>${esc(d.number)}</strong>.`)
+        + (s(d.plan) ? para(`We have your plan too: <strong>${esc(d.plan)}</strong>.`) : '')
         + para('A member of our team reads every enquiry and replies by email. You can see what you sent and where it stands at any time:')
         + button('View my request', url) + para('If anything changes, reply to this email and we will update your request.') }),
-      text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
+      text: [hello, '', `Thanks for telling us about ${s(d.project_name)}. Your reference is ${s(d.number)}.`, ...(s(d.plan) ? [`We have your plan too: ${s(d.plan)}.`] : []), '', 'A member of our team reads every enquiry and replies by email.', `View my request: ${url}`, textFooter(c)].join('\n')
     };
   },
   chat_reply(d, c) {
@@ -50,9 +51,9 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   staff_enquiry_new(d, c) {
     const url = `${c.appUrl}/staff/leads/${encodeURIComponent(s(d.lead_id))}`;
     const title = `New enquiry ${s(d.number)}`;
-    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', d.stage], ['Budget', d.budget_band], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.join(', ') : ''], ['Intent', d.intent_level]];
+    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', d.stage], ['Budget', d.budget_band], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.join(', ') : ''], ['Plan attached', d.plan], ['Intent', d.intent_level]];
     return {
-      subject: subjectLine(`New enquiry ${s(d.number)}: ${s(d.project_name)}`),
+      subject: subjectLine(`New enquiry ${s(d.number)}: ${short(d.project_name)}`),
       html: layout({ title, preview: 'Claim it in the staff portal.', ctx: c, body: para('A new project enquiry is waiting in the open pool.') + rows(facts) + button('Open the lead', url) + para('Contact details are in the portal, not in this email.') }),
       text: [title, '', ...facts.filter(([, v]) => v).map(([k, v]) => `${k}: ${s(v)}`), '', `Open the lead: ${url}`, textFooter(c)].join('\n')
     };
@@ -72,8 +73,8 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = 'App alerts have stopped on your phone';
     return { subject: subjectLine(title), html: layout({ title, preview: 'Open the TokenRocket app and sign in to turn alerts back on.', ctx: c, body: para('The TokenRocket app could no longer reach your phone, so alerts have stopped. Your account and emails are not affected.') + para('Open the app and sign in again to turn alerts back on.') }), text: [title, '', 'The TokenRocket app could no longer reach your phone, so alerts have stopped.', 'Open the app and sign in again to turn alerts back on.', textFooter(c)].join('\n') };
   },
-  notify_digest(d, c) { return digest(d, c, 'Your TokenRocket updates', 'Here is what happened on your account since the last digest.', 'Open your client account to see each item. You can change how often you hear from us under Notifications.'); },
-  staff_notify_digest(d, c) { return digest(d, c, 'Your TokenRocket staff digest', 'Here is what was held for your digest.', 'Open the staff portal to act on each item. You can change this under My notifications.'); },
+  notify_digest(d, c) { return digest(d, c, 'Your TokenRocket updates', 'Here is what happened on your account since the last digest.', 'Open your client account to see each item. You can change how often you hear from us under Notifications.', ['Open my account', `${c.appUrl}/account`]); },
+  staff_notify_digest(d, c) { return digest(d, c, 'Your TokenRocket staff digest', 'Here is what was held for your digest.', 'Open the staff portal to act on each item. You can change this under My notifications.', ['Open the portal', `${c.appUrl}/staff`]); },
   // the Admin's daily email (0043, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one,
   // one line per kind with how many more like it. data: name, items [{line, more}], count, url
   admin_digest(d, c) {
@@ -85,27 +86,27 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const lead = `${n} ${n === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.`;
     const tail = 'Choose which emails come at once under Settings, Emails to you.';
     return { subject: subjectLine(`Your TokenRocket daily summary: ${n} ${n === 1 ? 'update' : 'updates'}`),
-      html: layout({ title, preview: lead, ctx: c, body: para(esc(lead)) + lines.map((l) => para(esc(l))).join('') + button('Open the Admin portal', url) + para(esc(tail)) }),
+      html: layout({ title, preview: lead, ctx: c, body: para(esc(lead)) + bullets(lines) + button('Open the Admin portal', url) + para(esc(tail)) }),
       text: [title, '', lead, '', ...lines.map((l) => `- ${l}`), '', `Open the Admin portal: ${url}`, tail, textFooter(c)].join('\n') };
   },
   staff_ledger_statement(d, c) {
     const title = `Books for ${s(d.month)}`;
     const cur = s(d.currency).toUpperCase();
     const lines = [`Revenue: ${s(d.revenue)} ${cur}`, `Expenses: ${s(d.expenses)} ${cur}`, `Net: ${s(d.net)} ${cur}`];
-    return { subject: subjectLine(title), html: layout({ title, preview: `Revenue ${s(d.revenue)}, net ${s(d.net)} ${cur}.`, ctx: c, body: para(esc(`The books for ${s(d.month)} are ready. ${lines.join('. ')}.`)) + para('Open Accounting in the staff portal for the trial balance, the GST/HST return and the exports, then close the month.') }), text: [title, '', ...lines, '', 'Open Accounting in the staff portal to close the month.', textFooter(c)].join('\n') };
+    return { subject: subjectLine(title), html: layout({ title, preview: `Revenue ${s(d.revenue)}, net ${s(d.net)} ${cur}.`, ctx: c, body: para(esc(`The books for ${s(d.month)} are ready.`)) + rows([['Revenue', `${s(d.revenue)} ${cur}`], ['Expenses', `${s(d.expenses)} ${cur}`], ['Net', `${s(d.net)} ${cur}`]]) + button('Open Accounting', `${c.appUrl}/staff/accounting`) + para('Open Accounting in the staff portal for the trial balance, the GST/HST return and the exports, then close the month.') }), text: [title, '', ...lines, '', `Open Accounting: ${c.appUrl}/staff/accounting`, 'Close the month there.', textFooter(c)].join('\n') };
   },
   staff_site_recovered(d, c) {
     const title = `Recovered: ${s(d.title)}`;
-    return { subject: subjectLine(title), html: layout({ title, preview: 'The alert has cleared.', ctx: c, body: para('This alert has cleared. Nothing more to do.') }), text: [title, '', 'This alert has cleared.', textFooter(c)].join('\n') };
+    return { subject: subjectLine(title), html: layout({ title, preview: 'The alert has cleared.', ctx: c, body: para('This alert has cleared. Nothing more to do.') + button('See site health', `${c.appUrl}/admin/health`) }), text: [title, '', 'This alert has cleared. Nothing more to do.', `See site health: ${c.appUrl}/admin/health`, textFooter(c)].join('\n') };
   }
 };
 
 // Every template names its category: the category picks the provider (kit 0.1.2). Transactional and staff mail leave
 // through Amazon SES; marketing leaves through Amazon SES too. A code without a category here fails the build.
-function digest(d: Data, c: EmailContext, title: string, lead: string, tail: string): Rendered {
+function digest(d: Data, c: EmailContext, title: string, lead: string, tail: string, cta: [string, string]): Rendered {
   const items = Array.isArray(d.items) ? (d.items as Array<{ label?: unknown; at?: unknown }>) : [];
   const lines = items.map((i) => `${s(i.label)} (${s(i.at)})`);
-  return { subject: subjectLine(title), html: layout({ title, preview: `${items.length} update${items.length === 1 ? '' : 's'} for you.`, ctx: c, body: para(esc(lead)) + lines.map((l) => para(esc(l))).join('') + para(esc(tail)) }), text: [title, '', lead, ...lines, '', tail, textFooter(c)].join('\n') };
+  return { subject: subjectLine(title), html: layout({ title, preview: `${items.length} update${items.length === 1 ? '' : 's'} for you.`, ctx: c, body: para(esc(lead)) + bullets(lines) + button(cta[0], cta[1]) + para(esc(tail)) }), text: [title, '', lead, ...lines.map((l) => `- ${l}`), '', `${cta[0]}: ${cta[1]}`, '', tail, textFooter(c)].join('\n') };
 }
 export const CATALOGUE = defineTemplates({
   enquiry_received: { category: 'transactional', subject: 'We have your enquiry' },

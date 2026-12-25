@@ -84,6 +84,11 @@ select test.throws('a client cannot write on another client''s project', format(
 select app.client_link_begin('nova@example.test', 'tokentokentokentokentoken03', repeat('3', 64), 'rk2');
 select test.eq('a sign-in link works once', app.client_link_use(repeat('3', 64)), :'cl'::uuid);
 select test.ok('and not twice', app.client_link_use(repeat('3', 64)) is null);
+-- 0082: the Almash login opens the same accounts as the emailed link, and only those
+select test.eq('the Almash login finds an open account by its proven address', app.client_for_almash((select upper(email) from app.client where id = :'cl')), :'cl'::uuid);
+select test.ok('an address with no account opens nothing and makes nothing', app.client_for_almash('nobody-here@example.test') is null and not exists (select 1 from app.client where email = 'nobody-here@example.test'));
+do $$ begin insert into app.client (email, name) values ('not-active@example.test', 'Nia Example'); insert into app.client (email, name, activated_at, closed_at) values ('closed-acct@example.test', 'Cal Example', now(), now()); end $$;
+select test.ok('an account that was never opened, or is closed, stays shut', app.client_for_almash('not-active@example.test') is null and app.client_for_almash('closed-acct@example.test') is null);
 
 -- milestones, delivery, balance
 select test.throws('Sales do not deliver milestones', format($$select app.door(%L, 'aal2', 'staff_do', 'milestone_deliver', '{"id":"%s"}')$$, :'s1', (select id from app.milestone where project_id = :'proj' order by sort limit 1)), '%Delivery or an Admin%');

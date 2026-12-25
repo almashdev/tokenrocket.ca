@@ -1,4 +1,19 @@
-// The staff menu, the same list and roles as the website portal (src/features/portal/shell.tsx STAFF_NAV; a test keeps
-// them equal). Pure, so node --test reads it.
-export const STAFF_NAV: Array<[string, string, string[]]> = [["Today", "/staff", []], ["Leads", "/staff/leads", ["admin", "sales"]], ["Tasks", "/staff/tasks", []], ["Unanswered", "/staff/unanswered", []], ["Messages", "/staff/messages", ["admin", "delivery", "sales"]], ["Live now", "/staff/live", []], ["Enquiries", "/staff/enquiries", []], ["Projects", "/staff/projects", []], ["Data checks", "/staff/data-checks", []], ["Money", "/staff/money", ["admin", "finance"]], ["Payments", "/staff/payments", ["admin", "finance"]], ["Accounting", "/staff/accounting", ["admin", "finance"]], ["Approvals", "/staff/approvals", ["admin", "finance"]], ["Reviews", "/staff/reviews", ["admin", "sales", "delivery"]], ["Referrals", "/staff/referrals", ["admin", "sales", "finance"]], ["Reports", "/staff/reports", ["admin", "sales", "finance"]], ["Visitors", "/staff/visitors", ["admin", "sales"]], ["Social", "/staff/social", ["admin", "sales"]], ["Lead origins", "/staff/leads/origins", ["admin", "sales"]], ["Alerts", "/staff/alerts", []], ["Live chat", "/staff/chat", ["admin", "sales"]], ["Bug reports", "/staff/bug-reports", []], ["Activity", "/staff/activity", []], ["Notifications", "/staff/notifications", []], ["Guide", "/staff/guide", []], ["Academy", "/staff/academy", []]];
-export const navFor = (role: string) => STAFF_NAV.filter(([, , roles]) => !roles.length || roles.includes(role));
+// The staff menu in the app: the website portal's pages and roles (a test compares them with src/features/portal), in the same
+// groups, with the daily pages first. Pure, so node --test reads it.
+type Page = [label: string, path: string, roles: string[]];
+const SALES = ['admin', 'sales'], MONEY = ['admin', 'finance'];
+export const STAFF_GROUPS: Array<{ title: string; pages: Page[] }> = [
+  { title: 'Today', pages: [['Today', '/staff', []], ['Tasks', '/staff/tasks', []], ['Unanswered', '/staff/unanswered', []], ['Messages', '/staff/messages', ['admin', 'delivery', 'sales']], ['Live chat', '/staff/chat', SALES], ['Alerts', '/staff/alerts', []]] },
+  { title: 'Clients and leads', pages: [['Leads', '/staff/leads', SALES], ['Enquiries', '/staff/enquiries', []], ['Lead origins', '/staff/leads/origins', SALES], ['Referrals', '/staff/referrals', ['admin', 'sales', 'finance']]] },
+  { title: 'Projects', pages: [['Projects', '/staff/projects', []], ['Results reports', '/staff/client-reports', []], ['Data checks', '/staff/data-checks', []], ['Reviews', '/staff/reviews', ['admin', 'sales', 'delivery']], ['Case studies', '/staff/case-studies', ['admin', 'sales', 'delivery']]] },
+  { title: 'Money', pages: [['Money', '/staff/money', MONEY], ['Payments', '/staff/payments', MONEY], ['Approvals', '/staff/approvals', MONEY], ['Accounting', '/staff/accounting', MONEY]] },
+  { title: 'Growth', pages: [['Live now', '/staff/live', []], ['Visitors', '/staff/visitors', SALES], ['Social', '/staff/social', SALES], ['My page', '/staff/my-page', SALES], ['Reports', '/staff/reports', ['admin', 'sales', 'finance']]] },
+  { title: 'Team and learning', pages: [['Activity', '/staff/activity', []], ['Notifications', '/staff/notifications', []], ['Guide', '/staff/guide', []], ['Academy', '/staff/academy', []], ['Bug reports', '/staff/bug-reports', []]] }
+];
+export const STAFF_NAV: Page[] = STAFF_GROUPS.flatMap((g) => g.pages);
+/** The groups a role sees, only the pages it may open and that match the words typed; an empty group is left out. */
+export function menuFor(role: string, find = ''): Array<{ title: string; pages: Page[] }> {
+  const t = find.trim().toLowerCase();
+  return STAFF_GROUPS.map((g) => ({ ...g, pages: g.pages.filter(([label, , roles]) => (!roles.length || roles.includes(role)) && (!t || `${label} ${g.title}`.toLowerCase().includes(t))) })).filter((g) => g.pages.length);
+}
+export const navFor = (role: string): Page[] => menuFor(role).flatMap((g) => g.pages);

@@ -3,18 +3,23 @@ import { HALF_HOURS, clock } from '@almash/kit/alerts';
 import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
 import { learnError } from '@almash/kit/learn';
 import { staffAction } from '@almash/kit/chat';
+import { figureRows } from '@/features/reports/rows';
 import { DbError } from '@/lib/db/repo';
 import { env } from '@/lib/env';
+import { freshSite, site as siteData } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
-import { staffDb } from '../chat';
+import { staffDbFor } from '../chat';
 import { kickEmail } from '../email-pipeline';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
 import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
-import { bugShots, staffFile } from './staff-files';
+import { bugShots, staffFile, staffFileLink } from './staff-files';
 import { doorParams } from './staff-views';
+import { findInDoc } from './find-in-doc';
+import { sendBugReport } from './staff-bug';
+import { savePagePhoto, type MyPage } from '../personal-page';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
 // act is one of the page's Do forms: the same door name, call (staff_do, or admin_do where the page says admin) and
@@ -36,7 +41,13 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
   if ((await learn.gate(me(c).id).catch(() => null))?.blocked) return { title: 'Academy first', path: '/staff/academy', blocks: [{ t: 'p', text: 'Pass your academy path first. Until then only the academy and the guide open.' }, { t: 'button', label: 'Open the academy', to: '/staff/academy', kind: 'primary' }] };
   return get(c);
 };
-const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => view({ route, auth: 'staff', get: open ? get : gate(get), acts });
+// pages that grow into long lists: each has a search bar over the rows it holds
+const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/messages', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
+  '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide']);
+const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
+  const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
+  view({ route, auth: 'staff', get: open ? page : gate(page), acts });
+};
 
 staff('/staff', async (c) => V.today(await read<V.Today>(c, 'today').catch(() => null)), todo);
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
@@ -82,13 +93,13 @@ staff('/staff/bug-reports', async (c) => {
   const s = c.query.get('status') ?? '';
   const st = ['new', 'triaged', 'fixed', 'wont_fix', 'open'].includes(s) ? s : 'open';
   return V.bugReports(await read(c, 'bug_reports', { status: st, mine: true }), st);
-});
+}, { report: sendBugReport });
 staff('/staff/bug-reports/:id', async (c) => {
   const b = await read<V.Bug | null>(c, 'bug_reports', { id: uuid(c) }).catch(() => null);
   return b ? V.bugReport(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0)) : refuse('not_found', 'That report was not found.', 404);
 });
 
-const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDb, me(c).id, body) as Promise<Record<string, unknown>>;
+const chatCall = async (c: Ctx, body: Record<string, unknown>) => staffAction(staffDbFor((call, name, p) => mobileDoor(me(c), call, name, p)), me(c).id, body) as Promise<Record<string, unknown>>;
 const chatAct = (action: string) => async (c: Ctx): Promise<ActResult> => {
   const id = String(c.body.id ?? '');
   const r = await chatCall(c, { action, id, ...(typeof c.body.body === 'string' ? { body: c.body.body.slice(0, 4000) } : {}) });
@@ -114,7 +125,7 @@ const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${St
 staff('/staff/leads', async (c) => {
   const tab = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') });
   const status = c.query.get('status') ?? '';
-  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab);
+  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab, me(c).role);
 }, leadActs);
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);
@@ -158,8 +169,24 @@ staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.propos
 staff('/staff/referrals', async (c) => {
   const [r, w] = await Promise.all([read<V.Ref>(c, 'referrals'), read<{ role: string }>(c, 'whoami')]);
   return V.referrals(r, w.role === 'admin');
-}, { referral_partner_add: act('referral_partner_add', { ints: ['reward_bp'] }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
+}, { referral_partner_add: act('referral_partner_add', { params: (c) => { const { reward_pct, ...p } = doorParams(c.body); return reward_pct === undefined ? p : { ...p, reward_bp: Math.round(Number(reward_pct) * 100) }; } }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
 staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
+staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
+staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
+  report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),
+  report_publish: async (c) => { const r = await act('report_publish')(c); await kickEmail().catch(() => undefined); return r; }, report_discard: act('report_discard') });
+staff('/staff/case-studies', async (c) => V.caseStudies(await read(c, 'case_studies')), { case_start: act('case_start') });
+const site = (run: (c: Ctx) => Promise<ActResult>) => async (c: Ctx) => { const r = await run(c); freshSite(); return r; };
+staff('/staff/case-studies/:id', async (c) => V.caseStudy(await read(c, 'case_study', { id: uuid(c) })), {
+  case_save: act('case_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { id: uuid(c), title: g('title'), challenge: g('challenge'), work: g('work'), quote: g('quote'), quote_by: g('quote_by'), figures: Object.keys(b).filter((k) => k.startsWith('fig:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)).filter((x) => UUID.test(x)).slice(0, 12) }; } }),
+  case_send: async (c) => { const r = await act('case_send')(c); await kickEmail().catch(() => undefined); return r; }, case_take_back: act('case_take_back'), case_publish: site(act('case_publish', { call: 'admin_do' })), case_unpublish: site(act('case_unpublish', { call: 'admin_do' })) });
+const photoAct = (file: (c: Ctx) => unknown) => async (c: Ctx): Promise<ActResult> => { const r = await savePagePhoto(me(c).id, file(c)); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message, 422); };
+staff('/staff/my-page', async (c) => {
+  const [my, who, s] = await Promise.all([read<MyPage>(c, 'my_page'), read<{ name: string }>(c, 'whoami'), siteData()]);
+  return V.myPage(my, who, s.services, my.page?.photo_key ? await staffFileLink(me(c), `/staff/my-page/photo?v=${my.page.photo_key.replace(/^.*\//, '')}`) : null);
+}, {
+  page_save: site(act('page_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { handle: g('handle'), name: g('name'), headline: g('headline'), bio: g('bio'), items: Object.keys(b).filter((k) => k.startsWith('svc:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)) }; } })),
+  page_publish: site(act('page_publish')), page_domain: site(act('page_domain')), photo: photoAct((c) => c.body.file), photo_remove: photoAct(() => null) });
 staff('/staff/reviews', async (c) => V.reviews(await read(c, 'reviews')), { review_ask: act('review_ask'), review_decide: act('review_decide', { call: 'admin_do' }) });
 staff('/staff/social', async (c) => {
   const m = c.query.get('month') ?? '';

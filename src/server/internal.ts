@@ -4,6 +4,7 @@ import { rpc, DbError } from '@/lib/db/repo';
 import type { RpcName } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 import { env } from '@/lib/env';
+import { freshSite } from '@/lib/site';
 import { hubKeys } from './hub';
 
 // The hub contract (internal API v1). Every route reads one SQL function; lists page by an opaque cursor.
@@ -76,7 +77,7 @@ const routes: Record<string, Route> = {
     if (!one) throw new ApiFailure(404, 'not_found', 'Not found.');
     return { data: one };
   } },
-  'POST /staff/sync': { async handle(c) { return { data: { synced: await rpc<number>('staff_sync', { p: body(c) }) } }; } },
+  'POST /staff/sync': { async handle(c) { const synced = await rpc<number>('staff_sync', { p: body(c) }); freshSite(); return { data: { synced } }; } },   // a person who left goes off the team list
   'POST /staff/revoke': { async handle(c) {
     const sid = body(c).sid;
     if (typeof sid !== 'string' || !sid || sid.length > 128) throw new ApiFailure(400, 'bad_request', 'sid is required.');

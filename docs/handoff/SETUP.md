@@ -1,49 +1,19 @@
 # TokenRocket setup
 
-Everything outside the code. "Owner must click" lists only what needs the owner's own account, signature, payment, identity or password; everything else Claude does through APIs or, when no API exists, in the owner's browser (Claude says at once when the laptop or browser must be on). Each open step also shows in Admin > Today as an owner step (inventory row Owner-steps annotation) until done. Never paste a secret into chat, a commit or a doc: secrets go into the server env file (`almash secret set tokenrocket NAME`) and the GitHub environment `production`.
+Everything outside the code. Owner clicks are in `OWNER_STEPS.md`; the order of the opening is in `GO_LIVE.md`. Secrets go into the server env file (`almash secret set tokenrocket NAME`) and the GitHub environment `production`, never into chat, a commit or a doc.
 
-Domain in this file: `<tokenrocket domain>` (see OPEN_QUESTIONS if not settled).
-
-## Already done once for all Almash businesses (check, do not redo)
-
-These belong to the hub phases (spec section 13). Claude checks each and only asks if one is missing.
-
-- GitHub organisation `almashdev` with the Claude GitHub app approved; repository `almashdev/tokenrocket` exists (the existing brand repo, moved or created there).
-- The Almash server is up, `tokenrocket` is in `infra/businesses.conf`, Cloudflare API token stored, backup keys saved.
-- AWS account with SES production access; the uptime monitor.
-
-## Owner must click
-
-| # | Step | When | Exact thing to click or type |
-|---|---|---|---|
-| 1 | Domain on Cloudflare | Before R1 deploy | If `<tokenrocket domain>` is not yet on Cloudflare: at the registrar, change the nameservers to the two Cloudflare names Claude gives (registrar login is the owner's). Nothing to do if it is already on Cloudflare. |
-| 2 | Search Console owner | R1 deploy day | Sign in to Google once in the browser Claude opens; Claude adds the Domain property `<tokenrocket domain>` (verified by a DNS TXT record Claude creates) and then the owner clicks Allow on the Admin > SEO "Connect Search Console" screen. Bing Webmaster Tools: click "Import from Google Search Console". |
-| 3 | Resend fallback | R1 | If the brand has no Resend account: sign up (owner email, terms). Claude adds the domain, DNS records and the API key. |
-| 4 | Receiving wallets | Before R2 | Admin > Wallets: paste the public receiving address per network (OWNER_STEPS 17). Nothing to apply for and no keys on the server. |
-| 5 | Crypto wallet (R4) | Before R4 | Give the receiving wallet addresses per chain (OPEN_QUESTIONS 2) by pasting them into Admin > Settings > Payments yourself; Claude never handles keys or seed phrases. |
-| 6 | Google Business Profile | Optional | Skip by default: an online service with no storefront. If wanted, create it as a service-area business (the owner verifies by Google's video or postcard). |
-| 7 | Social logins for the scheduler (R3) | R3 | Sign in to the X, Instagram, TikTok and LinkedIn business accounts once in the browser so Claude can connect the publishing apps. |
-| A1 | D-U-N-S number for Almash Corp | Before R2a, once for every Almash app | On Apple's D-U-N-S lookup page, search the company's legal name and mailing address; if not found submit the form (free, up to 5 to 14 business days). Skip if already done for another Almash app. |
-| A2 | Apple Developer Program (organisation) | Before R2a, once for every Almash app | Enrol as an Organization with the company Apple Account (two-factor on), D-U-N-S number, legal name, website; pay US$99 a year. Then, signed in, let Claude open the browser to create the `ca.tokenrocket.app` identifier (Associated Domains, Push), the APNs key and the App Store Connect API key (Admin). Download each `.p8` once into the password manager; Claude moves it into GitHub secrets. |
-| A3 | Google Play Console (organisation) | Before R2a, once for every Almash app | Sign up as an organisation with the company Google account, D-U-N-S number, developer name `TokenRocket` for this app's listing, photo ID check; pay US$25 once. Then sign in once in the browser Claude opens so it can create the `TokenRocket` app, the upload service account and copy the signing certificate fingerprints. |
-| A4 | Firebase project | Before R2a | Sign in with the company Google account in the browser Claude opens; Claude creates the `TokenRocket` project (Analytics off), the Android and Apple apps and the service account key. One click to accept Firebase terms if Google asks. |
-| A5 | Store review | R2a | Approve the store listing text and screenshots Claude prepared (one Approve in Admin > Settings > Apps), then click Submit for review in App Store Connect and Send for review in Play Console if Claude cannot (browser). |
-
-## Claude does
-
-| Step | How |
+| Part | How it is set |
 |---|---|
-| Database and app slot | `almash db create tokenrocket`; env file from `.env.example`; `HUB_*`, `SSO_AUDIENCE=tokenrocket`, `SESSION_SECRET` set; internal API key pair made with `almash secret new` and registered at the hub. |
-| DNS records | Through the Cloudflare API: proxied A records for `@` and `www` to the server, `api.<tokenrocket domain>` for the slim Supabase set, SSL Full (strict), visitor location headers on, one rate limit rule on sign-in paths. |
-| Turnstile | Widget for `<tokenrocket domain>` through the Cloudflare API; keys into the env file. |
-| SES | Domain identity `<tokenrocket domain>` with DKIM and custom MAIL FROM `mail.<tokenrocket domain>` (records by Cloudflare API), configuration set `tokenrocket`, IAM user allowed to send only from `<tokenrocket domain>`, SNS topic for bounces and complaints to `https://<tokenrocket domain>/api/webhooks/ses`, daily cap setting. |
-| Email aliases | Cloudflare Email Routing for the desks (hello@, bookings@ or projects@, billing@, privacy@) forwarding to the owner's inbox set in settings (never written in the repo). |
-| Phone line | None. TokenRocket does not use the shared Quo line: no Quo key, no `HUB_COMMS` keys, no scripts tab. The hub's phone calls to this business are acknowledged and ignored. |
-| Analytics | First-party beacon only (no Google Analytics, no pixels by default). Cloudflare Web Analytics may be switched on in the dashboard by API for edge totals. |
-| Search | Sitemap submitted, IndexNow key file at `/<key>.txt`, URL Inspection of key pages after deploy. |
-| Crypto watcher | Nothing by default: public read-only endpoints (`.env.example`, `CRYPTO_*`). Set a variable only to use another provider or our own node; a key there is optional and never moves funds. |
-| Google OAuth client | One Google Cloud OAuth client for Search Console (and Google sign-in from its release), redirect URIs `https://<tokenrocket domain>/api/google/search-console/callback` and `https://api.<tokenrocket domain>/auth/v1/callback`. If Google requires the owner's account to accept terms, that is one click in the browser. |
-| CI | `.github/workflows/ci.yml` from the kit; GitHub environment `production` with the deploy secrets. |
-| Google Business Profile | Not set up by default (OPEN_QUESTIONS 1 decides). |
-| Meta app (R3) | Messenger and Instagram webhooks and publishing permissions for the TokenRocket pages. |
-| Apps (R2a) | Android upload keystore generated on the server (`almash secret new`), its password and base64 file into GitHub secrets, a copy for the owner's password manager; GitHub variables `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256` and secrets for the App Store Connect API key, Play service account and Firebase files; `FCM_SERVICE_ACCOUNT` into the server env; App Store Connect and Play app records `TokenRocket` (bundle `ca.tokenrocket.app`, en-CA); listings, privacy labels, data safety, screenshots and the reviewer demo account on `example.test`; first `apps.yml` builds to TestFlight and Internal testing; `/.well-known` app-link files checked live. |
+| Hosting | The Almash server: one container (Next.js standalone, `infra/Dockerfile`) behind Caddy (`infra/site.caddy`) and Cloudflare. Deploy from GitHub Actions. |
+| Database | Own Postgres database on the server; migrations run in the deploy; the app signs in as a role that may only call the functions pinned in `db/tests/02_security.sql`. |
+| Env names | `.env.example` lists every one with what it is for. |
+| DNS | Proxied records for `@` and `www`; SES DKIM, SPF, DMARC and MAIL FROM records. |
+| Forms | A Turnstile widget for the domain: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`. |
+| Email | Amazon SES for every email: `AWS_SES_*`; bounces and complaints through SNS to `/api/webhooks/ses` (`SES_SNS_TOPIC_ARN`). Desk addresses (projects@, privacy@, hello@, investors@) are aliases. |
+| Files | Private S3 storage, `STORAGE_*`. |
+| Staff sign-in | The hub: `HUB_*`, `SSO_AUDIENCE`, `SESSION_SECRET`, internal key pair `INTERNAL_KEY_*`. |
+| Jobs | The server calls `POST /api/tick` every minute with `TICK_SECRET`. |
+| Payments | Admin > Wallets holds public addresses only. Network and price readers use public addresses by default; `CRYPTO_*` points them elsewhere. No key here can move funds. |
+| Apps | `docs/apps/native-publish.md`. |
+
+There is no phone line, no texts, no card processor and no third-party analytics.

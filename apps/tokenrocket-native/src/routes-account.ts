@@ -20,8 +20,8 @@ const screens: Record<string, Screen> = {
   Unsubscribe: (p) => createElement(require('./screens/Unsubscribe').Unsubscribe, p)
 };
 export const accountRoutes: Array<[string, Screen]> = ([
-  ['/account', 'AccountView'], ['/account/projects/:id', 'AccountView'], ['/account/updates', 'AccountView'], ['/account/rewards', 'AccountView'], ['/account/profile', 'AccountView'],
-  ['/account/notifications', 'Settings'], ['/account/delete', 'AccountDelete'], ['/account/sign-in', 'SignIn'], ['/account/verify', 'SignIn'],
+  ['/account', 'AccountView'], ['/account/projects/:id', 'AccountView'], ['/account/projects/:id/reports', 'AccountView'], ['/account/updates', 'AccountView'], ['/account/rewards', 'AccountView'], ['/account/profile', 'AccountView'],
+  ['/account/notifications', 'Settings'], ['/account/delete', 'AccountDelete'], ['/account/sign-in', 'SignIn'], ['/account/verify', 'SignIn'], ['/app/account-callback', 'SignIn'], ['/account-callback', 'SignIn'],
   ['/investor', 'InvestorView'], ['/investor/documents', 'InvestorView'], ['/investor/updates', 'InvestorView'], ['/investor/sign-in', 'InvestorSignIn'], ['/investor/in/:token', 'InvestorLink'],
-  ['/pay/:token', 'Pay'], ['/proposal/:token', 'Proposal'], ['/review/:token', 'Review'], ['/my-request/:token', 'MyRequest'], ['/unsubscribe', 'Unsubscribe']
+  ['/pay/:token', 'Pay'], ['/proposal/:token', 'Proposal'], ['/review/:token', 'Review'], ['/approve/:token', 'Review'], ['/my-request/:token', 'MyRequest'], ['/unsubscribe', 'Unsubscribe']
 ] as Array<[string, string]>).map(([r, s]) => [r, screens[s]!]);

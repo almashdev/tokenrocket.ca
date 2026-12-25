@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
+import { investorHtml } from '../src/emails/theme.ts';
+import { investorEmail } from '@almash/kit/src/investor/email.ts';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
@@ -22,13 +24,15 @@ test('every template names its category, and the category picks the provider', (
 for (const e of catalogue.emails) {
   test(`${e.code} renders in the TokenRocket theme`, () => {
     const r = renderEmail(e.code, e.sample, ctx)!;
-    assert.ok(r.subject.length > 5 && r.subject.length <= 150 && !/[\r\n]/.test(r.subject));
+    assert.ok(r.subject.length > 5 && r.subject.length <= 100 && !/[\r\n]/.test(r.subject));
     assert.ok(r.html.includes('Token<span') && r.html.includes('#dc2626') && r.html.includes('1 Test Street'));
     assert.ok(!OTHER_BRANDS.test(r.html + r.text + r.subject), 'no other brand');
     assert.equal(privateName(r.html + r.text + r.subject), null, 'no owner name (REQ-181)');
     assert.ok(!new RegExp("[\\u2014\\u2013]").test(r.html + r.text + r.subject), 'no long dashes');
     assert.ok(!/undefined|\[object/.test(r.html + r.text + r.subject));
-    assert.ok(r.text.length > 20);
+    assert.ok(r.text.length > 20 && r.text.includes('Questions: desk@example.test') && r.text.includes('1 Test Street'), 'the plain part carries the legal lines too');
+    assert.ok(r.html.includes('/apple-icon.png" width="36" height="36" alt=""'), 'the mark, and the name as text beside it for when pictures are off');
+    for (const [, href] of r.html.matchAll(/href="([^"]+)"/g)) assert.match(href!, /^(https:\/\/tokenrocket\.example\.test|mailto:desk@example\.test)/, 'links go to this site only');
   });
 }
 test('visitor input is escaped and cannot add a header', () => {
@@ -40,6 +44,15 @@ test('visitor input is escaped and cannot add a header', () => {
 test('marketing mail carries the unsubscribe link, transactional does not', () => {
   assert.ok(renderEmail('enquiry_received', { number: 'TR-1' }, { ...ctx, unsubscribeUrl: 'https://tokenrocket.example.test/u' })!.html.includes('Unsubscribe'));
   assert.ok(!renderEmail('enquiry_received', { number: 'TR-1' }, ctx)!.html.includes('Unsubscribe'));
+});
+test('a very long project name keeps the point of the subject', () => {
+  const long = 'A project with an extremely long name that a visitor typed without thinking about subjects at all';
+  assert.match(renderEmail('proposal_expired', { number: 'TR-1', project_name: long }, ctx)!.subject, /\.\.\. has closed$/);
+});
+test('the investor emails leave in the same frame', () => {
+  const m = investorEmail({ name: 'TokenRocket', origin: ctx.appUrl, accent: '#dc2626', accentText: '#ffffff', footer: 'TokenRocket', contactEmail: 'desk@example.test' }, { kind: 'invite', name: 'Ada', link: `${ctx.appUrl}/investor/in/x` });
+  const html = investorHtml(m.html, m.subject, ctx);
+  assert.ok(html.includes('Token<span') && html.includes('1 Test Street') && html.includes('/investor/in/x') && !html.includes('background:#f4f4f5'));
 });
 test('an unknown code renders nothing', () => { assert.equal(renderEmail('nope', {}, ctx), null); });
 

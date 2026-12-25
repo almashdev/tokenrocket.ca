@@ -4,6 +4,8 @@ import { VIEWS, isDay, isView, ledgerTables } from "@almash/kit/ledger"
 import { door } from "@/server/staff-session"
 import { DbError } from "@/lib/db/repo"
 
+export const metadata = { title: "Accounting" }
+
 // Accounting (the in-house ledger): every payment and refund is posted as a balanced entry within a minute, once. Finance
 // and Admin read the trial balance, profit and loss, balance sheet, general ledger, GST/HST return and what is owed, write
 // manual entries, close months and download any view as CSV or PDF. Amounts are CAD; dates are Toronto dates.
@@ -22,7 +24,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const tables = d ? ledgerTables(d, false, { party: "Client", payee: "Client" }) : []
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Accounting</h1>
-    <p className="text-sm font-mono text-white/60">TokenRocket keeps its own books. Every payment and refund is posted as a balanced entry within a minute, once. Amounts are in {String(d?.currency ?? "CAD")}; a USD payment is booked at the rate in Settings (ledger.usd_cad). Dates are Toronto dates.</p>
+    <p className="text-sm font-mono text-white/60">TokenRocket keeps its own books. Every payment and refund is posted as a balanced entry within a minute, once. Amounts are in {String(d?.currency ?? "CAD")}; a USD payment is booked at the rate in Settings, Accounting. Dates are Toronto dates.</p>
     <Notice q={sp} />
     <nav className="flex flex-wrap gap-2" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} href={`${P}?${qs(k)}`} aria-current={k === view ? "page" : undefined} className={k === view ? BTN : BTN_QUIET}>{label}</Link>)}</nav>
     <form className="flex flex-wrap items-end gap-3" method="get" action={P}>

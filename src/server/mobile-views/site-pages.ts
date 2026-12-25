@@ -2,8 +2,20 @@
 // app draws. Pure (no database, no server-only import), so node --test covers every one. Text is the website's own text.
 import type { Block, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, longDate, mdBlocks } from './site-text.ts';
+import type { PublicCase } from '../case-studies.ts';
+import { figureText, numText, sourceText } from '../../features/account/reports.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
-import { list as settingList, options, setting, telegramUrl, type Legal, type Service, type SiteData } from '../../lib/site-types.ts';
+import { planOf, type Plan } from '../../features/tools/plan.ts';
+import { cases, list as settingList, operatedBy, options, publicReviews, setting, team, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
+import { PLAYBOOKS, PLAYBOOKS_PATH, TOPICS, datesOf, minutesOf, named, playbookBySlug, playbookPath, playbooksForService, sourcesOf } from '../../features/playbooks/index.ts';
+import { DISCLAIMER, LIBRARY_LEAD, longDay } from '../../features/playbooks/words.ts';
+import type { Playbook } from '../../features/playbooks/types.ts';
+import { allPages } from '../../lib/pages.ts';
+import { firstName } from '../../lib/team.ts';
+import { pagePath, type PersonalPageData } from '@almash/kit/personal-page/model';
+import { coinBySlug, letterFacts } from '../../lib/seo-grid/crypto.ts';
+import { PLACES_LEAD, type PlaceHub } from '../../lib/seo-grid/hub.ts';
+import { RULES_GUIDE } from '../../lib/seo-grid/rules.ts';
 
 /** The pull-down tray on every public screen: start a project, live chat, search. */
 export const PULL: PullAct[] = [
@@ -19,10 +31,10 @@ const link = (label: string, to: string, kind: 'primary' | 'quiet' = 'quiet'): B
 export type Form = Extract<Block, { t: 'form' }>;
 export const FORM_SERVICE_PREFIX = 'svc:';
 /** The same fields as src/features/site/enquiry-form.tsx. Services are one switch each (`svc:<slug>`), consent is `consent`. */
-export function enquiryForm(s: SiteData, initial: Record<string, unknown> = {}, serviceSlug?: string): Form {
+export function enquiryForm(s: SiteData, initial: Record<string, unknown> = {}, serviceSlug?: string, plan?: Pick<Plan, 'tool' | 'query'> | null): Form {
   const v = (k: string): string => (typeof initial[k] === 'string' ? (initial[k] as string) : '');
   const picked = new Set<string>(Array.isArray(initial.services) ? (initial.services as unknown[]).filter((x): x is string => typeof x === 'string') : serviceSlug ? [serviceSlug] : []);
-  return { t: 'form', id: 'enquiry', submit: { act: 'send', label: 'Start a Project' }, fields: [
+  return { t: 'form', id: 'enquiry', submit: { act: 'send', label: 'Start a Project', ...(plan ? { params: { plan_tool: plan.tool, plan_query: plan.query } } : {}) }, fields: [
     { id: 'name', kind: 'text', label: 'Name', value: v('name'), required: true, hint: 'Your name' },
     { id: 'email', kind: 'email', label: 'Email', value: v('email'), required: true, hint: 'you@project.xyz' },
     { id: 'project_name', kind: 'text', label: 'Project Name', value: v('project_name'), required: true, hint: 'Your project name' },
@@ -54,7 +66,7 @@ export const LAUNCH_TRACK = ['Strategy', 'Community', 'Launch', 'Orbit'];
 const formatNumber = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(0)}m` : n >= 1000 ? `${(n / 1000).toFixed(0)}k` : String(n));
 /** The website's footer: its links, the compliance note and the copyright line. */
 const footer = (s: SiteData): Block[] => [
-  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
+  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Playbooks', '/playbooks'], ['Crypto by coin', '/crypto'], ['Places', '/in'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
   ...(setting(s, 'compliance.footer_note') ? [{ t: 'quiet', text: setting(s, 'compliance.footer_note') } as Block] : []),
   { t: 'quiet', text: `\u00a9 ${new Date().getFullYear()} ${setting(s, 'brand.legal_name') || 'TokenRocket'}. All rights reserved.` }
 ];
@@ -74,8 +86,9 @@ export function homeDoc(s: SiteData): ViewDoc {
     kicker('Services'), { t: 'h2', text: 'Everything You Need To Launch & Scale' },
     ...s.services.map((v): Block => ({ t: 'card', to: `/services/${v.slug}`, blocks: [{ t: 'h3', text: v.title }, { t: 'quiet', text: v.summary }, { t: 'p', text: v.outcome }] })),
     kicker('How It Works'), { t: 'h2', text: 'Four Steps. One Trajectory.' }, { t: 'steps', items: PROCESS },
-    kicker('Results'), { t: 'h2', text: 'Proven Execution. Real Outcomes.' },
+    kicker('Results'), { t: 'h2', text: s.stats.length ? 'Proven Execution. Real Outcomes.' : 'Reports You Can Check.' },
     ...(s.stats.length ? [{ t: 'stats', items: s.stats.map((x) => ({ label: x.label, value: `${formatNumber(x.value)}${x.suffix}` })) } as Block] : [{ t: 'list', items: REPORTED.map((x, i) => ({ id: String(i), title: x })) } as Block]),
+    ...proof(s),
     kicker('About'), { t: 'h2', text: 'Built for the Crypto-Native World' },
     { t: 'p', text: "TokenRocket was founded by a team of crypto-native marketers, community builders, and growth strategists who have been in the trenches since 2017. We've seen bull runs and bear markets, rug pulls and moonshots." },
     { t: 'p', text: "We know what works because we've done it ourselves. Our approach combines deep Web3 expertise with battle-tested growth frameworks that actually move the needle. No vanity metrics. No empty promises." },
@@ -96,6 +109,25 @@ export function servicesDoc(s: SiteData): ViewDoc {
     { t: 'p', text: 'Not sure which fits? Tell us about your project and we will recommend a starting point.' }, link('Tell us about your project', '/contact', 'primary')
   ]);
 }
+const caseCard = (c: CaseCard): Block => ({ t: 'card', to: `/case-studies/${c.slug}`, blocks: [{ t: 'quiet', text: c.name ?? 'A TokenRocket client' }, { t: 'h3', text: c.title }, ...(c.result ? [{ t: 'p', text: `${c.result.label}: ${figureText(c.result)}` } as Block] : []), { t: 'quiet', text: c.challenge }] });
+const reviewCard = (r: PublicReviews['rows'][number]): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${r.rating} out of 5` }, ...(r.body ? [{ t: 'p', text: r.body } as Block] : []), { t: 'quiet', text: `${r.name ?? 'A TokenRocket client'}, ${longDate(r.at)}` }] });
+/** Real work, as on the website: nothing published, nothing shown. */
+const proof = (s: SiteData): Block[] => {
+  const c = cases(s), r = publicReviews(s);
+  return !c.length && !r ? [] : [{ t: 'h2', text: "From our clients' projects" }, ...c.slice(0, 2).map(caseCard), ...(c.length ? [link('All case studies', '/case-studies')] : []), ...(r ? [...r.rows.slice(0, 2).map(reviewCard), link('All reviews', '/reviews')] : [])];
+};
+export const casesDoc = (s: SiteData): ViewDoc | null => (cases(s).length ? doc('Case studies', '/case-studies', [kicker('Our work'), { t: 'p', text: 'Real projects. Each client read and approved the text, and every figure comes from a weekly report we published to them. Results differ from project to project.' }, ...cases(s).map(caseCard), link('Start a project', '/contact', 'primary')]) : null);
+export function reviewsDoc(s: SiteData): ViewDoc | null {
+  const r = publicReviews(s);
+  return r ? doc('Client reviews', '/reviews', [{ t: 'p', text: `${r.average} out of 5 across ${r.count} published ${r.count === 1 ? 'review' : 'reviews'}. Only clients with a delivered project can write one, from a private link. We show a name only when they allow it, and we do not change their words.` }, ...r.rows.map(reviewCard)]) : null;
+}
+export function caseStudyDoc(c: PublicCase): ViewDoc {
+  return doc(c.title, `/case-studies/${c.slug}`, [kicker('Case study'), { t: 'quiet', text: `${c.name ?? 'A TokenRocket client who asked to stay anonymous'}. Published ${longDate(c.published_at)}.` },
+    { t: 'h2', text: 'Results' }, ...c.results.map((f): Block => ({ t: 'card', blocks: [{ t: 'stats', items: [{ label: f.label, value: numText(f.value), unit: f.unit }] },
+      f.source_url ? { t: 'rich', quiet: true, parts: [{ text: `Week of ${longDate(f.week_start)}. Source: ` }, { text: sourceText({ ...f, id: '' }), to: f.source_url }] } : { t: 'quiet', text: `Week of ${longDate(f.week_start)}. Source: ${f.source_note ?? 'our report to the client, kept private at their request'}` }] })),
+    { t: 'h2', text: 'The challenge' }, { t: 'p', text: c.challenge }, { t: 'h2', text: 'What we did' }, { t: 'p', text: c.work }, ...(c.quote ? [{ t: 'panel', blocks: [{ t: 'p', text: c.quote }, { t: 'quiet', text: c.quote_by ?? c.name ?? 'The client' }] } as Block] : []),
+    { t: 'quiet', text: "The client approved this text. Results differ from project to project, and nothing here is about a token's price or value." }, link('Start a project', '/contact', 'primary')]);
+}
 export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string; label: string }>): ViewDoc {
   const bands = options(s, 'form.budget_bands');
   return doc(v.title, `/services/${v.slug}`, [
@@ -106,13 +138,27 @@ export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string
     { t: 'h2', text: 'Pricing' },
     { t: 'p', text: `Every engagement is scoped to the project, so there is no fixed price list. The enquiry form asks for a budget range${bands.length ? ` (${bands.map((b) => b.label).join(', ')} USD)` : ''} and the proposal is built to fit it.` },
     { t: 'h2', text: `Questions about ${v.title.toLowerCase()}` }, { t: 'faq', items: v.faq },
+    ...proof(s),
     { t: 'h2', text: `Request a proposal for ${v.title.toLowerCase()}` }, link('Request a proposal', `/contact?service=${v.slug}`, 'primary'),
     ...(spokes.length ? [{ t: 'h2', text: `${v.title} by chain` } as Block, { t: 'chips', items: spokes.map((o) => ({ label: o.label, to: o.path })) } as Block] : []),
+    { t: 'list', title: 'Read before you decide', items: playbooksForService(v.slug).slice(0, 4).map((p) => ({ id: p.slug, title: p.title, detail: p.description, to: playbookPath(p.slug) })) },
     { t: 'h2', text: 'Related services' }, { t: 'chips', items: s.services.filter((x) => x.slug !== v.slug).map((o) => ({ label: o.title, to: `/services/${o.slug}` })) }
   ]);
 }
 
 // ---- plain pages ----------------------------------------------------------------------------------------------------------
+/** A personal page (REQ-115). The form is the contact screen's own one, sent to this person. */
+export function personDoc(s: SiteData, d: PersonalPageData, photo: string | null): ViewDoc {
+  const first = firstName(d.name);
+  return doc(d.name, pagePath(d.handle), [
+    kicker('Our team'),
+    ...(photo ? [{ t: 'image', src: photo, alt: d.name, ratio: 1 } as Block] : []),
+    ...(d.headline ? [{ t: 'h2', text: d.headline } as Block] : []), ...(d.bio ? [{ t: 'p', text: d.bio } as Block] : []),
+    link(`Write to ${first}`, `/contact?page=${d.handle}`, 'primary'),
+    ...(d.items.length ? [{ t: 'h2', text: `What ${first} works on` }, { t: 'list', items: s.services.filter((v) => d.items.includes(v.slug)).map((v) => ({ id: v.slug, title: v.title, detail: v.summary, to: `/services/${v.slug}` })) }] as Block[] : []),
+    ...(d.badge ? [{ t: 'quiet', text: 'Powered by TokenRocket' } as Block] : [])
+  ]);
+}
 export function aboutDoc(s: SiteData): ViewDoc {
   return doc('About TokenRocket', '/about', [
     kicker('About'),
@@ -123,7 +169,8 @@ export function aboutDoc(s: SiteData): ViewDoc {
     { t: 'h2', text: 'What we will not do' },
     { t: 'p', text: 'We do not give financial, investment or legal advice, and we do not market projects we believe mislead their community. You stay responsible for your token, its legal status and your claims; we tell you plainly when something we see puts that at risk.' },
     { t: 'h2', text: 'Who we are' },
-    { t: 'p', text: 'TokenRocket is part of Almash Corp, a Toronto company working with teams worldwide.' },
+    { t: 'p', text: `${operatedBy(s)} We work with teams worldwide.` },
+    ...(team(s).length ? [{ t: 'h2', text: 'Meet the team' }, { t: 'list', items: team(s).map((m) => ({ id: m.handle, title: m.name, detail: m.headline ?? undefined, to: pagePath(m.handle) })) }] as Block[] : []),
     { t: 'chips', items: [{ label: 'FAQ', to: '/faq' }, { label: 'Client guide', to: '/guide' }, { label: 'Start a project', to: '/contact' }] }
   ]);
 }
@@ -159,9 +206,9 @@ export function howDoc(): ViewDoc {
     link('Start a project', '/contact', 'primary'), link('Client guide', '/guide'), link('FAQ', '/faq'), link('Sign in to your account', '/account/sign-in')
   ]);
 }
-export function legalDoc(l: Legal | undefined): ViewDoc | null {
+export function legalDoc(l: Legal | undefined, s: Pick<SiteData, 'settings'>): ViewDoc | null {
   if (!l) return null;
-  return doc(l.title, `/${l.code}`, [{ t: 'quiet', text: `Last updated ${longDate(l.published_at)}` }, ...mdBlocks(l.body, { dropH1: true })]);
+  return doc(l.title, `/${l.code}`, [{ t: 'quiet', text: `Last updated ${longDate(l.published_at)}` }, { t: 'quiet', text: operatedBy(s) }, ...mdBlocks(l.body, { dropH1: true })]);
 }
 export function cancelDoc(pct: string): ViewDoc {
   return doc('Cancellation and refunds', '/cancellation-policy', [
@@ -183,16 +230,20 @@ export function careersDoc(roles: RoleRow[], reachable: boolean, central: string
 }
 
 // ---- contact --------------------------------------------------------------------------------------------------------------
-export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string }): ViewDoc {
+export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | null; token: boolean; service?: string; chain?: string; plan?: Plan | null; page?: PersonalPageData | null }): ViewDoc {
   const tg = telegramUrl(s), desk = setting(s, 'contact.desk_email');
   const initial: Record<string, unknown> = o.draft ?? (o.chain ? { chain: o.chain } : {});
+  const plan = o.plan ?? planOf(o.draft?.plan);
   const slug = typeof o.draft?.service_slug === 'string' ? (o.draft.service_slug as string) : s.services.some((v) => v.slug === o.service) ? o.service : undefined;
+  const form = enquiryForm(s, initial, slug, plan), person = o.page?.handle;
   return doc('Ready to Launch Properly?', '/contact', [
     kicker('Contact'),
     { t: 'p', text: `Let's talk about your project. Fill out the form and we'll get back to you ${setting(s, 'contact.reply_promise')}.` },
     ...(tg ? [link('Message us on Telegram', tg)] : []), ...(desk ? [link(`Or email ${desk}`, `mailto:${desk}`)] : []), link('Live chat', '/chat'),
     ...(o.token ? [{ t: 'note', tone: o.draft ? 'ok' : 'warn', text: o.draft ? 'Welcome back. Your saved answers are in the form below.' : 'That link has expired or was already used up. Please fill in the form again.' } as Block] : []),
-    enquiryForm(s, initial, slug), ...formEnd(s)
+    ...(plan ? [{ t: 'panel', title: `Your plan goes with it. ${plan.title}`, blocks: [{ t: 'bullets', items: plan.lines.slice(0, 6) }] } as Block] : []),
+    ...(o.page ? [{ t: 'note', tone: 'accent', text: `Your message goes straight to ${o.page.name}.` } as Block] : []),
+    person ? { ...form, submit: { ...form.submit, params: { ...form.submit.params, page: person } } } : form, ...formEnd(s)
   ]);
 }
 
@@ -214,11 +265,11 @@ export function guideDoc(g: GuideLike, slug: string): ViewDoc {
   return doc(g.title, '/guide', [{ t: 'p', text: g.blurb }, { t: 'list', empty: 'The guide has no chapters yet.', items: g.sections.map((x) => ({ id: x.slug, title: x.title, detail: x.blurb, to: `/guide?s=${x.slug}` })) }]);
 }
 /** The "More" tab: everything that is not a tab, one tap away. */
-export function moreDoc(): ViewDoc {
+export function moreDoc(work: Array<[string, string]> = []): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('guide', 'Client guide', '/guide'), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), r('playbooks', 'Playbooks', '/playbooks', 'Launch, community and campaign guides'), r('crypto', 'Crypto by coin', '/crypto'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);
@@ -229,13 +280,13 @@ export function searchDoc(q: string, hits: Hit[], groups: Record<string, string>
   const keys = Object.keys(groups);
   const blocks: Block[] = term
     ? keys.map((g) => ({ g, rows: hits.filter((h) => h.g === g) })).filter((x) => x.rows.length).map((x): Block => ({ t: 'list', title: groups[x.g], items: x.rows.map((h) => ({ id: h.h, title: h.t, detail: h.s, to: h.h })) }))
-    : [{ t: 'p', text: 'Pull down and tap Search to look for a service, a page or sign in.' }];
+    : [{ t: 'p', text: 'Type in the search bar to look for a service, a page or sign in.' }];
   if (term && !hits.length) blocks.push({ t: 'list', items: [], empty: 'Nothing matches that. Try a service name, "faq" or "sign in".' });
   return doc('Search', '/search', blocks, { search: true });
 }
 
 // ---- crypto and places ----------------------------------------------------------------------------------------------------
-export interface CoinRow { slug: string; name: string }
+export interface CoinRow { slug: string; name: string; symbol: string }
 export const letterLabel = (l: string): string => (l === '0' ? '0 to 9' : l.toUpperCase());
 export function cryptoIndexDoc(o: { reasons: number; total: number; major: CoinRow[]; letters: string[]; q: string; found: CoinRow[] }): ViewDoc {
   const q = o.q.trim();
@@ -248,37 +299,67 @@ export function cryptoIndexDoc(o: { reasons: number; total: number; major: CoinR
     { t: 'p', text: 'We promise no price, listing or return for any coin.' }, link('Tell us about your project', '/contact', 'primary')
   ], { search: true });
 }
-export function letterDoc(l: string, coins: CoinRow[], q: string): ViewDoc {
-  const t = q.trim().toLowerCase(), shown = t ? coins.filter((c) => c.name.toLowerCase().includes(t)) : coins;
-  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, to: `/crypto/${c.slug}` })) }], { search: true });
+/** A letter can hold a thousand coins: a phone draws 100 at a time. */
+const COINS_AT_ONCE = 100;
+export function letterDoc(l: string, coins: CoinRow[], q: string, from = 0): ViewDoc {
+  const t = q.trim().toLowerCase(), found = t ? coins.filter((c) => `${c.name} ${c.symbol}`.toLowerCase().includes(t)) : coins, start = from > 0 && from < found.length ? from : 0;
+  const shown = found.slice(start, start + COINS_AT_ONCE), step = (n: number, label: string) => ({ label, to: `/crypto-list/${l}?${new URLSearchParams({ ...(t ? { q: t } : {}), from: String(n) })}` });
+  const steps = [...(start > 0 ? [step(Math.max(0, start - COINS_AT_ONCE), 'Earlier coins')] : []), ...(start + COINS_AT_ONCE < found.length ? [step(start + COINS_AT_ONCE, 'More coins')] : [])];
+  return doc(`Coins starting with ${letterLabel(l)}`, `/crypto-list/${l}`, [kicker('Crypto'), { t: 'quiet', text: letterFacts(l) }, { t: 'list', empty: 'No coin matches that.', items: shown.map((c) => ({ id: c.slug, title: c.name, detail: c.symbol, to: `/crypto/${c.slug}` })) },
+    ...(steps.length ? [{ t: 'quiet', text: `${start + 1} to ${start + shown.length} of ${found.length}` } as Block, { t: 'chips', items: steps } as Block] : [])], { search: true });
 }
 export function placesDoc(places: Array<{ slug: string; name: string }>, q: string): ViewDoc {
   const t = q.trim().toLowerCase(), shown = t ? places.filter((p) => p.name.toLowerCase().includes(t)) : places;
   return doc('Web3 growth services by country', '/in', [
     kicker('Places'),
-    { t: 'p', text: 'TokenRocket works online with project teams anywhere. Choose a country to see its page; reviews of local rules are coming soon and are never stated here before they are done.' },
+    { t: 'p', text: PLACES_LEAD }, link('Crypto marketing rules by region', RULES_GUIDE),
     { t: 'stats', items: [{ label: 'Countries with a page', value: String(places.length) }] },
     { t: 'list', title: 'Countries', empty: 'No country matches that.', items: shown.map((p) => ({ id: p.slug, title: p.name, to: `/in/${p.slug}` })) },
     { t: 'quiet', text: 'Place data: GeoNames (CC BY 4.0).' }
   ], { search: true });
 }
-export interface PlaceHub { slug: string; name: string; label: string; population: number | null; parent: { slug: string; name: string } | null; neighbourhood: boolean }
-export function placeDoc(p: PlaceHub, o: { services: string[]; kids: Array<{ slug: string; name: string }>; near: Array<{ slug: string; name: string }> }): ViewDoc {
-  const stats = [
-    ...(p.population ? [{ label: 'Population (GeoNames)', value: p.population.toLocaleString('en-CA') }] : []),
-    ...(o.services.length ? [{ label: 'Services we plan here', value: String(o.services.length) }] : []),
-    ...(o.kids.length ? [{ label: `Places in ${p.name} listed`, value: String(o.kids.length) }] : []),
-    ...(o.near.length ? [{ label: 'Places nearby listed', value: String(o.near.length) }] : [])
-  ];
+export function placeDoc(h: PlaceHub): ViewDoc {
+  const { p } = h, list = (title: string, items: Array<{ href: string; label: string }>): Block[] => (items.length ? [{ t: 'list', title, items: items.map((x) => ({ id: x.href, title: x.label, to: x.href })) }] : []);
   return doc(`Web3 growth services for teams in ${p.label}`, `/in/${p.slug}`, [
     kicker('Places'),
-    { t: 'p', text: `TokenRocket works online, so a project team in ${p.label} works with us like a team anywhere: a discovery call, a written plan and reports in your client account.${p.population ? ` ${p.name} has a population of ${p.population.toLocaleString('en-CA')} (GeoNames).` : ''} Our review of the rules that apply in ${p.name} is coming soon, so this page makes no statement about them.` },
-    { t: 'h2', text: `${p.name} in numbers` }, { t: 'stats', items: stats },
-    ...(o.services.length ? [{ t: 'h2', text: `Services in ${p.name}` } as Block, { t: 'list', items: o.services.slice(0, 60).map((b) => ({ id: b, title: b.replace('/services/', '').replace('/', ' on ').replace(/-/g, ' '), to: `${b}/in/${p.slug}` })) } as Block] : []),
-    ...(o.kids.length ? [{ t: 'h2', text: `Places in ${p.name}` } as Block, { t: 'chips', items: o.kids.map((q) => ({ label: q.name, to: `/in/${q.slug}` })) } as Block] : []),
-    ...(o.near.length ? [{ t: 'h2', text: `Near ${p.name}` } as Block, { t: 'chips', items: o.near.map((q) => ({ label: q.name, to: `/in/${q.slug}` })) } as Block] : []),
+    { t: 'p', text: h.intro },
+    ...(h.stats.length ? [{ t: 'h2', text: `${p.name} in numbers` } as Block, { t: 'stats', items: h.stats.map(([label, value]) => ({ label, value })) } as Block] : []),
+    ...(h.where ? [{ t: 'p', text: h.where } as Block] : []),
+    ...(h.census ? [{ t: 'p', text: h.census } as Block] : []),
+    { t: 'h2', text: h.rules.reviewed ? 'What official pages say' : 'Local rules' }, { t: 'p', text: h.rules.paragraph },
+    ...list('Official pages and our playbook', [{ href: RULES_GUIDE, label: 'Crypto marketing rules by region' }, ...h.sources]),
+    ...list(`Services for teams in ${p.say}`, h.services), ...list('By coin', h.coins), ...list(`Largest cities in ${p.say}`, h.cities), ...list(h.cities.length ? `Regions of ${p.say}` : `Places in ${p.say}`, h.kids), ...list(`Near ${p.say}`, h.near),
     ...(p.parent ? [{ t: 'quiet', text: `Part of ${p.parent.name}.` } as Block, link(p.parent.name, `/in/${p.parent.slug}`)] : []),
-    { t: 'quiet', text: `Place data: GeoNames (CC BY 4.0)${p.neighbourhood ? ', OpenStreetMap contributors (ODbL)' : ''}.` }
+    { t: 'quiet', text: `Place data: GeoNames (CC BY 4.0)${h.neighbourhood ? ', OpenStreetMap contributors (ODbL)' : ''}${h.census ? ', Statistics Canada, Census of Population 2021 (Open Licence)' : ''}.` }
+  ]);
+}
+
+// ---- the playbooks (REQ-033) ------------------------------------------------------------------------------------------------
+export function playbooksDoc(q: string): ViewDoc {
+  const t = q.trim().toLowerCase(), shown = t ? PLAYBOOKS.filter((p) => `${p.title} ${p.description} ${p.label}`.toLowerCase().includes(t)) : PLAYBOOKS;
+  const item = (p: Playbook) => ({ id: p.slug, title: p.title, detail: `${p.description}\n${minutesOf(p)} min read`, to: playbookPath(p.slug) });
+  return doc('Crypto launch and growth playbooks', PLAYBOOKS_PATH, [
+    kicker('Playbooks'), { t: 'p', text: LIBRARY_LEAD },
+    ...(t ? [{ t: 'list', empty: 'No playbook matches that. Try "airdrop" or "audit".', items: shown.map(item) } as Block] : TOPICS.map((x): Block => ({ t: 'list', title: x, items: PLAYBOOKS.filter((p) => p.topic === x).map(item) }))),
+    { t: 'quiet', text: DISCLAIMER }
+  ], { search: true });
+}
+export function playbookDoc(p: Playbook, s: SiteData): ViewDoc {
+  const d = datesOf(p.slug), known = new Map(allPages(s).map((x) => [x.path, x.label]));
+  const links = (title: string, items: Array<[string, string]>): Block[] => (items.length ? [{ t: 'h2', text: title }, { t: 'chips', items: items.map(([label, to]) => ({ label, to })) }] : []);
+  return doc(p.h1, playbookPath(p.slug), [
+    kicker(p.topic), { t: 'p', text: p.lead },
+    { t: 'quiet', text: `Published ${longDay(d.published)}.${d.updated !== d.published ? ` Updated ${longDay(d.updated)}.` : ''} ${minutesOf(p)} min read.` },
+    { t: 'h2', text: 'Key facts' }, { t: 'kv', rows: p.facts },
+    ...p.sections.flatMap((x): Block[] => [{ t: 'h2', text: x.heading }, ...mdBlocks(named(x.md)), ...(x.table ? [{ t: 'kv', rows: x.table.rows.map((r): [string, string] => [r[0] ?? '', r.slice(1).map((c, i) => `${x.table!.head[i + 1]}: ${c}`).join('\n')]) } as Block] : [])]),
+    ...faqBlock(p.faq, 'Questions'),
+    link('Start a project', '/contact', 'primary'),
+    ...links('Services that cover this work', p.services.filter((x) => known.has(`/services/${x}`)).map((x) => [known.get(`/services/${x}`)!, `/services/${x}`])),
+    ...links('Free tools', p.tools.filter((x) => known.has(x)).map((x) => [known.get(x)!, x])),
+    ...links('Coins', p.coins.map((x) => coinBySlug(x)).filter((c) => !!c).map((c) => [`${c!.name} (${c!.symbol})`, `/crypto/${c!.slug}`])),
+    ...links('Read next', p.next.map((n) => playbookBySlug(n)).filter((n) => !!n).map((n) => [n!.title, playbookPath(n!.slug)])),
+    { t: 'list', title: 'Sources', items: sourcesOf(p).map((x) => ({ id: x.url, title: `${x.publisher}: ${x.title}`, detail: `${x.dated ? `Dated ${longDay(x.dated)}. ` : ''}Read ${longDay(x.read)}.`, to: x.url })) },
+    { t: 'quiet', text: DISCLAIMER }
   ]);
 }
 

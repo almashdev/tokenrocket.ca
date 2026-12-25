@@ -48,7 +48,7 @@ export function partsFor(section: number): Parts {
 }
 export const LAUNCH = ['Strategy', 'Community', 'Launch', 'Orbit'];
 export const starCount = (section: number): number => 50 + section * 30;
-export const skyColour = (section: number): string => (section > 3 ? '#0a1628' : '#060918');
+export const skyColour = (section: number): string => (section > 3 ? '#0a1628' : '#060918'); // style-allow: the sky behind the rocket
 export const glow = (section: number): number => 0.08 + section * 0.07;
 
 /** A star pool: the same positions every time for a seed, so stars do not jump when more appear. */

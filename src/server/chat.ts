@@ -32,11 +32,13 @@ export const visitorDeps: VisitorDeps = {
 };
 
 /** The staff inbox: every call goes through the door, so a suspended person is out on the next request. */
-export const staffDb: StaffDb = {
-  inbox: (_by, p) => door<J>('staff_read', 'chat_inbox', p),
-  counts: () => door<J>('staff_read', 'chat_counts'),
-  thread: (_by, p) => door<J>('staff_read', 'chat_thread', p),
-  act: (_by, action, p) => door<J>('staff_do', 'chat_do', { ...p, action }),
+export const staffDbFor = (go: (call: 'staff_read' | 'staff_do', name: string, p?: J) => Promise<J>): StaffDb => ({
+  inbox: (_by, p) => go('staff_read', 'chat_inbox', p),
+  counts: () => go('staff_read', 'chat_counts'),
+  thread: (_by, p) => go('staff_read', 'chat_thread', p),
+  act: (_by, action, p) => go('staff_do', 'chat_do', { ...p, action }),
   // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
   away: (m) => rpc('chat_reply_email', { p_to: m.email, p_name: m.name, p_body: m.body, p_once: m.once })
-};
+});
+/** The website's inbox: the person behind the staff cookie. */
+export const staffDb: StaffDb = staffDbFor((call, name, p) => door<J>(call, name, p));

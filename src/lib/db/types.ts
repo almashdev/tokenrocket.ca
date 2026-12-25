@@ -9,6 +9,9 @@ export interface RpcFunctions {
   ai_served_add: ['p'];
   ai_spend: ['p_now'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
+  case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
+  case_public: ['p_slug'];
+  case_view: ['p_token_sha256'];
   chat_ai_reply: ['p_token', 'p'];
   chat_contact: ['p_token', 'p'];
   chat_handoff: ['p_token', 'p_reason', 'p_message'];
@@ -25,6 +28,7 @@ export interface RpcFunctions {
   client_delete_state: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
+  client_for_almash: ['p_email'];
   client_home: ['p_client'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
@@ -36,11 +40,14 @@ export interface RpcFunctions {
   client_post: ['p_client', 'p'];
   client_project: ['p_client', 'p_project'];
   client_referral: ['p_client'];
+  client_reports: ['p_client', 'p_project'];
   client_session_client: ['p_sid'];
   client_session_end: ['p_sid'];
   client_session_start: ['p_client'];
+  client_statement: ['p_client'];
   comms_sweep: [];
   crash_todos_sweep: ['p_now'];
+  crypto_help: ['p_token_sha256', 'p', 'p_rate_key'];
   crypto_pay_begin: ['p'];
   crypto_pay_view: ['p_token_sha256'];
   crypto_quote_make: ['p_token_sha256', 'p'];
@@ -130,6 +137,11 @@ export interface RpcFunctions {
   notify_digest_sweep: [];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];
+  page_domain_result: ['p'];
+  page_domains_due: [];
+  page_host_allowed: ['p_host'];
+  page_lead: ['p', 'p_rate_key', 'p_country'];
+  page_public: ['p'];
   pdf_job_claim: ['p_limit'];
   pdf_job_done: ['p_id', 'p_document'];
   pdf_job_failed: ['p_id', 'p_error'];

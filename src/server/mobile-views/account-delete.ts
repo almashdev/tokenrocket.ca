@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { freshSite } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { kickEmail } from '../email-pipeline';
 import type { DeleteState } from './account-build';
@@ -20,5 +21,6 @@ export async function deleteBegin(client: string, typed: string): Promise<void> 
 export async function deleteFinish(token: string): Promise<void> {
   // an unknown or made-up link finds no row: the database answers with its plain refusal
   await rpc('client_delete_finish', { p_token_sha256: await linkTokenHash(token.slice(0, 80)) });
+  freshSite();   // a case study that named them leaves the public pages at once
   await kickEmail();
 }

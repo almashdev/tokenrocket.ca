@@ -107,7 +107,8 @@ try {
   check('the emailed link opens My request', !!mine && mine.status === 200 && mineHtml.includes(j1.number) && (mine.headers.get('x-robots-tag') ?? '').includes('noindex'));
   sql(`update app.lead set created_at = now() - interval '11 minutes'`);
   await get('/api/tick', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } });
-  check('an unclaimed lead raises the unassigned alert after the setting\'s minutes', Number(sql(`select count(*) from app.todo where kind = 'lead_unassigned'`)) === 2);
+  check('an unclaimed lead raises the unassigned alert after the setting\'s minutes', sql(`select count(*) from app.lead where unassigned_alerted_at is not null`) === '2');
+  check('each person has one To do, and it names every reason', sql(`select count(*) || ' ' || bool_and(detail like '%Also: Claim the waiting lead%') from app.todo where done_at is null and url like '/staff/leads/%'`) === '2 true', sql(`select string_agg(title || ' | ' || coalesce(detail, ''), ' || ') from app.todo where done_at is null`));
 
   // save and finish later
   const d0 = await post('/api/draft', { name: 'Cy Example', project_name: 'Nova' }); const d0j = await d0.json() as { message: string };

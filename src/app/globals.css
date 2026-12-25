@@ -249,6 +249,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .dark .lr-locked { opacity: 1; color: var(--text-2); }
 .dark .lr-btn { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.375rem; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 0.875rem; text-decoration: none; }
 .dark .lr-btn:not(.lr-ghost, .lr-danger) { background: #dc2626; border-color: #dc2626; color: #fff; }
+/* a link drawn as a button: the kit names it more exactly than the line above, so its white words are said again */
+.dark .lr a.lr-btn:not(.lr-ghost, .lr-danger) { color: #fff; }
 .dark .lr-ghost { border-color: rgb(255 255 255 / 0.2); color: #fff; }
 .dark :is(.lr-form input:not([type="checkbox"]), .lr-form textarea, .lr select, .iv-field input, .iv-field select) { background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.15); border-radius: 0.375rem; color: inherit; min-height: 2.75rem; padding: 0.45rem 0.7rem; }
 .dark :is(.lr, .iv, .lens) option { background: #0a0d16; color: #fff; }

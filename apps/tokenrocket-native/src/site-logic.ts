@@ -15,7 +15,7 @@ export function splitSections(blocks: Block[]): { sections: Block[][]; form: Ext
 
 /** The headline's red tail, as on the website ("Launch Your Crypto Project" then "Into Orbit" in red). */
 const TAILS: Record<string, string> = {
-  'Launch Your Crypto Project Into Orbit': 'Into Orbit', 'Everything You Need To Launch & Scale': 'Launch & Scale', 'Four Steps. One Trajectory.': 'One Trajectory.',
+  'Launch Your Crypto Project Into Orbit': 'Into Orbit', 'Everything You Need To Launch & Scale': 'Launch & Scale', 'Web3 Marketing Services To Launch & Scale': 'Launch & Scale', 'Four Steps. One Trajectory.': 'One Trajectory.',
   'Proven Execution. Real Outcomes.': 'Real Outcomes.', 'Built for the Crypto-Native World': 'Crypto-Native World', 'Ready to Launch Properly?': 'Launch Properly?'
 };
 export function splitHead(text: string): [string, string] {

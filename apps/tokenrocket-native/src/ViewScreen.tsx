@@ -10,7 +10,7 @@ import { upload } from './files';
 import { startHandoff } from './handoff';
 import { split } from './path';
 import { safeDoc, withControls, type More } from './safe-doc';
-import { Button, Field, P, space } from './ui';
+import { Button, Field, P, Unreached, space } from './ui';
 
 // The one screen every website page and portal screen renders through (REQ-094): the kit's ViewScreen, wired to TokenRocket's
 // API client, navigation, file upload and hand-off. Every document is checked first (safe-doc.ts), long lists get a search bar
@@ -32,11 +32,14 @@ function SearchBar({ term, onSearch }: { term: string; onSearch: (t: string) => 
 export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<string, string>; top?: ReactNode }) {
   const [term, setTerm] = useState(() => new URLSearchParams(split(path).query).get('q') ?? '');
   const params = useMemo(() => ({ ...extra, q: term }), [extra, term]);
+  // the first load failed: the page is replaced by one clear message; trying again loads it afresh
+  const [first, setFirst] = useState<{ ok: boolean; failed: string | null }>({ ok: false, failed: null });
   const hasTop = !!top;
   const checked = useMemo(() => {
     const ready = (d: unknown): ViewDoc => { const x = withControls(safeDoc(d), path); return hasTop ? { ...x, blocks: [{ t: 'custom', key: 'top' }, ...x.blocks] } : x; };
     return { ...views, get: async <T,>(p: string) => {
       const r = await views.get<T>(p);
+      setFirst((s) => (s.ok ? s : { ok: r.ok || !!r.doc, failed: r.ok || r.doc ? null : r.error }));
       return r.ok ? { ...r, data: ready(r.data) as T } : r.doc ? { ...r, doc: ready(r.doc) } : r;
     }, post: async <T,>(p: string, body: unknown) => {
       const r = await views.post<T>(p, body);
@@ -58,5 +61,6 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
       </View>
     )
   };
+  if (first.failed) return <Unreached text={first.failed} onRetry={() => setFirst({ ok: false, failed: null })} />;
   return <KitViewScreen path={path} extra={params} views={checked} go={go} upload={upload} startHandoff={startHandoff} custom={custom} />;
 }

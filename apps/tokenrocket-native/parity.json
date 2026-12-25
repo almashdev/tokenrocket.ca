@@ -45,6 +45,7 @@
   "/careers": "SiteView",
   "/case-studies": "SiteView",
   "/case-studies/[slug]": "SiteView",
+  "/compare": "SiteView",
   "/compare/[...slug]": "SiteView",
   "/contact": "SiteContact",
   "/cost/[service]/[chain]": "SiteView",

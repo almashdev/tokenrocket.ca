@@ -409,3 +409,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: apps/tokenrocket-native/src/theme.ts, .github/workflows/ci.yml (almash-native-style)
 - Test: the native job in .github/workflows/ci.yml
 - Done when: the style check passes with no baseline.
+
+### REQ-040 Search gaps from the keyword research (platform REQ-012)
+- Status: done on the branch, deploy follows
+- Asked: Dec 25 2026, from docs/seo/keywords.md section 6
+- Rule: the home and services pages say "Web3 marketing agency"; each service page answers its cost, its smallest budget and why quotes differ, from our own set figures or a named, dated source; there is a Zealy vs Galxe playbook and a front page at /compare; every service is linked in the body of chain, cost, comparison, coin and playbook pages; Admin home lists the chain switches and prices that are still open. No promise of a price, a return or a listing.
+- Proof: src/features/site/costs.ts, src/features/site/services.ts, src/features/seo-pages/compare-index.ts, src/app/(site)/compare/page.tsx, src/features/portal/needs.ts
+- Test: src/site.test.ts, src/features/portal/needs.test.ts, src/features/playbooks/playbooks.test.ts, tests/e2e/public.spec.ts
+- Done when: the pages are live and the app shows the same words.

@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { CONTROL_PORT } from './stack.ts';
 
-export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/tools', '/tools/launch-readiness', '/tools/launch-timeline', '/tools/unlock-schedule', '/playbooks', '/playbooks/crypto-marketing-rules-by-region', '/crypto', '/crypto/uniswap', '/crypto-list/b', '/in', '/in/canada-ontario-toronto', '/notes', '/cancellation-policy', '/account/sign-in'];
+export const PUBLIC_PAGES = ['/', '/services', '/services/token-launch-strategy', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/tools', '/tools/launch-readiness', '/tools/launch-timeline', '/tools/unlock-schedule', '/playbooks', '/playbooks/crypto-marketing-rules-by-region', '/playbooks/zealy-vs-galxe', '/compare', '/crypto', '/crypto/uniswap', '/crypto-list/b', '/in', '/in/canada-ontario-toronto', '/notes', '/cancellation-policy', '/account/sign-in'];
 
 /** One h1, nothing wider than the screen, no serious accessibility problem, no request to another host. */
 export async function checkPage(page: Page, path: string, o: { thirdParty?: boolean } = {}): Promise<void> {

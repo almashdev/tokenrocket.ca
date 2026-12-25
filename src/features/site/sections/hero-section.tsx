@@ -7,7 +7,7 @@ export function HeroSection({ replyPromise }: { replyPromise: string }) {
     <section id="hero" className="home-hero">
       <div className="home-col">
         <div className="space-y-6">
-          <Kicker>Web3 Growth Agency</Kicker>
+          <Kicker>Web3 Marketing Agency</Kicker>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-sans font-extrabold text-white leading-[1.1] text-balance">
             Launch Your Crypto Project{" "}<span className="text-red-500">Into Orbit</span>
           </h1>

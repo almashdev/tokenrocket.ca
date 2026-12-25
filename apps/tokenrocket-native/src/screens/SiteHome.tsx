@@ -7,7 +7,7 @@ import { views } from '../session';
 import { go } from '../nav';
 import { brand } from '../theme';
 import { countAt, parseCount, sectionAt, splitHead, splitSections } from '../site-logic';
-import { Button, Card, Note, Pressy, Skeleton, space, type, useTheme } from '../ui';
+import { Button, Card, Pressy, Skeleton, Unreached, space, type, useTheme } from '../ui';
 import { EnquiryForm } from './SiteEnquiry';
 import { LaunchTrack, RocketGlow, StarField } from './SiteRocket';
 
@@ -74,7 +74,6 @@ function Mark() {
 }
 
 export function SiteHome() {
-  const { c } = useTheme();
   const { height, width } = useWindowDimensions();
   const [doc, setDoc] = useState<ViewDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -95,7 +94,8 @@ export function SiteHome() {
     setSeen((s) => (last > s ? last : s));
   };
   const to = (i: number) => scroller.current?.scrollTo({ y: tops.current[i] ?? 0, animated: true });
-  if (!doc) return <View style={{ flex: 1, backgroundColor: D.bg, padding: space.l, gap: space.m }}>{err ? <><Note kind="bad">{err}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</View>;
+  if (!doc && err) return <Unreached text={err} onRetry={load} />;
+  if (!doc) return <View style={{ flex: 1, backgroundColor: D.bg, padding: space.l, gap: space.m }}><Skeleton lines={6} /></View>;
   const { sections } = splitSections(doc.blocks);
   const k = Math.min(0.32, width / 1100 + 0.1);
   const draw = (b: Block, i: number, si: number) => {

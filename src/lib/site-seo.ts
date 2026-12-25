@@ -2,7 +2,7 @@ import { abs, breadcrumbs, graph, jsonLdScript, organization, pageMeta, website,
 
 const ORIGIN = (process.env.APP_URL ?? 'https://tokenrocket.ca').replace(/\/$/, '');
 export const SITE: SiteSeo = { origin: ORIGIN, name: 'TokenRocket', titleSuffix: ' | TokenRocket', locale: 'en-CA', defaultImage: '/og?title=Web3%20Growth%20Agency', logo: '/images/logo-tr-205.png' };
-export const ORG_DESCRIPTION = 'Web3 growth agency for token launch planning, community growth and crypto marketing.';
+export const ORG_DESCRIPTION = 'Web3 marketing agency for token launch planning, community growth and crypto marketing.';
 
 export function meta(o: MetaInput) {
   const image = o.image ?? `/og?title=${encodeURIComponent(o.title.slice(0, 120))}`;

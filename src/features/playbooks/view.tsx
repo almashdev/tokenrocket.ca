@@ -3,6 +3,7 @@ import { article, faq, type Node } from "@almash/kit/seo"
 import { render } from "@almash/kit/src/guides/markdown.ts"
 import "@almash/kit/seo-viz/viz.css"
 import { VizFaq } from "@almash/kit/seo-viz"
+import { serviceLinks, servicesHeading } from "@/features/site/services"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { coinBySlug } from "@/lib/seo-grid/crypto"
 import { allPages, FIXED_PAGES } from "@/lib/pages"
@@ -84,6 +85,7 @@ export function PlaybookView({ p, s }: { p: Playbook; s: SiteData }) {
         <Link href="/contact" data-track="cta" className="inline-flex items-center min-h-11 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Start a project</Link>
       </section>
       <Chips id="services" title="Services that cover this work" items={p.services.filter((x) => known.has(`/services/${x}`)).map((x) => [known.get(`/services/${x}`)!, `/services/${x}`])} />
+      <Chips id="all-services" title={servicesHeading(s.services)} items={serviceLinks(s.services).map((x) => [x.label, x.href])} />
       <Chips id="tools" title="Free tools" items={p.tools.filter((x) => known.has(x)).map((x) => [known.get(x)!, x])} />
       <Chips id="coins" title="Coins" items={p.coins.map((x) => coinBySlug(x)).filter((c) => !!c).map((c) => [`${c!.name} (${c!.symbol})`, `/crypto/${c!.slug}`])} />
       <section aria-labelledby="next" className="space-y-4"><h2 id="next" className="text-2xl font-sans font-bold text-white">Read next</h2>

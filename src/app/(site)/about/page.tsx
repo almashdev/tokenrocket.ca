@@ -18,7 +18,7 @@ export default async function About() {
   return (
     <InnerPage title="About TokenRocket" kicker="About" crumbs={[["Home", "/"], ["About"]]}>
       <JsonLd json={pageGraph({ path: "/about", trail: [["Home", "/"], ["About"]] })} />
-      <p className={p}>TokenRocket is a Web3 growth agency. We help crypto teams launch properly and keep growing after the launch: the strategy, the community, the creators and the campaigns, run as one plan.</p>
+      <p className={p}>TokenRocket is a Web3 marketing agency. We help crypto teams launch properly and keep growing after the launch: the strategy, the community, the creators and the campaigns, run as one plan.</p>
       <h2 className={h}>What we do</h2>
       <ul className="space-y-2">{s.services.map((v) => <li key={v.slug} className={p}><Link className="underline hover:text-red-500" href={`/services/${v.slug}`}>{v.title}</Link>: {v.summary}</li>)}</ul>
       <h2 className={h}>How we work</h2>

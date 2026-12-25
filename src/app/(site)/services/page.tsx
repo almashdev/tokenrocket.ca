@@ -3,6 +3,7 @@ import Link from "next/link"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { CtaBand, PriceFrom } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
+import { SERVICES_H1, servicesLine } from "@/features/site/services"
 import { site } from "@/lib/site"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
 
@@ -13,9 +14,9 @@ export default async function Services() {
   const s = await site()
   const items = { "@type": "ItemList", name: "TokenRocket Services", itemListElement: s.services.map((v, i) => ({ "@type": "ListItem", position: i + 1, name: v.title, url: `${SITE.origin}/services/${v.slug}` })) }
   return (
-    <InnerPage title="Everything You Need To Launch & Scale" kicker="Services" crumbs={[["Home", "/"], ["Services"]]}>
+    <InnerPage title={SERVICES_H1} kicker="Services" crumbs={[["Home", "/"], ["Services"]]}>
       <JsonLd json={pageGraph({ path: "/services", trail: [["Home", "/"], ["Services"]], nodes: [items] })} />
-      <p className="text-white/60 font-mono leading-relaxed max-w-2xl">Six services, used alone or together. Each one follows the same four steps: discovery, strategy, execution and scale.</p>
+      <p className="text-white/60 font-mono leading-relaxed max-w-2xl">{servicesLine(s.services)}</p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {s.services.map((v) => (
           <li key={v.slug} className="relative p-6 rounded-xl bg-white/[0.02] border border-white/5 hover:border-red-600/30 hover:bg-white/[0.04] transition-all">

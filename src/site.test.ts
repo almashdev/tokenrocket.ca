@@ -47,7 +47,7 @@ test('the home page has the website sections in order and ends with the enquiry 
   sound(d, 'home');
   assert.equal(secs(d), 6, 'hero, services, process, results, about, contact');
   const tags = d.blocks.filter((b): b is Extract<Block, { t: 'badges' }> => b.t === 'badges').map((b) => b.items[0]!.text);
-  assert.deepEqual(tags, ['Web3 Growth Agency', 'Services', 'How It Works', 'Results', 'About', 'Contact']);
+  assert.deepEqual(tags, ['Web3 Marketing Agency', 'Services', 'How It Works', 'Results', 'About', 'Contact']);
   assert.equal(d.blocks.filter((b) => b.t === 'card').length, 2);
   assert.ok(d.blocks.some((b) => b.t === 'stats' && b.items[0]!.value === '2k+'), 'count formatted like the site (1500 -> 2k)');
   assert.equal(d.blocks.find((b) => b.t === 'form')?.t, 'form');
@@ -60,7 +60,7 @@ test('the home copy is the website copy', () => {
   const read = (f: string) => readFileSync(new URL(`./features/site/sections/${f}`, import.meta.url), 'utf8').replace(/\{"'"\}/g, "'").replace(/\s+/g, ' ');
   const j = JSON.stringify(homeDoc(S));
   const hero = read('hero-section.tsx'), about = read('about-section.tsx'), process = read('process-section.tsx'), results = read('results-section.tsx');
-  for (const t of ['Web3 Growth Agency', 'Start a Project', 'Explore Services']) assert.ok(hero.includes(t) && j.includes(t), t);
+  for (const t of ['Web3 Marketing Agency', 'Start a Project', 'Explore Services']) assert.ok(hero.includes(t) && j.includes(t), t);
   assert.ok(hero.includes('Marketing, community growth, and launch strategy for Web3 projects.') && j.includes('Marketing, community growth, and launch strategy for Web3 projects. No fluff. No guesswork.'));
   for (const p of PROCESS) assert.ok(process.includes(p.title) && process.includes(p.text), p.title);
   for (const r of REPORTED) assert.ok(results.includes(r), r);
@@ -211,4 +211,24 @@ test('the playbooks: the library lists every one, and each opens with its facts,
   const all = playbooksDoc(''); sound(all, 'playbooks'); for (const p of PLAYBOOKS) assert.ok(JSON.stringify(all).includes(`/playbooks/${p.slug}`), p.slug);
   assert.ok(JSON.stringify(playbooksDoc('airdrop')).includes('plan-an-airdrop') && JSON.stringify(playbooksDoc('zzzz')).includes('No playbook matches'));
   for (const p of PLAYBOOKS) { const d = playbookDoc(p, S); sound(d, p.slug); const t = JSON.stringify(d); assert.ok(!/\[\[[a-z]/.test(t) && t.includes('Sources') && t.includes(p.faq[0]!.q.slice(0, 20)), p.slug); }
+});
+
+test('the cost answers use our own figures only, and the one outside figure has its source (REQ-040)', async () => {
+  const { costFaq } = await import('./features/site/costs.ts');
+  const plain = { ...S, settings: { ...S.settings, 'form.budget_bands': [{ id: 'a', label: '$10k - $25k' }] }, price_from: [] };
+  const v = { slug: 'community-growth', title: 'Community Growth' };
+  const none = costFaq(plain, v), set = costFaq({ ...plain, price_from: [{ slug: v.slug, cents: 450000 }] }, v);
+  assert.ok(!JSON.stringify(none).includes('start from') && none[1]!.a.includes('$10k - $25k'), 'no price set: no price shown');
+  assert.ok(set[0]!.a.includes('Packages start from US$4,500'));
+  const kol = costFaq(plain, { slug: 'kol-influencer-distribution', title: 'KOL & Influencer Distribution' });
+  assert.equal(kol.filter((x) => x.source).length, 1); assert.ok(kol[0]!.q.includes('KOL & influencer distribution'));
+  for (const x of [...none, ...set, ...kol]) assert.ok(!/fixed price list|guarantee|[\u2013\u2014]/.test(x.a), x.q);
+});
+test('the compare front page and the service block come from the live service list (REQ-040)', async () => {
+  const { compareIndexDoc } = await import('./server/mobile-views/site-family.ts');
+  const { servicesHeading, servicesLine } = await import('./features/site/services.ts');
+  const d = compareIndexDoc(S.services, ['/services/community-growth/base', '/services/community-growth/solana']); sound(d, 'compare index');
+  const j = JSON.stringify(d); for (const x of ['/playbooks/zealy-vs-galxe', '/compare/chains/base-vs-solana/community-growth', '/compare/in-house-vs-agency/community-growth/base', ...S.services.map((v) => `/services/${v.slug}`)]) assert.ok(j.includes(x), x);
+  assert.equal(servicesHeading(Array.from({ length: 6 }, (_, i) => ({ slug: String(i), title: 't' }))), 'All six services');
+  assert.ok(servicesLine(S.services).startsWith('Two services'));
 });

@@ -4,7 +4,7 @@ import { TOOLS, toolPath } from "@/features/tools/plan"
 
 type L = [string, string]
 const FIXED: Array<{ title: string; links: L[] }> = [
-  { title: "Learn", links: [["Playbooks", "/playbooks"], ["Crypto by coin", "/crypto"], ["Places", "/in"], ["Notes", "/notes"]] },
+  { title: "Learn", links: [["Playbooks", "/playbooks"], ["Compare", "/compare"], ["Crypto by coin", "/crypto"], ["Places", "/in"], ["Notes", "/notes"]] },
   { title: "Company", links: [["About", "/about"], ["How we work", "/how-we-work"], ["Careers", "/careers"]] },
   { title: "Clients", links: [["Start a project", "/contact"], ["Client sign-in", "/account"], ["Client guide", "/guide"], ["FAQ", "/faq"]] },
   { title: "Legal", links: [["Cancellation policy", "/cancellation-policy"], ["Privacy Policy", "/privacy"], ["Terms of Use", "/terms"]] }

@@ -19,6 +19,7 @@ import { parseAdminChange, learnError } from '@almash/kit/learn';
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink } from '@almash/kit/investor';
 import { learn } from '@/features/learn/server';
 import { investorDeps } from '@/server/investor';
+import { setupFor } from '@/features/portal/needs';
 import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
@@ -73,7 +74,10 @@ const companyUpload = async (c: Ctx): Promise<ActResult> => {
 const plainView = <T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T, c: Ctx) => ViewDoc, acts?: Record<string, (c: Ctx) => Promise<ActResult>>) => view({ route, auth: 'admin', acts, get: async (c) => build(await load(c), c) });
 
 // ---- overview and the tab hubs
-plainView('/admin', (c) => read<B.Health>(c, 'health'), (h) => B.hubDoc('overview', h));
+plainView('/admin', async (c) => {
+  const [h, wallets, prices, set, seo] = await Promise.all([read<B.Health>(c, 'health'), read<{ wallets: Array<{ active: boolean }> }>(c, 'wallets'), read<{ items: Array<{ active: boolean }> }>(c, 'prices'), read<{ rows: Array<{ key: string; value: unknown }> }>(c, 'settings'), read<H.Pages>(c, 'seo_pages')]);
+  return { h, setup: setupFor({ settings: Object.fromEntries(set.rows.map((r) => [r.key, r.value])), wallets: wallets.wallets.filter((w) => w.active).length, prices: prices.items.filter((i) => i.active).length, gsc: h.gsc?.status === 'connected', chains: seo.chains.filter((x) => x.delivers).length, seo_prices: seo.prices.length }) };
+}, (d) => B.hubDoc('overview', d.h, d.setup));
 plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
 
 // ---- clients, money, content, team

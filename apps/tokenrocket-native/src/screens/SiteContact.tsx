@@ -5,7 +5,7 @@ import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
 import { views } from '../session';
 import { go } from '../nav';
-import { Button, H1, Note, Skeleton, space, useTheme } from '../ui';
+import { Button, H1, Note, Skeleton, Unreached, space, useTheme } from '../ui';
 import { EnquiryForm } from './SiteEnquiry';
 
 // /contact: the enquiry form, native. The server view (GET /v/contact) holds the intro, the links and the form fields; a link from the
@@ -19,7 +19,8 @@ export function SiteContact({ path }: { path: string }) {
     if (r.ok) { setDoc(r.data); setErr(null); } else setErr(r.error);
   }, [path]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
-  if (!doc) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l, gap: space.m }}>{err ? <><Note kind="bad">{err}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</View>;
+  if (!doc && err) return <Unreached text={err} onRetry={load} />;
+  if (!doc) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l, gap: space.m }}><Skeleton lines={6} /></View>;
   const items = [{ k: 'h', t: 'h1' as const }, ...doc.blocks.map((b, i) => ({ k: String(i), b }))];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

@@ -17,7 +17,7 @@ export function ProcessSection() {
             <div><h3 className="text-xl font-sans font-bold text-white">{step.title}</h3><p className="mt-1 text-sm text-white/70 font-mono leading-relaxed">{step.description}</p></div>
           </li>))}
       </ol>
-      <p className="font-mono text-sm text-white/70">See each step, from the first message to the last invoice, in <a href="/how-we-work" className="underline text-white hover:text-red-400">how a project works</a>.</p>
+      <p className="mt-8 font-mono text-sm text-white/70">See each step, from the first message to the last invoice, in <a href="/how-we-work" className="underline text-white hover:text-red-400">how a project works</a>.</p>
     </HomeSection>
   )
 }

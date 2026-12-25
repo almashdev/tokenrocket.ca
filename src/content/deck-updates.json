@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-4",
+    "title": "Release 2.4: an agent for every staff role",
+    "date": "2026-12-25",
+    "summary": "Sales, Delivery, Finance and Admin staff can hand routine work to an agent that never moves money or sends a proposal.",
+    "points": [
+      "Each staff role has its own agent, with only the tools of that role, on the site and in the phone app.",
+      "Every agent is off until an Admin switches it on, and the Admin agent only prepares changes.",
+      "The staff and Admin guides have a chapter on the agents."
+    ]
+  },
+  {
     "id": "r2-3",
     "title": "Release 2.3: clear answers before you hire, a comparison hub and staff lessons",
     "date": "2026-12-25",

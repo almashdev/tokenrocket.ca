@@ -48,8 +48,8 @@ function Safe({ children, top = true }: { children: ReactNode; top?: boolean }) 
 function Shell({ roles }: { roles: string[] }) {
   const [open] = useState(() => (at.portal ? { ...at, n: 1 } : undefined));
   const { c } = useTheme(), i = useSafeAreaInsets();
-  // the shell keeps the page and the tabs inside the sides and the bottom itself, so the bar's colour reaches the screen's edges
-  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: i.top }}><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} edges={i} /></View>;
+  // the shell keeps the page and the tabs inside every edge itself, so the bar's colour reaches the screen's edges
+  return <View style={{ flex: 1, backgroundColor: c.bg }}><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} edges={i} /></View>;
 }
 /** One column, or the portal on the left and what is opened from it on the right (src/split.ts). The stack stays mounted either way. */
 function Columns({ side, roles, children }: { side: number; roles: string[]; children: ReactNode }) {

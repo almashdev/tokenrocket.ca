@@ -24,6 +24,9 @@ import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
 import { bugShots, staffFile } from './staff-files';
+import { agentOverview } from '../agents';
+import { agentActs } from './agents';
+import { agentsDoc } from './agents-view';
 import { gscConnect, gscFinishApp } from './gsc-app';
 import { saveCompanyDocument } from '@/server/company-documents';
 
@@ -131,6 +134,8 @@ charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).i
 
 plainView('/admin/reply-channels', () => rpc<ReplyChannelRow[]>('reply_channel_matrix', {}), (rows) => H.replyChannelsDoc(rows, new Date()));
 plainView('/admin/lens', (c) => rpc<H.LensOverview>('lens_read', { p_by: me(c).id, p_aal: 'aal2', p_name: 'lens_overview', p: { days: 7 } }), (d) => H.lensDoc(d));
+
+plainView('/admin/agents', (c) => agentOverview(me(c).id), (d) => agentsDoc(d, '/admin/agents'), agentActs);
 
 // ---- investors, academy, deck
 plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {

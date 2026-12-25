@@ -4,7 +4,8 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { safeNext } from "@almash/kit/security"
 import { socialDecideInput } from "@almash/kit/social/model"
-import { door, doorAction } from "../staff-session"
+import { agentDo } from "../agents"
+import { door, doorAction, requireStaff } from "../staff-session"
 import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email"
 import { DbError } from "@/lib/db/repo"
 import { freshSite } from "@/lib/site"
@@ -42,6 +43,15 @@ export async function socialDecide(form: FormData): Promise<void> {
   const r = p.ok ? await doorAction("staff_do", "social_decide", p.value) : p
   revalidatePath("/staff/social")
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+}
+
+// The Agents page's buttons (REQ-050), on /admin/agents and /staff/agents.
+export async function agentDesk(form: FormData): Promise<void> {
+  const s = await requireStaff()
+  const back = s.role === "admin" ? "/admin/agents" : "/staff/agents"
+  const r = await agentDo(s.id, form)
+  revalidatePath(back)
+  redirect(r.ok ? `${back}?done=1` : `${back}?error=${encodeURIComponent(r.message)}`)
 }
 
 /** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */

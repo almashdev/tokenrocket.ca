@@ -40,6 +40,7 @@ Scale | We keep what works going after launch.
 | The form will not send | It lists what is missing beside the button. Fill those fields and press **Start a Project** again. |
 | The link says it has no request | The link is old or mistyped. Reply to your confirmation email. |
 | You did not get a confirmation | Check your spam folder, then send the form again. |
+| A line says the site was just updated | Finish what you are typing and copy it, then press **Refresh**. The page never reloads by itself while you use it. |
 
 ## Your proposal {#proposal}
 > blurb: Accept, sign and pay on one page.

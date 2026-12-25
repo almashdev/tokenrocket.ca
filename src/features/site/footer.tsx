@@ -12,8 +12,8 @@ const FIXED: Array<{ title: string; links: L[] }> = [
 export function Footer({ telegram, note, legalName, services, work }: { telegram: string | null; note: string; legalName: string; services: Array<{ slug: string; title: string }>; work: L[] }) {
   const groups = [{ title: "Services", links: services.map((s): L => [s.title, `/services/${s.slug}`]) }, { title: "Free tools", links: TOOLS.map((t): L => [t.name, toolPath(t.slug)]) }, ...FIXED.map((g) => (g.title === "Company" ? { ...g, links: [...g.links, ...work] } : g))]
   return (
-    <footer className="site-chrome relative z-20 border-t border-red-600/30 bg-[#020408]">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 space-y-8">
+    <footer className="site-chrome relative z-20 border-t border-red-600/30 bg-[#020408] [overflow-wrap:anywhere]">
+      <div className="s-wide py-10 space-y-8">
         <nav aria-label="Footer" className="s-foot font-mono text-sm">
           {groups.map((g) => (
             <div key={g.title} className="min-w-0"><p className="font-sans font-bold text-white mb-2">{g.title}</p>

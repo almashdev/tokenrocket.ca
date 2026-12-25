@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import { ANSWERS, QUESTIONS, readAnswers, readiness, weeksText } from './readiness.ts';
 import { SCOPE, dayText, readScope, stepDates, timeline } from './timeline.ts';
 import { num, pctText, readGroups, shareOf, unlock } from './unlock.ts';
@@ -12,7 +13,7 @@ export const TOOLS = [
 export type Tool = (typeof TOOLS)[number]['slug'];
 export interface Plan { tool: Tool; title: string; lines: string[]; query: string }
 export const isTool = (s: unknown): s is Tool => TOOLS.some((t) => t.slug === s);
-export const today = (): string => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const today = (): string => isoDay();
 export const toolPath = (tool: Tool, query = ''): string => `/tools/${tool}${query ? `?${query}` : ''}`;
 export const sendPath = (p: Pick<Plan, 'tool' | 'query'>): string => `/contact?${new URLSearchParams({ plan: p.tool, inputs: p.query })}`;
 export const toParams = (sp: Record<string, string | string[] | undefined>): URLSearchParams => {

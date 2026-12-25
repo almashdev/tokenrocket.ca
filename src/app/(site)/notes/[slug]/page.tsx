@@ -16,5 +16,5 @@ export async function generateMetadata({ params }: Props) {
 export default async function Note({ params }: Props) {
   const p = await publishedNote((await params).slug)
   if (!p) notFound()
-  return <main className="relative z-10 min-h-screen pt-24 pb-20" style={DARK}><BlogPostView seo={SITE} cfg={NOTES} post={p} /><p className="max-w-[42rem] mx-auto px-4 font-sans text-white/70"><Link href="/notes" className="underline underline-offset-4 hover:text-white">All notes</Link> · <Link href="/playbooks" className="underline underline-offset-4 hover:text-white">Playbooks</Link> · <Link href="/contact" className="underline underline-offset-4 hover:text-white">Start a project</Link></p></main>
+  return <main className="relative z-10 min-h-screen pt-24 pb-20" style={DARK}><BlogPostView seo={SITE} cfg={NOTES} post={p} /><div className="s-col mt-8"><p className="font-sans text-white/70"><Link href="/notes" className="underline underline-offset-4 hover:text-white">All notes</Link> · <Link href="/playbooks" className="underline underline-offset-4 hover:text-white">Playbooks</Link> · <Link href="/contact" className="underline underline-offset-4 hover:text-white">Start a project</Link></p></div></main>
 }

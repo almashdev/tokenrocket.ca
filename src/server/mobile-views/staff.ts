@@ -17,6 +17,9 @@ import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
 import { bugShots, staffFile, staffFileLink } from './staff-files';
 import { doorParams } from './staff-views';
+import { agentOverview } from '../agents';
+import { agentActs } from './agents';
+import { agentsDoc } from './agents-view';
 import { findInDoc } from './find-in-doc';
 import { sendBugReport } from './staff-bug';
 import { savePagePhoto, type MyPage } from '../personal-page';
@@ -51,6 +54,7 @@ const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<s
 
 staff('/staff', async (c) => V.today(await read<V.Today>(c, 'today').catch(() => null)), todo);
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
+staff('/staff/agents', async (c) => agentsDoc(await agentOverview(me(c).id), '/staff/agents'), agentActs);
 staff('/staff/academy', async (c) => V.academy(await learn.home(me(c).id) as unknown as V.AcademyHome), undefined, true);
 staff('/staff/academy/:slug', async (c) => {
   const slug = c.params.slug ?? '';

@@ -19,7 +19,9 @@
     "src",
     "node_modules/@almash/kit/src/heal",
     "node_modules/@almash/kit/src/ui",
-    "node_modules/@almash/kit/src/lens"
+    "node_modules/@almash/kit/src/client-error",
+    "node_modules/@almash/kit/src/lens",
+    "node_modules/@almash/kit/src/agents"
   ],
   "ignoreLabels": [],
   "sql": {

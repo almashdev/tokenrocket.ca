@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 export function InnerPage({ title, kicker, crumbs, children }: { title: string; kicker?: string; crumbs: Array<[string, string?]>; children: ReactNode }) {
   return (
     <main className="relative z-10 min-h-screen pt-24 pb-20">
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 space-y-8 [overflow-wrap:anywhere]">
+      <div className="s-col space-y-8 [overflow-wrap:anywhere]">
         <nav aria-label="Breadcrumb" className="text-sm font-mono text-white/50">
           <ol className="flex flex-wrap gap-x-2">
             {crumbs.map(([name, href], i) => (

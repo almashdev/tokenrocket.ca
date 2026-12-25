@@ -10,7 +10,7 @@ interface Item { id: string; service_slug: string | null; kind: string; name: st
 interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
-interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string; assignee_name: string | null }
+interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: Item[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
 const read = cache((id: string) => door<Ed>("staff_read", "proposal_editor", { enquiry_id: id }))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -29,7 +29,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
   const back = `/staff/proposals/${id}`
   const cur = draft?.currency ?? (e.defaults.canadian ? "cad" : "usd")
   return (<>
-    <p className="text-sm font-mono text-white/50"><Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> / {e.enquiry.number}</p>
+    <p className="text-sm font-mono text-white/50">{e.enquiry.lead_id ? <Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> : "Lead"} / {e.enquiry.number}</p>
     <h1 className="text-2xl font-sans font-extrabold text-white">Proposal for {e.enquiry.project_name}</h1>
     <Notice q={q} />
     <Card title="The enquiry"><Facts rows={[["Client", e.client.name], ["Country", e.client.country], ["Budget", e.enquiry.budget_band], ["Chain", e.enquiry.chain], ["Timeline", e.enquiry.timeline], ["Services", e.enquiry.services.join(", ")], ["Owner", e.enquiry.assignee_name ?? "Open pool"]]} /></Card>

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Badge, BTN_QUIET, Card, Empty, INPUT, Table, Tabs, Tile, when } from "@/features/portal/ui"
+import { Badge, BTN_QUIET, Card, Empty, INPUT, Table, Tabs, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
@@ -17,7 +17,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const c = r.counts ?? {}
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Projects</h1>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className={TILE_PAIRS}>
       <Tile label="Booked, waiting for signature or deposit" value={(c.accepted ?? 0) + (c.signed ?? 0)} href="/staff/projects?status=accepted" />
       <Tile label="Live" value={(c.deposit_paid ?? 0) + (c.live ?? 0)} href="/staff/projects?status=live" />
       <Tile label="Delivered, balance to collect" value={c.delivered ?? 0} href="/staff/projects?status=delivered" />

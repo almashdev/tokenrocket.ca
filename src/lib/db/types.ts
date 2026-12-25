@@ -32,6 +32,9 @@ export interface RpcFunctions {
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
   client_for_almash: ['p_email'];
+  client_glance: ['p_client'];
+  client_glance_due: ['p_limit'];
+  client_glance_phone: ['p', 'p_session'];
   client_home: ['p_client'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
@@ -69,6 +72,11 @@ export interface RpcFunctions {
   email_suppress: ['p_address', 'p_reason'];
   game_claim: ['p', 'p_rate_key'];
   game_start: ['p', 'p_rate_key'];
+  glance_card_put: ['p'];
+  glance_due: ['p_limit'];
+  glance_phone_drop: ['p_who', 'p_token'];
+  glance_phone_put: ['p'];
+  glance_result: ['p'];
   gsc_begin: [];
   gsc_connect: ['p_staff', 'p_email', 'p_token'];
   gsc_finish: ['p'];

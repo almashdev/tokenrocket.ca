@@ -1,5 +1,5 @@
 import { coverageShares, emptyBuckets, rewriteReasonText, type Bucket } from "@almash/kit/seo"
-import { BTN, BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, when } from "@/features/portal/ui"
+import { BTN, BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { env } from "@/lib/env"
 import { door } from "@/server/staff-session"
@@ -27,14 +27,14 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">SEO</h1>
     <Notice q={await searchParams} />
     <Card title="Google Search Console" action={connected
-      ? <div className="flex gap-2"><Do admin name="gsc_sync_now" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Sync on the next tick</button></Do><Do admin name="gsc_disconnect" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Disconnect</button></Do></div>
+      ? <div className="flex flex-wrap gap-2"><Do admin name="gsc_sync_now" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Sync on the next tick</button></Do><Do admin name="gsc_disconnect" back="/admin/seo"><button data-bm="ghost" className={BTN_QUIET}>Disconnect</button></Do></div>
       : <form method="post" action="/admin/seo/connect"><button data-bm="primary" className={BTN}>Connect Search Console</button></form>}>
       {connected
         ? <p className="text-sm font-mono text-white/70"><Badge tone={g.status === "connected" ? "ok" : "hot"}>{g.status === "connected" ? "connected" : "needs reconnecting"}</Badge> {g.account_email}{g.property ? `, property ${g.property}` : ""}. {g.last_sync_at ? `Last sync ${when(g.last_sync_at)}` : "The first sync runs within the hour."} {g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ""}{env.dataMode === "fake" ? " These are test fixtures, not real figures." : ""}</p>
         : <p className="text-sm font-mono text-white/70">Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
       {g.last_error && <p role="alert" className="text-sm font-mono text-amber-300">{g.last_error}</p>}
     </Card>
-    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 gap-3">
+    <div className={TILE_PAIRS}>
       <Tile label={g.window_start ? `Clicks, ${g.window_start} to ${g.window_end}` : "Clicks (28 days)"} value={connected && g.last_sync_at ? g.clicks : "n/a"} />
       <Tile label="Times shown in search" value={connected && g.last_sync_at ? g.impressions : "n/a"} />
       <Tile label="Average position" value={connected && g.last_sync_at ? pos(g.position) : "n/a"} />

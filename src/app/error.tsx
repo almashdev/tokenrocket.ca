@@ -1,9 +1,9 @@
 "use client"
 import { useEffect } from "react"
-import { recoverInBrowser } from "@/lib/client-error/recover"
+import { recoverInBrowser } from "@almash/kit/client-error"
 
 // Any page that failed. A page left open across a release (a server action or script of the older build) or a busy
-// server render reloads once by itself (release 46 port, lib/client-error/recover.ts); otherwise the person reloads.
+// server render reloads once by itself, then not again for 10 minutes; otherwise the person reloads.
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { recoverInBrowser(error) }, [error])
   return (

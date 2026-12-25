@@ -5,6 +5,7 @@ import { learnError } from '@almash/kit/learn';
 import { staffAction } from '@almash/kit/chat';
 import { figureRows } from '@/features/reports/rows';
 import { DbError } from '@/lib/db/repo';
+import { torontoToday } from '@/lib/dates';
 import { env } from '@/lib/env';
 import { freshSite, site as siteData } from '@/lib/site';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
@@ -52,7 +53,12 @@ const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<s
   view({ route, auth: 'staff', get: open ? page : gate(page), acts });
 };
 
-staff('/staff', async (c) => V.today(await read<V.Today>(c, 'today').catch(() => null)), todo);
+staff('/staff', async (c) => {
+  const role = me(c).role, part = <T>(name: string, params?: Record<string, unknown>) => read<T>(c, name, params).catch(() => null);
+  const [counts, waiting, todos, live, money] = await Promise.all([part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
+    role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined]);
+  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, live, money: money as V.TodayIn['money'] });
+}, todo);
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
 staff('/staff/agents', async (c) => agentsDoc(await agentOverview(me(c).id), '/staff/agents'), agentActs);
 staff('/staff/academy', async (c) => V.academy(await learn.home(me(c).id) as unknown as V.AcademyHome), undefined, true);
@@ -122,7 +128,10 @@ staff('/staff/chat', async (c) => {
   take: chatAct('take'), release: chatAct('release'), close: chatAct('close'), reopen: chatAct('reopen'),
   send: async (c) => chatAct(c.body.note === true ? 'note' : 'reply')(c)
 });
-staff('/staff/enquiries', async (c) => V.enquiries(await read(c, 'enquiries', { limit: 100 })), { enquiry_status: act('enquiry_status') });
+staff('/staff/enquiries', async (c) => {
+  const s = c.query.get('status') ?? '', status = V.ENQUIRY_STATUSES.includes(s) ? s : '';
+  return V.enquiries(await read(c, 'enquiries', { limit: 100, ...(status ? { status } : {}) }), status);
+}, { enquiry_status: act('enquiry_status') });
 staff('/staff/guide', async (c) => V.guide(await learn.guides(me(c).id) as unknown as V.GuideRead[], c.query.get('portal') ?? undefined), undefined, true);
 
 const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${String(c.body.id ?? '')}` }) };

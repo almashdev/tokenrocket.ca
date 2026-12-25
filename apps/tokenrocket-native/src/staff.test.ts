@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { STAFF_GROUPS, STAFF_NAV, menuFor, navFor } from './portals/staff-nav.ts';
 import { portalsFor } from './portals/shown.ts';
-import { due, left, unlocked } from './lock.ts';
+import { askOnce, due, left, onAnswer, unlocked } from './lock.ts';
 import { MENU } from '../../../src/features/portal/menu.ts';
 import { screenFor } from './routes.ts';
 import { PENDING_MS, RELOCK_MS, needsUnlock, pendingFor, readCallback } from './staff-signin.ts';
@@ -61,6 +61,14 @@ test('one unlock serves the whole app, a short absence is forgotten, a long one 
   assert.equal(due(2000), false); left(3000); left(9000);
   assert.equal(due(5000), false); left(10_000);
   assert.equal(due(10_000 + RELOCK_MS + 1), true);
+});
+test('two gates on screen at once ask one question, and one answer reaches both', async () => {
+  let asked = 0; const heard: string[] = [], off = [onAnswer((a) => heard.push(`left ${a}`)), onAnswer((a) => heard.push(`right ${a}`))];
+  const question = async () => { asked++; await new Promise((r) => setTimeout(r, 5)); return 'open' as const; };
+  assert.deepEqual(await Promise.all([askOnce(question), askOnce(question)]), ['open', 'open']);
+  assert.equal(asked, 1); assert.deepEqual(heard, ['left open', 'right open']);
+  assert.equal(await askOnce(async () => { throw new Error('refused'); }), 'failed', 'a question that breaks keeps the pages shut');
+  assert.equal(await askOnce(question), 'open', 'and can be asked again'); off.forEach((f) => f());
 });
 test('staff routes: every staff page and the sign-in open a screen', () => {
   for (const p of ['/staff', '/staff/leads/abc', '/staff/proposals/x', '/sign-in', '/staff-callback', '/app/staff-callback']) assert.ok(screenFor(p), p);

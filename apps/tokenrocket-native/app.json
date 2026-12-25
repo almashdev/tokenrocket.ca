@@ -3,7 +3,7 @@
     "name": "TokenRocket",
     "slug": "tokenrocket",
     "scheme": "tokenrocket",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "../tokenrocket/assets/icon-only.png",
     "userInterfaceStyle": "dark",
@@ -272,6 +272,17 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "TokenRocket",
+          "description": "Your payment in progress, what waits for you and your next milestone.",
+          "symbol": "paperplane.fill",
+          "brand": "#E52626",
+          "back": "#0A0C10"
+        }
+      ],
+      "expo-quick-actions",
       [
         "expo-notifications",
         {

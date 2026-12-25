@@ -23,12 +23,22 @@ test('door params: names only, ints as numbers, nothing nested', () => {
   assert.deepEqual(V.doorParams({ priority: '' }, ['priority']), { priority: null });
 });
 
-test('today', () => {
-  const d = V.today({ new_leads: 2, pool: 1, my_leads: 0, open_enquiries: 3, live_visitors: 4, unanswered: [lead], todos: [{ id: 't1', kind: 'x', title: 'Call back', detail: null, priority: 1, url: null, created_at: AT, role: null }], alerts: { rows: [], site: [], unread: 0 } });
-  shape(d, '/staff');
-  assert.deepEqual(acts(d), ['todo_close', 'todo_snooze']);
-  assert.ok(text(d).includes('Open pool') && text(d).includes('/staff/leads/' + ID));
-  assert.ok(text(V.today(null)).includes('The counts could not load just now'));
+test('today: each role sees its own work first', () => {
+  const wait = { kind: 'message', id: ID, title: 'Moon Test', who: 'Sam Example', waiting_since: AT, waiting_min: 90, owner: null, late: true, url: '/staff/projects/' + ID };
+  const hash = '0x' + 'ab'.repeat(32);
+  const all = { today: '2026-12-02', counts: { new_leads: 2, pool: 1, my_leads: 0, open_enquiries: 3, live_visitors: 4, alerts: { site: [] } }, waiting: { leads: [], messages: [wait] },
+    todos: [{ id: 't1', kind: 'x', title: 'Call back', detail: `Transaction: ${hash}`, priority: 1, url: null, created_at: AT, role: null }], live: { projects_live: 5, milestones_late: 1, unread_alerts: 0, proposals_out: null } };
+  const delivery = V.today({ role: 'delivery', ...all });
+  shape(delivery, '/staff');
+  assert.deepEqual(acts(delivery), ['todo_close', 'todo_snooze']);
+  assert.ok(text(delivery).includes('1 milestone is past its date') && text(delivery).includes('/staff/projects/' + ID) && text(delivery).includes('Projects live'));
+  assert.ok(!/New leads|"Open pool"|Visitors now|Invoices open/.test(text(delivery)));
+  assert.ok(!text(delivery).includes(hash) && text(delivery).includes('0xababab...ababab'), 'a long hash is shortened');
+  const finance = V.today({ role: 'finance', ...all, waiting: { leads: [], messages: [] }, money: { refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 2, open_invoices: 3, overdue_invoices: 1 } });
+  assert.ok(text(finance).includes('2 transfers match no invoice') && text(finance).includes('Invoices open') && !/New leads|Open enquiries|milestone/.test(text(finance)));
+  assert.ok(text(V.today({ role: 'sales', ...all })).includes('New leads'));
+  const down = text(V.today({ role: 'finance', today: '2026-12-02', counts: null, waiting: null, todos: null, live: null, money: null }));
+  assert.ok(down.includes('could not load just now') && down.includes('/staff/accounting'));
 });
 test('activity', () => { const d = V.activity({ rows: [] }); shape(d, '/staff/activity'); assert.ok(text(d).includes('Nothing has happened yet.')); });
 test('academy and a section', () => {

@@ -12,3 +12,14 @@ export function due(now = Date.now()): boolean {
   at.away = null;
   return false;
 }
+
+// Two columns show two staff pages at once, and each has its own gate: they share one question, because the phone refuses a second
+// one while the first is on screen, and one answer opens or keeps shut every gate.
+export type Answer = 'open' | 'nolock' | 'failed';
+let asking: Promise<Answer> | null = null;
+const gates = new Set<(a: Answer) => void>();
+export const onAnswer = (fn: (a: Answer) => void) => { gates.add(fn); return () => { gates.delete(fn); }; };
+export function askOnce(question: () => Promise<Answer>): Promise<Answer> {
+  asking ??= question().catch((): Answer => 'failed').then((a) => { asking = null; for (const fn of gates) fn(a); return a; });
+  return asking;
+}

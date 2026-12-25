@@ -2,6 +2,15 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-25-widget", date: "2026-12-25", summary: "The phone app shows your day on the Home Screen.",
+    items: [
+      "Add the TokenRocket widget: it counts what waits for your role. A long press on the app's icon opens your main pages.",
+      "Clients on an iPhone see their payment on the Lock Screen while it confirms, without the amount or the coin."
+    ] },
+  { release: "p2026-12-25-refresh", date: "2026-12-25", summary: "The page stays put while you work.",
+    items: [
+      "After an update a line with a Refresh button shows. The page no longer reloads by itself."
+    ] },
   { release: "p2026-12-25-agents", date: "2026-12-25", summary: "Each staff role has an agent you can ask for work.",
     items: [
       "Agents: ask the agent of your role to do something and see what came of it. No agent is on until an Admin switches it on, and an agent never moves money or sends a proposal."

@@ -9,14 +9,19 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
 import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
-import { onAlertTap, refreshAlerts } from './src/push';
+import { refreshAlerts, taps } from './src/push';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
 import { due, left } from './src/lock';
 import { linkState } from './src/path';
 import { go, navRef } from './src/nav';
 import { onSessionChange as onAccountChange } from './src/account-paths';
 import { onSessionChange as onStaffChange } from './src/staff-signin';
 import { screenFor } from './src/routes';
-import { sideWidth, touched } from './src/split';
+import { sideWidth, touched, underHomeBar } from './src/split';
 import { ViewScreen } from './src/ViewScreen';
 import { portalsFor } from './src/portals/shown';
 import { publicPortal } from './src/portals/public';
@@ -40,14 +45,16 @@ const PLAY = 'https://play.google.com/store/apps/details?id=ca.tokenrocket.app';
 const linking: LinkingOptions<Stack> = { prefixes: ['https://tokenrocket.ca', 'https://www.tokenrocket.ca', 'tokenrocket://', Linking.createURL('/')], getStateFromPath: (p) => linkState(p) };
 
 /** Keeps content clear of the notch, the status bar, the home indicator and the sides (a phone on its side, an iPhone Duo's edge). */
-function Safe({ children, top = true }: { children: ReactNode; top?: boolean }) {
+function Safe({ children, top = true, bottom = true }: { children: ReactNode; top?: boolean; bottom?: boolean }) {
   const { c } = useTheme(), i = useSafeAreaInsets();
-  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? i.top : 0, paddingBottom: i.bottom, paddingLeft: i.left, paddingRight: i.right }}>{children}</View>;
+  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? i.top : 0, paddingBottom: bottom ? i.bottom : 0, paddingLeft: i.left, paddingRight: i.right }}>{children}</View>;
 }
 
 function Shell({ roles }: { roles: string[] }) {
   const [open] = useState(() => (at.portal ? { ...at, n: 1 } : undefined));
-  return <PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} />;
+  const { c } = useTheme(), i = useSafeAreaInsets();
+  // the shell keeps the page and the tabs inside every edge itself, so the bar's colour reaches the screen's edges
+  return <View style={{ flex: 1, backgroundColor: c.bg }}><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} edges={i} /></View>;
 }
 /** One column, or the portal on the left and what is opened from it on the right (src/split.ts). The stack stays mounted either way. */
 function Columns({ side, roles, children }: { side: number; roles: string[]; children: ReactNode }) {
@@ -56,7 +63,7 @@ function Columns({ side, roles, children }: { side: number; roles: string[]; chi
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
       {side ? (
         <View onTouchStart={() => touched(true)} style={{ width: side + i.left, borderRightWidth: 1, borderColor: c.line }}>
-          <SafeAreaInsetsContext.Provider value={{ ...i, right: 0 }}><Safe><Shell roles={roles} /></Safe></SafeAreaInsetsContext.Provider>
+          <SafeAreaInsetsContext.Provider value={{ ...i, right: 0 }}><Shell roles={roles} /></SafeAreaInsetsContext.Provider>
         </View>) : null}
       <View key="stack" onTouchStart={() => touched(false)} style={{ flex: 1 }}>
         <SafeAreaInsetsContext.Provider value={side ? { ...i, left: 0 } : i}>{children}</SafeAreaInsetsContext.Provider>
@@ -71,21 +78,32 @@ function Main({ roles }: { roles: string[] }) {
   const [portal, setPortal] = useState(at.portal);
   const side = roles.length ? sideWidth(width, i, portal || 'site') : 0;
   useEffect(() => { moved = () => setPortal(at.portal); moved(); return () => { moved = null; }; }, []);
+  // a tapped alert and the icon's long-press menu open their page, as soon as there is a place to open it
+  const [ready, setReady] = useState(false);
+  useAlertTaps(Notifications, taps, go, ready);
+  useQuickActions(QuickActions, QUICK, roles, go, ready);
   // the website portal takes the whole width again, so what was open beside the other portal closes
   const was = useRef(side);
   useEffect(() => { if (was.current && !side && portal === 'site' && navRef.isReady() && navRef.canGoBack()) navRef.dispatch(StackActions.popToTop()); was.current = side; }, [side, portal]);
-  useEffect(() => onAlertTap(go), []);
   return (
-    <NavigationContainer ref={navRef} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} onReady={() => setReady(true)} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
-          : <Safe><Shell roles={roles} /></Safe>)}</S.Screen>
-        <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
+          : <Shell roles={roles} />)}</S.Screen>
+        <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false} bottom={!underHomeBar(platform, path)}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>
   );
 }
+
+/** An alert can start the app behind the Lock Screen, where the sign-in cannot be read and Face ID cannot be asked. */
+const onScreen = () => new Promise<void>((done) => {
+  if (AppState.currentState === 'active') return done();
+  const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); done(); } });
+  // it may have come to the front between the first look and the listener
+  if (AppState.currentState === 'active') { s.remove(); done(); }
+});
 
 function Root() {
   const [state, setState] = useState<'loading' | 'locked' | 'update' | 'ready'>('loading');
@@ -102,6 +120,7 @@ function Root() {
     else setRoles(await savedRoles());
   }, []);
   const open = useCallback(async () => {
+    await onScreen();
     if ((await getToken()) && !(await unlock())) return setState('locked');
     // open on the last known portals at once; the server's answer follows (it checks every page itself)
     const known = (await getToken()) ? await savedRoles() : [];
@@ -121,6 +140,7 @@ function Root() {
     });
     return () => s.remove();
   }, [state, roles, who]);
+  useGlance(glance, roles.join(), state === 'ready');
   if (state === 'loading') return <Safe><Screen><Skeleton lines={4} /></Screen></Safe>;
   if (state === 'update') return <Safe><Screen><H1>Update TokenRocket</H1><P quiet>This version is too old. Update it in the store, then open it again.</P>{platform === 'android' ? <Button title="Open Google Play" onPress={() => go(PLAY)} /> : null}</Screen></Safe>;
   if (state === 'locked') return <Safe><Screen><H1>TokenRocket is locked</H1><P quiet>Unlock with Face ID, your fingerprint or the phone passcode.</P><Button title="Unlock" onPress={open} /></Screen></Safe>;

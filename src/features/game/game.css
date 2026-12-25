@@ -4,7 +4,7 @@
 .fxg { position: relative; }
 .fxg__mute { position: absolute; top: 0; right: 0; z-index: 2; inline-size: 40px; block-size: 40px; }
 .trg-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.6); }
-.trg-card { position: relative; inline-size: min(440px, 100%); max-block-size: 92dvh; overflow: auto; display: grid; gap: 12px; padding: 20px; border-radius: 16px; background: var(--background); color: var(--foreground); border: 1px solid var(--border); }
+.trg-card { position: relative; inline-size: min(440px, 100%); max-block-size: 92vh; max-block-size: 92dvh; overflow: auto; display: grid; gap: 12px; padding: 20px; border-radius: 16px; background: var(--background); color: var(--foreground); border: 1px solid var(--border); }
 .trg-card h2 { margin: 0; font-size: 1.25rem; padding-inline-end: 40px; }
 .trg-card p { margin: 0; overflow-wrap: anywhere; }
 .trg-card input[type=text], .trg-card input[type=email] { inline-size: 100%; min-block-size: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: inherit; }

@@ -1,4 +1,4 @@
-import { StaleBuildListener } from "@/lib/client-error/Recover"
+import { StaleGuard } from "@almash/kit/client-error/StaleGuard"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-CA" className="dark">
       <head><DomGuard /></head>
-      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}<StaleBuildListener /><ButtonMotion /></body>
+      <body className={`${spaceGrotesk.variable} ${spaceMono.variable} font-mono antialiased`}>{children}<StaleGuard /><ButtonMotion /></body>
     </html>
   )
 }

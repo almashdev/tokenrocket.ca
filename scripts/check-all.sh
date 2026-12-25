@@ -13,6 +13,7 @@ step "lint";              npm run -s lint
 step "types";             npm run -s typecheck
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
 step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
+step "what each event shows on a phone (REQ-044)"; node node_modules/@almash/kit/bin/notification-map.mjs
 step "agents migration (REQ-050)"; node node_modules/@almash/kit/bin/agents-sql.mjs --check
 step "unit tests";        npm test 2>&1 | grep -E '^(not ok|# (tests|pass|fail))' ; test "${PIPESTATUS[0]}" = 0
 step "store app check";   node apps/tokenrocket/scripts/check-app.mjs

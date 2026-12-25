@@ -25,6 +25,10 @@ export function needsFor(role: string, d: NeedsIn): Need[] {
   ])
 }
 
+const NEXT: Record<string, [string, string]> = { admin: ["Admin home", "/admin"], sales: ["The open pool", "/staff/leads?tab=pool"], delivery: ["Your projects", "/staff/projects?mine=1"], finance: ["Accounting", "/staff/accounting"] }
+/** Where this role goes when nothing waits. */
+export const nextFor = (role: string): [string, string] => NEXT[role] ?? ["Your tasks", "/staff/tasks"]
+
 export interface AdminIn {
   money?: Desk | null; reviews?: Record<string, number> | null; bugs?: Record<string, number> | null; drafts?: number | null
   closing?: number | null; asks?: number | null; failed_emails?: number | null; escalated?: number | null

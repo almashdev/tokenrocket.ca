@@ -55,7 +55,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo has a catalog with each CarmaCars feature marked ported or not relevant, and the ported ones pass tests.
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template); docs/seo/grid.md (families, gates, counts and likeness measured Dec 24)
 - Test: GAP
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
@@ -271,7 +271,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 
 ### REQ-023 The most SEO pages after Ajar: every coin, every reason, every feature, every place (platform REQ-080)
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/lib/seo-grid/crypto.ts, src/features/seo-pages/crypto-view.tsx, routes /crypto and /crypto-list, sitemaps crypto-N.xml; counts in docs/seo/grid.md; coin facts, search and folded lists (Dec 24)
 - Test: src/lib/seo-grid/crypto.test.ts (grammar, counts, titles, text lint over a sample of every kind of page)
 - Asked: Dec 6 05:51
@@ -281,7 +281,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
 
 ### REQ-024 No business has more than 5 billion SEO pages (platform REQ-084)
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/lib/seo-grid/places.ts (inCoinGrid, COIN_GRID_PLACES), src/features/seo-pages/crypto-view.tsx, count in src/lib/seo-grid/crypto.test.ts; whole site 4,894,521,689 with nine chains, src/lib/seo-grid/retired.test.ts (service pages in a place cut to 4,427 places)
 - Test: crypto.test.ts asserts the coin grid addressable count is between 3 and 5 billion
 - Asked: Dec 6 07:48 Toronto (first 50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
@@ -291,7 +291,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.
 
 ### REQ-025 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo-pages/crypto-view.tsx (/crypto/<coin>/.../in/<place>); kit 0.32.1 removed-pages; the same redirect on service, cost and comparison pages
 - Test: src/lib/seo-grid/retired.test.ts (a foreign city goes to its country, a small Canadian place to its province, served and unknown slugs untouched, no chains)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
@@ -322,7 +322,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
 
 ### REQ-028 The staff portal is easy to move around in and readable on every page
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/features/portal/menu.ts, db/migrations/0077_portal_ease.sql
 - Test: tests/e2e/portal-pages.ts (every portal page, every role), db/tests/51_portal_ease.sql
 - Found: on Dec 24 every portal page opened with 48 flat menu links (the whole first screen of a phone), every tab was called "Staff | TokenRocket", and nine pages drew white text on white (academy, academy setup, staff guide, live chat, investors, investor deck, investor sign-in, Lens parts, the header search)
@@ -330,35 +330,35 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the crawl covers every page and passes at 375 and 1440, and it is deployed.
 
 ### REQ-029 Free planning tools that bring enquiries
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/features/tools, db/migrations/0079_tool_plans.sql
 - Test: tests/e2e/tools.spec.ts, db/tests/51_tool_plans.sql
 - Rule: a launch readiness check, a launch timeline planner (dated steps, calendar file) and a token unlock schedule planner, free and with no sign-in. They plan work only: no price, listing or return is ever shown or promised. Each can hand its result to the enquiry form, and Sales see it on the lead.
 - Done when: the three tools work on site and app, are in the menu, search, sitemap and llms.txt, and a sent result shows on the lead.
 
 ### REQ-030 Case studies and published reviews from real projects only
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/features/case-studies, db/migrations/0078_reports_case_studies.sql
 - Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
 - Rule: staff write a case study from a delivered project, the client approves its text by link, and only then can an Admin publish it. Published reviews show on the site once reviews.minimum_to_show is reached. Nothing is seeded or invented; with nothing published the pages are not linked or indexed.
 - Done when: an unapproved case study cannot be published (database test), and an approved one shows on the site, in the sitemap and with its markup.
 
 ### REQ-031 Results reports in the client account
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/features/reports, src/features/account/reports.ts, db/migrations/0078_reports_case_studies.sql
 - Test: db/tests/51_reports_case_studies.sql, tests/e2e/client-path.spec.ts
 - Rule: the site promises reports a client can check, so Delivery records each week's figures per project with where each number comes from, the client gets an email and sees figures and charts in the account and the app. A figure without a source is refused.
 - Done when: a published report reaches the client by email, the account and the app, and an unpublished one is never visible to them (database test).
 
 ### REQ-032 The phone app is complete and ready to submit
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: apps/tokenrocket-native, docs/apps/native-publish.md
 - Test: tests/e2e/app-views.spec.ts, the native job in .github/workflows/ci.yml
 - Rule: every site page has its native screen, the known gaps (PDF upload and download, bug report pictures, universal links) are closed, the store listing pack passes the kit store check, and the iPhone and Android builds compile.
 - Done when: the store check and parity check pass in CI and both compile jobs are green; the store accounts and the final submit are owner steps.
 
 ### REQ-033 A guides library with real answers
-- Status: done in code, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Proof: src/features/playbooks (13 guides at /playbooks), playbooks.test.ts
 - Rule: guides that answer what a project team searches for before hiring help, each with facts from named public sources, linked from the services, tools and coin pages. No price, listing or return claims, no invented figures.
 - Done when: the guides are in the menu, search, sitemap and llms.txt and pass the SEO audit.
@@ -379,7 +379,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: every screen of every role was opened and looked at on iPhone Duo (closed, open, half open, Split View), a regular iPhone and an iPad, and the faults are fixed or listed.
 
 ### REQ-036 One Almash login for clients (platform REQ-114)
-- Status: done on the branch, deploy follows; the hub switches it on per business after the deploy
+- Status: done, live on the server Dec 25 2026; the hub switches it on per business after the deploy
 - Asked: Dec 24 2026
 - Rule: a client can sign in with the one Almash customer login. The hub proves the email address; only an account that is open here gets a session, and signing in never makes one. The emailed link stays.
 - Proof: src/server/almash-login.ts, src/app/account/almash, db/migrations/0082_almash_login.sql, apps/tokenrocket-native/src/almash-signin.ts
@@ -387,7 +387,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: a proven address opens its own account on the website and in the app, an address without one is told so in plain words, and a used code or a wrong secret opens nothing.
 
 ### REQ-037 The site says which company runs it (platform REQ-040)
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 24 2026
 - Rule: the terms, the privacy policy and About say "TokenRocket is run by" the company in Admin > Settings > Legal name, Toronto, Ontario, Canada. The name is in one place because it may change.
 - Proof: src/lib/site-types.ts (operatedBy), db/migrations/0082_almash_login.sql
@@ -395,7 +395,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: changing the Legal name changes every page and the app.
 
 ### REQ-038 A page for each person in Sales (platform REQ-041, REQ-115)
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 24 2026
 - Rule: a person in Sales or an Admin writes and publishes a page at /p/<name>; its enquiries are theirs. Nothing is sold: TokenRocket takes crypto only, so an Admin gives the full page by hand.
 - Proof: db/migrations/0083_personal_pages.sql, src/app/(site)/p, src/app/staff/my-page, src/app/admin/pages
@@ -403,7 +403,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the path from writing to an enquiry works on the website and in the app, and a taken down page answers 404.
 
 ### REQ-039 The phone app looks like the website (platform REQ-117)
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 24 2026
 - Rule: the site is dark only, so the app is dark only, with the site's colours. The red is one step brighter in the app because small red text is drawn with it.
 - Proof: apps/tokenrocket-native/src/theme.ts, .github/workflows/ci.yml (almash-native-style)
@@ -411,7 +411,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the style check passes with no baseline.
 
 ### REQ-040 Search gaps from the keyword research (platform REQ-012)
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 25 2026, from docs/seo/keywords.md section 6
 - Rule: the home and services pages say "Web3 marketing agency"; each service page answers its cost, its smallest budget and why quotes differ, from our own set figures or a named, dated source; there is a Zealy vs Galxe playbook and a front page at /compare; every service is linked in the body of chain, cost, comparison, coin and playbook pages; Admin home lists the chain switches and prices that are still open. No promise of a price, a return or a listing.
 - Proof: src/features/site/costs.ts, src/features/site/services.ts, src/features/seo-pages/compare-index.ts, src/app/(site)/compare/page.tsx, src/features/portal/needs.ts
@@ -419,7 +419,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the pages are live and the app shows the same words.
 
 ### REQ-041 Guides, academy and deck follow every change
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 25 2026: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
 - Rule: a release that changes a page changes its guide chapter and lesson in the same release. New lessons go into sections that exist, so nobody repeats a section they passed.
 - Proof: docs/guides/src/staff.md, docs/guides/src/admin.md, docs/academy/sections, db/migrations/0085_learn_content.sql
@@ -427,7 +427,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the guides and lessons name the pages and buttons that are in the menu today, and the investor deck lists the latest release.
 
 ### REQ-042 The small gaps from the December tests are closed
-- Status: done on the branch, deploy follows
+- Status: done, live on the server Dec 25 2026
 - Asked: Dec 24 2026: "bring every single website and app to 100% completion ... every single button, click, everything working"
 - Rule: a referral reward leaves out tax and follows refunds; extra money on an over-paid invoice is credited or sent back with a record; an unpaid deposit is reminded once the statement of work is signed; crypto recorded by hand goes to the crypto account of the books; money months start at midnight in Toronto; a lead merge respects who holds the lead; Sales does not claim a closed lead; a client can sign out on every device; the app opens the client's own wallet; "save and finish later" is taken only from our own page.
 - Proof: db/migrations/0086_small_gaps.sql, src/app/staff/payments/page.tsx, src/app/account/(skeleton)/profile/page.tsx, apps/tokenrocket-native/src/nav.ts, src/app/api/draft/route.ts
@@ -441,3 +441,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 24 2026 (via the coordinator, platform REQ-050)
 - Rule: one agent for Sales, Delivery, Finance and Admin, each with only the tools of its role. An agent never moves money, never writes a wallet address, never sends a proposal and never gives investment, legal or tax advice. Every agent starts off.
 - Done when: merged, deployed, each agent has its key and has passed its academy, and an Admin has switched it on.
+
+### REQ-044 The app on the Home Screen and the Lock Screen (platform REQ-120)
+- Status: in progress
+- Asked: Dec 24 2026: "make sure that the apps and websites are all built for every single business" and the platform's REQ-120 (widgets, Lock Screen card, Dynamic Island, quick actions, alert taps)
+- Rule: a client's widget shows the payment in progress, else what waits for them, else the next milestone; staff see the counts of Today for their own role; investors see a way in. A payment has one Lock Screen card: the rate counts down, then it is confirming. No name, amount, coin, wallet address, phone or email on a Lock Screen. A phone that changes hands, a sign-out and an idle sign-in stop it. A tap on an alert opens the page it is about.
+- Proof: db/migrations/0090_push_when_due.sql, db/migrations/0091_glance.sql, src/server/glance.ts, src/server/mobile-views/glance-build.ts, apps/tokenrocket-native/src/glance.ts, apps/tokenrocket-native/src/widgets, docs/notifications/map.json
+- Test: db/tests/50_push_owner.sql, db/tests/55_glance.sql, src/server/mobile-views/glance-build.test.ts, apps/tokenrocket-native/src/quick.test.ts, npx almash-notification-map
+- Done when: it runs on the Simulator as a client and as staff, is live on the server, and on a real iPhone the card starts while the app is closed (needs the Apple push key in Firebase).

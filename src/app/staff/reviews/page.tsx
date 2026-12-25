@@ -1,4 +1,4 @@
-import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Notice, Table, Tile, when } from "@/features/portal/ui"
+import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
@@ -14,7 +14,7 @@ export default async function Reviews({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Reviews</h1>
     <Notice q={q} />
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3"><Tile label="Average rating" value={r.average ?? "none yet"} /><Tile label="Asked" value={r.counts.asked ?? 0} /><Tile label="To decide" value={r.counts.received ?? 0} /><Tile label="Published" value={r.counts.published ?? 0} /><Tile label="Hidden" value={r.counts.hidden ?? 0} /></div>
+    <div className={TILE_PAIRS}><Tile label="Average rating" value={r.average ?? "none yet"} /><Tile label="Asked" value={r.counts.asked ?? 0} /><Tile label="To decide" value={r.counts.received ?? 0} /><Tile label="Published" value={r.counts.published ?? 0} /><Tile label="Hidden" value={r.counts.hidden ?? 0} /></div>
     <p className="text-sm font-mono text-white/70">{(r.counts.published ?? 0) >= r.minimum ? "Published reviews show on the site." : `The site shows reviews once ${r.minimum} are published. Now: ${r.counts.published ?? 0}.`}</p>
     <Card title="Ready to ask">
       {r.ready.length ? <Table head={["Project", "Client", "Delivered", ""]} rows={r.ready.map((x) => [`${x.number} ${x.project}`, x.client, x.delivered_at ? when(x.delivered_at) : "", <Do key="a" name="review_ask" back="/staff/reviews" params={{ project_id: x.project_id }}><button data-bm="primary" className={BTN}>Ask for a review</button></Do>])} /> : <Empty>Every delivered project has been asked.</Empty>}

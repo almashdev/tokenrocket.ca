@@ -10,7 +10,7 @@ import { ProjectDataChecks } from "@/features/portal/DataChecks"
 
 interface Pj {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
-  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string; enquiry_id: string
+  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   proposal: { summary: string | null; deposit_pct: number; lines: Array<{ name: string; qty: number; amount_cents: number }> }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -49,7 +49,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Client">
         <Facts rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email ? <CopyText key="e" value={p.client.email} label="email" /> : null], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
-          ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link>]]} />
+          ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />
       </Card>
       <Card title="Where it stands">
         <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />

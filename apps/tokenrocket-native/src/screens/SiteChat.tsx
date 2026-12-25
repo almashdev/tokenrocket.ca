@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { Frame } from '@almash/kit/native-app/Layout';
 import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
 import { Button, Field, Note, Skeleton, space, type, useTheme } from '../ui';
 import { installId } from './SiteEnquiry';
@@ -71,6 +72,7 @@ export function SiteChat() {
   const shown = s.msgs.filter((m) => m.sender !== 'system');
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Frame>
       <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h2, fontWeight: '700', padding: space.l }}>{s.agent ? `${s.agent} from TokenRocket` : 'Chat with TokenRocket'}</Text>
       <ScrollView ref={ref} accessibilityLabel="Messages" contentContainerStyle={{ padding: space.l, gap: space.s }}>
         {!shown.length ? <Text style={{ color: c.text2, fontSize: type.body }}>Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.</Text> : null}
@@ -90,6 +92,7 @@ export function SiteChat() {
         <Button title="Send" onPress={send} busy={busy} disabled={!text.trim()} />
         {s.status === 'ai' ? <Button kind="quiet" title="Talk to a person" onPress={person} /> : null}
       </View>
+      </Frame>
     </KeyboardAvoidingView>
   );
 }

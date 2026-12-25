@@ -18,7 +18,14 @@ for (const role of ROLES) {
     for (const path of portalPages(role)) await test.step(path, async () => {
       await checkPage(page, path);
       await noOverflow(page);
-      if (phone) await tablesFit(page);
+      await expect(page.getByTestId('portal-top'), `${path} keeps the portal around it`).toBeVisible();
+      if (phone) {
+        await tablesFit(page);
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });   // the largest text a phone offers
+        await noOverflow(page);
+        const [name, find] = await page.getByTestId('portal-top').evaluate((e) => [e.querySelector('a')!.getBoundingClientRect().right, e.children[1]!.getBoundingClientRect().left]);
+        expect(name, `${path}: the name in the top row ends before the search button`).toBeLessThanOrEqual(find!);
+      }
       const title = await page.title();
       expect(title, `${path} names its tab`).not.toMatch(/^(TokenRocket|Staff|Admin)( \||$)/);
       expect(titles.get(title), `${path} has the same tab title as another page: ${title}`).toBeUndefined();
@@ -113,6 +120,20 @@ test('Admin: find a setting, change two in one save, and a bad value is refused 
   await expect(page.getByLabel('Most reminders for one invoice')).toHaveValue('4');
 });
 
+test('the search and Guide me windows keep their width and stay on the screen, with text at double size too', async ({ page }) => {
+  await signIn(page, 'admin'); await page.goto('/staff/projects'); await closeNews(page);
+  const wide = page.viewportSize()!.width;
+  for (const size of ['100%', '200%']) await test.step(size, async () => {
+    await page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+    await page.locator('.gm-btn').click();
+    expect((await page.locator('.gm-flows button').first().boundingBox())!.width, 'a workflow is as wide as the menu').toBeGreaterThan(200);
+    await page.keyboard.press('Escape');
+    await page.locator('.aksr-btn:visible').first().click();
+    const close = (await page.locator('.aksr__close:visible').boundingBox())!;
+    expect(close.x + close.width, 'the close button is on the screen').toBeLessThanOrEqual(wide);
+    await page.keyboard.press('Escape');
+  });
+});
 test('a visitor is sent to sign-in, and crawlers never see the portal', async ({ page }) => {
   await page.context().clearCookies();
   await page.goto('/staff');

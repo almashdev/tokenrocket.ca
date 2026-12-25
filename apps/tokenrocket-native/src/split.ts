@@ -13,3 +13,7 @@ export function sideWidth(width: number, i: Insets, portal: string): number {
 let left = false;
 export const touched = (inLeft: boolean) => { left = inLeft; };
 export const fromLeft = () => left;
+
+/** On an iPhone or iPad a scrolling page runs under the home bar and the page itself keeps its last line clear (kit 0.70.2).
+ * The chat has its buttons fixed at the bottom and the home page draws its own scene, so those two stay above it. */
+export const underHomeBar = (platform: string, path: string) => platform === 'ios' && !['/', '/chat'].includes(path.split(/[?#]/)[0]!);

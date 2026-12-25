@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, when } from "@/features/portal/ui"
+import { BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { NOTES } from "@/features/notes/config"
 import { writerState } from "@/features/notes/writer"
@@ -16,7 +16,7 @@ export default async function NotesAdmin({ searchParams }: { searchParams: Q }) 
     <h1 className="text-2xl font-sans font-extrabold text-white">Notes</h1>
     <Notice q={await searchParams} />
     <p className="text-sm font-mono text-white/70 max-w-3xl">{writerState(process.env)}</p>
-    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-3 gap-3">
+    <div className={TILE_PAIRS}>
       <Tile label="Live" value={live} /><Tile label="Taken down" value={rows.length - live} /><Tile label="Topics not written yet" value={NOTES.topics.filter((t) => !used.has(t.id)).length} />
     </div>
     <Card title={`Notes (${rows.length})`}>

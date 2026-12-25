@@ -40,6 +40,7 @@ Scale | We keep what works going after launch.
 | The form will not send | It lists what is missing beside the button. Fill those fields and press **Start a Project** again. |
 | The link says it has no request | The link is old or mistyped. Reply to your confirmation email. |
 | You did not get a confirmation | Check your spam folder, then send the form again. |
+| A line says the site was just updated | Finish what you are typing and copy it, then press **Refresh**. The page never reloads by itself while you use it. |
 
 ## Your proposal {#proposal}
 > blurb: Accept, sign and pay on one page.
@@ -111,8 +112,9 @@ Scale | We keep what works going after launch.
 
 1. Open **Notifications** in your account menu.
 2. Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.
-3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails overnight (Toronto time). Press **Save notifications**.
+3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails and app alerts overnight (Toronto time). Press **Save notifications**.
 4. If we ask for your country or company, open **Profile**, fill it in and press **Save profile**. Lost a phone, or used a shared computer? Press **Sign out on every device** there.
+5. With the phone app, add the TokenRocket widget to your Home Screen or Lock Screen. It shows what waits for you and your next milestone. On an iPhone, a payment in progress also shows on the Lock Screen: the time left on the rate, then that it is confirming. Neither shows an amount, a coin or a name. A long press on the app's icon opens your projects or your updates.
 
 ## Your rewards {#rewards}
 > blurb: Send a team our way and earn a reward.

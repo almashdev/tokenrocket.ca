@@ -11,6 +11,7 @@ import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
+import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
 import { canClaim } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
@@ -41,6 +42,8 @@ const tiles = (t: Array<[string, unknown, string?]>): Block[] => {
     ...(linked.length ? [list(linked.map(([label, value, to]) => ({ id: `${label}`, title: label, trailing: String(value), to })), '')] : [])];
 };
 const explorer = (chain: string, hash: string | null): Block | null => { const u = hash ? txUrl(chain, hash) : null; return u ? go(`Transaction ${hash!.slice(0, 12)}...`, u) : null; };
+/** Null when the lead belongs to a colleague: the database names it only to a person who may open it. */
+const leadLink = (id: string | null): Block | null => (id ? go('Open the lead', `/staff/leads/${id}`) : null);
 const countryName = (c: string | null) => (c ? nameOf(c) : c);
 const pagesWord = (n: number): string => (n > 0 ? `${n} ${n === 1 ? 'page' : 'pages'}` : '');
 const errorNote = (error?: string | null): Block[] => (error ? [{ t: 'note', tone: 'bad', text: error.slice(0, 300) }] : []);
@@ -57,25 +60,44 @@ export function doorParams(body: Record<string, unknown>, ints: string[] = []): 
 }
 
 // ---- Today (/staff) --------------------------------------------------------------------------------------------------------------
-interface Todo { id: string; kind: string; title: string; detail: string | null; priority: number; url: string | null; created_at: string; role: string | null }
+interface Todo { id: string; kind: string; title: string; detail: string | null; priority: number; due?: string | null; url: string | null; created_at: string; role: string | null }
 interface LeadRow { id: string; created_at: string; status: string; name: string | null; project_name: string | null; source: string; stage: string | null; budget_band: string | null; intent_score: number; intent_level: string; owner_id: string | null; owner_name: string | null; mine: boolean | null; email: string | null; phone: string | null; reply_due_at: string }
 interface SiteAlert { id: string; code: string; severity: string; title: string; detail: string | null; url: string | null; raised_at: string }
 interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
-export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; unanswered: LeadRow[]; todos: Todo[]; alerts: { rows: AlertRow[]; site: SiteAlert[]; unread: number } }
+export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
+/** What the page brings: each part is null when it could not be read, and `money` is missing for a role without it. */
+export interface TodayIn { role: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
+/** A transaction hash or wallet address inside a sentence: its first and last characters. The page the card opens has all of it. */
+const brief = (x: string) => x.replace(/\b[A-Za-z0-9]{32,}\b/g, (h) => `${h.slice(0, 8)}...${h.slice(-6)}`);
 const todoCard = (d: Todo, extra: string[] = []): Block => card([
   ...(d.priority === 1 ? [{ t: 'badges', items: [{ text: 'urgent', tone: 'bad' }] } as Block] : []),
-  { t: 'h3', text: d.title }, d.detail ? { t: 'quiet', text: d.detail } : null, ...extra.map((x): Block => ({ t: 'quiet', text: x })),
+  { t: 'h3', text: d.title }, d.detail ? { t: 'quiet', text: brief(d.detail) } : null, ...extra.map((x): Block => ({ t: 'quiet', text: x })),
   d.url ? go('Open', d.url) : null, btn(a('todo_close', 'Done', { id: d.id })), btn(a('todo_snooze', 'Tomorrow', { id: d.id, days: 1 }))]);
-export function today(t: Today | null): ViewDoc {
-  const v: Today = t ?? { new_leads: 0, pool: 0, my_leads: 0, open_enquiries: 0, live_visitors: 0, unanswered: [], todos: [], alerts: { rows: [], site: [], unread: 0 } };
+// The website's Today (src/app/staff/page.tsx): what waits for this role first, then its own numbers.
+export function today(d: TodayIn): ViewDoc {
+  const { role, counts: n, live: l, money: m } = d, tasks = d.todos ?? [];
+  const needs = needsFor(role, { today: d.today, waiting: d.waiting, tasks, late_milestones: l?.milestones_late, money: m });
+  const waiting = d.waiting ? [...d.waiting.leads, ...d.waiting.messages].sort((x, y) => Date.parse(x.waiting_since) - Date.parse(y.waiting_since)) : [];
+  const soon = [...tasks].sort((x, y) => x.priority - y.priority || (x.due ?? '9').localeCompare(y.due ?? '9')).slice(0, 10), [nextLabel, nextTo] = nextFor(role);
+  const failed = !n || !d.waiting || !d.todos || !l || m === null, sells = role === 'admin' || role === 'sales';
   return doc('Today', STAFF, [
-    ...(t ? [] : [{ t: 'note', tone: 'warn', text: 'The counts could not load just now. Reload the page in a moment; the rest of the portal works.' } as Block]),
-    ...v.alerts.site.map((x): Block => card([{ t: 'note', tone: 'warn', text: `${x.title}. ${x.detail ?? ''}`.trim() }, x.url ? go('Open', x.url) : null])),
-    ...tiles([['New leads', v.new_leads, '/staff/leads?status=new'], ['Open pool', v.pool, '/staff/leads?tab=pool'], ['My leads', v.my_leads, '/staff/leads?tab=mine'], ['Open enquiries', v.open_enquiries, '/staff/enquiries'], ['Visitors now', v.live_visitors, '/staff/visitors']]),
+    ...(failed ? [{ t: 'note', tone: 'warn', text: 'Some of this page could not load just now. Reload it in a moment; the rest of the portal works.' } as Block] : []),
+    ...(n?.alerts.site ?? []).map((x): Block => card([{ t: 'note', tone: 'warn', text: `${x.title}. ${x.detail ?? ''}`.trim() }, x.url ? go('Open', x.url) : null])),
+    ...(needs.length ? [list(needs.map((x, i) => ({ id: String(i), title: `${x.count} ${x.label}`, to: x.href, ...(x.late ? { badge: { text: 'late', tone: 'bad' as Tone } } : {}) })), '', 'Needs you now')]
+      : [section('Needs you now', [{ t: 'quiet', text: 'Nothing waits for you. A good next step:' }, go(nextLabel, nextTo)])]),
+    ...(waiting.length ? [list(waiting.slice(0, 5).map((x) => ({ id: `${x.kind}-${x.id}`, title: x.title, detail: [x.kind === 'lead' ? 'Lead' : 'Message', x.who, x.owner ?? 'Open pool'].filter(Boolean).join(', '), badge: { text: waitWords(x.waiting_min), ...(x.late ? { tone: 'bad' as Tone } : {}) }, to: x.url })), '', 'Waiting for an answer'),
+      ...(waiting.length > 5 ? [go(`See all ${waiting.length}`, '/staff/unanswered')] : [])] : []),
     { t: 'h2', text: 'To do' },
-    ...(v.todos.length ? v.todos.map((d) => todoCard(d, [`Opened ${when(d.created_at)}`])) : [{ t: 'quiet', text: 'Nothing to do right now.' } as Block]),
-    list(v.unanswered.map((l) => ({ id: l.id, title: l.project_name ?? l.name ?? 'Lead', detail: `Reply due ${when(l.reply_due_at)}, ${l.owner_name ?? 'Open pool'}`, badge: intent(l.intent_level, l.intent_score), to: `/staff/leads/${l.id}` })), 'Every enquiry has a first reply.', 'Unanswered enquiries')
-  ], { pull: [{ id: 'tasks', label: 'Tasks', to: '/staff/tasks' }, { id: 'leads', label: 'Leads', to: '/staff/leads' }, { id: 'alerts', label: 'Alerts', to: '/staff/alerts' }] });
+    ...(soon.length ? soon.map((x) => todoCard(x, [`${x.due ? `Due ${x.due}, opened` : 'Opened'} ${when(x.created_at)}`])) : [{ t: 'quiet', text: 'No open tasks.' } as Block]),
+    ...(tasks.length > 10 ? [go(`See all ${tasks.length}`, '/staff/tasks')] : []),
+    { t: 'h2', text: 'Numbers' },
+    ...tiles([
+      ...(n && sells ? [['New leads', n.new_leads, '/staff/leads?tab=all&status=new'], ['Open pool', n.pool, '/staff/leads?tab=pool'], ['My leads', n.my_leads, '/staff/leads?tab=mine'], ['Visitors now', n.live_visitors, '/staff/visitors']] as Array<[string, unknown, string]> : []),
+      ...(n && role !== 'finance' ? [['Open enquiries', n.open_enquiries, '/staff/enquiries'] as [string, unknown, string]] : []),
+      ...(l && l.proposals_out !== null ? [['Proposals out', l.proposals_out, '/staff/enquiries?status=proposal'] as [string, unknown, string]] : []),
+      ...(m ? [['Invoices open', m.open_invoices, '/staff/payments'], ['Overdue', m.overdue_invoices, '/staff/payments']] as Array<[string, unknown, string]> : []),
+      ...(l ? [['Projects live', l.projects_live, '/staff/projects?status=live'], ['Unread alerts', l.unread_alerts, '/staff/alerts']] as Array<[string, unknown, string]> : [])])
+  ], { pull: [{ id: 'tasks', label: 'Tasks', to: '/staff/tasks' }, { id: 'next', label: nextLabel, to: nextTo }, { id: 'alerts', label: 'Alerts', to: '/staff/alerts' }] });
 }
 
 // ---- Activity ------------------------------------------------------------------------------------------------------------------
@@ -269,14 +291,16 @@ export function chat(rows: ChatRow[], filter: string, thread: ChatThread | null,
 
 // ---- Enquiries -----------------------------------------------------------------------------------------------------------------
 export const ENQUIRY_STATUSES = ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'];
-export interface Enq { id: string; number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; chain: string | null; services: string[]; created_at: string; lead_id: string; assignee_name: string | null }
-export function enquiries(r: { rows: Enq[] }): ViewDoc {
-  return doc('Enquiries', '/staff/enquiries', r.rows.length ? r.rows.map((e) => card([
+export interface Enq { id: string; number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; chain: string | null; services: string[]; created_at: string; lead_id: string | null; assignee_name: string | null }
+export function enquiries(r: { rows: Enq[] }, status = ''): ViewDoc {
+  return doc('Enquiries', status ? `/staff/enquiries?status=${status}` : '/staff/enquiries', [
+    { t: 'chips', items: ['', ...ENQUIRY_STATUSES].map((s) => ({ label: s ? s[0]!.toUpperCase() + s.slice(1) : 'All', to: s ? `/staff/enquiries?status=${s}` : '/staff/enquiries', on: s === status })) },
+    ...(r.rows.length ? r.rows.map((e) => card([
     { t: 'h3', text: `${e.number} ${e.project_name}` }, { t: 'badges', items: [{ text: e.status, tone: e.status === 'won' ? 'ok' : undefined }] },
     kv([['Stage', e.stage], ['Budget', e.budget_band], ['Chain', e.chain], ['Received', when(e.created_at)], ['Owner', e.assignee_name ?? 'Open pool']]),
-    go('Open the lead', `/staff/leads/${e.lead_id}`), go('Proposal', `/staff/proposals/${e.id}`),
+    leadLink(e.lead_id), go('Proposal', `/staff/proposals/${e.id}`),
     form(`status-${e.id}`, [sel('status', `Status of ${e.number}`, ENQUIRY_STATUSES.map((s): [string, string] => [s, s]), e.status)], a('enquiry_status', 'Save', { id: e.id }))
-  ])) : [{ t: 'quiet', text: 'No enquiries yet. They appear here the moment a visitor sends the form.' }], { search: false });
+  ])) : [{ t: 'quiet', text: `${status ? `No enquiry has the status ${status}.` : 'No enquiries yet.'} They appear here the moment a visitor sends the form.` } as Block])], { search: false });
 }
 
 // ---- Guide (kit learn) ---------------------------------------------------------------------------------------------------------
@@ -368,7 +392,7 @@ export function moneyDesk(r: Money): ViewDoc {
   return doc('Money', '/staff/money', [
     ...tiles([['Invoices open', r.open_invoices, '/staff/payments'], ['Overdue', r.overdue_invoices, '/staff/payments'], ['Refunds to decide', r.refunds_waiting, '/staff/approvals'], ['Refunds to send', r.refunds_approved, '/staff/payments'], ['Transfers to match', r.transfers_to_match, '/staff/payments']]),
     section('Received', [list(r.received.map((x) => ({ id: x.currency, title: x.currency.toUpperCase(), detail: `This month ${money(x.month_cents ?? 0, x.currency)}`, trailing: `This year ${money(x.year_cents ?? 0, x.currency)}` })), 'No payment has come in yet.')]),
-    section('Owed, by age', [list(r.aging.map((x, i) => ({ id: String(i), title: `${x.currency.toUpperCase()}, ${x.bucket}`, detail: `${x.count} invoices`, trailing: money(x.cents, x.currency) })), 'Nothing is owed.')]),
+    section('Owed, by age', [list(r.aging.map((x, i) => ({ id: String(i), title: `${x.currency.toUpperCase()}, ${x.bucket}`, detail: x.count === 1 ? '1 invoice' : `${x.count} invoices`, trailing: money(x.cents, x.currency) })), 'Nothing is owed.')]),
     { t: 'quiet', text: `Books closed through ${r.last_close ?? 'no month yet'}. Open Accounting to close a month and match the ledger to the payments.` }, go('Open Accounting', '/staff/accounting')
   ]);
 }
@@ -422,7 +446,7 @@ export function payments(p: Pay): ViewDoc {
 }
 
 // ---- Projects ------------------------------------------------------------------------------------------------------------------
-export const PROJECT_TABS: Array<[string, string]> = [['now', 'Now'], ['accepted', 'Booked'], ['signed', 'Signed'], ['deposit_paid', 'Deposit paid'], ['live', 'Live'], ['delivered', 'Delivered'], ['closed', 'Closed'], ['cancelled', 'Cancelled']];
+export const PROJECT_TABS: Array<[string, string]> = [['now', 'Now'], ['late', 'Late'], ['accepted', 'Booked'], ['signed', 'Signed'], ['deposit_paid', 'Deposit paid'], ['live', 'Live'], ['delivered', 'Delivered'], ['closed', 'Closed'], ['cancelled', 'Cancelled']];
 export interface ProjectRow { id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; next_milestone: { title: string; due_on: string | null } | null; waiting_client: number; asks: number }
 export function projects(r: { rows: ProjectRow[]; counts: Record<string, number> | null }, q: { status: string; q: string; mine: boolean }): ViewDoc {
@@ -434,12 +458,12 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
     ...(q.q ? [{ t: 'quiet', text: `Showing projects that match "${q.q}".` } as Block] : []),
     list(r.rows.map((p) => ({ id: p.id, title: `${p.number} ${p.project_name}`,
       detail: [p.client_name, p.status.replace('_', ' '), p.overdue ? 'overdue' : '', p.asks > 0 ? 'change asked' : '', p.waiting_client > 0 ? 'client to answer' : '', p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${dayMonth(p.next_milestone.due_on)}` : ''}` : '', p.delivery_name ?? p.sales_name ?? '', p.open_cents > 0 ? `due ${money(p.open_cents, p.currency)}` : '', when(p.created_at)].filter(Boolean).join(', '),
-      trailing: money(p.total_cents, p.currency), ...(p.overdue || p.asks > 0 ? { badge: { text: p.overdue ? 'overdue' : 'change asked', tone: 'bad' as Tone } } : {}), to: `/staff/projects/${p.id}` })), 'No projects here. A project appears the moment a client accepts a proposal.')
+      trailing: money(p.total_cents, p.currency), ...(p.overdue || p.asks > 0 ? { badge: { text: p.overdue ? 'overdue' : 'change asked', tone: 'bad' as Tone } } : {}), to: `/staff/projects/${p.id}` })), q.status === 'late' ? 'No milestone is past its date.' : 'No projects here. A project appears the moment a client accepts a proposal.')
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
 export interface Project {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; data_checks?: CheckIssue[]
-  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string; enquiry_id: string
+  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
@@ -463,7 +487,7 @@ export function project(p: Project, role: string): ViewDoc {
     { t: 'badges', items: [{ text: p.status.replace('_', ' '), tone: p.status === 'live' ? 'ok' : 'warn' }, ...(p.overdue ? [{ text: 'overdue', tone: 'bad' as Tone }] : [])] },
     ...(projectChecks(p.data_checks, id, p.client_id) ? [projectChecks(p.data_checks, id, p.client_id) as Block] : []),
     section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', countryName(p.client.country)], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
-      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), go('Open the lead', `/staff/leads/${p.lead_id}`)]),
+      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), leadLink(p.lead_id)]),
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Signed', when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
       role === 'admin' && !closed ? form('assign', [sel('staff_id', 'Delivery lead', p.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`]), p.delivery_id ?? '')], a('project_assign', 'Assign', { id })) : null,
       !closed && delivery && p.status === 'deposit_paid' ? btn(a('project_status', 'Start the work', { id, status: 'live' }, 'primary')) : null,
@@ -509,7 +533,7 @@ export function project(p: Project, role: string): ViewDoc {
     }) : [{ t: 'quiet', text: 'The certified copy appears once the client signs.' }]),
     section('History', [list(p.history.map((h, i) => ({ id: String(i), title: `${h.from ? `${h.from.replace('_', ' ')} to ` : ''}${h.to.replace('_', ' ')}`, detail: [when(h.at), h.by, h.reason].filter(Boolean).join(', ') })), 'No moves yet.')]),
     section('What the client was sent', [list(p.notices.map((n, i) => ({ id: String(i), title: n.code.replace(/_/g, ' '), detail: `${when(n.at)}, to ${n.audience}` })), 'Nothing sent yet.')])
-  ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, { id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] });
+  ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, ...(p.lead_id ? [{ id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] : [])] });
 }
 
 // ---- Proposal editor -----------------------------------------------------------------------------------------------------------
@@ -517,7 +541,7 @@ export interface PriceItem { id: string; service_slug: string | null; kind: stri
 export interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
-export interface Editor { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string; assignee_name: string | null }
+export interface Editor { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: PriceItem[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
 /** Same rows as the website editor: 8 lines, 6 milestones (src/server/actions/projects.ts reads up to 12). */
 export const LINE_ROWS = 8, MS_ROWS = 6;
@@ -528,7 +552,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
   const priceOpts: Array<[string, string]> = [['', 'Written line'], ...e.prices.map((p): [string, string] => [p.id, `${p.name} (${p.kind}${p.usd_cents ? `, ${money(p.usd_cents, 'usd')}` : ''}${p.cad_cents ? `, ${money(p.cad_cents, 'cad')}` : ''})`])];
   const old = e.proposals.filter((p) => ['expired', 'withdrawn'].includes(p.status));
   return doc(`Proposal for ${e.enquiry.project_name}`, `/staff/proposals/${id}`, [
-    section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), go('Lead', `/staff/leads/${e.enquiry.lead_id}`)]),
+    section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), leadLink(e.enquiry.lead_id)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
       { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
@@ -597,8 +621,8 @@ export function referrals(r: Ref, admin: boolean): ViewDoc {
 export interface Rep { weeks: Array<{ week: string; leads: number; won: number; proposals_sent: number; proposals_accepted: number; median_reply_min: number | null }>; sources: Array<{ source: string; leads: number; won: number }>; money: Array<{ month: string; currency: string; cents: number }> }
 export function reports(r: Rep): ViewDoc {
   return doc('Reports', '/staff/reports', [
-    section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `${w.leads} new leads, ${w.won} won, ${w.proposals_sent} proposals sent, ${w.proposals_accepted} accepted. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
-    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: s.source, trailing: `${s.leads} leads, ${s.won} won` })), 'No leads in the last 90 days.')]),
+    section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `New leads ${w.leads}, won ${w.won}. Proposals sent ${w.proposals_sent}, accepted ${w.proposals_accepted}. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
+    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: s.source, trailing: `${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}, ${s.won} won` })), 'No leads in the last 90 days.')]),
     r.money.length ? section('Money received by month (after refunds)', [list(r.money.map((m, i) => ({ id: String(i), title: m.month, detail: m.currency.toUpperCase(), trailing: money(m.cents, m.currency) })), '')]) : null
   ].filter(Boolean) as Block[]);
 }

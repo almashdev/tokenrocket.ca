@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Badge, BTN_QUIET, Card, Do, Empty, Failed, Needs, Notice, Table, TILE_GRID, Tile, when } from "@/features/portal/ui"
-import { needsFor, type Desk } from "@/features/portal/needs"
+import { needsFor, nextFor, type Desk } from "@/features/portal/needs"
 import type { Q, SiteAlert, Todo } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
 import { torontoToday } from "@/lib/dates"
@@ -12,7 +12,6 @@ export const metadata = { title: "Today | TokenRocket" }
 interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
 interface Wait { kind: string; id: string; title: string; who: string | null; waiting_since: string; waiting_min: number; owner: string | null; late: boolean; url: string }
 interface Live { projects_live: number; milestones_late: number; urgent_todos: number; unread_alerts: number; proposals_out: number | null }
-const NEXT: Record<string, [string, string]> = { admin: ["Admin home", "/admin"], sales: ["the open pool", "/staff/leads?tab=pool"], delivery: ["your projects", "/staff/projects?mine=1"], finance: ["Accounting", "/staff/accounting"] }
 
 // The start page: what waits for this role first, then the numbers. Every part is read by itself, so one failed read
 // leaves a note and never a broken page.
@@ -25,7 +24,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
   const failed = [t, wait, todos, live, money].some((x) => x && !x.ok)
   const waiting = wait.value ? [...wait.value.leads, ...wait.value.messages].sort((a, b) => Date.parse(a.waiting_since) - Date.parse(b.waiting_since)) : []
   const late = (d: Todo) => Boolean(d.due && d.due < today), soon = [...tasks].sort((a, b) => a.priority - b.priority || (a.due ?? "9").localeCompare(b.due ?? "9")).slice(0, 10)
-  const [nextLabel, nextHref] = NEXT[role] ?? ["your tasks", "/staff/tasks"], n = t.value, l = live.value, m = money?.value
+  const [nextLabel, nextHref] = nextFor(role), n = t.value, l = live.value, m = money?.value
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Today</h1>
     {failed && <Failed>Some of this page could not load just now. Reload it in a moment; the rest of the portal works.</Failed>}

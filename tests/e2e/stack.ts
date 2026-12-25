@@ -14,7 +14,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   if (!db) throw new Error('set DATABASE_URL (a throwaway database: it is reset)');
   const port = process.env.WEB_PORT ?? '3105', base = `http://localhost:${port}`;
   const sql = (q: string) => execFileSync('psql', [db, '-v', 'ON_ERROR_STOP=1', '-tAc', q], { encoding: 'utf8' }).trim();
-  execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
+  // KEEP_DB: the Simulator tour (apps/tokenrocket-native/scripts/sim/demo.ts) runs on what the tests left
+  if (!process.env.KEEP_DB) execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
   sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
   sql(`alter role tokenrocket_app password 'e2e-app-pw'`);
   const appDb = new URL(db); appDb.username = 'tokenrocket_app'; appDb.password = 'e2e-app-pw';

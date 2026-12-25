@@ -2,8 +2,8 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 import { getInitialNotification, getMessaging, getToken, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
+import type { useAlertTaps } from '@almash/kit/native-app/useGlance';
 import { api, platform } from './session';
-import { safePath } from './path';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
 // APNs with the key in Firebase), so the app registers its FCM token, never the raw APNs one. The topics and quiet hours
@@ -13,7 +13,7 @@ Notifications.setNotificationHandler({ handleNotification: async () => ({ should
 const ASKED = 'tokenrocket.alerts-asked';
 /** Android shows an alert only in a channel that exists; "alerts" is the one the site names in every message. */
 const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'Project alerts', description: 'Proposals, milestones, invoices and messages', importance: Notifications.AndroidImportance.HIGH }) : Promise.resolve(null));
-async function fcmToken(): Promise<string> {
+export async function fcmToken(): Promise<string> {
   if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
   return getToken(getMessaging());
 }
@@ -56,23 +56,5 @@ export async function turnOffAlerts(): Promise<void> {
   await api.pushRemove(t);
 }
 
-/** A tapped alert opens its page (`url` in the message's data), once, also when the tap started the app. */
-export function onAlertTap(open: (path: string) => void): () => void {
-  let last = { path: '', at: 0 };
-  const tap = (url: unknown) => {
-    const path = safePath(url);
-    if (!path || (last.path === path && Date.now() - last.at < 5000)) return;
-    last = { path, at: Date.now() };
-    open(path);
-  };
-  const urlOf = (r: Notifications.NotificationResponse | null) => {
-    const q = r?.notification.request;
-    const remote = q?.trigger && 'remoteMessage' in q.trigger ? (q.trigger as { remoteMessage?: { data?: Record<string, unknown> } }).remoteMessage?.data?.url : undefined;
-    return q?.content.data?.url ?? remote;
-  };
-  const a = Notifications.addNotificationResponseReceivedListener((r) => tap(urlOf(r)));
-  const b = onNotificationOpenedApp(getMessaging(), (m) => tap(m.data?.url));
-  Notifications.getLastNotificationResponseAsync().then((r) => tap(urlOf(r))).catch(() => {});
-  getInitialNotification(getMessaging()).then((m) => tap(m?.data?.url)).catch(() => {});
-  return () => { a.remove(); b(); };
-}
+/** Firebase's two tap calls (Android), for the kit's useAlertTaps; an iPhone's tap comes through expo-notifications. */
+export const taps: NonNullable<Parameters<typeof useAlertTaps>[1]> = { initial: () => getInitialNotification(getMessaging()), opened: (l) => onNotificationOpenedApp(getMessaging(), l) };

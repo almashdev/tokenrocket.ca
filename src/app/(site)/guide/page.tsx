@@ -16,7 +16,7 @@ export default async function Guide() {
   const g = await learn.publicGuide("client").catch(() => null)
   if (!g) notFound()
   return (
-    <main className="relative z-10 min-h-screen pt-24 pb-20"><div className="max-w-4xl mx-auto px-6 lg:px-8">
+    <main className="relative z-10 min-h-screen pt-24 pb-20"><div className="s-col">
       <JsonLd json={pageGraph({ path: "/guide", trail: [["Home", "/"], ["Client guide"]] })} />
       <div className="guide-dark"><GuideBook guides={[g]} portal={g.portal} base="/guide" /></div>
       <div className="mt-8"><CtaBand /></div>

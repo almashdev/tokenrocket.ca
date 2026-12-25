@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tile, when } from "@/features/portal/ui"
+import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import { CopyText } from "@/features/portal/copy"
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from "@/features/portal/extra-money"
 import type { Q } from "@/features/portal/types"
@@ -25,7 +25,7 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
   return (<>
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">Payments</h1><a href="/staff/payments/export" data-bm="ghost" className={BTN_QUIET}>Download payments (CSV)</a></div>
     <Notice q={q} />
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className={TILE_PAIRS}>
       {Object.entries(p.totals ?? {}).map(([cur, cents]) => <Tile key={cur} label={`Received this month, ${cur.toUpperCase()}`} value={money(cents, cur)} />)}
       <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} /><Tile label="Transfers to match" value={p.unmatched.length} />
     </div>

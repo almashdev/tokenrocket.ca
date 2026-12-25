@@ -34,7 +34,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     res.writeHead(204).end();
   });
   await new Promise<void>((r) => control.listen(CONTROL_PORT, '127.0.0.1', () => r()));
-  const server = spawn('node', ['.next/standalone/server.js'], { stdio: 'ignore', env: { ...process.env, PORT: port, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: base,
+  const server = spawn('node', [`${process.env.STANDALONE_DIR ?? '.next/standalone'}/server.js`], { stdio: 'ignore', env: { ...process.env, PORT: port, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: base,
     DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: 'e2e-session-secret-0123456789abcdef-0123456789', INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
     HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', RATE_SALT: 'e2e', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-e2e-files` } });
   const stop = async () => { server.kill('SIGTERM'); await hubServer.close(); await new Promise<void>((r) => control.close(() => r())); };

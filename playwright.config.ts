@@ -1,8 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
 // End to end at 375 and 1440 against the built standalone server, a fresh database and the kit's fake hub
-// (tests/e2e/stack.ts). One worker: the specs share one database. Flaky is failure: no retries.
-//   DATABASE_URL=postgres://... [WEB_PORT=3105] npx playwright test
+// (tests/e2e/stack.ts). One worker: the specs of a width share one database. Flaky is failure: no retries.
+// npm run e2e runs the two widths side by side, each on its own stack (scripts/e2e.sh). One run by hand:
+//   DATABASE_URL=postgres://... [WEB_PORT=3105] npx playwright test --project phone-375
 const PORT = process.env.WEB_PORT ?? '3105';
 export default defineConfig({
   testDir: 'tests/e2e', testMatch: '*.spec.ts', workers: 1, retries: 0, forbidOnly: true, timeout: 45_000, reporter: [['list']],

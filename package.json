@@ -23,7 +23,7 @@
     "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
     "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
-    "e2e": "playwright test",
+    "e2e": "bash scripts/e2e.sh",
     "smoke": "WEB_PORT=${WEB_PORT:-3000} node --experimental-strip-types --no-warnings scripts/smoke.ts",
     "check": "bash scripts/check-all.sh"
   },

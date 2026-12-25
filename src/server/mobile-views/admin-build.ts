@@ -41,10 +41,11 @@ export const PAGES: Record<string, Array<[string, string, string]>> = {
 const TITLE: Record<string, string> = { overview: 'Overview', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
 export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { status?: string } | null; schema: number }
 
-export function hubDoc(group: string, h: Health | null): ViewDoc {
+export function hubDoc(group: string, h: Health | null, setup: Array<{ label: string; why: string; href: string }> = []): ViewDoc {
   const pages = PAGES[group] ?? [];
   const blocks: Block[] = [];
   if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]));
+  if (setup.length) blocks.push({ t: 'h2', text: 'Still to set up' }, list(setup.map((s) => ({ id: s.label, title: s.label, detail: s.why, to: s.href.split('#')[0]! })), ''));
   blocks.push(list(pages.map(([to, title, detail]) => ({ id: to, title, detail, to })), 'Nothing here.'));
   return { title: TITLE[group] ?? 'Admin', blocks, path: group === 'overview' ? '/admin' : undefined };
 }

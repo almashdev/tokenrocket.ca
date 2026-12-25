@@ -127,6 +127,68 @@ Keep the list of removed accounts and the rule each one broke for as long as app
   next: ['plan-an-airdrop', 'measure-a-crypto-campaign', 'run-a-safe-crypto-community']
 },
 {
+  slug: 'zealy-vs-galxe', label: 'Zealy vs Galxe', topic: 'Campaigns',
+  title: 'Zealy vs Galxe: Costs, Checks and Rewards',
+  h1: 'Zealy vs Galxe: which quest platform fits your campaign',
+  description: 'Zealy and Galxe compared from their own documentation: published prices, how each verifies a task, identity checks, rewards, and which campaign suits each.',
+  lead: 'Both platforms let you set tasks and reward the people who finish them. The difference is what sits in the middle. On Zealy it is a community board that people return to. On Galxe it is a credential, a record that an account or a wallet did something. Choose by the kind of proof your campaign needs, then check the price.',
+  facts: [
+    ['Zealy paid plans', 'From 149 US dollars a month, billed for a year (read December 25, 2026)'],
+    ['Zealy free plan', 'Up to 100 members and 1,000 claim credits a month'],
+    ['Galxe price', 'The documentation we read shows no price. Ask Galxe in writing'],
+    ['Short answer', 'Zealy for a steady community board, Galxe for proof of wallet activity']
+  ],
+  sections: [
+    { id: 'side-by-side', heading: 'Side by side', md: `Every line below comes from the documentation of the platform itself, read on December 25, 2026. Products change, so open the page again before you sign up.`,
+      table: { head: ['Question', 'Zealy', 'Galxe'], rows: [
+        ['What it is built around', 'A board of quests with points for one community', 'Credentials that a quest checks before it rewards'],
+        ['Published price', 'Yes, by plan and by claim', 'None in the documentation we read'],
+        ['Free start', 'Yes, limited to 100 members', 'Ask, because the documentation gives no plan table'],
+        ['On-chain proof', 'Through tasks and its programming interface', 'Contract queries and other data sources, as credentials'],
+        ['Identity check', 'A proof of humanity task', 'Galxe Passport, with an identity company'],
+        ['Rewards', 'Points, roles, tokens, USDC and others', 'Set per quest, with credentials as the gate']] } },
+    { id: 'zealy-cost', heading: 'What Zealy costs', md: `Zealy sells monthly plans and counts claims. A claim is one person submitting one quest, and it uses one credit. Tasks on X use more [[zealy-billing]].
+
+- **Free.** No charge, 1,000 credits a month and up to 100 members. Above that number the board stops until you move to a paid plan. Tasks on X are not included [[zealy-billing]].
+- **Standard.** 199 US dollars a month when paid for six months, or 149 a month when paid for a year, with 10,000 credits [[zealy-billing]].
+- **Plus.** 549 US dollars month by month, 439 on six months or 359 on a year, with 50,000 credits [[zealy-billing]].
+- **Enterprise.** No public price [[zealy-billing]].
+
+Extra credits cost 15 US dollars per 1,000 on Standard and 12 on Plus. Zealy gives no refunds [[zealy-billing]].
+
+Do the sum before you choose. With 500 active people and ten quests each, a month uses at least 5,000 credits, so Standard has room. With 2,000 people doing the same, it is 20,000, and Standard needs 10,000 extra credits, which is 150 US dollars on top. These are our own examples from the listed prices.` },
+    { id: 'galxe-cost', heading: 'What Galxe costs', md: `Galxe describes Quest as a tool to build campaigns without code [[galxe-quest]]. The pages we read give no price for it. We will not guess one. Ask Galxe for three things in writing: any fee for the campaign, who pays the network fee when a reward is claimed on chain, and what a check by an identity company costs you or the person taking part.
+
+Put the answers in the same table as the Zealy plan. A platform with no monthly fee can still cost more if every claim is a transaction.` },
+    { id: 'proof', heading: 'How each one checks a task', md: `A Zealy quest holds up to five tasks. Most of them verify by themselves, and tasks that need judgement go to a person on your side for review [[zealy-quests]]. Its programming interface sends events to your own systems and accepts up to 50 requests a second [[zealy-api]]. That suits a team that wants quest results in its own database.
+
+A Galxe credential can come from a list you upload, a spreadsheet, a web service or a direct query to a contract, for example to see who holds a token [[galxe-credential]]. That suits a campaign where the question is "did this wallet do it?" and the answer is already on chain.
+
+Neither removes the need to look for fake accounts. Read [quests and sybil accounts](/playbooks/quests-and-sybil-accounts) for what each check misses.` },
+    { id: 'identity', heading: 'Identity checks and privacy', md: `Galxe Passport checks a person's identity through a company named Sumsub and records the result as a token that cannot be transferred. The creator of a quest decides if a passport is required [[galxe-passport]].
+
+Use that power with care. A strong check lowers the number of duplicate accounts, and it also turns away honest people who do not want to show a document for a small reward. Keep it for rewards large enough to justify it, and ask a lawyer first about the data rules where your users live.` },
+    { id: 'rewards', heading: 'Paying the rewards', md: `Zealy lists points, Discord roles, tokens, connections to other tools and USDC. With the token option you send the tokens yourself. With the USDC option you lock a balance first and Zealy pays from it, and what is left can be taken out after 48 hours [[zealy-rewards]].
+
+Whichever platform you use, write down who sends the reward, from which wallet, on which day and after which review. Most angry messages after a campaign are about that line and not about the quests.` },
+    { id: 'choose', heading: 'Choose in five questions', md: `1. **Is the proof social or on chain?** Social and written work points to Zealy. Wallet activity points to Galxe.
+2. **Is it a season or an event?** A board that people open every week is a different product from a campaign with an end date.
+3. **How many claims will there be?** Multiply people by quests, then price it.
+4. **Who reviews by hand?** Name the person and the hours. If nobody has them, use only tasks that verify by themselves.
+5. **What happens to the people afterwards?** Decide where they go when the quests end, and measure that number.
+
+Run a small test first: twenty people, three quests, one real reward. Two days of that teach you more than any table, this one included. Some teams use both, with the board for the community and credentials for one on-chain campaign.` }
+  ],
+  faq: [
+    { q: 'Is Zealy free?', a: 'There is a free plan with 1,000 claim credits a month and up to 100 members. Paid plans start from 149 US dollars a month when billed for a year. We read these prices on December 25, 2026.' },
+    { q: 'Is Galxe better than Zealy?', a: 'Neither is better for every campaign. Galxe suits proof of wallet activity, and Zealy suits a community board people return to. Test your own tasks on both.' },
+    { q: 'Can TokenRocket run the campaign for us?', a: 'Yes. We plan the quests, the checks and the reward rules, run the campaign on the platform you choose and report what stayed after it ended.' }
+  ],
+  sources: ['zealy-billing', 'zealy-quests', 'zealy-api', 'zealy-rewards', 'galxe-quest', 'galxe-credential', 'galxe-passport'],
+  services: ['zealy-galxe-campaigns'], tools: ['/tools/launch-readiness'], coins: [],
+  next: ['quests-and-sybil-accounts', 'measure-a-crypto-campaign', 'plan-an-airdrop']
+},
+{
   slug: 'plan-an-airdrop', label: 'Plan an airdrop', topic: 'Campaigns',
   title: 'How to Plan an Airdrop That Reaches Users',
   h1: 'How to plan an airdrop that reaches real users',

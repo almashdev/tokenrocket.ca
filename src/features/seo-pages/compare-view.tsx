@@ -12,6 +12,8 @@ import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
 import { retiredServiceSlug } from "@/lib/seo-grid/retired"
 import { inServiceGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { comparePlace, compareText, unsafe, type Compared } from "@/lib/seo-grid/text"
+import { servicesSection } from "@/features/site/services"
+import { site } from "@/lib/site"
 import { linkSection, textSection } from "./viz"
 import type { SeoPage } from "./types"
 
@@ -41,8 +43,8 @@ export async function compareMetadata(slug: string[]): Promise<Metadata> {
 }
 export async function CompareView({ slug }: { slug: string[] }) {
   const x = await build(slug); if (!x) { redirectIfRetired(`/compare/${slug.join("/")}`, retiredServiceSlug); notFound() }
-  const { text, place, use, path } = x
-  const trail = [["Home", "/"], ["Services", "/services"], ["Compare"], [text.h1]] as const
+  const { text, place, use, path } = x, s = await site()
+  const trail = [["Home", "/"], ["Services", "/services"], ["Compare", "/compare"], [text.h1]] as const
   const near = place ? nearby(placeBySlug(place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : []
   const stem = x.c.base
   return (
@@ -53,7 +55,8 @@ export async function CompareView({ slug }: { slug: string[] }) {
         ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: "gauge", paras: [], table: { head: ["Item", text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
         ...x.safe.filter((b) => b.id !== "intro").map(textSection),
         ...(use ? [{ id: "use", heading: `For ${use.audience}`, icon: "users", paras: [use.fit] }] : []),
-        ...(place ? [textSection(comparePlace(place, path))] : [])
+        ...(place ? [textSection(comparePlace(place, path))] : []),
+        servicesSection(s.services)
       ]} />
       <VizFaq items={text.faq.map((q) => ({ question: q.q, answer: q.a }))} />
       <VizBoard idPrefix="vz-links" sections={[linkSection("related", "Related", [

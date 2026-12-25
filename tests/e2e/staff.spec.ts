@@ -143,12 +143,17 @@ test('Agents: off for staff, an Admin writes instructions, a refusal comes in wo
   await page.setViewportSize({ width: 360, height: 740 });
   await signIn(page, 'delivery');
   await page.goto('/staff');
-  await page.locator('nav[aria-label="Portal"]').getByRole('link', { name: 'Agents' }).click();
+  await closeNews(page);
+  await page.getByTestId('portal-menu').click();
+  const menu = page.getByTestId('portal-sheet');
+  await menu.getByRole('button', { name: 'Team and learning' }).click();
+  await menu.getByRole('link', { name: 'Agents', exact: true }).click();
   await expect(page.getByText('No agent is switched on. An Admin switches them on.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Switch (on|off) the/ })).toHaveCount(0);
   await page.context().clearCookies();
   await signIn(page, 'admin');
   await page.goto('/admin/agents');
+  await closeNews(page);
   const card = page.getByTestId('agent-sales');
   await expect(card.getByText('Off: its key is not made yet')).toBeVisible();
   await card.getByText('Extra instructions').click();

@@ -30,7 +30,7 @@ import { handleOf, photoUrl } from '@/lib/team';
 import { publicCase } from '../case-studies';
 import { publicPage } from '../personal-page';
 import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, personDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
-import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
+import { coinDoc, compareDoc, compareIndexDoc, compareNeeds, seoDoc } from './site-family';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
 const q = (c: Ctx) => (c.query.get('q') ?? '').slice(0, 80);
@@ -77,15 +77,16 @@ async function seoView(family: Family, c: Ctx, service: string, chain: string) {
   const d = await seoPage(family, service, chain);
   if (!d) return gone();
   if ('redirect' in d) return gone();
-  return seoDoc(d, mods, family === 'tr1' ? await passing() : []) ?? gone();
+  return seoDoc(d, mods, family === 'tr1' ? await passing() : [], (await site()).services) ?? gone();
 }
 pub('/services/:slug/:chain/*', (c) => seoView('tr1', c, par(c, 'slug'), par(c, 'chain')));
 pub('/cost/:service/:chain/*', (c) => seoView('tr4', c, par(c, 'service'), par(c, 'chain')));
+pub('/compare', async () => compareIndexDoc((await site()).services, await passing()));
 pub('/compare/*', async (c) => {
   const slug = rest(c), needs = compareNeeds(slug);
   if (!needs) return gone();
   const sides = await Promise.all(needs.map(async (n): Promise<SeoPage | null> => { const d = await seoPage('tr1', n.service, n.chain); return d && !('redirect' in d) ? d : null; }));
-  return compareDoc(slug, sides) ?? gone();
+  return compareDoc(slug, sides, (await site()).services) ?? gone();
 });
 pub('/crypto', async (c) => {
   const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];

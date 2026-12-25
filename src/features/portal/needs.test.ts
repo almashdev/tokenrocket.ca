@@ -19,7 +19,7 @@ test("Admin home lists only what waits for a decision", () => {
   assert.deepEqual(decisionsFor({ money, reviews: { received: 2 }, bugs: { new: 0 }, drafts: null }).map((n) => n.label), ["refund to decide", "reviews to publish or hide"])
 })
 test("set-up reminders go away once done, and a part that could not be read is not called missing", () => {
-  assert.equal(setupFor({ settings: { "ledger.usd_cad": "", "brand.legal_name": "" }, wallets: 0, prices: 0, gsc: false }).length, 5)
-  assert.deepEqual(setupFor({ settings: { "ledger.usd_cad": "1.38" }, wallets: 1, prices: 3, gsc: true }), [])
+  assert.equal(setupFor({ settings: { "ledger.usd_cad": "", "brand.legal_name": "" }, wallets: 0, prices: 0, gsc: false, chains: 0, seo_prices: 0 }).length, 7)
+  assert.deepEqual(setupFor({ settings: { "ledger.usd_cad": "1.38" }, wallets: 1, prices: 3, gsc: true, chains: 2, seo_prices: 1 }), [])
   assert.deepEqual(setupFor({ settings: {}, wallets: null, prices: null, gsc: null }), [])
 })

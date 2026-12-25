@@ -27,7 +27,7 @@ export function Navigation() {
     <>
       <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-16">
-          <Link href="/" className="shrink-0"><Image src="/images/logo-tr-320.png" alt="TokenRocket Web3 Growth Agency" width={320} height={186} className="h-12 w-auto hover:opacity-80 transition-opacity" /></Link>
+          <Link href="/" className="shrink-0"><Image src="/images/logo-tr-320.png" alt="TokenRocket Web3 Marketing Agency" width={320} height={186} className="h-12 w-auto hover:opacity-80 transition-opacity" /></Link>
           <div className="hidden lg:block font-sans font-semibold tracking-wide text-gray-600" style={{ "--sm-fg": "#4b5563", "--sm-hover": "#dc2626", "--sm-panel-bg": "#fff", "--sm-panel-fg": "#111827", "--sm-gap": "1.75rem", "--sm-size": ".875rem" } as CSSProperties}><SiteMenu items={MENU} /></div>
           <div className="flex items-center gap-1 lg:gap-3">
             <div className="s-search"><SiteSearch brand="TokenRocket" groups={{ services: "Services", pages: "Pages", portals: "Sign in" }} navigate={router.push} placeholder="A service, a page, sign in" /></div>

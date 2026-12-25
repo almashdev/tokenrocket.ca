@@ -410,9 +410,17 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Test: the native job in .github/workflows/ci.yml
 - Done when: the style check passes with no baseline.
 
-### REQ-040 An agent for every staff role (platform REQ-050)
+### REQ-040 Search gaps from the keyword research (platform REQ-012)
+- Status: done on the branch, deploy follows
+- Asked: Dec 25 2026, from docs/seo/keywords.md section 6
+- Rule: the home and services pages say "Web3 marketing agency"; each service page answers its cost, its smallest budget and why quotes differ, from our own set figures or a named, dated source; there is a Zealy vs Galxe playbook and a front page at /compare; every service is linked in the body of chain, cost, comparison, coin and playbook pages; Admin home lists the chain switches and prices that are still open. No promise of a price, a return or a listing.
+- Proof: src/features/site/costs.ts, src/features/site/services.ts, src/features/seo-pages/compare-index.ts, src/app/(site)/compare/page.tsx, src/features/portal/needs.ts
+- Test: src/site.test.ts, src/features/portal/needs.test.ts, src/features/playbooks/playbooks.test.ts, tests/e2e/public.spec.ts
+- Done when: the pages are live and the app shows the same words.
+
+### REQ-041 An agent for every staff role (platform REQ-050)
 - Status: in progress
-- Proof: docs/agents/agents.json; db/migrations/0085_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.56.0
+- Proof: docs/agents/agents.json; db/migrations/0085_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.58.0
 - Test: db/tests/51_role_agents.sql; src/server/mobile-views/agents-view.test.ts; tests/e2e/staff.spec.ts (the page opens for every role)
 - Asked: Dec 24 2026 (via the coordinator, platform REQ-050)
 - Rule: one agent for Sales, Delivery, Finance and Admin, each with only the tools of its role. An agent never moves money, never writes a wallet address, never sends a proposal and never gives investment, legal or tax advice. Every agent starts off.

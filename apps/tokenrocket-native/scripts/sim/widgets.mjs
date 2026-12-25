@@ -17,10 +17,10 @@ const DAYS = {
 };
 export const signIn = `account/verify?t=${'w'.repeat(43)}`;
 export const people = [
-  { who: 'confirming', home: 'Confirming|Payment TR-1204-2|Pay invoice TR-1204-3', live: 'Payment confirming|TR-1204-2' },
+  { who: 'confirming', home: 'Confirming|Payment TR-1204-2|Pay TR-1204-3', live: 'Payment confirming|TR-1204-2' },
   { who: 'held', home: 'Rate held|Payment TR-1204-2', live: 'Send your payment|TR-1204-2' },
-  { who: 'waiting', home: 'things wait for you|Pay invoice TR-1204-3', live: null },
-  { who: 'sales', home: 'things wait for you|leads wait for a first reply', live: null }
+  { who: 'waiting', home: 'things wait for you|Pay TR-1204-3', live: null },
+  { who: 'sales', home: 'things wait for you|leads to answer', live: null }
 ];
 export const menu = 'My projects|Updates|Client guide|Start a project';
 

@@ -4,16 +4,15 @@
 import { safeGlance, sayer, timeWords, type Board, type BoardChoice, type BoardRow, type GlanceColours, type GlanceLook, type GlanceView, type Live, type Vocab } from '@almash/kit/glance';
 import type { Need } from '@/features/portal/needs';
 
-const STAFF = ['client message waits for an answer', 'client messages wait for an answer', 'lead waits for a first reply', 'leads wait for a first reply', 'task is urgent or due', 'tasks are urgent or due',
-  'refund to decide', 'refunds to decide', 'approved refund to send', 'approved refunds to send', 'transfer matches no invoice', 'transfers match no invoice', 'invoice is overdue', 'invoices are overdue',
-  'milestone is past its date', 'milestones are past their date'];
+const STAFF = ['message to answer', 'messages to answer', 'new lead to answer', 'new leads to answer', 'task due', 'tasks due', 'refund to decide', 'refunds to decide', 'refund to send', 'refunds to send',
+  'transfer to match', 'transfers to match', 'overdue invoice', 'overdue invoices', 'late milestone', 'late milestones'];
 export const VOCAB: Vocab = {
   items: STAFF,
   phrases: {
     client: 'Your projects', staff: 'Today', investor: 'Investor room',
-    confirming: 'Confirming', payment: 'Payment {ref}', confirmingNow: 'Payment confirming', network: 'Invoice {ref}, on the network now',
+    confirming: 'Confirming', payment: 'Payment {ref}', confirmingNow: 'Payment confirming', network: '{ref}, on the network',
     held: 'Rate held', send: 'Send your payment', until: 'Rate held for invoice {ref}', ended: 'Rate ended',
-    pay: 'Pay invoice {ref}', due: 'Due', late: 'Late', answer: 'Approve the work', project: 'Project {ref}', sign: 'Sign to start', proposal: 'Read your proposal', open: 'Open until',
+    pay: 'Pay {ref}', due: 'Due', late: 'Late', answer: 'Approve the work', project: 'Project {ref}', sign: 'Sign to start', proposal: 'Read your proposal', open: 'Open until',
     waits: 'thing waits for you', wait: 'things wait for you', next: 'Next milestone', clear: 'All clear', nothing: 'Nothing waits for you',
     start: 'Start', begin: 'Tell us about your project', docs: 'Documents and updates', ready: 'Open', count: '{n} {item}', lateCount: '{n} late',
     replies: 'Waiting replies', tasks: 'Tasks', money: 'Money', milestones: 'Milestones', invoices: 'Invoices', dates: 'Next milestone'
@@ -78,7 +77,7 @@ export function clientView(f: ClientFacts | null, now: number): GlanceView {
 export function staffView(role: string, needs: Need[], now: number): GlanceView {
   const board = (title: string, path: string, list: Need[]): Board => {
     const n = list.reduce((t, x) => t + x.count, 0), behind = list.reduce((t, x) => t + (x.behind ?? 0), 0);
-    const rows = list.map((x): BoardRow => ({ title: say('count', { n: x.count, item: x.label }), note: x.late ? say('late') : '', time: '', icon: x.late ? 'alert' : 'job', tone: x.late ? 'bad' : 'brand', path: bare(x.href) }));
+    const rows = list.map((x): BoardRow => ({ title: say('count', { n: x.count, item: x.brief ?? x.label }), note: x.late ? say('late') : '', time: '', icon: x.late ? 'alert' : 'job', tone: x.late ? 'bad' : 'brand', path: bare(x.href) }));
     return { title, path, rows, nothing: say('nothing'), ...chip(behind),
       lead: n ? lead(String(n), waiting(n), 'alert', behind ? 'bad' : 'warn', path) : lead(say('clear'), say('nothing'), 'done', 'good', path) };
   };

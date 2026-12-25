@@ -53,9 +53,9 @@ test('the enquiry form sends the bot check answer the server checks', () => {
   assert.match(read('src/server/human.ts'), /if \(!env\.turnstileSecret\) return !env\.isProd \|\| fromOwnPage\(headers\);/);
 });
 
-test('the image says it is production, so emails leave, fakes are refused and files go to the storage', () => {
+test('the image says it is production, so emails leave, fakes are refused and files need the folder outside the container', () => {
   assert.match(read('infra/Dockerfile'), /^ENV .*\bAPP_ENV=production\b/m);
-  assert.match(read('src/server/files.ts'), /else if \(env\.isProd\) throw/);
+  assert.match(read('src/server/files.ts'), /if \(!dir && env\.isProd\) throw/);
 });
 
 test('the SES webhook refuses a notice older than an hour', () => {

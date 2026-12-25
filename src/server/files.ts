@@ -1,14 +1,14 @@
 import 'server-only';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { s3Store, safeKey, type Store } from '@almash/kit/storage';
+import { safeKey, supabaseStore, type Store } from '@almash/kit/storage';
 import { runPdfJobs, signedCopyHandler, type EsignDb } from '@almash/kit/esign';
 import { rpc } from '@/lib/db/repo';
 import type { RpcName } from '@/lib/db/types';
 import { env } from '@/lib/env';
 
-// Private documents (the signed statements of work). Production: the server's S3-compatible storage (STORAGE_*).
-// Without it outside production: a folder on disk. Files are never public: they are served by the app after a
+// Private documents (the signed statements of work). Production: this site's own storage
+// container on the server (its address and key are set by the server). Elsewhere: a folder on disk. Files are never public: they are served by the app after a
 // permission check in the database (app.client_document, app.staff_document).
 class DiskStore implements Store {
   constructor(private readonly root: string) {}
@@ -26,8 +26,8 @@ class DiskStore implements Store {
 let store: Store | null = null;
 export function files(): Store {
   if (store) return store;
-  const [endpoint, bucket, accessKeyId, secretAccessKey] = ['STORAGE_ENDPOINT', 'STORAGE_BUCKET', 'STORAGE_ACCESS_KEY_ID', 'STORAGE_SECRET_ACCESS_KEY'].map((k) => env.raw(k));
-  if (endpoint && bucket && accessKeyId && secretAccessKey) store = s3Store({ endpoint, bucket, accessKeyId, secretAccessKey, region: env.raw('STORAGE_REGION') });
+  const slug = env.raw('ALMASH_BIZ'), serviceKey = env.raw('SUPABASE_SERVICE_ROLE_KEY');
+  if (slug && serviceKey) store = supabaseStore({ url: `http://${slug}-storage:5000`, serviceKey, bucket: 'documents' });
   else if (env.isProd) throw new Error('storage is not configured');
   else store = new DiskStore(env.raw('LOCAL_FILES_DIR') ?? join(process.cwd(), '.data', 'files'));
   return store;

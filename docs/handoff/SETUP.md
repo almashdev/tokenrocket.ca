@@ -10,7 +10,7 @@ Everything outside the code. Owner clicks are in `OWNER_STEPS.md`; the order of 
 | DNS | Proxied records for `@` and `www`; SES DKIM, SPF, DMARC and MAIL FROM records. |
 | Forms | A Turnstile widget for the domain: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`. |
 | Email | Amazon SES for every email: `AWS_SES_*`; bounces and complaints through SNS to `/api/webhooks/ses` (`SES_SNS_TOPIC_ARN`). Desk addresses (projects@, privacy@, hello@, investors@) are aliases. |
-| Files | Private S3 storage, `STORAGE_*`. |
+| Files | Nothing to do: the server sets the site's own storage. |
 | Staff sign-in | The hub: `HUB_*`, `SSO_AUDIENCE`, `SESSION_SECRET`, internal key pair `INTERNAL_KEY_*`. |
 | Jobs | The server calls `POST /api/tick` every minute with `TICK_SECRET`. |
 | Payments | Admin > Wallets holds public addresses only. Network and price readers use public addresses by default; `CRYPTO_*` points them elsewhere. No key here can move funds. |

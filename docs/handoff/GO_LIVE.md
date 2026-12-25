@@ -22,4 +22,4 @@ What is left between this code and an open site (Dec 24, 2026, schema 0084). Own
 
 ## Fails closed
 
-Without `TURNSTILE_SECRET` public forms are refused in production. Without `STORAGE_*` no document is stored or opened in production. Without `TICK_SECRET` no job runs.
+Without `TURNSTILE_SECRET` public forms accept only a browser on our own page (a stand-in until the widget exists). Without the server's storage container no document is stored or opened in production (`server-job`, `storage-check`). Without `TICK_SECRET` no job runs.

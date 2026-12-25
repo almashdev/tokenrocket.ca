@@ -48,7 +48,14 @@ test('public keys are read at run time: no NEXT_PUBLIC_ value in the code', () =
 
 test('the enquiry form sends the bot check answer the server checks', () => {
   assert.match(read('src/features/site/enquiry-form.tsx'), /token\.current = x[\s\S]*turnstile: token\.current/);
-  assert.match(read('src/server/capture.ts'), /verifyTurnstile\(\{ secret: env\.turnstileSecret, token: typeof b\.turnstile/);
+  for (const f of ['src/server/capture.ts', 'src/server/game.ts']) assert.match(read(f), /!await isPerson\(b\.turnstile, headers\)/, f);
+  // no key on the server yet: production still wants a browser on our own page, it never waves everyone through
+  assert.match(read('src/server/human.ts'), /if \(!env\.turnstileSecret\) return !env\.isProd \|\| fromOwnPage\(headers\);/);
+});
+
+test('the image says it is production, so emails leave, fakes are refused and files go to the storage', () => {
+  assert.match(read('infra/Dockerfile'), /^ENV .*\bAPP_ENV=production\b/m);
+  assert.match(read('src/server/files.ts'), /else if \(env\.isProd\) throw/);
 });
 
 test('the SES webhook refuses a notice older than an hour', () => {

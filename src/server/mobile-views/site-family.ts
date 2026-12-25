@@ -7,6 +7,8 @@ import { PULL, faqBlock, vizBlocks, type VizLike } from './site-pages.ts';
 import { cite, list, money, seconds, usd, weeks } from '../../features/seo-pages/format.ts';
 import { inSentence, promises } from '../../features/seo-pages/text.ts';
 import type { Family, SeoPage } from '../../features/seo-pages/types.ts';
+import { servicesSection, type ServiceRef } from '../../features/site/services.ts';
+import { COMPARE_FAQ, COMPARE_H1, COMPARE_LEAD, compareKinds } from '../../features/seo-pages/compare-index.ts';
 import { factsSection, linkSection, textSection } from '../../features/seo-pages/viz.ts';
 import { STAGES, USE_CASES, stageBySlug, useBySlug } from '../../lib/seo-grid/dims.ts';
 import { compareBases, modPath, parseCompare, parseMods, type Mods } from '../../lib/seo-grid/grid.ts';
@@ -38,7 +40,7 @@ export function gridCtx(m: Mods, placeRow: WorldPlace | null = m.place ? placeBy
   return { stage: stageBySlug(m.stage), use: useBySlug(m.use), place: placeRow ? placeCtx(placeRow) : null };
 }
 /** `passing`: the paths of the base pages that pass the quality gate (the website reads them from seo_sitemap). */
-export function seoDoc(d: SeoPage, mods: Mods, passing: string[]): ViewDoc | null {
+export function seoDoc(d: SeoPage, mods: Mods, passing: string[], services: ServiceRef[] = []): ViewDoc | null {
   const c = gridCtx(mods);
   if (!c) return null;
   const family: Family = d.family, base = seoTitles(d), grid = !!(c.stage || c.use || c.place), C = d.chain.name;
@@ -76,7 +78,7 @@ export function seoDoc(d: SeoPage, mods: Mods, passing: string[]): ViewDoc | nul
     { t: 'badges', items: [{ text: family === 'tr4' ? 'Cost' : 'Service on chain' }] },
     ...intro,
     ...(d.also_searched.length ? [{ t: 'quiet', text: `Also searched as: ${d.also_searched.join(', ')}.` } as Block] : []),
-    ...board([factsSection(family === 'tr4' ? `What it costs on ${C}` : `${C} facts for this service`, rows, d.price ? [] : [`Our price for this service on ${C} is set in the proposal. The form asks for a budget range so the proposal fits it.`]), ...safe.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection)]),
+    ...board([factsSection(family === 'tr4' ? `What it costs on ${C}` : `${C} facts for this service`, rows, d.price ? [] : [`Our price for this service on ${C} is set in the proposal. The form asks for a budget range so the proposal fits it.`]), ...safe.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection), ...(services.length ? [servicesSection(services)] : [])]),
     { t: 'h2', text: `Request a proposal for ${C}` },
     ...safe.filter((b) => b.id === 'next').map((b): Block => ({ t: 'p', text: b.paragraphs[0]! })),
     ask('Request a proposal', d.service.slug, C),
@@ -108,7 +110,7 @@ export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | nul
   return doc(h1, path, [
     { t: 'badges', items: [{ text: reason ? 'Crypto marketing' : 'Coin' }] },
     ...intro,
-    ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection)]),
+    ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection), ...(x.services.length ? [servicesSection(x.services)] : [])]),
     { t: 'h2', text: 'Request a proposal' },
     ...blocks.filter((b) => b.id === 'next').map((b): Block => ({ t: 'p', text: b.paragraphs[0]! })),
     ask('Request a proposal', svc?.slug, chainOption),
@@ -136,7 +138,7 @@ export function compareNeeds(slug: string[]): { service: string; chain: string }
   if (c.kind === 'services') return [{ service: c.a, chain: c.chain! }, { service: c.b!, chain: c.chain! }];
   return [{ service: c.service!, chain: c.chain! }];
 }
-export function compareDoc(slug: string[], sides: Array<SeoPage | null>): ViewDoc | null {
+export function compareDoc(slug: string[], sides: Array<SeoPage | null>, services: ServiceRef[] = []): ViewDoc | null {
   const c = parseCompare(slug);
   if (!c) return null;
   const m = parseMods(c.rest, { stages: false });
@@ -157,7 +159,8 @@ export function compareDoc(slug: string[], sides: Array<SeoPage | null>): ViewDo
       ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, paras: [], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
       ...safe.filter((x) => x.id !== 'intro').map(textSection),
       ...(use ? [{ id: 'use', heading: `For ${use.audience}`, paras: [use.fit] }] : []),
-      ...(place ? [textSection(comparePlace(place, path))] : [])
+      ...(place ? [textSection(comparePlace(place, path))] : []),
+      ...(services.length ? [servicesSection(services)] : [])
     ]),
     ...faqBlock(text.faq.map((q) => ({ q: q.q, a: q.a })), 'Questions'),
     ...board([linkSection('related', 'Related', [
@@ -168,3 +171,9 @@ export function compareDoc(slug: string[], sides: Array<SeoPage | null>): ViewDo
   ]);
 }
 export { isCore, NO_MODS };
+/** The front page of the comparisons, from the same words as the website. */
+export const compareIndexDoc = (services: ServiceRef[], passing: string[]): ViewDoc => doc(COMPARE_H1, '/compare', [
+  { t: 'badges', items: [{ text: 'Compare' }] }, { t: 'p', text: COMPARE_LEAD },
+  ...board([...compareKinds(passing).map((k) => ({ id: k.id, heading: k.heading, paras: k.paragraphs, links: k.links })), servicesSection(services)]),
+  ...faqBlock(COMPARE_FAQ, 'Questions'), ask('Start a project', undefined)
+]);

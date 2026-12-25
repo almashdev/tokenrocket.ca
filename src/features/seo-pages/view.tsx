@@ -10,6 +10,7 @@ import { seoPage, seoSitemap } from "@/server/seo-pages"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
 import { factsSection, linkSection, textSection } from "./viz"
+import { servicesSection } from "@/features/site/services"
 import { cite, list, money, seconds, usd, weeks } from "./format"
 import { inSentence, promises } from "./text"
 import type { Family, SeoPage } from "./types"
@@ -108,7 +109,7 @@ export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { 
       <JsonLd json={pageGraph({ path: g.path, trail: trail as never, nodes: [serviceNode({ name: t.h1, path: g.path, description: t.description }), qa.length >= 3 ? faq(qa.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
       {safe.filter((b) => b.id === "intro").map((b) => <div key={b.id} className="space-y-3">{b.paragraphs.map((p, i) => <p key={i} className={i === 0 ? "text-lg text-white/80 font-mono leading-relaxed" : "text-white/70 font-mono leading-relaxed"}>{p}</p>)}</div>)}
       {d.also_searched.length > 0 && <p className="text-sm text-white/60 font-mono">Also searched as: {d.also_searched.join(", ")}.</p>}
-      <VizBoard sections={[factsSection(family === "tr4" ? `What it costs on ${C}` : `${C} facts for this service`, rows, d.price ? [] : [`Our price for this service on ${C} is set in the proposal. The form below asks for a budget range so the proposal fits it.`]), ...safe.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection)]} />
+      <VizBoard sections={[factsSection(family === "tr4" ? `What it costs on ${C}` : `${C} facts for this service`, rows, d.price ? [] : [`Our price for this service on ${C} is set in the proposal. The form below asks for a budget range so the proposal fits it.`]), ...safe.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection), servicesSection(s.services)]} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal for {C}</h2>
         {safe.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}

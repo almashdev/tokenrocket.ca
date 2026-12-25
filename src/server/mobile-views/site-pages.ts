@@ -4,6 +4,8 @@ import type { Block, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { htmlBlocks, longDate, mdBlocks } from './site-text.ts';
 import type { PublicCase } from '../case-studies.ts';
 import { figureText, numText, sourceText } from '../../features/account/reports.ts';
+import { CREATOR_RATES, costFaq, inText, priceFrom } from '../../features/site/costs.ts';
+import { SERVICES_H1, serviceLinks, servicesHeading, servicesLine } from '../../features/site/services.ts';
 import { GENERAL_FAQ } from '../../features/site/faq.ts';
 import { planOf, type Plan } from '../../features/tools/plan.ts';
 import { cases, list as settingList, operatedBy, options, publicReviews, setting, team, telegramUrl, type CaseCard, type Legal, type PublicReviews, type Service, type SiteData } from '../../lib/site-types.ts';
@@ -66,7 +68,7 @@ export const LAUNCH_TRACK = ['Strategy', 'Community', 'Launch', 'Orbit'];
 const formatNumber = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(0)}m` : n >= 1000 ? `${(n / 1000).toFixed(0)}k` : String(n));
 /** The website's footer: its links, the compliance note and the copyright line. */
 const footer = (s: SiteData): Block[] => [
-  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Playbooks', '/playbooks'], ['Crypto by coin', '/crypto'], ['Places', '/in'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
+  { t: 'chips', items: [['Services', '/services'], ['Start a project', '/contact'], ['About', '/about'], ['How we work', '/how-we-work'], ['Free planning tools', '/tools'], ['FAQ', '/faq'], ['Client guide', '/guide'], ['Playbooks', '/playbooks'], ['Compare', '/compare'], ['Crypto by coin', '/crypto'], ['Places', '/in'], ['Client sign-in', '/account/sign-in'], ['Careers', '/careers'], ['Cancellation policy', '/cancellation-policy'], ['Privacy Policy', '/privacy'], ['Terms of Use', '/terms'], ['Notes', '/notes'], ...(telegramUrl(s) ? [['Telegram', telegramUrl(s)!]] : [])].map(([label, to]) => ({ label: label!, to: to! })) },
   ...(setting(s, 'compliance.footer_note') ? [{ t: 'quiet', text: setting(s, 'compliance.footer_note') } as Block] : []),
   { t: 'quiet', text: `\u00a9 ${new Date().getFullYear()} ${setting(s, 'brand.legal_name') || 'TokenRocket'}. All rights reserved.` }
 ];
@@ -79,7 +81,7 @@ export function homeDoc(s: SiteData): ViewDoc {
     enquiryForm(s), ...formEnd(s)
   ];
   return doc('', '/', [
-    kicker('Web3 Growth Agency'), { t: 'h1', text: 'Launch Your Crypto Project Into Orbit' },
+    kicker('Web3 Marketing Agency'), { t: 'h1', text: 'Launch Your Crypto Project Into Orbit' },
     { t: 'p', text: 'Marketing, community growth, and launch strategy for Web3 projects. No fluff. No guesswork.' },
     link('Start a Project', '/contact', 'primary'), link('Explore Services', '/services'),
     { t: 'quiet', text: LAUNCH_TRACK.join(' · ') },
@@ -102,9 +104,9 @@ export function homeDoc(s: SiteData): ViewDoc {
 // ---- services -------------------------------------------------------------------------------------------------------------
 const serviceCard = (v: Pick<Service, 'slug' | 'title' | 'summary' | 'outcome'>): Block => ({ t: 'card', to: `/services/${v.slug}`, blocks: [{ t: 'h3', text: v.title }, { t: 'quiet', text: v.summary }, { t: 'p', text: v.outcome }] });
 export function servicesDoc(s: SiteData): ViewDoc {
-  return doc('Everything You Need To Launch & Scale', '/services', [
+  return doc(SERVICES_H1, '/services', [
     kicker('Services'),
-    { t: 'p', text: 'Six services, used alone or together. Each one follows the same four steps: discovery, strategy, execution and scale.' },
+    { t: 'p', text: servicesLine(s.services) },
     ...s.services.map(serviceCard),
     { t: 'p', text: 'Not sure which fits? Tell us about your project and we will recommend a starting point.' }, link('Tell us about your project', '/contact', 'primary')
   ]);
@@ -129,17 +131,17 @@ export function caseStudyDoc(c: PublicCase): ViewDoc {
     { t: 'quiet', text: "The client approved this text. Results differ from project to project, and nothing here is about a token's price or value." }, link('Start a project', '/contact', 'primary')]);
 }
 export function serviceDoc(s: SiteData, v: Service, spokes: Array<{ path: string; label: string }>): ViewDoc {
-  const bands = options(s, 'form.budget_bands');
+  const from = priceFrom(s, v.slug), costs = costFaq(s, v);
   return doc(v.title, `/services/${v.slug}`, [
     kicker('Service'),
     { t: 'p', text: v.summary }, { t: 'quiet', text: v.intro },
     { t: 'h2', text: 'What is included' }, { t: 'list', items: v.includes.map((x, i) => ({ id: String(i), title: x })) },
     { t: 'h2', text: 'How it runs' }, { t: 'steps', items: v.steps },
-    { t: 'h2', text: 'Pricing' },
-    { t: 'p', text: `Every engagement is scoped to the project, so there is no fixed price list. The enquiry form asks for a budget range${bands.length ? ` (${bands.map((b) => b.label).join(', ')} USD)` : ''} and the proposal is built to fit it.` },
-    { t: 'h2', text: `Questions about ${v.title.toLowerCase()}` }, { t: 'faq', items: v.faq },
+    { t: 'h2', text: `What ${inText(v.title)} costs` },
+    ...(from ? [{ t: 'kv', rows: [['Packages start from', from]] } as Block] : []), { t: 'faq', items: costs.map(({ q, a }) => ({ q, a })) }, ...(costs.some((c) => c.source) ? [link(`Source: ${CREATOR_RATES.publisher}, ${CREATOR_RATES.title}`, CREATOR_RATES.url)] : []),
+    { t: 'h2', text: `Questions about ${inText(v.title)}` }, { t: 'faq', items: v.faq },
     ...proof(s),
-    { t: 'h2', text: `Request a proposal for ${v.title.toLowerCase()}` }, link('Request a proposal', `/contact?service=${v.slug}`, 'primary'),
+    { t: 'h2', text: `Request a proposal for ${inText(v.title)}` }, link('Request a proposal', `/contact?service=${v.slug}`, 'primary'),
     ...(spokes.length ? [{ t: 'h2', text: `${v.title} by chain` } as Block, { t: 'chips', items: spokes.map((o) => ({ label: o.label, to: o.path })) } as Block] : []),
     { t: 'list', title: 'Read before you decide', items: playbooksForService(v.slug).slice(0, 4).map((p) => ({ id: p.slug, title: p.title, detail: p.description, to: playbookPath(p.slug) })) },
     { t: 'h2', text: 'Related services' }, { t: 'chips', items: s.services.filter((x) => x.slug !== v.slug).map((o) => ({ label: o.title, to: `/services/${o.slug}` })) }
@@ -162,7 +164,7 @@ export function personDoc(s: SiteData, d: PersonalPageData, photo: string | null
 export function aboutDoc(s: SiteData): ViewDoc {
   return doc('About TokenRocket', '/about', [
     kicker('About'),
-    { t: 'p', text: 'TokenRocket is a Web3 growth agency. We help crypto teams launch properly and keep growing after the launch: the strategy, the community, the creators and the campaigns, run as one plan.' },
+    { t: 'p', text: 'TokenRocket is a Web3 marketing agency. We help crypto teams launch properly and keep growing after the launch: the strategy, the community, the creators and the campaigns, run as one plan.' },
     { t: 'h2', text: 'What we do' }, { t: 'list', items: s.services.map((v) => ({ id: v.slug, title: v.title, detail: v.summary, to: `/services/${v.slug}` })) },
     { t: 'h2', text: 'How we work' },
     { t: 'p', text: 'Every project starts with your stage, your budget range and your timeline. We send a proposal that fits them, with what we will do, in what order and how we measure it. No hype we cannot back up, no bought followers and no promises about token prices.' },
@@ -269,7 +271,7 @@ export function moreDoc(work: Array<[string, string]> = []): ViewDoc {
   const r = (id: string, title: string, to: string, detail?: string) => ({ id, title, to, detail });
   return doc('More', '/more', [
     { t: 'list', title: 'Talk to us', items: [r('contact', 'Start a project', '/contact', 'Tell us about your project'), r('chat', 'Live chat', '/chat', 'Ask a question now'), r('search', 'Search the site', '/search')] },
-    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), r('playbooks', 'Playbooks', '/playbooks', 'Launch, community and campaign guides'), r('crypto', 'Crypto by coin', '/crypto'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
+    { t: 'list', title: 'About TokenRocket', items: [r('about', 'About', '/about'), r('how', 'How we work', '/how-we-work'), r('tools', 'Free planning tools', '/tools', 'Readiness check, launch timeline, unlock schedule'), r('guide', 'Client guide', '/guide'), r('playbooks', 'Playbooks', '/playbooks', 'Launch, community and campaign guides'), r('compare', 'Compare', '/compare', 'Chains, services, routes and platforms'), r('crypto', 'Crypto by coin', '/crypto'), ...work.map(([t, to]) => r(to, t, to)), r('faq', 'FAQ', '/faq'), r('careers', 'Careers', '/careers'), r('in', 'Places', '/in', 'Services by country')] },
     { t: 'list', title: 'Legal', items: [r('cancel', 'Cancellation policy', '/cancellation-policy'), r('privacy', 'Privacy Policy', '/privacy'), r('terms', 'Terms of Use', '/terms')] },
     { t: 'list', title: 'Your account', items: [r('sign-in', 'Sign in', '/account/sign-in', 'Follow your project, proposals and invoices')] }
   ]);
@@ -355,6 +357,7 @@ export function playbookDoc(p: Playbook, s: SiteData): ViewDoc {
     ...faqBlock(p.faq, 'Questions'),
     link('Start a project', '/contact', 'primary'),
     ...links('Services that cover this work', p.services.filter((x) => known.has(`/services/${x}`)).map((x) => [known.get(`/services/${x}`)!, `/services/${x}`])),
+    ...links(servicesHeading(s.services), serviceLinks(s.services).map((x) => [x.label, x.href])),
     ...links('Free tools', p.tools.filter((x) => known.has(x)).map((x) => [known.get(x)!, x])),
     ...links('Coins', p.coins.map((x) => coinBySlug(x)).filter((c) => !!c).map((c) => [`${c!.name} (${c!.symbol})`, `/crypto/${c!.slug}`])),
     ...links('Read next', p.next.map((n) => playbookBySlug(n)).filter((n) => !!n).map((n) => [n!.title, playbookPath(n!.slug)])),

@@ -16,7 +16,7 @@ export function searchItems(s: Pick<SiteData, 'services' | 'case_studies' | 'rev
   const doors: Item[] = [
     { t: 'Client sign in', s: 'Follow your project, proposals and invoices', h: '/account/sign-in', g: 'portals', w: 'login log in account portal client' }
   ];
-  const items = [{ t: 'Home', s: 'TokenRocket Web3 growth agency', h: '/', g: 'pages' } as Item, ...services, ...pages, ...books, ...doors];
+  const items = [{ t: 'Home', s: 'TokenRocket Web3 marketing agency', h: '/', g: 'pages' } as Item, ...services, ...pages, ...books, ...doors];
   const bad = checkItems(items, GROUPS);
   if (bad.length) throw new Error(`search list: ${bad.join('; ')}`);
   return items;

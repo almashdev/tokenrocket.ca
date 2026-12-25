@@ -22,12 +22,13 @@ export default async function AdminHome() {
   const me = await requireStaff(true), read = <T,>(name: string, p: Record<string, unknown> = {}) => settled(door<T>("admin_read", name, p), name), staff = <T,>(name: string, p: Record<string, unknown> = {}) => settled(door<T>("staff_read", name, p), name)
   const all = await Promise.all([staff<Money>("money"), read<Health>("health"), settled(rpc<HealStatus>("heal_status", { p_by: me.id }), "heal"), staff<{ counts: Record<string, number> }>("reviews"), staff<{ counts: Record<string, number> }>("bug_reports", { limit: 1 }),
     staff<{ counts: Record<string, number> }>("social"), read<{ rows: Array<{ delete_asked_at: string | null; closed_at: string | null }> }>("clients", { limit: 200 }), staff<{ rows: Array<{ asks: number }> }>("projects", { status: "now", limit: 200 }),
-    read<{ wallets: Array<{ active: boolean }> }>("wallets"), read<{ items: Array<{ active: boolean }> }>("prices"), read<{ rows: SettingRow[] }>("settings"), staff<{ site: SiteAlert[] }>("alerts", { limit: 1 })])
-  const [mr, hr, healr, rev, bug, soc, cli, pro, wal, pri, set, ale] = all
+    read<{ wallets: Array<{ active: boolean }> }>("wallets"), read<{ items: Array<{ active: boolean }> }>("prices"), read<{ rows: SettingRow[] }>("settings"), staff<{ site: SiteAlert[] }>("alerts", { limit: 1 }), read<{ chains: Array<{ delivers: boolean }>; prices: unknown[] }>("seo_pages")])
+  const [mr, hr, healr, rev, bug, soc, cli, pro, wal, pri, set, ale, seo] = all
   const m = mr.value, h = hr.value, heal = healr.value, alerts = ale.value, wallets = wal.value, prices = pri.value
   const todo = decisionsFor({ money: m, reviews: rev.value?.counts, bugs: bug.value?.counts, drafts: soc.value?.counts.draft, closing: cli.value?.rows.filter((c) => c.delete_asked_at && !c.closed_at).length,
     asks: pro.value?.rows.filter((p) => p.asks > 0).length, failed_emails: h?.outbox_failed, escalated: heal?.counts.escalated })
-  const setup = setupFor({ settings: Object.fromEntries((set.value?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h ? Boolean(h.gsc?.status === "connected") : null })
+  const setup = setupFor({ settings: Object.fromEntries((set.value?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h ? Boolean(h.gsc?.status === "connected") : null,
+    chains: seo.value ? seo.value.chains.filter((c) => c.delivers).length : null, seo_prices: seo.value ? seo.value.prices.length : null })
   const owed = (cur: string) => (m?.aging ?? []).filter((a) => a.currency === cur).reduce((n, a) => n + a.cents, 0)
   const currencies = [...new Set([...(m?.received ?? []), ...(m?.aging ?? [])].map((x) => x.currency))]
   return (<>
@@ -35,7 +36,7 @@ export default async function AdminHome() {
     {all.some((x) => !x.ok) && <Failed>Some of this page could not load just now. Reload it in a moment.</Failed>}
     {alerts?.site.map((a) => <Failed key={a.id}><strong>{a.title}.</strong> {a.detail} {a.url && <Link href={a.url} className="underline">Open</Link>}</Failed>)}
     <Card title="Needs your decision"><Needs rows={todo} none={<>Nothing waits for a decision. <Link href="/staff" className="underline text-white">Today</Link> shows what the team is on.</>} /></Card>
-    {setup.length > 0 && <Card title="Still to set up"><ul className="divide-y divide-white/10">{setup.map((s) => <li key={s.href}><Link href={s.href} className="block py-3 hover:bg-white/5"><span className="font-sans font-semibold text-white underline">{s.label}</span><span className="block text-sm font-mono text-white/70">{s.why}</span></Link></li>)}</ul></Card>}
+    {setup.length > 0 && <Card title="Still to set up"><ul className="divide-y divide-white/10">{setup.map((s) => <li key={s.label}><Link href={s.href} className="block py-3 hover:bg-white/5"><span className="font-sans font-semibold text-white underline">{s.label}</span><span className="block text-sm font-mono text-white/70">{s.why}</span></Link></li>)}</ul></Card>}
     {m && <Card title="Money" action={<Link href="/staff/money" className="text-sm font-mono underline text-white/80">Open Money</Link>}>
       {currencies.length ? <Table head={["Currency", "In this month", "In this year", "Still owed"]} rows={currencies.map((c) => { const r = m.received.find((x) => x.currency === c); return [c.toUpperCase(), money(r?.month_cents ?? 0, c), money(r?.year_cents ?? 0, c), money(owed(c), c)] })} /> : <Empty>No payment has come in and nothing is owed yet.</Empty>}
       <p className="text-sm font-mono text-white/70">{m.open_invoices} open {m.open_invoices === 1 ? "invoice" : "invoices"}, {m.overdue_invoices} overdue. Books closed through {m.last_close ?? "no month yet"}.</p></Card>}

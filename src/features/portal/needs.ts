@@ -45,7 +45,7 @@ export function decisionsFor(d: AdminIn): Need[] {
   ])
 }
 
-export interface SetupIn { settings: Record<string, unknown>; wallets: number | null; prices: number | null; gsc: boolean | null }
+export interface SetupIn { settings: Record<string, unknown>; wallets: number | null; prices: number | null; gsc: boolean | null; chains?: number | null; seo_prices?: number | null }
 /** What still stops a part of the business, with where to fill it in. */
 export function setupFor(d: SetupIn): Array<{ label: string; why: string; href: string }> {
   const blank = (k: string) => k in d.settings && String(d.settings[k] ?? "").trim() === ""
@@ -55,6 +55,8 @@ export function setupFor(d: SetupIn): Array<{ label: string; why: string; href: 
     blank("ledger.usd_cad") ? { label: "Set the US to Canadian dollar rate", why: "US dollar payments are not booked without it.", href: "/admin/settings?section=accounting#s-ledger.usd_cad" } : null,
     blank("brand.legal_name") ? { label: "Add the legal name", why: "The footer and emails leave it out until then.", href: "/admin/settings?section=business#s-brand.legal_name" } : null,
     blank("brand.mailing_address") ? { label: "Add the mailing address", why: "Marketing email stays off until then.", href: "/admin/settings?section=business#s-brand.mailing_address" } : null,
+    d.chains === 0 ? { label: "Turn on the chains you deliver on", why: "Search pages for each chain stay hidden from Google until then.", href: "/admin/seo/pages" } : null,
+    d.seo_prices === 0 ? { label: "Set starting prices for the search pages", why: "A cost page is not shown in Google without your own price.", href: "/admin/seo/pages" } : null,
     d.gsc === false ? { label: "Connect Search Console", why: "It shows what people search to find us.", href: "/admin/seo" } : null
   ].filter((x) => x !== null)
 }

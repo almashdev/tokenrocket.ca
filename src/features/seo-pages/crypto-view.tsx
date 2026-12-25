@@ -15,6 +15,7 @@ import { PLAYBOOKS, playbookForReason, playbookPath, playbooksForService } from 
 import { seoSitemap } from "@/server/seo-pages"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
+import { servicesSection } from "@/features/site/services"
 import { factsSection, linkSection, textSection } from "./viz"
 
 // The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Indexable only
@@ -53,7 +54,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
     <InnerPage title={h1} kicker={reason ? "Crypto marketing" : "Coin"} crumbs={crumbs}>
       <JsonLd json={pageGraph({ path: x.path, trail: crumbs as never, nodes: [reason && svc ? serviceNode({ name: h1, path: x.path, description }) : null, t.faq.length >= 3 ? faq(t.faq.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
       {blocks.filter((b) => b.id === "intro").map((b) => <div key={b.id} className="space-y-3">{b.paragraphs.map((p, i) => <p key={i} className={i === 0 ? "text-lg text-white/80 font-mono leading-relaxed" : "text-white/70 font-mono leading-relaxed"}>{p}</p>)}</div>)}
-      <VizBoard sections={[factsSection(`${coin.name} in the open token lists`, coinRows(coin), ["Source: the open token lists (CoinGecko ids). We show no price, rank or market figure."]), ...blocks.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection)]} />
+      <VizBoard sections={[factsSection(`${coin.name} in the open token lists`, coinRows(coin), ["Source: the open token lists (CoinGecko ids). We show no price, rank or market figure."]), ...blocks.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection), servicesSection(s.services)]} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal</h2>
         {blocks.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}

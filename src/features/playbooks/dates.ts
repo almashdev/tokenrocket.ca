@@ -9,6 +9,7 @@ export const DATES: Record<string, PlaybookDate> = {
   'smart-contract-audit-preparation': { published: '2026-12-24', updated: '2026-12-24', hash: 'be84c35e012785bf' },
   'run-a-safe-crypto-community': { published: '2026-12-24', updated: '2026-12-24', hash: 'cfdcadf2ccad2caa' },
   'quests-and-sybil-accounts': { published: '2026-12-24', updated: '2026-12-24', hash: '5466abc4a7fe3186' },
+  'zealy-vs-galxe': { published: '2026-12-25', updated: '2026-12-25', hash: 'c1d8d5e148869e9f' },
   'plan-an-airdrop': { published: '2026-12-24', updated: '2026-12-24', hash: 'bba11902adfb6bc5' },
   'retention-after-launch': { published: '2026-12-24', updated: '2026-12-24', hash: 'd12898a509983f1d' },
   'kol-campaigns-and-disclosure': { published: '2026-12-24', updated: '2026-12-24', hash: '8ad8aae5852a9da1' },

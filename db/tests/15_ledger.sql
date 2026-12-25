@@ -37,7 +37,7 @@ select test.ok('the failure is one to-do for Finance', exists (select 1 from app
 update app.setting set value = '"1.5"' where key = 'ledger.usd_cad';
 update app.todo set done_at = now() where kind = 'ledger_failed';
 select test.eq('with the rate set the payment posts', (app.ledger_sweep(100) ->> 'posted')::int >= 1, true);
-select test.eq('the payment is in the books in CAD at the rate (50.00 USD at 1.5)', (select sum(l.debit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'pay:' || :'pay' and l.account_code = '1010'), 7500::bigint);
+select test.eq('the payment is in the books in CAD at the rate (50.00 USD at 1.5)', (select sum(l.debit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'pay:' || :'pay' and l.account_code = '1100'), 7500::bigint);
 select test.ok('the entry pays for its invoice: tax to 2100, the rest to 4010', (select sum(credit_cents) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'pay:' || :'pay' and l.account_code in ('2100', '4010')) = 7500);
 select test.eq('the sweep posts it once', (select count(*) from app.journal where source_key = 'pay:' || :'pay'), 1::bigint);
 select test.eq('it is dated on the Toronto day', (select posted_on from app.journal where source_key = 'pay:' || :'pay'), (select (created_at at time zone 'America/Toronto')::date from app.payment where id = :'pay'));
@@ -46,7 +46,7 @@ select test.eq('it is dated on the Toronto day', (select posted_on from app.jour
 insert into app.payment (reference, party_id, kind, amount_cents, currency, asset_code, chain, amount_units, tx_hash, to_address, parent_id, recorded_by)
   select reference, party_id, 'refund', 2000, currency, asset_code, chain, 20000, lower(repeat('d2', 32)), 'bc1qtestaddress0000000000000000000000000', id, :'fin' from app.payment where id = :'pay';
 select test.eq('the refund posts', (app.ledger_sweep(100) ->> 'posted')::int, 1);
-select test.eq('it gives back 20.00 USD at the rate (30.00 CAD) from the cash account', (select sum(l.credit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.kind = 'refund' and l.account_code = '1010'), 3000::bigint);
+select test.eq('it gives back 20.00 USD at the rate (30.00 CAD) from the cash account', (select sum(l.credit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.kind = 'refund' and j.ref = :'invno' and l.account_code = '1100'), 3000::bigint);
 select test.eq('the books still balance', (select sum(debit_cents) - sum(credit_cents) from app.journal_line), 0::numeric);
 
 -- a month closes only when nothing is stuck; an Admin reaches the period and entry doors

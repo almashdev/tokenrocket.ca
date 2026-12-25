@@ -1,6 +1,6 @@
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Said } from "@/features/account/ui"
 import { longWhen } from "@/lib/dates"
-import { deleteAsk } from "@/server/actions/client"
+import { deleteAsk, signOutEverywhere } from "@/server/actions/client"
 import { deleteState } from "@/server/mobile-views/account-delete"
 import { requireClient } from "@/server/client-session"
 
@@ -19,6 +19,10 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         <label className="space-y-1 font-mono text-sm text-white/80"><span>Second contact email</span><input name="second_email" type="email" defaultValue={c.second_email ?? ""} className={INPUT} /></label>
         <div className="sm:col-span-2"><button data-bm="primary" className={BTN}>Save profile</button></div>
       </Act>
+    </section>
+    <section className={BOX} aria-labelledby="out"><h2 id="out" className={H2}>Sign out everywhere</h2>
+      <p className="font-mono text-sm text-white/80">Lost a phone, or used a shared computer? This signs you out on every device, here too. You sign in again with a new emailed link.</p>
+      <form action={signOutEverywhere}><button data-bm="ghost" className={BTN_QUIET}>Sign out on every device</button></form>
     </section>
     <section className={BOX} aria-labelledby="del"><h2 id="del" className={H2}>Delete my account</h2>
       <p className="font-mono text-sm text-white/80">We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.</p>

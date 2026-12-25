@@ -54,12 +54,12 @@ test('updates and rewards: lists with empty states, a copyable link', () => {
 
 test('profile: the details form, then Delete my account (typed DELETE) or the reason it cannot yet', () => {
   const d = B.profileDoc(me, { blocker: null, email: me.email, sent_at: null, minutes: 20 });
-  assert.deepEqual(acts(d), ['profile', 'delete_begin']);
+  assert.deepEqual(acts(d), ['profile', 'sign_out_all', 'delete_begin']);
   const f = flat(d).find((b) => b.t === 'form' && b.submit.act === 'delete_begin') as Extract<Block, { t: 'form' }>;
   assert.equal(f.fields[0]!.label, 'Type DELETE to confirm');
   assert.equal(f.submit.kind, 'danger');
   const blocked = B.profileDoc(me, { blocker: 'You have an unpaid invoice.', email: me.email, sent_at: null, minutes: 20 });
-  assert.deepEqual(acts(blocked), ['profile']);
+  assert.deepEqual(acts(blocked), ['profile', 'sign_out_all']);
   assert.ok(text(blocked).includes('You have an unpaid invoice.'));
   assert.ok(text(B.profileDoc(me, { blocker: null, email: me.email, sent_at: '2026-12-07T15:00:00Z', minutes: 20 })).includes('Email me a new link'));
   const del = B.deleteDoc();

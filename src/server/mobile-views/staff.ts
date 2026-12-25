@@ -133,7 +133,7 @@ staff('/staff/leads/origins', async (c) => {
 }, { lead_merge: act('lead_merge') });
 staff('/staff/leads/:id', async (c) => {
   const l = await read<V.Lead | null>(c, 'lead', { id: uuid(c) });
-  return l ? V.lead(l) : refuse('not_found', 'That lead was not found.', 404);
+  return l ? V.lead(l, me(c).role) : refuse('not_found', 'That lead was not found.', 404);
 }, {
   ...leadActs, lead_release: act('lead_release'), lead_hold: act('lead_hold', { ints: ['minutes'] }), lead_phone_ask: act('lead_phone_ask'),
   lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
@@ -143,7 +143,7 @@ staff('/staff/live', async (c) => V.live(await read(c, 'live')));
 staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
-staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), file: staffFile });
+staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
 staff('/staff/projects', async (c) => {
   const s = c.query.get('status') ?? '';
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };

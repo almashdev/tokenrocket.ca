@@ -12,6 +12,8 @@ import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { waitWords } from '../../features/portal/wait.ts';
+import { canClaim } from '../../features/portal/lead-claim.ts';
+import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
@@ -298,7 +300,7 @@ export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine'
     ...(r.rows.length ? r.rows.map((l) => card([{ t: 'h3', text: leadTitle(l) },
       { t: 'badges', items: [intent(l.intent_level, l.intent_score), { text: l.status, tone: l.status === 'won' ? 'ok' : undefined }] },
       kv([['Contact', [l.name, l.email ?? l.phone].filter(Boolean).join(', ')], ['Stage', l.stage], ['Budget', l.budget_band], ['Received', when(l.created_at)], ['Owner', l.owner_id ? (l.mine ? 'You' : l.owner_name) : 'Open pool']]),
-      l.owner_id ? null : btn(a('lead_claim', 'Claim', { id: l.id }, 'primary'))], `/staff/leads/${l.id}`))
+      l.owner_id || !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim', { id: l.id }, 'primary'))], `/staff/leads/${l.id}`))
       : [{ t: 'quiet', text: tab === 'pool' ? 'The pool is empty. New enquiries land here first.' : 'No leads in this list yet.' } as Block])
   ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat(role === 'admin' || role === 'sales' ? [{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }] : []) });
 }
@@ -307,7 +309,7 @@ export interface Lead extends LeadRow { telegram: string | null; form: string; c
   message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
   enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan?: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
 export const LEAD_STATUSES = ['contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-export function lead(l: Lead): ViewDoc {
+export function lead(l: Lead, role = 'admin'): ViewDoc {
   const id = l.id;
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? '');
   const facts: Array<[string, unknown]> = [['Name', l.name], ['Email', l.email], ['Phone', l.phone], ['Telegram', l.telegram], ['Stage', l.stage], ['Budget', l.budget_band], ['Chain', l.chain], ['Launch date', l.launch_date], ['Timeline', l.timeline],
@@ -316,7 +318,7 @@ export function lead(l: Lead): ViewDoc {
   return doc(leadTitle(l), `/staff/leads/${id}`, [
     { t: 'badges', items: [{ text: l.status, tone: l.status === 'won' ? 'ok' : undefined }, intent(l.intent_level, l.intent_score)] },
     section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ''}.` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${when(l.first_reply_at)}` : ''}.`.replaceAll('m..', 'm.') },
-      l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
+      l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
@@ -396,6 +398,7 @@ export interface Pay { rows: Array<{ id: string; created_at: string; reference: 
   open: Array<{ id: string; number: string; label: string; project_id: string; client_name: string; total_cents: number; paid_cents: number; currency: string; due_on: string; overdue: boolean; chase_count: number }>
   unmatched: Array<{ id: string; chain: string; asset_code: string; amount: string; tx_hash: string; to_address: string; from_address: string | null; status: string; at: string }>
   watching: Array<{ id: string; invoice: string; project_id: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
+  extras: Extra[]
   wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>; totals: Record<string, number> | null }
 export function payments(p: Pay): ViewDoc {
   return doc('Payments', '/staff/payments', [btn(a('file', 'Download payments (CSV)', { kind: 'payments' })),
@@ -405,6 +408,10 @@ export function payments(p: Pay): ViewDoc {
         t.status === 'confirmed' ? form(`link-${t.id}`, [sel('invoice_id', 'Invoice', p.open.map((i): [string, string] => [i.id, `${i.number} ${i.client_name}`]), p.open[0]?.id), txt('amount', 'Worth, in the invoice currency', { kind: 'number', required: true })], a('crypto_transfer_link', 'Link', { transfer_id: t.id }))
           : { t: 'quiet', text: 'Wait until the transfer is confirmed.' },
         form(`ignore-${t.id}`, [txt('note', 'Why it is not ours')], a('crypto_transfer_ignore', 'Ignore', { transfer_id: t.id }))]))])] : []),
+    ...(p.extras.length ? [section('Extra money to settle', [{ t: 'quiet', text: EXTRA_HELP },
+      ...p.extras.map((x): Block => card([{ t: 'h3', text: `${x.amount} extra on ${x.invoice}` }, kv([['Client', x.client_name], ['Worth', money(x.cents, x.currency)], ['Network', chainName(x.chain)]]),
+        x.invoices.length ? form(`credit-${x.id}`, [sel('invoice_id', 'Invoice', x.invoices.map((i): [string, string] => [i.id, i.number]), x.invoices[0]!.id)], a('crypto_extra_settle', 'Credit it', { quote_id: x.id, how: 'credited' })) : null,
+        !x.can_return ? { t: 'quiet', text: EXTRA_ADMIN } : form(`return-${x.id}`, [txt('to_address', "The client's address", { required: true }), txt('tx_hash', 'Hash of your transfer', { required: true })], a('crypto_extra_settle', 'Mark sent back', { quote_id: x.id, how: 'returned' }))]))])] : []),
     section('Being paid now', [list(p.watching.map((w) => ({ id: w.id, title: `${w.invoice} ${w.client_name}`, detail: `Asked ${w.amount}, received ${w.received}, held until ${when(w.expires_at)}`, badge: { text: `${w.status}${w.late ? ', late' : ''}`, tone: ['underpaid', 'overpaid'].includes(w.status) ? 'bad' as Tone : w.status === 'seen' ? 'warn' as Tone : undefined }, to: `/staff/projects/${w.project_id}` })), 'No payment on its way.')]),
     section('Open invoices', [list(p.open.map((i) => ({ id: i.id, title: `${i.number} ${i.client_name}`, detail: `${i.label}. Due ${i.due_on}. Reminders ${i.chase_count}`, trailing: money(i.total_cents - i.paid_cents, i.currency), ...(i.overdue ? { badge: { text: 'overdue', tone: 'bad' as Tone } } : {}), to: `/staff/projects/${i.project_id}` })), 'Every invoice is paid.')]),
     section('Payments and refunds', [list(p.rows.map((y) => ({ id: y.id, title: `${y.reference}${y.client_name ? ` ${y.client_name}` : ''}`,

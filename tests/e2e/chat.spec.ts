@@ -14,7 +14,7 @@ test('live chat: a visitor asks for a person, staff see it, take it and answer',
   const ctx = await browser.newContext();
   const staff = await ctx.newPage();
   // the first visit after a release opens What's new over the page, sooner or later than the click below: close it when it shows
-  await staff.addLocatorHandler(staff.getByTestId('whats-new'), () => staff.getByTestId('whats-new-dismiss').click());
+  await staff.addLocatorHandler(staff.getByTestId('whats-new'), async () => { await staff.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await staff.getByTestId('whats-new-dismiss').click(); });
   await signIn(staff, 'sales');
   await staff.goto('/staff/chat');
   await staff.getByRole('button', { name: /Waiting for a person/ }).first().click();

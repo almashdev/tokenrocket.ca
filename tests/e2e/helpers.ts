@@ -29,12 +29,16 @@ export async function signIn(page: Page, role: 'admin' | 'sales' | 'delivery' | 
   expect(r.status).toBe(204);
   await page.goto('/sso/start');
   await expect(page).toHaveURL(/\/staff$/);
+  await closeNews(page);
 }
 
 /** What's new opens by itself on a person's first visit: closed here, so it is not in the way of the next click. */
 export async function closeNews(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
-  if (await page.getByTestId('whats-new').isVisible()) await page.getByTestId('whats-new-dismiss').click();
+  if (await page.getByTestId('whats-new').isVisible()) {
+    await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    await page.getByTestId('whats-new-dismiss').click();
+  }
   await expect(page.getByTestId('whats-new')).toBeHidden();
 }
 

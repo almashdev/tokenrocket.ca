@@ -2,10 +2,19 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-25", date: "2026-12-25", summary: "Extra money has a place, and the guide and the academy cover the new pages.",
+    items: [
+      "Payments (Admin, Finance): money a client sent beyond an invoice is listed. Credit it to another invoice, or record the transfer that sent it back.",
+      "Referral rewards leave out tax and follow refunds.",
+      "A client gets reminders for an unpaid deposit once the statement of work is signed.",
+      "Leads: a won, lost or spam lead says Closed, and an Admin can open it again. Merging a lead a colleague holds needs them or an Admin.",
+      "The guide has a chapter on playbooks and planning tools, and the academy has nine new lessons. Sections you passed stay passed.",
+      "Admin home lists what is still to set up."
+    ] },
   { release: "p2026-12-24", date: "2026-12-24", summary: "The menu is grouped, and Today shows what needs you first.",
     items: [
       "Pages are in groups. On a phone your four daily pages are at the bottom and Menu opens the rest.",
-      "Press Ctrl+K or Find to jump to a page, a lead, a client, a project or an invoice.",
+      "Press Ctrl+K or Search to jump to a page, a lead, a client, a project or an invoice.",
       "Results reports: the delivery lead sends each client the week's figures, each with its source.",
       "Case studies: write one from a delivered project, send it to the client, and an Admin publishes it.",
       "My page (Sales): publish a page about you. Enquiries from it are your leads.",

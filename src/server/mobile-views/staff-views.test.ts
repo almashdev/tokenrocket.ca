@@ -84,6 +84,7 @@ test('guide', () => { const d = V.guide([{ portal: 'staff', title: 'Staff guide'
 test('leads and one lead', () => {
   assert.equal(V.leadsTab({ status: 'new' }), 'all');
   const d = V.leads({ rows: [lead], pool: 1 }, 'pool'); shape(d, '/staff/leads'); assert.deepEqual(acts(d), ['lead_claim']);
+  assert.deepEqual(acts(V.leads({ rows: [{ ...lead, status: 'lost' }], pool: 1 }, 'all', 'sales')), [], 'Sales does not claim a closed lead');
   const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
   shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_status', 'lead_note']);
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
@@ -100,8 +101,8 @@ test('notifications: switches become the comma lists the website sends', () => {
   assert.deepEqual(V.notifyParams({ 'email:leads': true, 'push:leads': false, 'email:other': true, frequency: 'daily', quiet_from: '', quiet_to: '7' }), { email_topics: 'leads,other', push_topics: '', frequency: 'daily', quiet_from: null, quiet_to: 7 });
 });
 test('payments', () => {
-  const d = V.payments({ rows: [], open: [], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
-  shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'crypto_transfer_link', 'crypto_transfer_ignore']);
+  const d = V.payments({ rows: [], open: [], extras: [{ id: 'q', invoice: 'TR-1-1', project_id: ID, client_name: 'Ada', chain: 'base', amount: '5 USDC', cents: 500, currency: 'usd', can_return: true, invoices: [{ id: ID, number: 'TR-1-2' }] }], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
+  shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'crypto_transfer_link', 'crypto_transfer_ignore', 'crypto_extra_settle', 'crypto_extra_settle']);
   assert.ok(text(d).includes('Download payments (CSV)'));
 });
 test('projects and one project', () => {

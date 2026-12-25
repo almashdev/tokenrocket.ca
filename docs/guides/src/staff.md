@@ -112,6 +112,7 @@ Won or lost | The client said yes or no.
 | --- | --- |
 | The email and phone show dots | You do not hold the lead. Press **Claim this lead**, or **Ask an Admin to show the number**. |
 | **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |
+| A lead in the list says Closed | It was won, lost or marked as spam. An Admin can open it again. |
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
 | A page shows an error | Reload the page once. If it stays, press **Report a bug** at the end of the page. |
 
@@ -205,12 +206,12 @@ Won or lost | The client said yes or no.
 6. To void an unpaid invoice, write why and press **Void**.
 7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask.
 8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
-9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client.
+9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
 10. When every invoice is settled, press **Close the project**.
 
 | Reminder | When |
 | --- | --- |
-| Overdue invoice email to the client | After the due date, then every 7 days, 3 at most (settings) |
+| Overdue invoice or deposit email to the client | After the due date, then every 7 days, 3 at most (settings) |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |
 
@@ -229,7 +230,7 @@ Won or lost | The client said yes or no.
 
 1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
 2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
-3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**.
+3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
 ## Tasks, unanswered and messages {#desks}
 > blurb: One list of what needs doing and who is waiting.
@@ -246,7 +247,7 @@ Won or lost | The client said yes or no.
 > blurb: Partners who send projects, and reviews of delivered ones.
 
 1. Open **Referrals**. Press **Add partner** to give a partner a link code. Share it as tokenrocket.ca/r/CODE. Each lead the link brings is counted.
-2. When a referred client has paid, Finance or an Admin presses **Record reward**. The reward is the partner's rate times what the client has paid.
+2. When a referred client has paid, Finance or an Admin presses **Record reward**. The reward is the partner's rate times what the client has paid, without tax and without refunds. A later refund lowers a reward that is not sent yet.
 3. Send the reward by hand, then write how and when under the reward and press **Mark sent**. The partner gets an email.
 4. When a project is delivered, press **Ask for a review** on the project or on **Reviews**. The client gets a link.
 5. A low rating makes an urgent task. An Admin presses **Publish** or **Hide** on each review.

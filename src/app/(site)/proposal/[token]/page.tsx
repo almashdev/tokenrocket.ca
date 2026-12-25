@@ -7,6 +7,7 @@ import { PayButton } from "@/features/pay/PayButton"
 import { rpc } from "@/lib/db/repo"
 import { isLinkToken, linkTokenHash } from "@/lib/link-token"
 import { longDate, money } from "@/lib/money"
+import { signByLine } from "@/lib/start-by"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Your proposal | TokenRocket", robots: { index: false, follow: false } }
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Your proposal | TokenRocket", robots
 interface Line { name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }
 interface View {
   number: string; project_name: string; status: string; live: boolean; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
-  expires_at: string | null; lines: Line[]; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
+  expires_at: string | null; start_by?: string | null; launch_on?: string | null; lines: Line[]; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
   project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; currency: string } | null; document_id: string | null } | null
 }
 const box = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-4"
@@ -33,6 +34,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
   const sow = agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null
   const accepted = v.status === "accepted", signed = !!v.project?.signed, dep = v.project?.deposit ?? null
   const step = v.project?.status === "cancelled" || (!accepted && !v.live) ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
+  const signBy = step === "sign" ? signByLine(v) : null
   return (
     <InnerPage title={`Proposal for ${v.project_name}`} kicker={`Reference ${v.number}`} crumbs={[["Home", "/"], ["Proposal"]]}>
       <ol className="grid grid-cols-3 gap-2 text-xs sm:text-sm font-mono" aria-label="Steps">
@@ -46,6 +48,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
         {([["Total", money(v.total_cents, v.currency)], ["Deposit to start", v.sow?.deposit ?? `${v.deposit_pct} percent`], ["Length", v.weeks ? `${v.weeks} weeks` : "See the milestones"], accepted ? ["Reference", v.number] : ["Open until", longDate(v.expires_at)]] as Array<[string, string]>)
           .map(([k, x]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><dt className="font-mono text-xs text-white/60">{k}</dt><dd className="font-sans font-bold text-white">{x}</dd></div>)}
       </dl>}
+      {signBy && <p role="status" data-testid="sign-by" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-4 font-mono text-sm text-white">{signBy}</p>}
       {step === "sign" && <p className="font-mono text-sm text-white/80">Read the plan and the statement of work, then sign at the end of this page. Nothing is charged when you sign. <a href="#sign" className="inline-flex items-center min-h-11 underline text-red-500">Go to the signature</a></p>}
 
       <section className={box} aria-labelledby="scope">

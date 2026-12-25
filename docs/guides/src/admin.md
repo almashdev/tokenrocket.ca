@@ -171,6 +171,7 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| Chase an unsigned proposal | 3 | Days before the work must start: the client gets a reminder, Sales a to-do and an alert |
 | Proposal open days | 7 | Days to accept before it closes |
 | Reminder days | 2 | When the one reminder goes |
 | Deposit percent | 50 | Taken after signing |

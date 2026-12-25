@@ -6,6 +6,7 @@ import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/ki
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import type { Visual } from '@almash/kit/learn';
 import { longDate, money } from '../../lib/money.ts';
+import { staffStartLine } from '../../lib/start-by.ts';
 import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
@@ -540,7 +541,7 @@ export function project(p: Project, role: string): ViewDoc {
 // ---- Proposal editor -----------------------------------------------------------------------------------------------------------
 export interface PriceItem { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null }
 export interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
-  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null
+  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; start_by?: string | null; launch_on?: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
 export interface Editor { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: PriceItem[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
@@ -548,7 +549,7 @@ export interface Editor { enquiry: { id: string; number: string; status: string;
 export const LINE_ROWS = 8, MS_ROWS = 6;
 export function proposal(e: Editor, id: string): ViewDoc {
   const live = e.proposals.find((p) => ['draft', 'sent', 'accepted'].includes(p.status)) ?? null;
-  const draft = live?.status === 'draft' ? live : null;
+  const draft = live?.status === 'draft' ? live : null, startLine = live ? staffStartLine(live) : null;
   const cur = draft?.currency ?? (e.defaults.canadian ? 'cad' : 'usd');
   const priceOpts: Array<[string, string]> = [['', 'Written line'], ...e.prices.map((p): [string, string] => [p.id, `${p.name} (${p.kind}${p.usd_cents ? `, ${money(p.usd_cents, 'usd')}` : ''}${p.cad_cents ? `, ${money(p.cad_cents, 'cad')}` : ''})`])];
   const old = e.proposals.filter((p) => ['expired', 'withdrawn'].includes(p.status));
@@ -556,6 +557,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
     section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), leadLink(e.enquiry.lead_id)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
       { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
+      startLine ? { t: 'note', tone: 'warn', text: startLine } : null,
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
       live.status === 'sent' ? form('withdraw', [txt('reason', 'Why (the client sees it)')], a('proposal_withdraw', 'Withdraw the proposal', { id: live.id }, 'danger', 'Withdraw this proposal?')) : null]) : null,
     !live || draft ? section(draft ? `Draft v${draft.version}` : 'Write the proposal', [

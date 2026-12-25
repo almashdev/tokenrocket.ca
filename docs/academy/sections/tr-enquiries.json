@@ -19,6 +19,9 @@
       "scenes": [
         {
           "caption": "Move an enquiry through new, reviewing, proposal, won, lost or cancelled, then press Save on its row."
+        },
+        {
+          "caption": "A sent proposal nobody signed near its start day opens a to-do for you. Write to the client, then close the to-do: that stops the alerts."
         }
       ]
     },

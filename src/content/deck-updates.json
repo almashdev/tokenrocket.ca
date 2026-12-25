@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-8",
+    "title": "Release 2.8: a proposal nobody signed is chased",
+    "date": "2026-12-25",
+    "summary": "A proposal that is not signed near the day the work must start is chased by itself.",
+    "points": [
+      "The client gets a reminder with the day, and one more on the day.",
+      "Sales get a To do and an alert that comes back until somebody takes it or the client signs.",
+      "The client's proposal page, the staff page and the app say the day."
+    ]
+  },
+  {
     "id": "r2-7",
     "title": "Release 2.7: To dos that close by themselves",
     "date": "2026-12-25",

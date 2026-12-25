@@ -35,6 +35,13 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'One reminder before it expires.',
     lines: [`Your proposal for ${name(d)} is open until ${longDate(d.expires_at)}. After that date we close it and the price and dates are no longer held.`],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)]], cta: ['Open my proposal', proposalUrl(d, c)], after: ['Need more time or a change? Reply to this email.'] }),
+  proposal_start_near: (d, c) => {
+    const by = longDate(d.start_by), launch = s(d.launch_on) ? longDate(d.launch_on) : '', what = d.accepted ? 'the statement of work' : 'your proposal';
+    return mail(d, c, { subject: d.late ? `Sign today to start ${short(name(d))} in time` : `Sign by ${by} to start ${short(name(d))} in time`, title: d.late ? 'The work should start now' : 'Your start day is near', preview: d.late ? 'Your signature is the next step.' : `Sign by ${by}.`,
+      lines: [d.late ? `Work on ${name(d)} should start now${launch ? `, so the plan has its time before your launch on ${launch}` : ''}. We wait for your signature on ${what}.` : `Work on ${name(d)} must start by ${by}${launch ? ` to have its planned time before your launch on ${launch}` : ''}. We wait for your signature on ${what}.`,
+        'Sign and pay the deposit on one page. Work starts once the deposit is paid.'],
+      facts: [['Reference', num(d)], ['Start by', by], ['Your launch', launch], ...(d.accepted ? [] : [['Open until', longDate(d.expires_at)] as [string, unknown]])], cta: ['Open and sign', proposalUrl(d, c)], after: ['Did your dates change? Reply to this email and we plan new ones.'] });
+  },
   proposal_expired: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} has closed`, title: 'Your proposal has closed', preview: 'Reply and we send a fresh one.',
     lines: [`Your proposal for ${name(d)} passed its date, so we have closed it.`, 'Still interested? Reply to this email and we send a fresh proposal with today\'s plan and dates.'], facts: [['Reference', num(d)]] }),
   proposal_withdrawn: (d, c) => mail(d, c, { subject: `We withdrew the proposal for ${short(name(d))}`, title: 'Proposal withdrawn', preview: 'A new one follows if the plan changes.',

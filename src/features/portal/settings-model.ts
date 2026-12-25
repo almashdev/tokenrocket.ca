@@ -54,6 +54,7 @@ const PLAIN: Record<string, Plain> = {
   "intent.per_service_score": { label: "Points for each service asked for", unit: "points", help: "Up to four services count." },
   "intent.return_visit_score": { label: "Points for coming back another day", unit: "points" },
   "proposals.valid_days": { label: "A proposal can be accepted for", unit: "days" },
+  "proposals.start_warn_days": { label: "Chase an unsigned proposal", unit: "days before the work must start", help: "The day comes from the client's launch day and the weeks in the proposal." },
   "proposals.reminder_days": { label: "Remind the client before it expires", unit: "days before" },
   "billing.deposit_pct": { label: "Deposit", unit: "percent of the price" },
   "billing.balance_due_days": { label: "An invoice is due after", unit: "days" },

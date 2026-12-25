@@ -26,6 +26,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_site_recovered` | staff | staff | A site alert clears | yes |
 | `proposal_ready` | client | transactional | Staff send a proposal for an enquiry | yes |
 | `proposal_reminder` | client | transactional | Two days before a sent proposal expires (setting) | yes |
+| `proposal_start_near` | client | transactional | A proposal is not signed near the day the work must start: once 3 days before (setting) and once on the day | yes |
 | `proposal_expired` | client | transactional | A proposal passes its date without being accepted | yes |
 | `proposal_withdrawn` | client | transactional | Staff withdraw a sent proposal | yes |
 | `proposal_accepted` | client | transactional | The client accepts a proposal (the project is booked) | yes |

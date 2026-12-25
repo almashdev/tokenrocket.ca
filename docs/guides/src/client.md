@@ -51,6 +51,8 @@ Scale | We keep what works going after launch.
 4. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
 5. A certified copy of what you signed is kept in your client account.
 
+> Good to know: if you gave us a launch day, the page says the day to sign by, so the work has its full time. We remind you when that day is near.
+
 > Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.
 
 ## Your client account {#account}
@@ -67,7 +69,7 @@ Scale | We keep what works going after launch.
 
 | You get an email, and the same update in your account, when | |
 | --- | --- |
-| Your proposal is ready, and once before it closes | You sign |
+| Your proposal is ready, its start day is near, and once before it closes | You sign |
 | You pick a coin (the amount and address) | We see your transfer, and when it is confirmed |
 | Less or more than asked arrives | The held amount expires before a transfer |
 | A milestone is done or ready for your approval | An invoice is issued, or past its due date |

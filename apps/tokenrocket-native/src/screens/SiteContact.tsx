@@ -37,6 +37,7 @@ export function SiteContact({ path }: { path: string }) {
         onAction={(id) => { const a = doc.pull?.find((x) => x.id === id); if (a?.to) go(a.to); }}
         onRefresh={load}
         header={err ? <View style={{ padding: space.l }}><Note kind="bad">You are offline. Showing the last answer.</Note></View> : null}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: space.xxl }}
       />
     </Frame>

@@ -21,7 +21,7 @@ import { go, navRef } from './src/nav';
 import { onSessionChange as onAccountChange } from './src/account-paths';
 import { onSessionChange as onStaffChange } from './src/staff-signin';
 import { screenFor } from './src/routes';
-import { sideWidth, touched } from './src/split';
+import { sideWidth, touched, underHomeBar } from './src/split';
 import { ViewScreen } from './src/ViewScreen';
 import { portalsFor } from './src/portals/shown';
 import { publicPortal } from './src/portals/public';
@@ -45,9 +45,9 @@ const PLAY = 'https://play.google.com/store/apps/details?id=ca.tokenrocket.app';
 const linking: LinkingOptions<Stack> = { prefixes: ['https://tokenrocket.ca', 'https://www.tokenrocket.ca', 'tokenrocket://', Linking.createURL('/')], getStateFromPath: (p) => linkState(p) };
 
 /** Keeps content clear of the notch, the status bar, the home indicator and the sides (a phone on its side, an iPhone Duo's edge). */
-function Safe({ children, top = true }: { children: ReactNode; top?: boolean }) {
+function Safe({ children, top = true, bottom = true }: { children: ReactNode; top?: boolean; bottom?: boolean }) {
   const { c } = useTheme(), i = useSafeAreaInsets();
-  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? i.top : 0, paddingBottom: i.bottom, paddingLeft: i.left, paddingRight: i.right }}>{children}</View>;
+  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? i.top : 0, paddingBottom: bottom ? i.bottom : 0, paddingLeft: i.left, paddingRight: i.right }}>{children}</View>;
 }
 
 function Shell({ roles }: { roles: string[] }) {
@@ -91,7 +91,7 @@ function Main({ roles }: { roles: string[] }) {
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
           : <Shell roles={roles} />)}</S.Screen>
-        <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
+        <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false} bottom={!underHomeBar(platform, path)}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>
   );

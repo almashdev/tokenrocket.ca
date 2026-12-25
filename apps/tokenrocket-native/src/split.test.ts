@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sideWidth } from './split.ts';
+import { sideWidth, underHomeBar } from './split.ts';
 
 const none = { left: 0, right: 0 };
 test('one column on a phone, a folded or half screen iPhone Duo and an upright iPad; two on an open iPhone Duo and a wide iPad', () => {
@@ -14,3 +14,8 @@ test('one column on a phone, a folded or half screen iPhone Duo and an upright i
   assert.equal(sideWidth(1376, none, 'staff'), 400);
 });
 test('the website portal keeps the whole width', () => assert.equal(sideWidth(1376, none, 'site'), 0));
+
+test('a scrolling page runs under the iPhone home bar; the chat, the home page and Android stay above it', () => {
+  for (const p of ['/faq', '/staff/leads?tab=mine', '/pay/x']) { assert.equal(underHomeBar('ios', p), true, p); assert.equal(underHomeBar('android', p), false, p); }
+  for (const p of ['/', '/chat', '/chat?from=faq']) assert.equal(underHomeBar('ios', p), false, p);
+});

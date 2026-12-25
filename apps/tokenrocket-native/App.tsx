@@ -47,7 +47,9 @@ function Safe({ children, top = true }: { children: ReactNode; top?: boolean }) 
 
 function Shell({ roles }: { roles: string[] }) {
   const [open] = useState(() => (at.portal ? { ...at, n: 1 } : undefined));
-  return <PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} />;
+  const { c } = useTheme(), i = useSafeAreaInsets();
+  // the shell keeps the page and the tabs inside the sides and the bottom itself, so the bar's colour reaches the screen's edges
+  return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: i.top }}><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} edges={i} /></View>;
 }
 /** One column, or the portal on the left and what is opened from it on the right (src/split.ts). The stack stays mounted either way. */
 function Columns({ side, roles, children }: { side: number; roles: string[]; children: ReactNode }) {
@@ -56,7 +58,7 @@ function Columns({ side, roles, children }: { side: number; roles: string[]; chi
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
       {side ? (
         <View onTouchStart={() => touched(true)} style={{ width: side + i.left, borderRightWidth: 1, borderColor: c.line }}>
-          <SafeAreaInsetsContext.Provider value={{ ...i, right: 0 }}><Safe><Shell roles={roles} /></Safe></SafeAreaInsetsContext.Provider>
+          <SafeAreaInsetsContext.Provider value={{ ...i, right: 0 }}><Shell roles={roles} /></SafeAreaInsetsContext.Provider>
         </View>) : null}
       <View key="stack" onTouchStart={() => touched(false)} style={{ flex: 1 }}>
         <SafeAreaInsetsContext.Provider value={side ? { ...i, left: 0 } : i}>{children}</SafeAreaInsetsContext.Provider>
@@ -80,7 +82,7 @@ function Main({ roles }: { roles: string[] }) {
       <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
-          : <Safe><Shell roles={roles} /></Safe>)}</S.Screen>
+          : <Shell roles={roles} />)}</S.Screen>
         <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>

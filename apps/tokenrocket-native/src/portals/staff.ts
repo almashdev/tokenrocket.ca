@@ -8,10 +8,10 @@ import { StaffMore } from '../screens/StaffMore';
 const page = (path: string) => () => createElement(StaffView, { path });
 export const staffPortal: Portal[] = [{
   id: 'staff', label: 'Staff', role: 'staff', tabs: [
-    { id: 'today', label: 'Today', render: page('/staff') },
-    { id: 'tasks', label: 'Tasks', render: page('/staff/tasks') },
-    { id: 'unanswered', label: 'Replies', render: page('/staff/unanswered') },
-    { id: 'alerts', label: 'Alerts', render: page('/staff/alerts') },
-    { id: 'menu', label: 'Menu', render: () => createElement(StaffMore) }
+    { id: 'today', label: 'Today', icon: 'today', render: page('/staff') },
+    { id: 'tasks', label: 'Tasks', icon: 'tasks', render: page('/staff/tasks') },
+    { id: 'unanswered', label: 'Replies', icon: 'reply', render: page('/staff/unanswered') },
+    { id: 'alerts', label: 'Alerts', icon: 'bell', render: page('/staff/alerts') },
+    { id: 'menu', label: 'Menu', icon: 'menu', render: () => createElement(StaffMore) }
   ]
 }];

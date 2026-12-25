@@ -31,6 +31,9 @@ button.ckbar-chip { left: 1rem; transform: none; }
   .ckbar__text { font-size: .75rem; flex: 1 1 0; } .ckbar .ckbar__btns { width: auto; flex-direction: column; gap: 0; } .ckbar__ok, .ckbar__quiet { min-height: 2.25rem; } .ckbar__quiet { white-space: nowrap; }
 }
 
+/* the footer's columns follow the text size: with a phone's large text there are fewer, and a long word wraps instead of running into the next one */
+.s-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(8.5em, 22%, 12.5em), 1fr)); gap: 2rem 1.5rem; line-height: 1.45; overflow-wrap: anywhere; }
+
 /* the closing band */
 .s-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding: 1.25rem 1.5rem; border: 1px solid rgb(220 38 38 / .4); border-radius: 1rem; background: linear-gradient(120deg, rgb(220 38 38 / .16), rgb(255 255 255 / .02)); }
 .s-band > div { flex: 1 1 18rem; }

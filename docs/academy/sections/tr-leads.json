@@ -95,6 +95,102 @@
           }
         }
       ]
+    },
+    {
+      "title": "My page: leads that are yours",
+      "scenes": [
+        {
+          "caption": "On My page you write your own public page: a headline, a few lines and the services you work on. Save it, add a photo, then press Publish my page."
+        },
+        {
+          "caption": "An enquiry sent from your page is your lead at once. If a visitor opens your page and sends another form within 30 days, that lead is yours too.",
+          "visual": {
+            "kind": "flow",
+            "heading": "From page to lead",
+            "alt": "Four steps: write your page, publish it, share the address, the enquiry is your lead",
+            "steps": [
+              {
+                "icon": "pen",
+                "label": "Write your page"
+              },
+              {
+                "icon": "globe",
+                "label": "Publish my page"
+              },
+              {
+                "icon": "link",
+                "label": "Share the address"
+              },
+              {
+                "icon": "user",
+                "label": "The enquiry is yours"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Write only what is true and can be checked."
+        }
+      ]
+    },
+    {
+      "title": "Referral partners",
+      "scenes": [
+        {
+          "caption": "On Referrals press Add partner to give a person who sends us projects a link. Each lead the link brings is counted."
+        },
+        {
+          "caption": "Finance or an Admin records the reward once the referred client has paid.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Referrals",
+            "alt": "Do share the partner link and let Finance record rewards; do not promise a reward yourself",
+            "pairs": [
+              {
+                "do": "Share the partner's own link",
+                "dont": "Write down who sent whom by hand"
+              },
+              {
+                "do": "Let Finance record the reward",
+                "dont": "Promise an amount yourself"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Answer with a playbook or a planning tool",
+      "scenes": [
+        {
+          "caption": "The site has free playbooks on launches, airdrops, communities, campaigns and the rules, each with its sources. Send the one that answers the question."
+        },
+        {
+          "caption": "A lead who has no plan yet can use the launch readiness check, the launch timeline or the unlock schedule. A plan they send shows on the lead under Plan from our tools.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Free planning tools",
+            "alt": "Launch readiness, launch timeline and unlock schedule",
+            "items": [
+              {
+                "icon": "check",
+                "text": "Is the launch ready?"
+              },
+              {
+                "icon": "calendar",
+                "text": "When does each step start?"
+              },
+              {
+                "icon": "lock",
+                "text": "How does the supply unlock?"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The tools plan work and supply. They never show a price, a value or a return, and neither do we."
+        }
+      ]
     }
   ],
   "questions": [

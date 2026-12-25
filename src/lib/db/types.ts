@@ -46,6 +46,7 @@ export interface RpcFunctions {
   client_reports: ['p_client', 'p_project'];
   client_session_client: ['p_sid'];
   client_session_end: ['p_sid'];
+  client_session_end_all: ['p_client'];
   client_session_start: ['p_client'];
   client_statement: ['p_client'];
   comms_sweep: [];

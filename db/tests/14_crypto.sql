@@ -141,6 +141,35 @@ select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_arr
 select test.ok('late and twice the amount: credited what is due, flagged over-paid and late for Finance', (select status || ':' || late from app.crypto_quote where id = :'qd') = 'overpaid:true'
   and (select status from app.invoice where id = :'inv4') = 'paid' and exists (select 1 from app.todo where subject = 'crypto_overpaid:' || :'qd') and exists (select 1 from app.todo where subject = 'crypto_late:' || :'qd')
   and exists (select 1 from app.notice where code = 'crypto_overpaid'));
+-- the extra is settled with a record: credited to an open invoice, or sent back by hand (0086)
+select app.invoice_add(:'proj', 'other', 'Extra for the extra', 50000) as invx \gset
+select x as ex from jsonb_array_elements(app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'extras') x where x ->> 'id' = :'qd' \gset
+select test.eq('Finance sees what the extra is worth at the held rate', (:'ex'::jsonb ->> 'cents')::int, 40000);
+select test.ok('and only invoices it fits on', (:'ex'::jsonb -> 'invoices')::text like '%' || :'invx' || '%' and (:'ex'::jsonb -> 'invoices')::text not like '%' || :'inv4' || '%');
+select test.throws('Sales cannot settle it', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"credited","invoice_id":"%s"}')$$, :'sal', :'qd', :'invx'), '%Finance or an Admin%');
+select test.throws('it says how', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s"}')$$, :'fin', :'qd'), '%sent back or credited%');
+select test.throws('our own address is refused', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"returned","to_address":"0x52908400098527886E0F7030069857D2E4169EE7","tx_hash":"%s"}')$$, :'fin', :'qd', '0x' || repeat('e', 64)), '%our own receiving%');
+select test.throws('the client''s own transfer is not the one that sent it back', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"returned","to_address":"0x0000000000000000000000000000000000000001","tx_hash":"%s"}')$$, :'fin', :'qd', '0x' || md5('d2') || md5('d2b')), '%own transfer%');
+select test.throws('a paid invoice takes no credit', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"credited","invoice_id":"%s"}')$$, :'fin', :'qd', :'inv4'), '%Pick an open invoice%');
+begin;
+update app.setting set value = '30000' where key = 'billing.refund_finance_limit_cents';
+select test.throws('above the Finance limit an Admin records it', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"returned","to_address":"0x0000000000000000000000000000000000000001","tx_hash":"%s"}')$$, :'fin', :'qd', '0x' || repeat('e', 64)), '%above the Finance limit%');
+select test.eq('and Finance is told so on the list', (select x ->> 'can_return' from jsonb_array_elements(app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'extras') x where x ->> 'id' = :'qd'), 'false');
+savepoint used;
+update app.crypto_quote set extra_hashes = array['0x' || repeat('e', 64)] where id = (select id from app.crypto_quote where id <> :'qd' limit 1);
+select test.throws('one transfer settles one extra', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"returned","to_address":"0x0000000000000000000000000000000000000001","tx_hash":"%s"}')$$, :'adm', :'qd', '0x' || repeat('e', 64)), '%already recorded for another%');
+rollback to used;
+update app.invoice set kind = 'deposit' where id = :'invx';
+select test.throws('a deposit takes no credit before the signature', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"credited","invoice_id":"%s"}')$$, :'adm', :'qd', :'invx'), '%Pick an open invoice%');
+rollback to used;
+select app.door(:'adm', 'aal2', 'staff_do', 'crypto_extra_settle', jsonb_build_object('quote_id', :'qd', 'how', 'returned', 'to_address', '0x0000000000000000000000000000000000000001', 'tx_hash', '0x' || repeat('e', 64)));
+select test.ok('sent back: the client gets the hash, the to-do closes, no invoice changes', exists (select 1 from app.notice where code = 'refund_issued') and exists (select 1 from app.todo where subject = 'crypto_overpaid:' || :'qd' and done_at is not null)
+  and (select paid_cents from app.invoice where id = :'inv4') = 40000 and (select paid_cents from app.invoice where id = :'invx') = 0);
+rollback;
+select app.door(:'fin', 'aal2', 'staff_do', 'crypto_extra_settle', jsonb_build_object('quote_id', :'qd', 'how', 'credited', 'invoice_id', :'invx'));
+select test.ok('credited: the other invoice is paid down once, with the same transfer', (select paid_cents from app.invoice where id = :'invx') = 40000 and exists (select 1 from app.todo where subject = 'crypto_overpaid:' || :'qd' and done_at is not null));
+select test.throws('the same extra is not settled twice', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"credited","invoice_id":"%s"}')$$, :'fin', :'qd', :'invx'), '%already settled%');
+select test.ok('and leaves the list', (app.door(:'fin', 'aal2', 'staff_read', 'payments', '{}') -> 'extras')::text not like '%' || :'qd' || '%');
 
 -- Bitcoin with a zpub: each invoice its own address, reused by its later quotes, matched by address
 select app.invoice_add(:'proj', 'other', 'Extra four', 10000) as inv5 \gset

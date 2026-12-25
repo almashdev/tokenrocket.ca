@@ -1,7 +1,8 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Card, Do, Empty, INPUT, BTN, BTN_QUIET, Notice, Table } from "@/features/portal/ui"
 import { VIEWS, isDay, isView, ledgerTables } from "@almash/kit/ledger"
-import { door } from "@/server/staff-session"
+import { door, requireStaff } from "@/server/staff-session"
 import { DbError } from "@/lib/db/repo"
 
 export const metadata = { title: "Accounting" }
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic"
 type R = Record<string, unknown>
 const P = "/staff/accounting"
 export default async function Accounting({ searchParams }: { searchParams: Promise<{ error?: string; done?: string; view?: string; from?: string; to?: string; account?: string }> }) {
+  if (!["admin", "finance"].includes((await requireStaff()).role)) redirect("/staff")
   const sp = await searchParams
   const view = isView(sp.view ?? "") ? sp.view! : "tb"
   const q = { view, ...(isDay(sp.from ?? "") ? { from: sp.from } : {}), ...(isDay(sp.to ?? "") ? { to: sp.to } : {}), ...(sp.account && /^\d{4}$/.test(sp.account) ? { account: sp.account } : {}) }

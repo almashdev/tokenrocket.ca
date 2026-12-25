@@ -8,7 +8,7 @@ What exists and where. History is in `docs/changes`, `docs/releases` and git. Co
 - Payments are crypto only. There is no card processor, no phone line and no texts. Email is Amazon SES only.
 - Hosting is the Almash server (container behind Caddy, Cloudflare in front, Postgres on the same server): `docs/hosting/README.md`.
 - Status of every owner request: `docs/owner/requirements.md`. Open security points: `docs/security/audit-2026-12.md`.
-- **An agent for every staff role** (REQ-050, `0085`, `docs/changes/0085_role_agents.md`): Sales, Delivery, Finance and Admin, each a staff account with only the tools in `docs/agents/agents.json`; after a change there, write a new migration with the output of `almash-agents-sql`. All are off until an Admin switches them on in Admin > Agents. The runner calls `POST /api/agent`.
+- **An agent for every staff role** (REQ-050, `0087`, `docs/changes/0087_role_agents.md`): Sales, Delivery, Finance and Admin, each a staff account with only the tools in `docs/agents/agents.json`; after a change there, write a new migration with the output of `almash-agents-sql`. All are off until an Admin switches them on in Admin > Agents. The runner calls `POST /api/agent`.
 
 ## Who uses what
 

@@ -64,6 +64,11 @@ export async function startClientSession(id: string): Promise<boolean> {
   (await cookies()).set(CLIENT_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: env.appUrl.startsWith('https://'), path: '/', maxAge: DAYS * 86400 });
   return true;
 }
+/** Every device of this client: each session ends in the database, so no copy of a token works any more. */
+export async function endAllClientSessions(clientId: string): Promise<void> {
+  await rpc('client_session_end_all', { p_client: clientId });
+  (await cookies()).delete(CLIENT_COOKIE);
+}
 /** Sign-out: the session ends in the database first, then the cookie goes. */
 export async function endClientSession(): Promise<void> {
   const jar = await cookies();

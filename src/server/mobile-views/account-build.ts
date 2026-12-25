@@ -8,7 +8,7 @@ import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { STATUS, UPDATE, WAITING_WORDS, waitingUrl, type Waiting } from '../../features/account/words.ts';
 import { changeText, figureText, numText, series, sourceText, type ProjectReports } from '../../features/account/reports.ts';
 import { CASE } from '../../features/case-studies/words.ts';
-import { EXPIRED, FEES, HELP, OVER, WAITING, checkLine, networkWarning, quoteStatus, rateLine, type PayQuote } from '../../features/pay/words.ts';
+import { EXPIRED, FEES, HELP, OVER, WAITING, checkLine, networkWarning, quoteLink, quoteStatus, rateLine, type PayQuote } from '../../features/pay/words.ts';
 
 const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act => ({ act: a, label, ...o });
 const note = (text: string, tone: 'ok' | 'warn' | 'bad' | 'accent' = 'accent'): Block => ({ t: 'note', tone, text });
@@ -180,6 +180,8 @@ export function profileDoc(c: Me, d: DeleteState): ViewDoc {
     { t: 'h2', text: 'Your details' }, { t: 'p', text: `${c.name}, ${c.email}. To change the name or email on a signed statement of work, write to us on your project page.` },
     { t: 'form', id: 'profile', fields: [{ id: 'country', kind: 'text', label: 'Country (two letters, for example CA or US)', value: c.country ?? '' }, { id: 'company', kind: 'text', label: 'Company', value: c.company ?? '' }, { id: 'second_name', kind: 'text', label: 'Second contact name', value: c.second_name ?? '' },
       { id: 'second_email', kind: 'email', label: 'Second contact email', value: c.second_email ?? '' }], submit: act('profile', 'Save profile') },
+    { t: 'h2', text: 'Sign out everywhere' }, { t: 'p', text: 'Lost a phone, or used a shared computer? This signs you out on every device, here too. You sign in again with a new emailed link.' },
+    { t: 'button', label: 'Sign out on every device', kind: 'quiet', act: act('sign_out_all', 'Sign out on every device', { confirm: 'Sign out on every device, this one too?' }) },
     ...del] };
 }
 /** The emailed delete link's page: a button, so a mail scanner opening the link does not use it. */
@@ -235,12 +237,14 @@ export function payDoc(v: PayView, token: string, qr: string[] | null, test: boo
   if (v.status !== 'open') { b.push({ t: 'p', text: 'This invoice is no longer due.' }); return doc(`Pay invoice ${v.number}`); }
   if (v.link_expired) { b.push({ t: 'p', text: 'This payment link has expired. Open the invoice from your account for a fresh one.' }, { t: 'button', label: 'Your account', to: '/account', kind: 'quiet' }); return doc(`Pay invoice ${v.number}`); }
   if (live && q) {
+    const uri = quoteLink(q);
     const seen = q.transfers.filter((t) => t.status === 'seen').map((t) => t.confirmations);
     const inner: Block[] = [{ t: 'h2', text: `Send ${q.amount} ${q.symbol} on ${chainName(q.chain)}` },
       q.status === 'seen' ? note(`We see your transfer. It is confirming on the network: ${Math.min(...seen, q.confirmations)} of ${q.confirmations} confirmations. This page updates by itself.`, 'ok')
         : { t: 'p', text: `Send exactly this amount${q.derived ? '' : ': its last digits tell us the payment is yours'}. The amount is held until ${time(q.expires_at)}.` },
       note(networkWarning(q), 'warn'),
       ...(qr ? [{ t: 'qr', rows: qr, alt: `QR code for ${chainName(q.chain)}${q.chain === 'tron' ? ': the address' : ': the address and the exact amount'}` } as Block] : []),
+      ...(uri && q.status !== 'seen' ? [{ t: 'button', label: 'Open in my wallet', to: uri, kind: 'primary' } as Block] : []),
       { t: 'h3', text: 'Amount' }, { t: 'code', text: `${q.amount}`, copy: true }, { t: 'quiet', text: q.symbol },
       { t: 'h3', text: `To this ${chainName(q.chain)} address${q.derived ? ' (yours alone for this invoice)' : ''}` }, { t: 'code', text: q.address, copy: true },
       { t: 'h3', text: 'Network' }, { t: 'p', text: chainName(q.chain) },

@@ -1,4 +1,4 @@
--- 0085 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
+-- 0087 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
 -- waiting customer is listed for exactly one role and not after the answer, each role finishes one real item through app.agent_op, the
 -- limits hold, and an agent's account is never treated as a colleague.
 select test.suite('role agents');
@@ -175,6 +175,12 @@ select test.eq('the hub, the team, the weekly figures, the academy board and the
 select test.ok('self-healing never reports as an agent', not app._agent_is(app.heal_reporter()));
 select test.ok('Sales still see and claim a lead the agent holds', exists (select 1 from jsonb_array_elements(app.door(:'sal', 'aal2', 'staff_read', 'leads', '{"pool":true,"limit":200}') -> 'rows') x where x ->> 'id' = test.id('ra-lead')::text)
   and app.door(:'sal', 'aal2', 'staff_do', 'lead_claim', jsonb_build_object('id', test.id('ra-lead'))) ->> 'ok' = 'true');
+insert into app.lead (id, form, name, email, owner_id, status) values (test.id('ra-mg1'), 'contact', 'Merge One', 'mg1@orbit-ra.example.test', :'asal', 'contacted'),
+  (test.id('ra-mg2'), 'contact', 'Merge Two', 'mg2@orbit-ra.example.test', :'sal', 'contacted'), (test.id('ra-mg3'), 'contact', 'Merge Three', 'mg3@orbit-ra.example.test', :'asal', 'lost');
+select test.throws('a closed lead an agent holds is closed to Sales', format($$select app.door(%L, 'aal2', 'staff_do', 'lead_claim', '{"id":"%s"}')$$, :'sal', test.id('ra-mg3')), '%lead is closed%');
+select test.throws('and takes no merge from Sales', format($$select app.door(%L, 'aal2', 'staff_do', 'lead_merge', '{"from":"%s","into":"%s"}')$$, :'sal', test.id('ra-mg2'), test.id('ra-mg3')), '%lead you keep is closed%');
+select test.lives('Sales merge theirs into one the agent holds', format($$select app.door(%L, 'aal2', 'staff_do', 'lead_merge', '{"from":"%s","into":"%s"}')$$, :'sal', test.id('ra-mg2'), test.id('ra-mg1')));
+select test.eq('and the person keeps it', (select owner_id from app.lead where id = test.id('ra-mg1')), :'sal'::uuid);
 select test.ok('the lead and its enquiry are theirs', (select owner_id from app.lead where id = test.id('ra-lead')) = :'sal' and (select assignee_id from app.enquiry where id = test.id('ra-enq')) = :'sal');
 select app.door(:'sal', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = test.id('ra-enq')), 'token', repeat('r', 30), 'token_sha256', app.sha256_hex(repeat('r', 30))));
 select test.eq('the person who sends the draft is its author', (select created_by from app.proposal where enquiry_id = test.id('ra-enq')), :'sal'::uuid);

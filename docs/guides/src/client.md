@@ -51,23 +51,29 @@ Scale | We keep what works going after launch.
 4. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
 5. A certified copy of what you signed is kept in your client account.
 
-> Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign.
+> Tip: the proposal stays open until the date in the email. Need a change first? Reply to the email before you sign. We change it on the same link, and only the newest version can be signed.
+
+| If the page says | Then |
+| --- | --- |
+| The proposal closed or was withdrawn | You owe nothing. Press **Ask for a fresh proposal**; we email you a new one |
+| There is a newer one | Press **Open the newer proposal** |
 
 ## Your client account {#account}
 > blurb: Milestones, invoices, documents and messages.
 
 1. Open **Client sign-in** at the foot of any page and enter your email address.
 2. Press the button in the email we send. The link works once, for 20 minutes.
-3. **Waiting for you** lists what needs your answer: a proposal, a deliverable, a price, an invoice. Below it, each project shows its progress and its latest results.
+3. **Still to pay** lists every open amount with its due day and its own pay button, and the total when there are two or more. **Waiting for you** lists what needs your answer: a proposal, a deliverable, a price. Below it, each project shows its progress and its latest results.
 4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.
-5. Pay an invoice in crypto with its pay button, and open its PDF any time.
-6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**.
+5. On a project, **The money** shows the price now, what is paid, what goes back to you and what is still to come. Each invoice has its PDF.
+6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**. A higher price adds an invoice. A lower price comes off what is still open; what you already paid above it goes back to you once a person approves it.
 7. Write to the team under Messages and press **Send message**.
 8. **Download my statement of account (PDF)** lists every invoice and payment.
 
 | You get an email, and the same update in your account, when | |
 | --- | --- |
-| Your proposal is ready, and once before it closes | You sign |
+| Your proposal is ready or changed, and once before it closes | You sign |
+| An accepted change lowers the price | Your project starts, is delivered or is cancelled |
 | You pick a coin (the amount and address) | We see your transfer, and when it is confirmed |
 | Less or more than asked arrives | The held amount expires before a transfer |
 | A milestone is done or ready for your approval | An invoice is issued, or past its due date |
@@ -97,12 +103,13 @@ Scale | We keep what works going after launch.
 2. Send exactly the amount shown to the address shown. Its last digits tell us the payment is yours. Scan the QR code, press **Open in my wallet** on a phone, or press **Copy**. If your wallet does not read the code, press **Code with the address only** and type the amount.
 3. Send that coin on that network only: anything else can be lost. Before you confirm, check the amount and the first and last characters of the address.
 4. Network fees are yours: if your wallet or exchange takes its fee from the amount, send a little more.
-5. The amount is held for the time shown. After that, pick a coin again for a fresh amount.
+5. The amount is held for the time shown. After that, press **Get a fresh amount** in the same coin, or pick another.
 6. The page shows when we see your transfer and counts its confirmations. Your receipt comes by email.
 
 | If | Then |
 | --- | --- |
-| Less arrives than asked | We credit it; pick a coin for the rest |
+| Less arrives than asked | We credit it. Press **Pay the rest**: it asks only for what is left |
+| What you owe changes while the page is open | The page takes the old amount away and offers a fresh one. Money already sent still counts |
 | More arrives than asked | We send the extra back to an address you give us, or keep it toward your next invoice |
 | You paid after the held time | It is still credited at the held rate; we settle any gap with you |
 | It does not show, or you used another network | Do not send again. Open **I paid, but it does not show here** and give us the transaction hash |

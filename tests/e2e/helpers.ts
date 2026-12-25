@@ -37,7 +37,8 @@ export async function closeNews(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   if (await page.getByTestId('whats-new').isVisible()) {
     await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
-    await page.getByTestId('whats-new-dismiss').click();
+    // the next page must not open before this is saved, or the pop-up is back on it
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST'), page.getByTestId('whats-new-dismiss').click()]);
   }
   await expect(page.getByTestId('whats-new')).toBeHidden();
 }

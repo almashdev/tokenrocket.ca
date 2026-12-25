@@ -1,5 +1,18 @@
 [
   {
+    "id": "r2-7",
+    "title": "Release 2.7: clear amounts and proposals that can change",
+    "date": "2026-12-25",
+    "summary": "Clients see every open amount in one list, and a proposal can change without starting again.",
+    "points": [
+      "A client's account shows every open amount in one list, each with its own pay button, on the website and in the phone app.",
+      "A proposal that is with a client can be changed on the same link. An old version can no longer be signed by mistake.",
+      "When a project gets smaller, what the client paid too much is prepared as a refund that a person approves.",
+      "A payment amount that ran out is renewed in one press.",
+      "A closed proposal has a button that asks for a fresh one."
+    ]
+  },
+  {
     "id": "r2-6",
     "title": "Release 2.6: pictures sent while you work",
     "date": "2026-12-25",

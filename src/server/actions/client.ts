@@ -66,7 +66,7 @@ export async function clientAct(f: FormData): Promise<void> {
   if (!c) redirect(`/account/sign-in?next=${encodeURIComponent(back)}`);
   const kind = String(f.get('kind') ?? '');
   const p: Record<string, unknown> = { kind };
-  for (const k of ['project_id', 'id', 'body', 'company', 'second_name', 'second_email', 'country']) { const v = f.get(k); if (typeof v === 'string') p[k] = v.slice(0, 4000); }
+  for (const k of ['project_id', 'id', 'body', 'company', 'second_name', 'second_email', 'country', 'amount_cents']) { const v = f.get(k); if (typeof v === 'string') p[k] = v.slice(0, 4000); }
   if (f.has('accept')) p.accept = f.get('accept') === 'true';
   if (f.has('approve')) p.approve = f.get('approve') === 'true';
   let error: string | null = null;

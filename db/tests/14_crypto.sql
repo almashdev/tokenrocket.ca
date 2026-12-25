@@ -80,9 +80,10 @@ select test.eq('the same transfer reported again changes nothing', (select count
 
 -- under: the share received is credited and the rest stays due; within the tolerance it is paid in full
 select (select amount_units from app.crypto_quote where id = :'qb2') as ub \gset
+update app.crypto_quote set invoice_id = :'dep' where id = :'qb';   -- an amount watched for another invoice (one invoice alone: 57_owed, 0103)
 select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x' || md5('b1') || md5('b1b'),
   'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', (:'ub'::numeric / 2)::text, 'confirmations', 30))));
-select test.eq('with two quotes watched on the address, a different amount waits for Finance', (select match from app.crypto_transfer where tx_hash = '0x' || md5('b1') || md5('b1b')), 'none');
+select test.eq('with two invoices watched on the address, a different amount waits for Finance', (select match from app.crypto_transfer where tx_hash = '0x' || md5('b1') || md5('b1b')), 'none');
 select test.ok('an unmatched transfer raises an alert and a Finance to-do', exists (select 1 from app.todo where subject like 'crypto_transfer:%' and done_at is null) and exists (select 1 from app.alert where code = 'crypto_check'));
 update app.crypto_quote set status = 'lapsed' where id = :'qb';
 select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x' || md5('b2') || md5('b2b'),

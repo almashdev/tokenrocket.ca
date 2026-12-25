@@ -1,5 +1,5 @@
 import { chainName } from '../../lib/crypto/chains.ts'
-import { longDate } from '../../lib/money.ts'
+import { longDate, money } from '../../lib/money.ts'
 
 // The client portal's words, shared by the website pages and the app's view documents (src/server/mobile-views/account-build.ts).
 export const STATUS: Record<string, string> = { accepted: "Booked: sign the statement of work", signed: "Signed: deposit to pay", deposit_paid: "Starting", live: "In progress", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" }
@@ -7,8 +7,9 @@ export const STATUS: Record<string, string> = { accepted: "Booked: sign the stat
 export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   proposal_ready: (v) => `Your proposal for ${String(v.project_name ?? "")} is ready.`,
   proposal_reminder: () => "Your proposal closes soon.",
-  proposal_expired: () => "Your proposal closed. Reply to the email and we send a fresh one.",
-  proposal_withdrawn: () => "We withdrew a proposal.",
+  proposal_expired: () => "Your proposal closed. Open it to ask for a fresh one.",
+  proposal_updated: (v) => `We changed your proposal${v.total_cents ? `: the total is now ${money(v.total_cents, v.currency)}` : ""}. Your link shows the new version.`,
+  proposal_withdrawn: () => "We withdrew a proposal. You owe nothing on it.",
   proposal_accepted: (v) => `You accepted the proposal. ${String(v.number ?? "")} is booked.`,
   sow_signed: () => "The statement of work is signed. Your certified copy is under Documents.",
   invoice_ready: (v) => `New invoice ${String(v.invoice ?? "")}: ${String(v.label ?? "")}.`,
@@ -16,11 +17,12 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   crypto_awaiting: (v) => `Send ${String(v.amount ?? "")} ${String(v.coin ?? "")} on ${chainName(v.chain)} to pay ${String(v.invoice ?? "")}.`,
   crypto_seen: (v) => `We see your ${String(v.coin ?? "")} transfer for ${String(v.invoice ?? "")}. It is confirming on the network.`,
   crypto_underpaid: (v) => `We received ${String(v.received ?? "")} ${String(v.coin ?? "")} for ${String(v.invoice ?? "")}, less than the amount asked. The rest is still due.`,
-  crypto_overpaid: (v) => `We received more than asked for ${String(v.invoice ?? "")}. We will be in touch about the extra.`,
+  crypto_overpaid: (v) => `We received more than asked for ${String(v.invoice ?? "")}. It is paid, and we write to you about the extra.`,
   crypto_quote_expired: (v) => `The amount held for ${String(v.invoice ?? "")} has expired. Open the invoice for a fresh one.`,
   refund_issued: (v) => `A refund was sent for ${String(v.invoice ?? "")}${v.tx_hash ? `, transaction ${String(v.tx_hash).slice(0, 12)}...` : ""}.`,
   balance_overdue: (v) => `Invoice ${String(v.invoice ?? "")} is past its due date.`,
   scope_change_quoted: () => "A change is priced and waits for your answer.",
+  project_price_changed: (v) => `${Number(v.change_cents) < 0 ? "The price went down" : "The price changed"}: it is now ${money(v.price_cents, v.currency)}.${Number(v.back_cents) > 0 ? ` ${money(v.back_cents, v.currency)} goes back to you.` : ""}`,
   milestone_done: (v) => `Done: ${String(v.milestone ?? "a milestone")}.`,
   deliverable_ready: (v) => `Ready for your approval: ${String(v.milestone ?? "a deliverable")}.`,
   project_started: () => "Work has started.",
@@ -45,3 +47,6 @@ export const waitingUrl = (w: Waiting, project: string): string => (w.kind === "
 /** What a client write says when it saved. */
 export const DONE: Record<string, string> = { message: "Message sent. The team is told at once.", change: "Change sent. We price it and you accept or decline it here.", change_answer: "Thank you. Your answer is saved.",
   milestone_answer: "Thank you. Your answer is with the team.", terms: "Thank you. The terms are accepted.", profile: "Profile saved.", delete_sent: "We emailed you a link. Open it to delete the account." }
+/** Where one invoice stands. */
+export const invoiceLine = (i: { status: string; total_cents: number; paid_cents: number; due_on: string }, project: string, currency: string): string =>
+  i.status === "paid" ? (i.total_cents > 0 ? "Paid" : "Nothing due: the price went down") : project === "cancelled" ? "Not due: the project was cancelled" : `${i.paid_cents > 0 ? `${money(i.paid_cents, currency)} paid, the rest is due` : "Due"} ${longDate(i.due_on)}`

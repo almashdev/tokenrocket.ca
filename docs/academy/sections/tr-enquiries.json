@@ -23,6 +23,20 @@
       ]
     },
     {
+      "title": "When a price changes",
+      "scenes": [
+        {
+          "caption": "A proposal with the client is changed in place: the link stays, and only the newest version can be signed."
+        },
+        {
+          "caption": "After signing, price a change on the project. A minus lowers the price, and Finance sees what goes back."
+        },
+        {
+          "caption": "Tell the client by email is on. Switch it off for a small correction, and email it later from the same page."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

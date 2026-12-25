@@ -165,13 +165,14 @@ staff('/staff/projects', async (c) => {
 });
 staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role), {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'),
-  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), project_message: act('project_message'), file: staffFile,
+  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile,
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });
 staff('/staff/data-checks', async (c) => V.dataChecks(await read(c, 'data_checks')), { data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind') });
 staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404), id); }, {
   // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls
   save: act('proposal_save', { params: (c) => V.proposalParams(uuid(c), c.body) }),
+  update: async (c) => { const r = await act('proposal_update', { params: (x) => V.proposalParams(uuid(x), x.body) })(c); await kickEmail().catch(() => undefined); return r; }, notice_email: act('notice_email'),
   send: async (c) => {
     const token = newLinkToken();
     await mobileDoor(me(c), 'staff_do', 'proposal_send', { id: String(c.body.id ?? ''), token, token_sha256: await linkTokenHash(token) });

@@ -8,14 +8,15 @@ import { HELP } from './words'
 const BTN = 'inline-flex items-center justify-center min-h-11 px-4 rounded-md border text-sm font-sans font-semibold disabled:opacity-60'
 interface Coin { code: string; label: string }
 
-/** The coins offered, one button each. Picking one holds an exact amount for the window. */
-export function CoinPicker({ link, coins, current, again }: { link: string; coins: Coin[]; current?: string | null; again?: boolean }) {
+/** The coins offered, one button each. Picking one holds an exact amount for the window. `renew`: the coin they had, first and in one press. */
+export function CoinPicker({ link, coins, current, again, renew }: { link: string; coins: Coin[]; current?: string | null; again?: boolean; renew?: Coin | null }) {
   const [s, run, pending] = useActionState(chooseCoin, { ok: true, message: '' } as PayState)
   return (
     <form action={run} className="space-y-3" data-testid="coin-picker">
       <input type="hidden" name="link" value={link} />
+      {renew && <button data-bm="primary" type="submit" name="asset" value={renew.code} disabled={pending} className="inline-flex w-full sm:w-auto items-center justify-center min-h-11 px-6 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold disabled:opacity-60">{renew.label}</button>}
       <div className="grid gap-2 sm:grid-cols-2">
-        {coins.map((c) => <button key={c.code} type="submit" name="asset" value={c.code} disabled={pending}
+        {coins.filter((c) => c.code !== renew?.code).map((c) => <button key={c.code} type="submit" name="asset" value={c.code} disabled={pending}
           className={`${BTN} ${c.code === current ? 'border-red-600 bg-red-600/10 text-white' : 'border-white/20 text-white hover:bg-white/5'}`}>{c.code === current && again ? `Fresh amount: ${c.label}` : c.label}</button>)}
       </div>
       {pending && <p role="status" className="text-sm font-mono text-white/70">Getting the amount</p>}

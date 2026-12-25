@@ -103,7 +103,8 @@ Won or lost | The client said yes or no.
 
 1. Open **Alerts**. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
-3. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
+3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts. A long press on the app's icon opens your main pages.
+4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
 
 ## If something goes wrong {#problems}
 > kind: reference

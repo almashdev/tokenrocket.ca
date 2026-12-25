@@ -9,7 +9,12 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
 import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
-import { onAlertTap, refreshAlerts } from './src/push';
+import { refreshAlerts, taps } from './src/push';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
 import { due, left } from './src/lock';
 import { linkState } from './src/path';
 import { go, navRef } from './src/nav';
@@ -73,12 +78,15 @@ function Main({ roles }: { roles: string[] }) {
   const [portal, setPortal] = useState(at.portal);
   const side = roles.length ? sideWidth(width, i, portal || 'site') : 0;
   useEffect(() => { moved = () => setPortal(at.portal); moved(); return () => { moved = null; }; }, []);
+  // a tapped alert and the icon's long-press menu open their page, as soon as there is a place to open it
+  const [ready, setReady] = useState(false);
+  useAlertTaps(Notifications, taps, go, ready);
+  useQuickActions(QuickActions, QUICK, roles, go, ready);
   // the website portal takes the whole width again, so what was open beside the other portal closes
   const was = useRef(side);
   useEffect(() => { if (was.current && !side && portal === 'site' && navRef.isReady() && navRef.canGoBack()) navRef.dispatch(StackActions.popToTop()); was.current = side; }, [side, portal]);
-  useEffect(() => onAlertTap(go), []);
   return (
-    <NavigationContainer ref={navRef} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} onReady={() => setReady(true)} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
@@ -88,6 +96,12 @@ function Main({ roles }: { roles: string[] }) {
     </NavigationContainer>
   );
 }
+
+/** An alert can start the app behind the Lock Screen, where the sign-in cannot be read and Face ID cannot be asked. */
+const onScreen = () => new Promise<void>((done) => {
+  if (AppState.currentState === 'active') return done();
+  const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); done(); } });
+});
 
 function Root() {
   const [state, setState] = useState<'loading' | 'locked' | 'update' | 'ready'>('loading');
@@ -104,6 +118,7 @@ function Root() {
     else setRoles(await savedRoles());
   }, []);
   const open = useCallback(async () => {
+    await onScreen();
     if ((await getToken()) && !(await unlock())) return setState('locked');
     // open on the last known portals at once; the server's answer follows (it checks every page itself)
     const known = (await getToken()) ? await savedRoles() : [];
@@ -123,6 +138,7 @@ function Root() {
     });
     return () => s.remove();
   }, [state, roles, who]);
+  useGlance(glance, roles.join(), state === 'ready');
   if (state === 'loading') return <Safe><Screen><Skeleton lines={4} /></Screen></Safe>;
   if (state === 'update') return <Safe><Screen><H1>Update TokenRocket</H1><P quiet>This version is too old. Update it in the store, then open it again.</P>{platform === 'android' ? <Button title="Open Google Play" onPress={() => go(PLAY)} /> : null}</Screen></Safe>;
   if (state === 'locked') return <Safe><Screen><H1>TokenRocket is locked</H1><P quiet>Unlock with Face ID, your fingerprint or the phone passcode.</P><Button title="Unlock" onPress={open} /></Screen></Safe>;

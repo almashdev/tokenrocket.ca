@@ -9,6 +9,7 @@ import { clientOfToken, endClientToken, newClientToken } from './client-session'
 import { countryOf, rateKey } from './request';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
+import { glanceCard, glancePhone } from './glance';
 import { mobileInvestor } from './mobile-views/account-investor';
 import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
 import './mobile-views/all';
@@ -122,6 +123,8 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         await rpc('client_native_push_put', { p_client: id, p_token: str(body.token, 400), p_platform: pl }); data = {}; break;
       }
       case 'POST /push/remove': { const id = await client(req); await rpc('client_native_push_remove', { p_client: id, p_token: str(body.token, 400) || null }); data = {}; break; }
+      case 'POST /glance/phone': data = await glancePhone(req, body); break;
+      case 'POST /glance/card': data = await glanceCard(req, body); break;
       case 'POST /auth/sign-out': {
         // the token's session ends in the database, so a copy of it stops working too
         const m = /^Bearer ([\x21-\x7e]{40,400})$/.exec(req.headers.get('authorization') ?? '');

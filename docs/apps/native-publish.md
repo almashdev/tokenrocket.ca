@@ -34,4 +34,4 @@ Every new store version needs a higher number in `apps/tokenrocket-native/app.js
 
 ## D. Check on a real phone before review (Claude cannot do this here)
 
-Sign in from an emailed link, sign in as staff, turn alerts on and have a teammate send the project a message (the alert arrives and opens the page), lock and unlock with Face ID or a fingerprint, open an invoice PDF, open a link from an email.
+Sign in from an emailed link, sign in as staff, turn alerts on and have a teammate send the project a message (the alert arrives and opens the page), lock and unlock with Face ID or a fingerprint, open an invoice PDF, add the widget to the Home Screen and the Lock Screen, choose a coin on an unpaid invoice and lock the phone (the card counts the rate down), long press the icon, open a link from an email.

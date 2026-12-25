@@ -12,7 +12,7 @@ interface Due { notice_id: string; token: string; platform?: string; title: stri
 
 function sender(): ((d: FcmDue) => Promise<FcmOutcome>) | null {
   const acc = parseFcmAccount(env.fcmServiceAccount);
-  if (acc) return (d) => sendFcm(d, acc, { name: 'TokenRocket', color: '#EF4444' });
+  if (acc) return (d) => sendFcm(d, acc, { name: 'TokenRocket', color: '#EF4444', refresh: true });
   if (env.isProd) return null;
   return async (d) => (d.token.startsWith('gone-') ? { outcome: 'gone' } : d.token.startsWith('refuse-') ? { outcome: 'refused', error: '400 INVALID_ARGUMENT' } : { outcome: 'sent' });
 }

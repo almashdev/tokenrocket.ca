@@ -6,6 +6,7 @@ import type { ViewDoc } from '@almash/kit/native-app/view';
 import { getToken, setToken, views } from './session';
 import { sessionChanged } from './account-paths';
 import { go } from './nav';
+import { glance } from './glance';
 import { upload } from './files';
 import { startHandoff } from './handoff';
 import { split } from './path';
@@ -46,6 +47,8 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
       // an action can sign the person in (signing the proposal does, as on the website); it never replaces who is signed in
       const token = r.ok ? (r.data as { token?: unknown } | null)?.token : null;
       if (typeof token === 'string' && !(await getToken())) { await setToken(token); sessionChanged(); }
+      // a rate was held or a payment sent: the Lock Screen card shows it before the person leaves for their wallet
+      if (r.ok && path.startsWith('/pay/')) void glance.run(true);
       return r;
     } };
   }, [path, hasTop]);

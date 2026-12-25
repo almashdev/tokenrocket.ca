@@ -43,4 +43,7 @@ select test.ok('an alert 31 hours old is closed', (select pushed_at is not null 
 delete from app.notify_setting where owner_id = test.id('po-a');
 select test.eq('an alert 8 hours old without quiet hours is not sent', pg_temp.due(test.id('po-a')), 0);
 select test.ok('and it is closed', (select pushed_at is not null from app.notice where id = test.id('po-n2')));
+insert into app.notice (audience, client_id, code) values ('client', test.id('po-b'), 'referral_reward_paid'), ('client', test.id('po-b'), 'proposal_ready'), ('client', test.id('po-b'), 'account_security_notice');
+select app.client_native_push_put(test.id('po-b'), 'push-token-of-b-alone-00000000001', 'ios');
+select test.eq('a tap opens the page of the alert', (select string_agg(x ->> 'path', ' ' order by x ->> 'path') from jsonb_array_elements(app.push_due(200)) x where x ->> 'token' = 'push-token-of-b-alone-00000000001'), '/account /account/rewards /account/updates');
 delete from app.native_push where client_id in (test.id('po-a'), test.id('po-b'));

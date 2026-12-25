@@ -37,6 +37,13 @@ async function investor(email: string): Promise<string> {
   return (await post(`/v/investor/in/${link}?act=exchange`, {})).token!;
 }
 const [project, owner] = sql(`select p.id, c.email from app.project p join app.client c on c.id = p.client_id order by (select count(*) from app.project_report r where r.project_id = p.id) desc, p.created_at desc limit 1`).split('|');
+// a payment of theirs that the network confirms now: the Lock Screen card and the Dynamic Island show it (REQ-044)
+sql(`with i as (insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on)
+    select p.number || '-90', p.id, p.client_id, 'other', 'Extra campaign week', 'usd', 120000, 120000, current_date + 7 from app.project p where p.id = '${project}' returning id, client_id),
+  w as (insert into app.crypto_wallet (chain, label, address, active) values ('base', 'Demo', '0x' || repeat('d', 40), false) returning id),
+  q as (insert into app.crypto_quote (invoice_id, client_id, asset_code, wallet_id, address, currency, due_cents, rate, rate_source, amount_units, status, expires_at, watch_until)
+    select i.id, i.client_id, 'usdc-base', w.id, '0x' || repeat('d', 40), 'usd', 120000, 1, 'fixed', 1200000000, 'seen', now() + interval '20 minutes', now() + interval '2 days' from i, w returning id)
+  insert into app.crypto_transfer (chain, asset_code, tx_hash, to_address, amount_units, match, quote_id, at, last_seen_at) select 'base', 'usdc-base', '0x' || repeat('e', 64), '0x' || repeat('d', 40), 1200000000, 'exact', id, now(), now() + interval '1 day' from q`);
 const lead = sql(`select id from app.lead where merged_into is null and owner_id is null order by created_at desc limit 1`), holder = sql(`select email from app.investor order by created_at desc limit 1`);
 if (!project || !owner || !lead || !holder) throw new Error('the demo data is missing: run the browser tests client-path and app-views first');
 const day = ['staff/tasks', 'staff/unanswered', 'staff/alerts', `staff/projects/${project}`, 'staff/guide', 'staff/academy'];

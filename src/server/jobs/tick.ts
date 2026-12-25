@@ -12,6 +12,7 @@ import { chainFeedJob } from './chain-feed';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
+import { glanceJob } from '../glance';
 import { runNotes } from '../notes';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
 
@@ -39,6 +40,8 @@ export const JOBS: Job[] = [
   // digests of held notices, stale and failed mail, and next month's social plan (from the 20th)
   { name: 'digests', every: 15, run: async () => { await rpc('notify_digest_sweep'); await rpc('comms_sweep'); await rpc('social_plan_sweep'); } },
   { name: 'push', every: 1, run: pushJob },
+  // the Lock Screen card of a payment in progress (0091)
+  { name: 'glance', every: 1, run: glanceJob },
   // live chats the visitor left close by themselves
   { name: 'chat_close', every: 1, run: () => rpc('job_chat_auto_close') },
   // REQ-108 (0061): a chat or project message with no reply in 10 minutes opens one To do

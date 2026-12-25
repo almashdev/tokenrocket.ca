@@ -7,7 +7,7 @@
       "title": "Settings and audit",
       "scenes": [
         {
-          "caption": "Change a setting and press Save on its row. Audit lists the old and new value and who changed it."
+          "caption": "Pick a section in Settings, change the values and press Save once for the section. Audit lists the old and new value and who changed it."
         }
       ]
     },
@@ -27,7 +27,7 @@
           "visual": {
             "kind": "flow",
             "heading": "Changing a setting",
-            "alt": "Three steps: change it, press Save on its row, Audit keeps the old and new value",
+            "alt": "Three steps: change it, press Save for the section, Audit keeps the old and new value",
             "steps": [
               {
                 "icon": "cog",
@@ -35,7 +35,7 @@
               },
               {
                 "icon": "check",
-                "label": "Save on its row"
+                "label": "Save the section"
               },
               {
                 "icon": "doc",
@@ -80,6 +80,73 @@
               {
                 "icon": "mail",
                 "text": "Emails: the outbox"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Admin home",
+      "scenes": [
+        {
+          "caption": "Admin home shows what waits for your decision, then what is still to set up, money and site health."
+        },
+        {
+          "caption": "Still to set up lists each missing piece, such as wallets, starting prices and the chains we deliver on. Press a line to open its page. The line goes away when it is done.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Setting up",
+            "alt": "Three steps: open Admin home, press a line under Still to set up, fill it in",
+            "steps": [
+              {
+                "icon": "calendar",
+                "label": "Open Admin home"
+              },
+              {
+                "icon": "flag",
+                "label": "Press a line"
+              },
+              {
+                "icon": "check",
+                "label": "Fill it in"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "People and their pages",
+      "scenes": [
+        {
+          "caption": "Personal pages lists the public page of each person in Sales. To take one down, write the reason and press Take it down. The person reads the reason."
+        },
+        {
+          "caption": "On Tasks you can give a to-do to one person or to a whole role. On Referrals you set each partner's reward."
+        },
+        {
+          "caption": "On Case studies you press Publish on the site after the client approved the text.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Only an Admin",
+            "alt": "Take a page down, give tasks to others, set rewards, publish case studies",
+            "items": [
+              {
+                "icon": "user",
+                "text": "Take a personal page down"
+              },
+              {
+                "icon": "check",
+                "text": "Give a task to someone"
+              },
+              {
+                "icon": "money",
+                "text": "Set a partner's reward"
+              },
+              {
+                "icon": "globe",
+                "text": "Publish a case study"
               }
             ]
           }

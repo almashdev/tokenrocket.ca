@@ -1,16 +1,16 @@
 [
   {
-    "id": "r2",
-    "title": "Release 2: search pages and the first phone app",
-    "date": "2026-11-13",
-    "summary": "Search pages for the services on each chain, and the first version of the phone app.",
+    "id": "r2-3",
+    "title": "Release 2.3: clearer answers on cost, a comparison hub and staff lessons",
+    "date": "2026-12-25",
+    "summary": "Service pages that answer what a project costs, a comparison hub and lessons for every new staff page.",
     "points": [
-      "Each service has a page for every chain we deliver on, with its standard, tools and live figures, each with its source and date.",
-      "A cost page explains what shapes the price of a service on a chain.",
-      "A figure we do not have is left out: nothing on a page is invented, and no page talks about token prices or returns.",
-      "An Admin chooses which chains appear. A page stays out of search engines until it has enough facts of its own.",
-      "The first version of the phone app opens the same account and pages as the website.",
-      "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on"
+      "Each service page answers what it costs, the smallest budget and why quotes differ, from our own set prices or a named and dated source.",
+      "A new Compare page brings together agency, freelancer and in-house, and a new playbook compares two quest platforms, which makes fourteen playbooks.",
+      "Every search page now links to every service in plain words.",
+      "People in Sales can publish their own page, and its enquiries are theirs.",
+      "The phone app has a centred layout on tablets and folding phones, and says plainly when a page did not load.",
+      "The staff guide and the academy cover the new menu, the quick find, case studies, personal pages, referrals and the planning tools."
     ]
   },
   {
@@ -38,6 +38,20 @@
       "The pages keep working when a browser translates them.",
       "The three pages are linked from the footer and listed for search engines and AI assistants.",
       "Every search engine may read the public pages, and the site can be verified with Google and Bing."
+    ]
+  },
+  {
+    "id": "r2-0",
+    "title": "Release 2: search pages and the first phone app",
+    "date": "2026-11-13",
+    "summary": "Search pages for the services on each chain, and the first version of the phone app.",
+    "points": [
+      "Each service has a page for every chain we deliver on, with its standard, tools and live figures, each with its source and date.",
+      "A cost page explains what shapes the price of a service on a chain.",
+      "A figure we do not have is left out: nothing on a page is invented, and no page talks about token prices or returns.",
+      "An Admin chooses which chains appear. A page stays out of search engines until it has enough facts of its own.",
+      "The first version of the phone app opens the same account and pages as the website.",
+      "Service on chain (/services/<service>/<chain>) and cost (/cost/<service>/<chain>) pages, generated on"
     ]
   },
   {

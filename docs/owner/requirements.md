@@ -417,3 +417,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: src/features/site/costs.ts, src/features/site/services.ts, src/features/seo-pages/compare-index.ts, src/app/(site)/compare/page.tsx, src/features/portal/needs.ts
 - Test: src/site.test.ts, src/features/portal/needs.test.ts, src/features/playbooks/playbooks.test.ts, tests/e2e/public.spec.ts
 - Done when: the pages are live and the app shows the same words.
+
+### REQ-041 Guides, academy and deck follow every change
+- Status: done on the branch, deploy follows
+- Asked: Dec 25 2026: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
+- Rule: a release that changes a page changes its guide chapter and lesson in the same release. New lessons go into sections that exist, so nobody repeats a section they passed.
+- Proof: docs/guides/src/staff.md, docs/guides/src/admin.md, docs/academy/sections, db/migrations/0085_learn_content.sql
+- Test: npm run learn:check
+- Done when: the guides and lessons name the pages and buttons that are in the menu today, and the investor deck lists the latest release.

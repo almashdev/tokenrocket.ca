@@ -13,6 +13,11 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | Admin page | What it is for |
 | --- | --- |
 | **Admin home** | What needs a decision, and what is still to set up |
+| **Clients** | Every client account |
+| **Prices** | The price list proposals use |
+| **Statement of work** | The text a client signs |
+| **Wallets** | The addresses clients pay to |
+| **KPIs** | Targets and results for the team |
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
@@ -29,7 +34,17 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Reply channels** | Each way customers write to us, and any message waiting too long |
 | **Lens** | Where people click and get stuck, replays, heat maps and a live visitor's page |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
+| **Company documents** | The company's own files |
+| **Investors** | Investor access and their document library |
 | **Investor deck** | The deck and the investor updates |
+
+## Admin home {#admin-home}
+> blurb: What needs you, and what is still to set up.
+
+1. Open **Admin home**. The first list is what waits for a decision. Press a line to open it.
+2. **Still to set up** lists what the business still needs, for example wallets, starting prices and the chains we deliver on, with the reason. Press a line to open its page. It goes away when it is done.
+3. On **Tasks** you can give a to-do to one person or to a whole role.
+4. On **Referrals** you set each partner's reward and turn a partner off or on.
 
 ## Change a setting {#settings}
 1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section.

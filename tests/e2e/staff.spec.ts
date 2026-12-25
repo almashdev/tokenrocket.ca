@@ -139,6 +139,38 @@ test('Sales: claim a lead, see its details in full, add a note, set quiet hours'
   await expect(page.getByLabel('From')).toHaveValue('1320');
 });
 
+test('Agents: off for staff, an Admin writes instructions, a refusal comes in words, nothing wider than 360', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, 'delivery');
+  await page.goto('/staff');
+  await closeNews(page);
+  await page.getByTestId('portal-menu').click();
+  const menu = page.getByTestId('portal-sheet');
+  await menu.getByRole('button', { name: 'Team and learning' }).click();
+  await menu.getByRole('link', { name: 'Agents', exact: true }).click();
+  await expect(page.getByText('No agent is switched on. An Admin switches them on.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Switch (on|off) the/ })).toHaveCount(0);
+  await page.context().clearCookies();
+  await signIn(page, 'admin');
+  await page.goto('/admin/agents');
+  await closeNews(page);
+  const card = page.getByTestId('agent-sales');
+  await expect(card.getByText('Off: its key is not made yet')).toBeVisible();
+  await card.getByText('Extra instructions').click();
+  await card.getByRole('textbox').fill('Ask for the chain first.');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  const on = card.getByRole('button', { name: 'Switch on the Sales agent' });
+  await expect(on).toBeDisabled();
+  await on.evaluate((b) => { (b as HTMLButtonElement).disabled = false; });
+  await on.click();
+  await expect(page.getByTestId('agents').getByRole('alert')).toContainText(/key|academy/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  if (process.env.AGENTS_SHOT) await page.screenshot({ path: process.env.AGENTS_SHOT, fullPage: true });
+  expect((await request.post('/api/agent', { data: { op: 'alive' } })).status()).toBe(401);
+  expect((await request.post('/api/agent', { data: { op: 'alive' }, headers: { authorization: `Bearer agk_${'0'.repeat(64)}` } })).status()).toBe(401);
+});
+
 test('Admin: add and remove a redirect; a chain is refused in plain words', async ({ page }) => {
   const from = `/old-${test.info().project.name}`;
   await signIn(page, 'admin');

@@ -62,6 +62,8 @@ export const MENU: MenuGroup[] = [
     { label: "Guide", href: "/staff/guide", roles: [], words: "help how to" },
     { label: "Academy", href: "/staff/academy", roles: [], words: "lessons quiz training" },
     { label: "Notifications", href: "/staff/notifications", roles: [], words: "my emails quiet hours" },
+    { label: "Agents", href: "/staff/agents", roles: ["sales", "delivery", "finance"], words: "ai assistant ask" },
+    { label: "Agents", href: "/admin/agents", roles: ADMIN, words: "ai assistant switch" },
     { label: "Bug reports", href: "/staff/bug-reports", roles: ["sales", "delivery", "finance"], words: "problem" },
     { label: "Bug reports", href: "/admin/bug-reports", roles: ADMIN, words: "problem triage" },
     { label: "Team", href: "/admin/team", roles: ADMIN, words: "people roles staff" },

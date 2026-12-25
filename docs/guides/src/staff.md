@@ -39,6 +39,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Case studies** | Admin, Delivery, Sales | Write one, send it to the client, publish it (Admin) |
 | **My page** | Admin, Sales | Your own page on the site; enquiries from it are yours |
 | **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
+| **Agents** | Sales, Delivery, Finance | Ask the agent of your role to do something, and see what came of it |
 | **Social** | Admin, Sales | The month's posts |
 | **Guide** and **Academy** | Everyone | How each page works, and your lessons |
 | **Notifications** | Everyone | Which emails and app alerts you get |
@@ -242,6 +243,18 @@ Won or lost | The client said yes or no.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
 
 > Good to know: the reply targets are settings an Admin can change.
+
+## Agents {#agents}
+> blurb: Ask an agent, and what it may never do.
+
+An agent works in one staff role: Sales, Delivery, Finance or Admin. An Admin switches each one on. Until then the page says that no agent is switched on.
+
+1. Open **Agents**. You see the agent of your role. Write what it should do, add details if you have them and press **Ask**.
+2. **Your requests** shows each request: Waiting, Working, Done, Needs a person or Failed. Press **Cancel** to stop one that has not finished.
+3. When an agent gives something to a person, a To do opens for that role with what it found. Do the To do as you would any other.
+4. A proposal an agent wrote is a draft. Read it, correct it and send it yourself.
+
+> Watch out: an agent never moves money, never sends a wallet address, never sends a proposal and never gives investment, legal or tax advice. Do not ask it to.
 
 ## Referrals and reviews {#referrals-reviews}
 > blurb: Partners who send projects, and reviews of delivered ones.

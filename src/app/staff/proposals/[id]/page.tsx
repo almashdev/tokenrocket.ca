@@ -3,12 +3,13 @@ import Link from "next/link"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
+import { staffStartLine } from "@/lib/start-by"
 import { saveProposal, sendProposal } from "@/server/actions/projects"
 import { doorRecord } from "@/server/staff-session"
 
 interface Item { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null }
 interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
-  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null
+  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; start_by?: string | null; launch_on?: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
 interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: Item[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
@@ -27,6 +28,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
   const live = e.proposals.find((p) => ["draft", "sent", "accepted"].includes(p.status)) ?? null
   const draft = live?.status === "draft" ? live : null
   const back = `/staff/proposals/${id}`
+  const startLine = live ? staffStartLine(live) : null
   const cur = draft?.currency ?? (e.defaults.canadian ? "cad" : "usd")
   return (<>
     <p className="text-sm font-mono text-white/50">{e.enquiry.lead_id ? <Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> : "Lead"} / {e.enquiry.number}</p>
@@ -35,6 +37,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
     <Card title="The enquiry"><Facts rows={[["Client", e.client.name], ["Country", e.client.country], ["Budget", e.enquiry.budget_band], ["Chain", e.enquiry.chain], ["Timeline", e.enquiry.timeline], ["Services", e.enquiry.services.join(", ")], ["Owner", e.enquiry.assignee_name ?? "Open pool"]]} /></Card>
     {live && live.status !== "draft" && <Card title={`Proposal v${live.version}`} action={<Badge tone={live.status === "accepted" ? "ok" : "warm"}>{live.status}</Badge>}>
       <p className="text-sm font-mono text-white/80">Total {money(live.total_cents, live.currency)}{live.tax_cents > 0 ? " with HST" : ""}. Sent {when(live.sent_at)}{live.status === "sent" ? `, open until ${when(live.expires_at)}` : ""}{live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ""}</p>
+      {startLine && <p className="text-sm font-mono text-amber-300" data-testid="start-by">{startLine}</p>}
       {live.project_id && <Link href={`/staff/projects/${live.project_id}`} data-bm="primary" className={BTN}>Open the project</Link>}
       {live.status === "sent" && <Do name="proposal_withdraw" back={back} params={{ id: live.id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-60">Why (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Withdraw the proposal</button></Do>}

@@ -3,6 +3,7 @@
 // No server imports, so node tests run it (account-build.test.ts).
 import type { Act, Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import { longDate, money } from '../../lib/money.ts';
+import { signByLine } from '../../lib/start-by.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { STATUS, UPDATE, WAITING_WORDS, waitingUrl, type Waiting } from '../../features/account/words.ts';
@@ -272,7 +273,7 @@ export function payDoc(v: PayView, token: string, qr: string[] | null, test: boo
 
 export interface Proposal {
   number: string; project_name: string; status: string; live: boolean; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
-  expires_at: string | null; lines: Array<{ name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
+  expires_at: string | null; start_by?: string | null; launch_on?: string | null; lines: Array<{ name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
   project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; currency: string } | null; document_id: string | null } | null
 }
 export type SowBlock = { t: string; text: string };
@@ -285,6 +286,8 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
   const b: Block[] = [{ t: 'quiet', text: `Reference ${v.number}` },
     { t: 'badges', items: ([['1. Accept and sign', 'sign'], ['2. Pay the deposit', 'pay'], ['3. Work starts', 'done']] as const).map(([text, s], i, all) => ({ text, ...(step === s ? { tone: 'accent' as const } : i < all.findIndex((x) => x[1] === step) ? { tone: 'ok' as const } : {}) })) }];
   if (step === 'closed') b.push(note(`${v.status === 'withdrawn' ? 'This proposal was withdrawn.' : 'This proposal is no longer open.'} Reply to the proposal email and we send you a fresh one.`));
+  const signBy = step === 'sign' ? signByLine(v) : null;
+  if (signBy) b.push(note(signBy, 'warn'));
   if (step !== 'closed') b.push({ t: 'kv', rows: [['Total', money(v.total_cents, v.currency)], ['Deposit to start', v.sow?.deposit ?? `${v.deposit_pct} percent`], ...(v.weeks ? [['Length', `${v.weeks} weeks`] as [string, string]] : [])] });
   b.push({ t: 'h2', text: 'What we will do' }, ...(v.summary ? [{ t: 'p', text: v.summary } as Block] : []),
     { t: 'list', items: v.lines.map((l, i) => ({ id: String(i), title: l.name, detail: [l.detail, `Qty ${l.qty}`].filter(Boolean).join(' · '), trailing: money(l.amount_cents, v.currency) })) },

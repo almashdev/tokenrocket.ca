@@ -132,9 +132,13 @@ Won or lost | The client said yes or no.
 
 > Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. To change a sent proposal, press **Withdraw the proposal**, then write a new one.
 
+> Good to know: the day the work must start is the client's launch day less the weeks in the proposal. Fill in **Weeks in all**, so the day is right. The proposal page shows it. Close the to-do when you are writing with the client: that stops the alerts.
+
 | What happens | When |
 | --- | --- |
 | One reminder email to the client | Two days before the proposal closes (a setting) |
+| One reminder to the client that the start day is near, and one on the day | Three days before the work must start (a setting), if it is not signed |
+| A to-do and an alert for you to get the proposal signed | The same days. The alert comes back until you close the to-do or the client signs |
 | The proposal closes and the lead comes back to you with a to-do | On its last day, if nobody accepted |
 | **Reopen as a new draft** | Any time after it closed or was withdrawn |
 | The project is booked | The moment the client accepts |

@@ -7,6 +7,7 @@ export const STATUS: Record<string, string> = { accepted: "Booked: sign the stat
 export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   proposal_ready: (v) => `Your proposal for ${String(v.project_name ?? "")} is ready.`,
   proposal_reminder: () => "Your proposal closes soon.",
+  proposal_start_near: (v) => v.late ? "Your proposal waits for your signature. The work should start now." : `Sign your proposal by ${longDate(String(v.start_by ?? ""))} to start in time.`,
   proposal_expired: () => "Your proposal closed. Reply to the email and we send a fresh one.",
   proposal_withdrawn: () => "We withdrew a proposal.",
   proposal_accepted: (v) => `You accepted the proposal. ${String(v.number ?? "")} is booked.`,

@@ -1,4 +1,4 @@
--- 0103: a proposal nobody signed near the day the work must start: the client's reminders, the To do and the alert that comes back.
+-- 0105: a proposal nobody signed near the day the work must start: the client's reminders, the To do and the alert that comes back.
 select test.suite('proposal start watch');
 select test.mk_staff('pswsales', 'sales') as s1 \gset
 select test.mk_staff('pswfin', 'finance') as fin \gset

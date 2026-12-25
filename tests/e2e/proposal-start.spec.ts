@@ -5,7 +5,7 @@ import { checkPage, freshVisitor, signIn } from './helpers.ts';
 
 test.beforeEach(freshVisitor);
 
-// 0103: a proposal nobody signed near the day the work must start is said on the client's page, the staff page and in the To dos.
+// 0105: a proposal nobody signed near the day the work must start is said on the client's page, the staff page and in the To dos.
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 
 test('an unsigned proposal near its start: the client page, the email, the staff page and the To do', async ({ page }) => {

@@ -1,4 +1,4 @@
--- 0103 (almash REQ-112, reference platform REQ-1084, 1274, 1275): a proposal nobody signed near the day the work must start.
+-- 0105 (almash REQ-112, reference platform REQ-1084, 1274, 1275): a proposal nobody signed near the day the work must start.
 -- The day comes from the client's own launch day and the weeks in the proposal. The client is reminded once when the day comes
 -- near and once on the day. Sales get one To do and an alert that comes back until somebody takes it. Email and account only.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -143,4 +143,4 @@ do $$ begin
     'created_by_name', $n$);
 end $$;
 
-update app.schema_marker set version = 103, applied_at = now();
+update app.schema_marker set version = 105, applied_at = now();

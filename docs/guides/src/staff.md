@@ -243,7 +243,7 @@ Won or lost | The client said yes or no.
 > blurb: One list of what needs doing and who is waiting.
 
 1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
-2. Press **Done** on a task when it is finished, or **Tomorrow** to move it.
+2. Press **Done** on a task when it is finished, or **Tomorrow** to move it. "Also:" on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.

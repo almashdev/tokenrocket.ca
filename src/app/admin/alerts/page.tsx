@@ -3,6 +3,8 @@ import { BTN_QUIET, Card, Do, INPUT, Notice } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Alert rules" }
+
 const ROLES = ["admin", "sales", "delivery", "finance"]
 // Which alerts are raised, how loud, and for which roles. Each person sets their own quiet hours on Staff > Alerts.
 export default async function AlertRules({ searchParams }: { searchParams: Q }) {

@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { readBugReport, bugShotKey } from '@almash/kit/bug-report';
 import { currentStaff, doorAction } from '@/server/staff-session';
 import { files } from '@/server/files';
@@ -12,7 +13,7 @@ export async function POST(req: Request): Promise<Response> {
   const s = await currentStaff();
   if (!s) return json({ ok: false, message: 'Sign in again to send a report.' }, 401);
   const form = await req.formData().catch(() => null);
-  const r = await readBugReport(form, { origin: new URL(req.url).origin, portals: ['staff', 'admin'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
+  const r = await readBugReport(form, { origin: new URL(env.appUrl).origin, portals: ['staff', 'admin'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return json({ ok: false, message: r.message }, r.status);
   const screenshots: Array<{ path: string; mime: string; bytes: number; kind: string }> = [];
   try {

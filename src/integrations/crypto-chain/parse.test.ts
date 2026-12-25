@@ -67,3 +67,13 @@ test('prices: the coin in the currency, or nothing', () => {
   assert.equal(simplePrice({ bitcoin: { usd: -3 } }, 'bitcoin', 'usd'), null);
   assert.equal(simplePrice(null, 'bitcoin', 'usd'), null);
 });
+
+test('an answer of the wrong shape is a network we could not read, never "nothing arrived"', () => {
+  const w = { chain: 'bitcoin', asset_code: 'btc-bitcoin', contract: null, decimals: 8, address: 'bc1qours', since, confirmations: 2 };
+  for (const bad of [null, undefined, 'busy', { error: 'x' }]) {
+    assert.throws(() => esploraTransfers(bad, 100, w), /WatcherShape/);
+    assert.throws(() => evmTransfers(bad, w), /WatcherShape/);
+    assert.throws(() => tronTransfers(bad, new Set(), w), /WatcherShape/);
+  }
+  assert.throws(() => esploraTransfers([], Number.NaN, w), /WatcherShape/);
+});

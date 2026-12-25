@@ -1,32 +1,37 @@
 # TokenRocket app: publish steps
 
-The app is `apps/tokenrocket-native` (Expo, React Native), bundle and package id `ca.tokenrocket.app`. It signs people in to the site's mobile API (`/api/m/v1`) and receives phone alerts. CI type-checks it and runs its API client tests on every run (`native` job).
-It replaces the older Capacitor shell in `apps/tokenrocket` and its workflow `apps.yml`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes), but keep `apps/tokenrocket/assets`: the app's icons are read from there.
+The app is `apps/tokenrocket-native` (Expo, React Native), bundle and package id `ca.tokenrocket.app`. The older shell in `apps/tokenrocket` and its workflow `apps` are not used for the stores. Keep `apps/tokenrocket/assets`: the app's icons are read from there.
 
-## What Claude has built
+Claude never types a password, a key or a code: paste each secret yourself. Secrets go in GitHub, this repository, Settings, Secrets and variables, Actions. "Base64" means the whole file as one line: `base64 -w0 file` (on a Mac `base64 -i file`).
 
-- The app, its API client tests, the mobile API and phone alert registration.
-- Phone alerts: each in-app notice is also a phone alert on every phone that turned alerts on, unless the person turned phones off for that topic. The words are the notice title only. Turning alerts on sends a test alert. Alerts leave the server from the minute tick through Firebase (`FCM_SERVICE_ACCOUNT`); without it the queue waits.
-- Universal links and app links: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` answer 404 until the two values below are set, then serve the file.
-- The manual EAS build workflow `.github/workflows/apps-native.yml`. Store listing words: `docs/apps/store-listing.md`.
-- `node node_modules/@almash/kit/bin/native-app-check.mjs` lists any gap in all of the above (CI runs it).
+## A. Once for all Almash brands (skip what exists)
 
-## What the owner does (accounts and keys)
+1. **Apple Developer Program**, organisation, 99 USD a year. It asks for the company's D-U-N-S number (free, about 5 business days).
+2. **Google Play Console**, organisation, 25 USD once.
+3. **Expo account** (free): expo.dev, Account settings, Access tokens, Create token. Add it here as the secret `EXPO_TOKEN`.
 
-Everything here is under Almash Inc., never another brand's account. Claude never types a password, a key or a code; paste secrets yourself. The company-wide steps (1, 2 and the Expo account) are done once for all brands; the Firebase and store records are per app.
+## B. For TokenRocket (about 40 minutes)
 
-1. **D-U-N-S number** for Almash Inc. (free, about 5 business days). Skip if it exists.
-2. **Apple Developer Program**, organisation, 99 USD a year (once for all brands). Then App Store Connect: make the app record `TokenRocket`, bundle id `ca.tokenrocket.app`. Tell Claude the 10 character Team ID.
-3. **Google Play Console**, organisation, 25 USD once (all brands). Make the app `TokenRocket`, package `ca.tokenrocket.app`. After the first signed build, copy the app signing SHA-256 fingerprint (Play Console, Setup, App signing).
-4. **Expo account** (free, once): make an access token (expo.dev, Account settings, Access tokens) and add it as the GitHub secret `EXPO_TOKEN` on this repository.
-5. **Firebase** (console.firebase.google.com): make the project `tokenrocket` with the Android app `ca.tokenrocket.app` and the iPhone app `ca.tokenrocket.app`. Upload the Apple push key (Apple Developer, Keys, Apple Push Notifications) to Firebase, Project settings, Cloud Messaging. Download `google-services.json`, `GoogleService-Info.plist` and the service account JSON (Project settings, Service accounts, Generate new private key).
-6. **Server env** (the Almash server's env file for tokenrocket; paste yourself): `FCM_SERVICE_ACCOUNT` (the service account JSON on one line), `APP_APPLE_TEAM_ID` (step 2), `APP_ANDROID_CERT_SHA256` (step 3, comma separated if several). The next deploy picks them up.
-7. **GitHub secrets** for the build: the two Firebase files as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (base64 of each file).
-8. **Store keys for submitting** (each store makes the key; paste them yourself as GitHub secrets, base64 of the file): App Store Connect, Users and Access, Integrations, App Store Connect API, make a key with the App Manager role: `APP_STORE_CONNECT_API_KEY` (the .p8 file), `ASC_KEY_ID`, `ASC_ISSUER_ID`. Google Play Console, Setup, API access: make a service account with the Release manager role: `PLAY_SERVICE_ACCOUNT_JSON`.
+4. **Firebase**, console.firebase.google.com: Add project `tokenrocket`. Add an Android app and an iPhone app, both `ca.tokenrocket.app`. Download the two files and add them as secrets, base64: `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST`.
+5. **Apple push key**: developer.apple.com, Keys, plus, tick Apple Push Notifications, download. Upload it in Firebase, Project settings, Cloud Messaging, Apple app.
+6. **Server file** for tokenrocket (paste it yourself): `FCM_SERVICE_ACCOUNT` (Firebase, Project settings, Service accounts, Generate new private key, on one line) and `APP_APPLE_TEAM_ID` (the 10 characters on developer.apple.com, Membership).
+7. **App Store Connect**, appstoreconnect.apple.com:
+   - Apps, plus, New App: iOS, name `TokenRocket: Web3 Marketing`, English (Canada), bundle id `ca.tokenrocket.app`, SKU `tokenrocket`. App Information shows the Apple ID (a number): add it as the variable (not a secret) `ASC_APP_ID`.
+   - Users and Access, Integrations, App Store Connect API, plus, role App Manager. Add the secrets `APP_STORE_CONNECT_API_KEY` (the .p8 file, base64), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
+8. **Apple signing, one time, on your own computer** (Expo makes the certificate only while you are signed in to Apple). In a copy of this repository: `cd apps/tokenrocket-native`, `npm ci`, `npx eas-cli init`, `npx eas-cli credentials --platform ios`, choose production, sign in to Apple, choose to set up everything. Expo keeps the certificate for every later build.
+9. **Google Play Console**: Create app, `TokenRocket: Web3 Marketing`, App, Free.
+10. **Demo account for the reviewers**: make an empty mailbox that only the reviewers use, then tell Claude its address. Claude prepares the sample project for it. The mailbox password goes only in the two consoles' review fields.
 
-## Build and submit (Claude, once the steps above are done)
+## C. Build and submit
 
-1. Replace the icon files (`apps/tokenrocket-native/assets/icon.png`, `apps/tokenrocket-native/assets/splash.png`, `apps/tokenrocket-native/assets/icon-foreground.png`, `apps/tokenrocket-native/assets/icon-background.png`) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
-2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`.
-3. Store pack: the listing text, graphics, review notes and the screenshot list are in `apps/tokenrocket-native/store` (checked by `node node_modules/@almash/kit/bin/native-store-check.mjs`). Screenshots are taken on a phone from the first test build, as the demo account, into `store/screenshots/<device>/` (the list is in `store/screenshots.json`). Run the workflow again with Submit ticked: it sends the build to App Store Connect (TestFlight) and the Google Play internal track. Moving it to review and production release stays a click in each console. Review notes: give the review team a test account (the owner makes it in Admin).
-4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
+11. GitHub, Actions, `apps-native`, Run workflow, platform `all`. The build runs at Expo; the log has its link.
+12. **First Android upload by hand** (Google asks for it once): download the `.aab` from the Expo link, Play Console, Testing, Internal testing, Create new release, upload. For later uploads make a service account with release rights (Google Cloud, Service accounts, a JSON key; then Play Console, Users and permissions, Invite, its address) and add the key as the secret `PLAY_SERVICE_ACCOUNT_JSON`, base64.
+13. **Links that open the app on Android**: Play Console, Test and release, App integrity, App signing: copy the SHA-256 fingerprint into the server file as `APP_ANDROID_CERT_SHA256`. Until the values of 6 and 13 are set, the two link files answer 404 and email links open the website, where "Open the app" still finishes a sign-in.
+14. Run the workflow again with Submit ticked: the build goes to TestFlight and to Play's internal test.
+15. **Listing**: paste the texts and pictures from `apps/tokenrocket-native/store` and the answers from `docs/apps/store-listing.md` into both consoles. Then press Add for Review (Apple) and Send for review (Google).
+
+Every new store version needs a higher number in `apps/tokenrocket-native/app.json`: `version`, `ios.buildNumber`, `android.versionCode` and `extra.build`.
+
+## D. Check on a real phone before review (Claude cannot do this here)
+
+Sign in from an emailed link, sign in as staff, turn alerts on and have a teammate send the project a message (the alert arrives and opens the page), lock and unlock with Face ID or a fingerprint, open an invoice PDF, open a link from an email.

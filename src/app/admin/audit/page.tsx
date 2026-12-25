@@ -1,10 +1,16 @@
-import { Card, Empty, Table, when } from "@/features/portal/ui"
+import { Card, Empty, FindIn, Table, matches, when } from "@/features/portal/ui"
+import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
-export default async function Audit() {
+export const metadata = { title: "Audit log" }
+
+export default async function Audit({ searchParams }: { searchParams: Q }) {
+  const { q } = await searchParams
   const r = await door<{ rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }>("admin_read", "audit", { limit: 200 })
+  const rows = r.rows.filter((a) => matches(q, a.actor, a.action.replace(/_/g, " "), a.subject))
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Audit log</h1>
-    <Card>{r.rows.length ? <Table head={["When", "Who", "Action", "About"]} rows={r.rows.map((a) => [when(a.at), a.actor, a.action.replace(/_/g, " "), a.subject])} /> : <Empty>Nothing recorded yet.</Empty>}</Card>
+    <FindIn action="/admin/audit" q={q} label="Find in the last 200" />
+    <Card>{rows.length ? <Table head={["When", "Who", "Action", "About"]} rows={rows.map((a) => [when(a.at), a.actor, a.action.replace(/_/g, " "), a.subject])} /> : <Empty>{q ? "Nothing matches." : "Nothing recorded yet."}</Empty>}</Card>
   </>)
 }

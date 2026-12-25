@@ -51,7 +51,7 @@ export function gscConfirmPage(req: Request): Response {
 
 /** POST /sso/gsc?f=<flow>: the state cookie, then Google's consent screen. A stale flow goes back to the app with a problem. */
 export async function gscToGoogle(req: Request): Promise<Response> {
-  if (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin) return back({ problem: 'state' });
+  if (req.headers.get('origin') && req.headers.get('origin') !== new URL(env.appUrl).origin) return back({ problem: 'state' });
   const flow = openGscFlow(new URL(req.url).searchParams.get('f'), env.sessionSecret);
   if (!flow) return back({ problem: 'state' });
   const state = `app.${flow.n}`;

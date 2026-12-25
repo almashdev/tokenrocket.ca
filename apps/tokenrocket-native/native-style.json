@@ -1,0 +1,7 @@
+{
+  "css": "src/app/globals.css",
+  "dark": {
+    "bg": "--background",
+    "text": "--foreground"
+  }
+}

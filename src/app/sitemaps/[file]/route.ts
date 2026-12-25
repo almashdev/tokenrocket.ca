@@ -27,7 +27,7 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
     if (!notes.length) return new Response("Not found", { status: 404 }) // an empty file is not listed in the index
     return new Response(urlset(SITE.origin, notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : []), { headers })
   }
-  if (name === "places.xml") return new Response(urlset(SITE.origin, [{ path: "/in", lastmod: null }, ...core.map((s) => ({ path: `/in/${s}`, lastmod: null }))]), { headers })
+  if (name === "places.xml") return new Response(urlset(SITE.origin, core.map((s) => ({ path: `/in/${s}`, lastmod: null }))), { headers })
   const cm = /^crypto-(\d{1,6})\.xml$/.exec(name)
   if (cm) { // REQ-080: coin pages with no place, 50,000 addresses a file
     const n = Number(cm[1]); if (!n || n > sitemapFiles()) return new Response("Not found", { status: 404 })

@@ -16,7 +16,7 @@ export const parts = (title: string, items: Array<[string, number, Tone]>): Bloc
 export function healthDoc(h: Health, marker: string): ViewDoc {
   const sev = (s: string) => s.replace('_', ' ');
   return { title: 'Site health', live: 60, path: '/admin/health', blocks: [
-    stats([['Site schema / database schema', `${marker} / ${String(h.schema).padStart(4, '0')}`], ['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Search Console', h.gsc?.site_url ? 'Connected' : 'Not connected', h.gsc?.site_url ? 'ok' : 'warn']]),
+    stats([['Site schema / database schema', `${marker} / ${String(h.schema).padStart(4, '0')}`], ['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]),
     { t: 'button', label: 'See the email outbox', to: '/admin/emails', kind: 'quiet' },
     list(h.bug_reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.body}`, detail: `${b.by ?? ''}${b.path ? `, ${b.path}` : ''}`, trailing: when(b.at), badge: { text: sev(b.severity), tone: b.severity === 'blocks_work' ? 'bad' : 'accent' }, to: `/admin/bug-reports/${b.id}` })), 'No open reports.', 'Open problem reports from staff'),
     { t: 'button', label: 'All reports', to: '/admin/bug-reports', kind: 'quiet' },
@@ -32,7 +32,7 @@ export interface Board { week: string; prev: string; next: string | null; target
 const onTime = (p: Board['people'][number]) => (p.replied ? Math.round((p.replied_on_time * 100) / p.replied) : null);
 export function kpisDoc(b: Board): ViewDoc {
   const pull = [{ id: 'prev', label: 'Earlier week', to: `/admin/kpis?week=${b.prev}` }, ...(b.next ? [{ id: 'next', label: 'Later week', to: `/admin/kpis?week=${b.next}` }] : [])];
-  return { title: `KPIs, week of ${b.week}`, pull, path: '/admin/kpis', blocks: [
+  return { title: `KPIs, week of ${new Date(`${b.week.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`, pull, path: '/admin/kpis', blocks: [
     { t: 'chips', items: [{ label: 'Earlier week', to: `/admin/kpis?week=${b.prev}` }, ...(b.next ? [{ label: 'Later week', to: `/admin/kpis?week=${b.next}` }] : [])] },
     { t: 'quiet', text: `A first reply is on time within ${b.target_min} minutes; the target is ${b.rate_target_pct}% on time. Change both under Settings.` },
     ...(b.people.length ? b.people.map((p): Block => { const o = onTime(p); return { t: 'card', blocks: [{ t: 'h3', text: p.name }, { t: 'quiet', text: p.role },
@@ -88,7 +88,7 @@ export function seoDoc(d: Seo, fake: boolean, q: string | null): ViewDoc {
   const blocks: Block[] = [{ t: 'h2', text: 'Google Search Console' }];
   if (connected) {
     blocks.push({ t: 'badges', items: [{ text: g.status === 'connected' ? 'connected' : 'needs reconnecting', tone: g.status === 'connected' ? 'ok' : 'bad' }] },
-      { t: 'p', text: `${g.account_email ?? ''}${g.property ? `, property ${g.property}` : ''}. ${g.last_sync_at ? `Last sync ${when(g.last_sync_at)}.` : 'The first sync runs within the hour.'} ${g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}.` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ''}${fake ? ' These are test fixtures, not real figures.' : ''}` },
+      { t: 'p', text: `${g.account_email ?? ''}${g.property ? `, property ${g.property}` : ''}. ${g.last_sync_at ? `Last sync ${when(g.last_sync_at)}.` : 'The first sync runs within the hour.'} ${g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}.` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ''}${fake ? ' These are test fixtures, not real figures.' : ''}`.replaceAll('m..', 'm.') },
       { t: 'button', label: 'Sync on the next tick', kind: 'quiet', act: act('gsc_sync_now', 'Sync on the next tick') },
       { t: 'button', label: 'Disconnect', kind: 'quiet', act: act('gsc_disconnect', 'Disconnect', { kind: 'danger', confirm: 'Disconnect Search Console?' }) });
   } else blocks.push({ t: 'p', text: 'Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.' },

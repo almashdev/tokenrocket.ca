@@ -10,7 +10,7 @@
 .trg-card input[type=text], .trg-card input[type=email] { inline-size: 100%; min-block-size: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: inherit; }
 .trg-card label { display: grid; gap: 4px; font-size: 0.9rem; }
 .trg-card .trg-check { display: flex; gap: 8px; align-items: flex-start; }
-.trg-btn { min-block-size: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--accent); color: var(--accent-foreground); font-weight: 700; cursor: pointer; }
+.trg-btn { min-block-size: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--brand); color: var(--on-brand); font-weight: 700; cursor: pointer; }
 .trg-x { position: absolute; top: 8px; right: 8px; inline-size: 40px; block-size: 40px; border: 0; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
 .trg-code { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; overflow-wrap: anywhere; }
 .trg-hp { position: absolute; inset-inline-start: -9999px; }

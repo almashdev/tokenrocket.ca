@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { env } from "@/lib/env"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Search pages" }
+
 interface Fact { key: string; value: unknown; source: string; as_of: string; origin: "feed" | "manual"; fetched_at: string; stale: boolean }
 interface Chain { slug: string; name: string; delivers: boolean; delivered_count: number | null; facts: Fact[] }
 interface Price { id: number; service: string; chain: string | null; price_from_cents: number; weeks_min: number; weeks_max: number; updated_at: string }
@@ -26,7 +28,7 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Search pages</h1>
     <Notice q={await searchParams} />
-    <p className="text-sm font-mono text-white/70 max-w-3xl">A page for each service on each chain we deliver on, and its cost page. A page is indexable only when the chain is switched on, its figures are fresh (under {d.max_age_h} hours), our price is entered and the page has at least {d.min_facts} facts of its own. Until then people can open it, search engines are told not to index it, and nothing links to it. The gate and these numbers are in <Link href="/admin/settings" className="underline">Settings</Link> under Seo.</p>
+    <p className="text-sm font-mono text-white/70 max-w-3xl">A page for each service on each chain we deliver on, and its cost page. A page is indexable only when the chain is switched on, its figures are fresh (under {d.max_age_h} hours), our price is entered and the page has at least {d.min_facts} facts of its own. Until then people can open it, search engines are told not to index it, and nothing links to it. The gate and these numbers are in <Link href="/admin/settings?section=seo" className="underline">Settings, Search engines</Link>.</p>
     <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 lg:grid-cols-4 gap-3">
       <Tile label="Chains we deliver on" value={on.length} />
       <Tile label="Pages" value={d.totals.pages} />
@@ -34,7 +36,7 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
       <Tile label="Quality gate" value={d.gate ? "On" : "Off"} />
     </div>
     <Card title="Chain data feed">
-      <p className="text-sm font-mono text-white/70">{d.feed_url ? `Read every hour from ${d.feed_url}.` : env.dataMode === "fake" ? "Test fixtures are used on this machine (they say so on every page)." : "No feed address is set, so figures are typed below with their source and date. Set the address in Settings under Seo."}</p>
+      <p className="text-sm font-mono text-white/70">{d.feed_url ? `Read every hour from ${d.feed_url}.` : env.dataMode === "fake" ? "Test fixtures are used on this machine (they say so on every page)." : "No feed address is set, so figures are typed below with their source and date. Set the address in Settings, Search engines."}</p>
     </Card>
     <Card title="Chains">
       <Table head={["Chain", "We deliver on it", "Projects delivered", "Figures", ""]} rows={d.chains.map((c) => [c.name,

@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Money" }
+
 interface Money { aging: Array<{ currency: string; bucket: string; count: number; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>
   refunds_waiting: number; refunds_approved: number; transfers_to_match: number; open_invoices: number; overdue_invoices: number; last_close: string | null }
 // The money picture in one place: what is owed and how late, what came in, and what waits on a decision. Detail lives on Payments and Accounting.

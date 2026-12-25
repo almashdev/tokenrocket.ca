@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
@@ -24,7 +24,7 @@ export function SiteChat() {
   const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const live = useRef(s); live.current = s;
   const fold = useCallback((p: Poll) => {
     if (!p.ok && p.error === 'not_found') SecureStore.deleteItemAsync(KEY).catch(() => {});
@@ -65,7 +65,7 @@ export function SiteChat() {
   const leave = async () => {
     const v = contact.trim();
     if (!v || !s.token) return;
-    try { const p = await post(v.includes('@') ? { action: 'contact', token: s.token, email: v } : { action: 'contact', token: s.token, phone: v }); if (p.ok) { setS((x) => ({ ...x, hasContact: true })); setContact(''); } else setError('That did not look like a phone number or an email.'); } catch { setError('We could not reach the server. Try again.'); }
+    try { const p = await post({ action: 'contact', token: s.token, email: v }); if (p.ok) { setS((x) => ({ ...x, hasContact: true })); setContact(''); setError(''); } else setError('That did not look like an email address.'); } catch { setError('We could not reach the server. Try again.'); }
   };
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l }}><Skeleton lines={4} /></View>;
   const shown = s.msgs.filter((m) => m.sender !== 'system');
@@ -83,7 +83,7 @@ export function SiteChat() {
         {s.status === 'closed' ? <Text style={{ color: c.text2, fontSize: type.small }}>This chat is closed. Write a message to start again.</Text> : null}
       </ScrollView>
       <View style={{ padding: space.l, gap: space.s, borderTopWidth: 1, borderColor: c.line }}>
-        {!s.hasContact && s.token && shown.length > 1 ? <View style={{ gap: space.xs }}><Field label="Phone or email, in case we get cut off" value={contact} onChangeText={setContact} autoCapitalize="none" autoComplete="email" /><Button kind="quiet" title="Save" onPress={leave} /></View> : null}
+        {!s.hasContact && s.token && shown.length > 1 ? <View style={{ gap: space.xs }}><Field label="Your email, in case we get cut off" value={contact} onChangeText={setContact} autoCapitalize="none" keyboardType="email-address" autoComplete="email" /><Button kind="quiet" title="Save" onPress={leave} /></View> : null}
         {error ? <Note kind="bad">{error}</Note> : null}
         <Field label="Your message" value={text} multiline numberOfLines={2} maxLength={2000} placeholder="Ask about launches, community or campaigns"
           onChangeText={(x) => { setText(x); if (s.token) post({ action: 'typing', token: s.token }).catch(() => {}); }} />

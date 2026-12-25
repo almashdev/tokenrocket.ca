@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { CtaBand, PriceFrom } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
 import { site } from "@/lib/site"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
@@ -23,7 +24,8 @@ export default async function Services() {
             <p className="text-sm text-red-500 font-mono">{v.outcome}</p>
           </li>))}
       </ul>
-      <p className="font-mono text-white/60">Not sure which fits? <Link href="/contact" className="text-red-500 underline underline-offset-4" data-track="cta">Tell us about your project</Link> and we will recommend a starting point.</p>
+      <PriceFrom s={s} />
+      <CtaBand title="Not sure which fits?" text="Tell us about your project and we will recommend a starting point." />
     </InnerPage>
   )
 }

@@ -3,12 +3,14 @@ import { applySecurity, createShield, crossSiteRefusal, crossSiteWriteRefused, D
 import { CHECK_EVERY_S, applyCheck, clearCookieHeader, cookieName, open, seal, setCookieHeader, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
 import { mustNotIndex } from '@almash/kit/seo';
+import { env } from '@/lib/env';
+import { guestHost, guestRoute } from '@/lib/guest-host';
 import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 
 // Every request passes here first: framework paths we do not use, writes from other sites, crawlers on portal pages,
 // the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
-const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|r|account)(\/|$)/];
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'approve', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
+const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|approve|r|account)(\/|$)/];
 const COOKIE = cookieName(SLUG);
 const LOCAL_FN = 'break_glass';
 
@@ -35,9 +37,13 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 
+  // a person's own domain (REQ-115) shows their page at "/"; every other page is on the site's own address
+  const guest = guestHost(seenHost, env.appUrl), at = guest ? guestRoute(path, guest) : 'pass';
+  if (at === 'site') return NextResponse.redirect(env.appUrl + path, { status: 307, headers: base });
+
   // client account pages need the client session: no client cookie at all is a real 307 to sign-in here (the account
   // layout checks the session itself, above the skeleton's Suspense boundary)
-  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|documents|invoices)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
+  if (/^\/account(\/|$)/.test(path) && !/^\/account\/(sign-in|verify|almash|documents|invoices|statement)(\/|$)/.test(path) && !/\/calendar$/.test(path) && !req.cookies.has('tr_client')) {
     const to = new URL('/account/sign-in', req.url); to.searchParams.set('next', path);
     return NextResponse.redirect(to, { status: 307, headers: base });
   }
@@ -66,8 +72,10 @@ export async function proxy(req: NextRequest): Promise<Response> {
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp.get('Content-Security-Policy')!);
   headers.set('x-pathname', path);
-  const res = NextResponse.next({ request: { headers } });
+  const res = at === 'page' ? NextResponse.rewrite(new URL(`/p/${guest}`, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
   csp.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
+  // crypto only: no page here opens a browser payment sheet, and no payment company is named
+  res.headers.set('permissions-policy', (csp.get('permissions-policy') ?? '').replace(/payment=\([^)]*\)/, 'payment=()'));
   res.headers.set('x-almash-schema', SCHEMA_MARKER);
   if (mustNotIndex(path, PRIVATE) || process.env.APP_ENV === 'staging') res.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (setCookie) res.headers.append('set-cookie', setCookie);

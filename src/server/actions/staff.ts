@@ -8,6 +8,7 @@ import { agentDo } from "../agents"
 import { door, doorAction, requireStaff } from "../staff-session"
 import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email"
 import { DbError } from "@/lib/db/repo"
+import { freshSite } from "@/lib/site"
 import { investorDeps } from "../investor"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
@@ -23,9 +24,11 @@ export async function act(form: FormData): Promise<void> {
     const key = k.slice(2)
     if (key.endsWith(":json")) { try { params[key.slice(0, -5)] = JSON.parse(v) } catch { redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent("That value is not valid. Check the format and try again.")}`) } }
     else if (key.endsWith(":int")) params[key.slice(0, -4)] = Number.parseInt(v, 10)
+    else if (key.endsWith(":percent")) params[key.slice(0, -8)] = Math.round(Number(v) * 100)
     else params[key] = typeof params[key] === "string" ? `${params[key] as string},${v}` : v   // a group of tick boxes arrives as one comma list
   }
   const r = NAMES.test(name) ? await doorAction(call, name, params) : { ok: false as const, message: "That action is not available." }
+  if (r.ok && /^(page|plan)_/.test(name)) freshSite()   // a personal page goes on or off the site's lists at once
   revalidatePath(back.split("?")[0]!)
   const sep = back.includes("?") ? "&" : "?"
   redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)

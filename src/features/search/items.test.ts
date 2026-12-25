@@ -8,6 +8,8 @@ const sample = { services: [{ slug: 'token-launch-strategy', title: 'Token launc
 test('the search list passes the kit checks and finds a service, a page and the sign-in door', () => {
   const items = searchItems(sample);
   assert.equal(rankItems(items, 'token launch')[0]?.h, '/services/token-launch-strategy');
+  assert.equal(rankItems(items, 'airdrop')[0]?.h, '/playbooks/plan-an-airdrop');
+  assert.equal(rankItems(items, 'playbooks')[0]?.h, '/playbooks');
   assert.equal(rankItems(items, 'faq')[0]?.h, '/faq');
   assert.equal(rankItems(items, 'sign in')[0]?.h, '/account/sign-in');
 });

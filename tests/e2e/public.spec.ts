@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { PUBLIC_PAGES, checkPage } from './helpers.ts';
+import { PUBLIC_PAGES, checkPage, freshVisitor } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
 
 for (const path of PUBLIC_PAGES) {
   test(`public page ${path}: one h1, fits the screen, accessible, first-party only`, async ({ page }) => { await checkPage(page, path); });
@@ -20,15 +22,29 @@ test('the enquiry form says what is missing, keeps what was typed, then sends', 
   const tag = test.info().project.name;
   await page.goto('/contact');
   await page.getByLabel('Name', { exact: true }).fill('Ada Example');
-  await page.getByRole('button', { name: 'Start a Project' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Still needed' })).toContainText('your email address');
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Ada Example');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Email', { exact: true }).fill('not an email');
+  await page.getByLabel('Project Name').click();
+  await expect(page.getByText('does not look like an email address')).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill(`ada-${tag}@example.test`);
   await page.getByLabel('Project Name').fill(`Orbit ${tag}`);
   await page.getByLabel('Project Stage').selectOption('pre-launch');
   await page.getByLabel('Budget Range').selectOption('50k-100k');
+  await page.reload(); // the answers stay in this tab
+  await expect(page.getByLabel('Project Name')).toHaveValue(`Orbit ${tag}`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Step 2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByLabel('Project Stage')).toHaveValue('pre-launch');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Message').fill('Hello');
   await page.getByRole('button', { name: 'Start a Project' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Your reference is TR-' })).toBeVisible();
+  const sent = page.getByRole('status').filter({ hasText: 'Your reference is TR-' });
+  await expect(sent).toBeVisible();
+  await expect(sent).toContainText('What happens next');
 });
 
 test('Save and finish later needs an email, then confirms the link was sent', async ({ page }) => {

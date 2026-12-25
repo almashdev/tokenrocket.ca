@@ -4,7 +4,7 @@ import type { Block } from '@almash/kit/native-app/view';
 
 const ENT: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ', '&rsquo;': "'", '&lsquo;': "'", '&ldquo;': '"', '&rdquo;': '"' };
 /** Tags and entities off a line of HTML. */
-export const plain = (h: string): string => h.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m) => ENT[m] ?? (m.startsWith('&#x') ? String.fromCodePoint(parseInt(m.slice(3, -1), 16)) : m.startsWith('&#') ? String.fromCodePoint(Number(m.slice(2, -1))) : m)).replace(/\s+/g, ' ').trim();
+export const plain = (h: string): string => h.replace(/<br\s*\/?>|<\/(?:span|div|td|th|b|em|li)>(?=<)/gi, ' ').replace(/<[^>]*>/g, '').replace(/&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m) => ENT[m] ?? (m.startsWith('&#x') ? String.fromCodePoint(parseInt(m.slice(3, -1), 16)) : m.startsWith('&#') ? String.fromCodePoint(Number(m.slice(2, -1))) : m)).replace(/\s+/g, ' ').trim();
 /** Markdown marks off a line of text: **bold**, *em*, `code`, [text](url). */
 export const unmark = (s: string): string => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(\*|_)(.+?)\1/g, '$2').replace(/`([^`]+)`/g, '$1').replace(/\s+/g, ' ').trim();
 
@@ -14,7 +14,7 @@ export function mdBlocks(md: string, o: { dropH1?: boolean } = {}): Block[] {
   const out: Block[] = [];
   let para: string[] = [], items: string[] = [];
   const flushP = () => { if (para.length) out.push({ t: 'p', text: unmark(para.join(' ')) }); para = []; };
-  const flushL = () => { if (items.length) out.push({ t: 'list', items: items.map((x, i) => ({ id: String(i), title: unmark(x) })) }); items = []; };
+  const flushL = () => { if (items.length) out.push({ t: 'bullets', items: items.map(unmark) }); items = []; };
   for (const raw of md.replace(/\r/g, '').split('\n')) {
     const line = raw.trim();
     const h = /^(#{1,4})\s+(.*)$/.exec(line), li = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
@@ -30,14 +30,26 @@ export function mdBlocks(md: string, o: { dropH1?: boolean } = {}): Block[] {
 /** The kit's safe HTML (headings, paragraphs, lists) as blocks. */
 export function htmlBlocks(html: string): Block[] {
   const out: Block[] = [];
-  const re = /<(h[1-6]|p|li|blockquote|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  const re = /<(h[1-6]|p|ol|li|blockquote|aside|table|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   let list: string[] = [], m: RegExpExecArray | null;
-  const flush = () => { if (list.length) out.push({ t: 'list', items: list.map((x, i) => ({ id: String(i), title: x })) }); list = []; };
+  const flush = () => { if (list.length) out.push({ t: 'bullets', items: list }); list = []; };
   while ((m = re.exec(html))) {
     const tag = (m[1] ?? '').toLowerCase(), text = plain(m[2] ?? '');
     if (!text) continue;
     if (tag === 'li') { list.push(text); continue; }
     flush();
+    if (tag === 'ol') {   // numbered steps keep their numbers; the guide writes the number inside the row
+      const start = Number(/^<ol[^>]*\bstart="(\d+)"/i.exec(m[0])?.[1] ?? 1);
+      [...(m[2] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].forEach((x, i) => out.push({ t: 'p', text: `${start + i}. ${plain((x[1] ?? '').replace(/^\s*<(span|b)\b[^>]*>\d+<\/\1>/i, ''))}` }));
+      continue;
+    }
+    if (tag === 'table') {
+      const rows = [...(m[2] ?? '').matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...(r[1] ?? '').matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => plain(c[1] ?? '')));
+      const head = /<th\b/i.test(m[2] ?? '') ? rows.shift() ?? [] : [];
+      for (const r of rows) out.push({ t: 'card', blocks: [{ t: 'h3', text: r[0] ?? '' }, ...r.slice(1).filter(Boolean).map((c, i): Block => ({ t: 'p', text: head[i + 1] ? `${head[i + 1]}: ${c}` : c }))] });
+      continue;
+    }
+    if (tag === 'aside') { out.push({ t: 'note', tone: /gd-box--warn/.test(m[0]) ? 'warn' : 'accent', text }); continue; }
     out.push(tag === 'h1' || tag === 'h2' ? { t: 'h2', text } : tag.startsWith('h') ? { t: 'h3', text } : tag === 'pre' ? { t: 'code', text } : { t: 'p', text });
   }
   flush();

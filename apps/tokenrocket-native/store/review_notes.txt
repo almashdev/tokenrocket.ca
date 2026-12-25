@@ -1,5 +1,13 @@
-TokenRocket is a services agency for Web3 teams. The app shows a client's project, proposal, invoices and messages. It has no crypto trading, wallet or token feature, and gives no investment advice. Payment for services happens on the website.
+TokenRocket is a services agency for Web3 teams (marketing, community and launch planning). The app shows a client's project: proposal, milestones, invoices, documents and messages. Anyone can also read our services and send an enquiry without signing in.
 
-Native features to try: Projects, Updates, Support, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings, Delete my account, which opens the account page).
+What it is not: there is no trading, exchange, token sale or wallet. The app holds no keys and cannot hold, buy, sell or send crypto. It gives no investment advice.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+Paying an invoice: our invoices are for professional services done by people outside the app, so they are not in-app purchases. A client can pay one in crypto. The app then shows the amount, the coin and our company's receiving address with a QR code. The client pays from their own wallet, outside this app.
+
+Sign in with the demo account: open More, then Sign in. Enter the demo email address from the sign-in fields and tap "Email me a sign-in link". Open the demo mailbox (its web address and sign-in are in the notes field of the submission), open the newest email on the same phone and tap the link. It works once, for 20 minutes. The demo account has a sample project with milestones, an invoice and messages.
+
+Things to try, signed in: Projects (open the project, approve a milestone, open an invoice as a PDF, write a message), Notifications (alerts, quiet hours, Face ID or fingerprint unlock) and Profile (Delete my account).
+
+Our staff use the same app: their role opens their own portal. Staff accounts are not public and cannot be made in the app.
+
+Export compliance: the app uses only standard HTTPS and the phone's own encryption (ITSAppUsesNonExemptEncryption is false).

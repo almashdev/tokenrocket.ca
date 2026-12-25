@@ -8,8 +8,10 @@ import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
-import { FEATURES, REASONS, coinBySlug, coinIndexable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
+import { FEATURES, REASONS, coinBySlug, coinIndexable, coinRows, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
 import { inCoinGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { regionSources } from "@/lib/seo-grid/rules"
+import { PLAYBOOKS, playbookForReason, playbookPath, playbooksForService } from "@/features/playbooks"
 import { seoSitemap } from "@/server/seo-pages"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
@@ -44,12 +46,14 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
   const around = place ? nearby(x.row!, 16) : []
   const near = around.filter((q) => inCoinGrid(q)).slice(0, 6)
   const alsoNear = around.filter((q) => !inCoinGrid(q)).slice(0, 8)
+  const deep = reason ? [playbookForReason(reason.slug)!, ...playbooksForService(reason.service)] : PLAYBOOKS.filter((p) => p.coins.includes(coin.slug)).concat(PLAYBOOKS.slice(0, 4))
+  const guides = [...new Map(deep.map((p) => [p.slug, { href: playbookPath(p.slug), label: p.title }])).values()].slice(0, 4)
   const chainOption = links[0] ? settingList(s, "form.chains").find((c) => c.toLowerCase().replace(/\s+/g, "-") === links[0]!.chain || c === links[0]!.network) : undefined
   return (
     <InnerPage title={h1} kicker={reason ? "Crypto marketing" : "Coin"} crumbs={crumbs}>
       <JsonLd json={pageGraph({ path: x.path, trail: crumbs as never, nodes: [reason && svc ? serviceNode({ name: h1, path: x.path, description }) : null, t.faq.length >= 3 ? faq(t.faq.map((q) => ({ question: q.q, answer: q.a }))) : null] })} />
       {blocks.filter((b) => b.id === "intro").map((b) => <div key={b.id} className="space-y-3">{b.paragraphs.map((p, i) => <p key={i} className={i === 0 ? "text-lg text-white/80 font-mono leading-relaxed" : "text-white/70 font-mono leading-relaxed"}>{p}</p>)}</div>)}
-      <VizBoard sections={[factsSection(`${coin.name} in the open token lists`, [["Name", coin.name, "Open token lists"], ["Symbol", coin.symbol, "Open token lists"], ...(coin.networks.length ? [["Networks", coin.networks.join(", "), "Open token lists"] as [string, string, string]] : [])], ["Source: the open token lists (CoinGecko ids). We show no price, rank or market figure."]), ...blocks.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection)]} />
+      <VizBoard sections={[factsSection(`${coin.name} in the open token lists`, coinRows(coin), ["Source: the open token lists (CoinGecko ids). We show no price, rank or market figure."]), ...blocks.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection)]} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal</h2>
         {blocks.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}
@@ -60,8 +64,10 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
         ...(!reason ? [linkSection("reasons", "Why teams come to us", REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title })))] : []),
         ...(reason && !feature ? [linkSection("features", "What the work includes", FEATURES.map((f) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: f.slug, place: m.place }), label: f.title })))] : []),
         ...(reason ? [linkSection("related", "Related pages", [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `All TokenRocket work for ${coin.name}` }, ...(svc ? [{ href: `/services/${svc.slug}`, label: `${svc.title}: the full service` }] : []), ...links.map((l) => ({ href: `/services/${svc!.slug}/${l.chain}`, label: `${svc!.title} on ${l.network}` })), ...REASONS.filter((r) => r.service === reason.service && r.slug !== reason.slug).slice(0, 4).map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title }))])] : []),
-        ...(alsoNear.length ? [factsSection(`Also close to ${place!.name}`, [["Other places nearby", alsoNear.map((q) => q.name).join(", "), "GeoNames"]], ["These places have no page of their own; their names are here so the page holds what we know of the area."])] : []),
-        ...(near.length ? [linkSection("near", `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), "globe")] : [])]} />
+        linkSection("playbooks", "Playbooks for this work", guides),
+        ...(place && regionSources(place.iso).length ? [linkSection("official", "Official pages we read", regionSources(place.iso), "shield")] : []),
+        ...(alsoNear.length ? [factsSection(`Also close to ${place!.say}`, [["Other places nearby", alsoNear.map((q) => q.name).join(", "), "GeoNames"]], ["These places have no page of their own; their names are here so the page holds what we know of the area."])] : []),
+        ...(near.length ? [linkSection("near", `Near ${place!.say}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), "globe")] : [])]} />
       {place && <p className="text-xs text-white/50 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0){place.kind === "neighbourhood" ? <>, <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
       <p className="text-xs text-white/50 font-mono">{coin.name} is named here only to describe the project we plan for. Nothing on this page is investment advice.</p>
     </InnerPage>

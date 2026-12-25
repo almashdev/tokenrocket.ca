@@ -10,9 +10,10 @@ P=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q)
 "${P[@]}" -f node_modules/@almash/kit/src/sql/test-helpers.sql
 # tests that switch to a browser or server role call the helpers too (as every other build)
 "${P[@]}" -c "grant usage on schema test to anon, authenticated, service_role" -c "grant execute on all functions in schema test to anon, authenticated, service_role"
-for f in db/tests/*.sql; do "${P[@]}" -o /dev/null -f "$f" 2>&1 | grep -v "WARNING:  FAIL" || true; done
+stopped=0   # a file that stops half way is a failure too: its last assertions never ran
+for f in db/tests/*.sql; do "${P[@]}" -o /dev/null -f "$f" > "${TMPDIR:-/tmp}/db-test.out" 2>&1 || { echo "STOPPED $f"; stopped=$((stopped + 1)); }; grep -v "WARNING:  FAIL" "${TMPDIR:-/tmp}/db-test.out" || true; done
 total=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results")
 bad=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results where not passed")
 psql "$DATABASE_URL" -tAc "select 'FAIL ' || suite || ': ' || name || coalesce(' (' || detail || ')', '') from test.results where not passed"
-echo "database suite: $total assertions, $bad failed"
-[ "$bad" = "0" ] && [ "$total" != "0" ]
+echo "database suite: $total assertions, $bad failed, $stopped files stopped"
+[ "$bad" = "0" ] && [ "$stopped" = "0" ] && [ "$total" != "0" ]

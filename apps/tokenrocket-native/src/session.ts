@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi } from './api';
 import { createClient } from '@almash/kit/native-app/api-core';
+import { timedFetch } from './net';
+import { unlocked } from './lock';
 
 // The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
 const KEY = 'tokenrocket.token';
@@ -14,10 +16,15 @@ export async function getToken(): Promise<string | null> { if (cached === undefi
 export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const api = createApi(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, getToken);
+export const api = createApi(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, getToken, timedFetch);
 /** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views). */
-export const views = createClient(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, 'x-tr-build', getToken);
+export const views = createClient(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, 'x-tr-build', getToken, timedFetch);
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
+
+/** The person's roles from the last good answer, so the app still opens their own pages while there is no connection. */
+const ROLES = 'tokenrocket.roles';
+export const savedRoles = async (): Promise<string[]> => ((await SecureStore.getItemAsync(ROLES, opts).catch(() => null)) ?? '').split(',').filter(Boolean);
+export const saveRoles = (r: string[]) => SecureStore.setItemAsync(ROLES, r.join(','), opts).catch(() => {});
 
 /** Face ID or fingerprint unlock, when the member turned it on in Settings. */
 export const biometricOn = async () => (await SecureStore.getItemAsync(LOCK)) === '1';
@@ -34,5 +41,6 @@ export async function setBiometric(on: boolean): Promise<boolean> {
 export async function unlock(): Promise<boolean> {
   if (!(await biometricOn())) return true;
   const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock TokenRocket', fallbackLabel: 'Use passcode' });
+  if (r.success) unlocked();
   return r.success;
 }

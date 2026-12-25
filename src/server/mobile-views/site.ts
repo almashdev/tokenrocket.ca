@@ -3,6 +3,7 @@ import 'server-only';
 // The public website as mobile views (REQ-094). Every view reads what the page reads (site(), pageInfo, seo-pages, seo-grid, notes,
 // careers, learn) and hands it to the pure builders in site-pages.ts and site-family.ts. The enquiry form's writes are here too.
 import { rankItems } from '@almash/kit/search';
+import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import { site, setting } from '@/lib/site';
 import { CENTRAL_CAREERS } from '@/features/careers/feed';
@@ -13,12 +14,22 @@ import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
 import { openRoles } from '@/server/careers';
 import { publishedNote, publishedNotes } from '@/server/notes';
 import { kickEmail } from '@/server/email-pipeline';
-import { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } from '@/lib/seo-grid/crypto';
-import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { LETTERS, REASONS, coinBySlug, coinsByLetter, findCoins, indexableCoins } from '@/lib/seo-grid/crypto';
+import { countries, placeBySlug } from '@/lib/seo-grid/places';
+import { chainLabel, placeHub } from '@/lib/seo-grid/hub';
+import { playbookBySlug } from '@/features/playbooks';
 import { parseMods } from '@/lib/seo-grid/grid';
 import type { Family, SeoPage } from '@/features/seo-pages/types';
+import { TOOLS, planOf } from '@/features/tools/plan';
 import { refuse, view, type Ctx } from './index';
-import { aboutDoc, cancelDoc, careersDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, placeDoc, placesDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
+import { POW_S, newQuestion, rightAnswer } from './bot-check-logic';
+import { toolActions, toolDoc, toolsDoc } from './site-tools';
+import type { Legal } from '@/lib/site-types';
+import { workPages } from '@/lib/pages';
+import { handleOf, photoUrl } from '@/lib/team';
+import { publicCase } from '../case-studies';
+import { publicPage } from '../personal-page';
+import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, personDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareNeeds, seoDoc } from './site-family';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
@@ -35,17 +46,28 @@ pub('/services/:slug', async (c) => {
   return serviceDoc(s, v, await seoSpokes(v.slug).catch(() => []));
 });
 pub('/about', async () => aboutDoc(await site()));
+pub('/p/:handle', async (c) => { const h = handleOf(par(c, 'handle')), [s, d] = await Promise.all([site(), h ? publicPage(h) : null]); return d ? personDoc(s, d, d.photo_key ? env.appUrl + photoUrl(d.handle, d.photo_key) : null) : gone(); });
 pub('/faq', async () => faqDoc(await site()));
 pub('/how-we-work', async () => howDoc());
-pub('/privacy', async () => legalDoc((await site()).legal.find((l) => l.code === 'privacy')) ?? gone());
-pub('/terms', async () => legalDoc((await site()).legal.find((l) => l.code === 'terms')) ?? gone());
+const legal = async (code: Legal['code']) => { const s = await site(); return legalDoc(s.legal.find((l) => l.code === code), s); };
+pub('/privacy', async () => (await legal('privacy')) ?? gone());
+pub('/terms', async () => (await legal('terms')) ?? gone());
 pub('/cancellation-policy', async () => cancelDoc(setting(await site(), 'billing.cancel_refund_pct')));
 pub('/careers', async () => { const r = await openRoles(); return careersDoc(r.roles, r.reachable, CENTRAL_CAREERS); });
-pub('/more', async () => moreDoc());
+pub('/more', async () => moreDoc(workPages(await site()).filter((p) => !p.path.startsWith('/case-studies/')).map((p) => [p.label, p.path])));
+pub('/case-studies', async () => casesDoc(await site()) ?? gone());
+pub('/case-studies/:slug', async (c) => { const x = await publicCase(par(c, 'slug')); return x ? caseStudyDoc(x) : gone(); });
+pub('/reviews', async () => reviewsDoc(await site()) ?? gone());
 pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch(() => null); return g ? guideDoc(g, c.query.get('s') ?? '') : gone(); });
 pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
 pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });
+pub('/playbooks', async (c) => playbooksDoc(q(c)));
+pub('/playbooks/:slug', async (c) => { const p = playbookBySlug(par(c, 'slug')); return p ? playbookDoc(p, await site()) : gone(); });
 pub('/search', async (c) => { const s = await site(), term = q(c); return searchDoc(term, term ? rankItems(searchItems(s), term, 20) : [], GROUPS); });
+
+// ---- the free planning tools (REQ-029): the same rules as /tools on the website -------------------------------------------------
+pub('/tools', async () => toolsDoc());
+for (const { slug } of TOOLS) pub(`/tools/${slug}`, async (c) => toolDoc(slug, c.query), toolActions(slug, env.appUrl));
 
 // ---- the programmatic families ----------------------------------------------------------------------------------------------
 const passing = async (): Promise<string[]> => (await seoSitemap().catch(() => [])).map((r) => r.path);
@@ -67,11 +89,10 @@ pub('/compare/*', async (c) => {
 });
 pub('/crypto', async (c) => {
   const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];
-  const t = q(c).toLowerCase(), all = indexableCoins();
-  const found = t ? all.filter((x) => `${x.name} ${x.symbol}`.toLowerCase().includes(t)).slice(0, 60) : [];
+  const t = q(c).toLowerCase(), all = indexableCoins(), found = findCoins(t);
   return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
 });
-pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c)); });
+pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c), Number.parseInt(c.query.get('from') ?? '0', 10) || 0); });
 pub('/crypto/:coin/*', async (c) => {
   const s = await site(), pass = await passing();
   return coinDoc(par(c, 'coin'), rest(c), { services: s.services.map((v) => ({ slug: v.slug, title: v.title })), passing: pass, chainOptions: (s.settings['form.chains'] as string[] | undefined) ?? [] }) ?? gone();
@@ -80,14 +101,14 @@ pub('/in', async (c) => placesDoc(countries().map((p) => ({ slug: p.slug, name: 
 pub('/in/:place', async (c) => {
   const row = placeBySlug(par(c, 'place'));
   if (!row) return gone();
-  const p = placeCtx(row), services = (await passing()).filter((x) => x.startsWith('/services/'));
-  return placeDoc({ slug: row.slug, name: p.name, label: p.label, population: p.population, parent: p.parent, neighbourhood: row.feature === 'neighbourhood' }, { services, kids: childrenOf(row, 30), near: nearby(row, 8) });
+  return placeDoc(placeHub(row, (await site()).services, await passing(), chainLabel));
 });
 
 // ---- the enquiry form: contact, and the home page's own copy -----------------------------------------------------------------
-// The website checks a person with Turnstile, which cannot run in an app. The app's path is a public POST (no token) protected by:
-// the dispatcher's per-address limit, app.rate_check per install (5 an hour, the install id is a random id the app keeps in its
-// Keychain or Keystore), and capture_enquiry's own per-address limit (10 an hour, the same key as the website uses).
+// The website checks a person with Turnstile, which needs a web page. The app's path is a public POST (no token) protected by its
+// own bot check (bot-check-logic.ts: a small piece of work the phone does for each form, good once), the dispatcher's per-address
+// limit, app.rate_check per install (5 an hour, a random id the app keeps in its Keychain or Keystore), and capture_enquiry's own
+// per-address limit (10 an hour, the same key as the website uses).
 const FIELDS = ['name', 'email', 'project_name', 'stage', 'budget_band', 'timeline', 'launch_date', 'chain', 'message', 'telegram', 'heard_from'] as const;
 const INSTALL = /^[0-9a-f-]{36}$/;
 const country = (c: Ctx): string | null => (c as Ctx & { country?: string | null }).country ?? null;
@@ -95,25 +116,34 @@ function enquiryParams(b: Record<string, unknown>): Record<string, unknown> {
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = (b[k] as string).slice(0, 4000);
   p.services = Object.keys(b).filter((k) => k.startsWith(FORM_SERVICE_PREFIX) && b[k] === true).map((k) => k.slice(FORM_SERVICE_PREFIX.length)).slice(0, 12);
+  const plan = planOf({ tool: b.plan_tool, query: b.plan_query });
+  if (plan) p.plan = plan;
   if (typeof b.service_slug === 'string') p.service_slug = b.service_slug.slice(0, 80);
   return p;
 }
 async function gate(c: Ctx, what: string, max: number): Promise<void> {
   const install = typeof c.body.install === 'string' && INSTALL.test(c.body.install) ? c.body.install : '';
   if (!install) refuse('bad_request', 'Close the app and open it again, then try once more.', 400);
+  const used = rightAnswer(c.body.question, c.body.answer, env.sessionSecret);
+  const human = !!used && await rpc<boolean>('sso_jti_remember', { p_jti: `pow:${used}`, p_expires: new Date(Date.now() + (POW_S + 60) * 1000).toISOString() });
+  if (!human) refuse('refused', 'The safety check did not finish. Your answers are still here: try again.', 422);
   const ok = await rpc<boolean>('rate_check', { p_key: `${what}:${install}`, p_max: max, p_window: '1 hour' }).catch(() => false);
   if (!ok) refuse('rate', 'Too many tries from this phone. Try again in an hour, or write to us on Telegram.', 429);
 }
 pub('/contact', async (c) => {
   const s = await site(), t = c.query.get('continue') ?? '';
   const draft = /^[0-9a-f]{64}$/.test(t) ? await rpc<Record<string, unknown> | null>('draft_read', { p_token: t }).catch(() => null) : null;
-  return contactDoc(s, { draft, token: !!t, service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
+  const who = handleOf(c.query.get('page'));
+  return contactDoc(s, { draft, page: who ? await publicPage(who) : null, token: !!t, plan: planOf({ tool: c.query.get('plan'), query: c.query.get('inputs') }), service: c.query.get('service') ?? undefined, chain: c.query.get('chain') ?? undefined });
 }, {
+  // the bot check's question for one form; the app answers it with the send or the save
+  check: async () => (env.sessionSecret ? { reload: false, ...newQuestion(env.sessionSecret) } : refuse('refused', 'The form is not ready on this server yet.', 503)),
   send: async (c) => {
     await gate(c, 'enq', 5);
     const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';
     const p = { ...enquiryParams(c.body), form, path: pageField(c.body.path, 200) ?? '/contact', referrer: 'tokenrocket-app', consent_marketing: c.body.consent === true };
-    const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>('capture_enquiry', { p, p_rate_key: c.ip, p_country: country(c) });
+    const page = handleOf(c.body.page);   // the form of a personal page: the enquiry is that person's
+    const r = await rpc<{ ok: boolean; code?: string; message?: string; number?: string; duplicate?: boolean }>(page ? 'page_lead' : 'capture_enquiry', { p: page ? { ...p, page } : p, p_rate_key: c.ip, p_country: country(c) });
     if (!r.ok) return refuse(r.code === 'rate' ? 'rate' : 'refused', r.message ?? 'We could not save your enquiry just now. Your answers are still here: try again.', r.code === 'rate' ? 429 : 422);
     if (!r.duplicate) await kickEmail();
     return { message: `Sent! We'll be in touch. ${r.number && r.number !== 'TR-0' ? `Your reference is ${r.number}. ` : ''}We have emailed you a confirmation with a link to view your request.`, reload: false };

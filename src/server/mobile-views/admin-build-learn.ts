@@ -2,6 +2,7 @@
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import type { AcademyAdminData, Deck, DeckUpdate } from '@almash/kit/learn';
 import type { InvestorAdmin, LibraryItem } from '@almash/kit/investor';
+import { longDate } from '../../lib/dates.ts';
 import { act, flag, form, list, long, num, pdfField, pick, txt } from './admin-build.ts';
 
 // ---------------------------------------------------------------- investors
@@ -52,7 +53,7 @@ function questionFields(q: { prompt: string; options: string[]; answer: number; 
 }
 // ---------------------------------------------------------------- deck
 export function deckDoc(deck: Deck, updates: DeckUpdate[]): ViewDoc {
-  const blocks: Block[] = [{ t: 'quiet', text: `${deck.business}${deck.asOf ? `, as of ${deck.asOf}` : ''}. ${deck.slides.length} slides.` }];
+  const blocks: Block[] = [{ t: 'quiet', text: `${deck.business}${deck.asOf ? `, as of ${longDate(deck.asOf)}` : ''}. ${deck.slides.length} slides.` }];
   deck.slides.forEach((s, i) => {
     const inner: Block[] = [{ t: 'quiet', text: `Slide ${i + 1}` }, { t: s.kind === 'title' ? 'h1' : 'h2', text: s.title }];
     switch (s.kind) {

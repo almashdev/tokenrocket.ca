@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Unanswered" }
+
 interface Row { kind: string; id: string; title: string; who: string | null; excerpt?: string; waiting_since: string; waiting_min: number; owner: string | null; late: boolean; url: string }
 // Who is waiting for us: leads with no first reply and client messages with no answer, the longest wait first (owner rule: nobody waits unseen).
 export default async function Unanswered({ searchParams }: { searchParams: Q }) {

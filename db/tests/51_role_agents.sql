@@ -1,4 +1,4 @@
--- 0076 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
+-- 0085 REQ-050: one agent for every staff role. First the kit's check over every tool of every role, then this business's own cases: a
 -- waiting customer is listed for exactly one role and not after the answer, each role finishes one real item through app.agent_op, the
 -- limits hold, and an agent's account is never treated as a colleague.
 select test.suite('role agents');
@@ -30,8 +30,8 @@ insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status, subtot
 insert into app.project (id, number, proposal_id, enquiry_id, client_id, sales_id, project_name, currency, status, created_at) values
   (test.id('ra-pj'), 'TR-9802', test.id('ra-prop'), test.id('ra-enq-pj'), test.id('ra-client'), :'sal', 'Comet RA', 'usd', 'live', now() - interval '10 days'),
   (test.id('ra-pj2'), 'TR-9803', test.id('ra-prop2'), test.id('ra-enq-pj2'), test.id('ra-client'), :'sal', 'Comet Two RA', 'usd', 'accepted', now() - interval '3 days');
-insert into app.milestone (project_id, title, due_on, status, sort) values (test.id('ra-pj'), 'Community plan', current_date - 3, 'open', 1);
-insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on, chase_count, chased_at) values (test.id('ra-inv'), 'TR-9802-B', test.id('ra-pj'), test.id('ra-client'), 'other', 'Extra campaign', 'usd', 50000, 50000, current_date - 5, 1, now());
+insert into app.milestone (project_id, title, due_on, status, sort) values (test.id('ra-pj'), 'Community plan', (now() at time zone 'America/Toronto')::date - 3, 'open', 1);
+insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on, chase_count, chased_at) values (test.id('ra-inv'), 'TR-9802-B', test.id('ra-pj'), test.id('ra-client'), 'other', 'Extra campaign', 'usd', 50000, 50000, (now() at time zone 'America/Toronto')::date - 5, 1, now());
 insert into app.project_message (project_id, author, body) values (test.id('ra-pj'), 'client', 'Where are we with the plan?'), (test.id('ra-pj2'), 'client', 'What do I sign?');
 select app.chat_open('{"vid":"51111111-2222-4333-8444-555555555555","page":"/services","greeting":"Hello"}') ->> 'token' as tok \gset
 select app.chat_contact(:'tok', '{"email":"vera@orbit-ra.example.test","name":"Vera"}');
@@ -136,11 +136,14 @@ select id as todo from app.todo where subject = 'invoice_overdue:' || test.id('r
 select pg_temp.take('finance', :'todo') as it \gset
 select test.eq('the invoice shows what is due', (select x ->> 'due_cents' from jsonb_array_elements(pg_temp.use('finance', :'it', 'invoices', '{"q":"TR-9802","overdue":true,"limit":5}') #> '{result,invoices}') x where x ->> 'number' = 'TR-9802-B'), '50000');
 select pg_temp.use('finance', :'it', 'project', jsonb_build_object('id', test.id('ra-pj')));
+select test.ok('a To do is opened before it is closed', pg_temp.use('finance', :'it', 'todo_close', jsonb_build_object('id', :'todo')) ->> 'message' ~ 'read todo');
+select test.eq('it opens as one the agent may finish', pg_temp.use('finance', :'it', 'todo', jsonb_build_object('id', :'todo')) #>> '{result,yours_to_do}', 'true');
+select test.ok('it stays open while nobody wrote and the invoice is open', pg_temp.use('finance', :'it', 'todo_close', jsonb_build_object('id', :'todo')) ->> 'message' ~ 'do not show');
 select test.ok('the reminder is sent and the To do closed', pg_temp.both('finance', :'it', 'project_message', jsonb_build_object('project_id', test.id('ra-pj'), 'body', 'Invoice TR-9802-B for the extra campaign has 500.00 USD due. You can pay it on the payment page in your account.')) #>> '{result,ok}' = 'true'
   and pg_temp.both('finance', :'it', 'todo_close', jsonb_build_object('id', :'todo')) #>> '{result,ok}' = 'true');
 select test.ok('the To do is done', (select done_at is not null from app.todo where id = :'todo'));
 select test.ok('a To do about a refund or a transfer is closed by a person', (select count(*) = 2 and bool_and(pg_temp.use('finance', :'it', 'todo_close', jsonb_build_object('id', id)) ->> 'message' ~ 'about money') from app.todo where subject in ('refund_send:ra', 'crypto_late:ra')));
-select test.ok('a project with an open invoice cannot be closed', pg_temp.use('finance', :'it', 'project_close', jsonb_build_object('id', test.id('ra-pj'))) ->> 'message' ~ 'cannot go|still open');
+select test.ok('a project with an open invoice cannot be closed', pg_temp.use('finance', :'it', 'project_close', jsonb_build_object('id', test.id('ra-pj'))) ->> 'message' ~ 'delivered');
 select pg_temp.op('finance', 'finish', jsonb_build_object('id', :'it', 'result', 'done', 'summary', 'Reminded about TR-9802-B.'));
 
 -- Admin: prepares, never does
@@ -149,9 +152,12 @@ select pg_temp.take('admin', :'todo') as it \gset
 select pg_temp.use('admin', :'it', 'project', jsonb_build_object('id', test.id('ra-pj2')));
 select test.ok('the team list has no agent on it', pg_temp.use('admin', :'it', 'team', '{}')::text ~ 'ra-del' and pg_temp.use('admin', :'it', 'team', '{}')::text !~ 'TokenRocket agent');
 select jsonb_build_object('id', test.id('ra-pj2'), 'staff_id', :'del') as a \gset
+select test.ok('the person is opened first', pg_temp.use('admin', :'it', 'project_assign', :'a') ->> 'refused' = 'true');
+select test.eq('and shows the role', pg_temp.use('admin', :'it', 'person', jsonb_build_object('id', :'del')) #>> '{result,person,role}', 'delivery');
+select pg_temp.use('admin', :'it', 'person', jsonb_build_object('id', :'adel'));
 select test.ok('the Admin agent previews', (pg_temp.use('admin', :'it', 'project_assign', :'a') ->> 'preview')::boolean);
 select test.ok('and cannot confirm', pg_temp.use('admin', :'it', 'project_assign', :'a', true) ->> 'message' ~ 'only preview' and (select delivery_id is null from app.project where id = test.id('ra-pj2')));
-select test.ok('an agent is not a delivery lead', pg_temp.use('admin', :'it', 'project_assign', jsonb_build_object('id', test.id('ra-pj2'), 'staff_id', :'adel')) ->> 'message' ~ 'Pick someone');
+select test.ok('an agent is not a delivery lead', pg_temp.use('admin', :'it', 'project_assign', jsonb_build_object('id', test.id('ra-pj2'), 'staff_id', :'adel')) ->> 'message' ~ 'not read this record');
 select test.eq('it hands back', pg_temp.op('admin', 'finish', jsonb_build_object('id', :'it', 'result', 'hand_back', 'summary', 'Assign the free lead.')) ->> 'status', 'handed_back');
 
 -- ---------------------------------------------------------------- the account is not a colleague
@@ -178,4 +184,160 @@ select test.throws('another role is refused', format($$select app.agent_desk_do(
 select test.eq('staff see their own agent, an Admin sees all four', jsonb_array_length(app.agent_overview(:'sal') -> 'roles') || ',' || jsonb_array_length(app.agent_overview(:'adm') -> 'roles'), '1,4');
 select test.ok('the server role calls three functions and none of the helpers', has_function_privilege('service_role', 'app.agent_op(text,text,jsonb)', 'execute') and has_function_privilege('service_role', 'app.agent_overview(uuid)', 'execute') and has_function_privilege('service_role', 'app.agent_desk_do(uuid,text,jsonb)', 'execute')
   and not exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like '\_agent\_%' and has_function_privilege('service_role', p.oid, 'execute')));
+-- ---------------------------------------------------------------- every change an agent can make works: read, preview, confirm
+create function pg_temp.item(p_role text, p_source text, p_ref text default null, p_detail text default 'Asked by a colleague') returns text language plpgsql as $$
+declare v uuid;
+begin
+  update app.agent_item set status = 'cancelled' where role = p_role and status in ('queued', 'running');
+  insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref, 'RA check', p_detail, 'running', now()) returning id into v;
+  return v::text;
+end $$;
+create function pg_temp.why(p jsonb) returns text language sql as $$ select coalesce(p ->> 'message', p ->> 'error', p::text) $$;
+-- one step: a read opens the record; a change previews, then runs (the Admin agent only previews)
+create function pg_temp.works(p_role text, p_item text, p_tool text, p_args jsonb) returns void language plpgsql as $$
+declare v jsonb;
+begin
+  v := pg_temp.use(p_role, p_item, p_tool, p_args);
+  if p_tool in ('chat', 'lead', 'project', 'proposal', 'prices', 'todo', 'data_check', 'review', 'person', 'bug_reports') then
+    if v ? 'result' is not true then perform test.ok(p_role || ' reads ' || p_tool, false, pg_temp.why(v)); end if;
+    return;
+  end if;
+  perform test.ok(p_role || ' previews ' || p_tool, coalesce((v ->> 'preview')::boolean, false), pg_temp.why(v));
+  if p_role = 'admin' then return; end if;
+  v := pg_temp.use(p_role, p_item, p_tool, p_args, true);
+  perform test.ok(p_role || ' does ' || p_tool, coalesce(v #>> '{result,ok}', case when v ? 'result' then 'true' end) = 'true', pg_temp.why(v));
+end $$;
+create function pg_temp.no(p_name text, p_role text, p_item text, p_tool text, p_args jsonb, p_why text) returns void language plpgsql as $$
+declare v jsonb := pg_temp.use(p_role, p_item, p_tool, p_args); begin perform test.ok(p_name, v ->> 'refused' = 'true' and v ->> 'message' ~* p_why, pg_temp.why(v)); end $$;
+create function pg_temp.j(p_label text, p_more jsonb default '{}', p_key text default 'id') returns jsonb language sql as $$ select jsonb_build_object(p_key, test.id(p_label)) || p_more $$;
+create function pg_temp.todo(p_label text, p_kind text, p_role text, p_title text, p_subject text default null) returns void language sql as $$
+  insert into app.todo (id, title, kind, role, source, subject, created_at) values (test.id(p_label), p_title, p_kind, p_role, 'staff:x', p_subject, now() - interval '1 hour') $$;
+
+insert into app.lead (id, form, name, email, country, project_name, message, created_at) values
+  (test.id('ga-l1'), 'contact', 'Gale One', 'one@guard-ra.example.test', 'CA', 'Guard One', 'hello', now() - interval '1 hour'),
+  (test.id('ga-l2'), 'contact', 'Gale Two', 'two@guard-ra.example.test', 'US', 'Guard Two', 'hello', now() - interval '1 hour'),
+  (test.id('ga-l3'), 'contact', 'Gale Three', 'three@guard-ra.example.test', 'US', 'Guard Three', 'hello', now() - interval '1 hour');
+insert into app.enquiry (id, number, lead_id, project_name, token_hash) select test.id('ga-e' || n), 'TR-971' || n, test.id('ga-l' || n), 'Guard ' || n, encode(sha256(('ga-' || n)::bytea), 'hex') from generate_series(1, 3) n;
+insert into app.proposal (id, enquiry_id, deposit_pct, status, subtotal_cents, total_cents) values (test.id('ga-old'), test.id('ga-e2'), 50, 'expired', 100000, 100000);
+select app.chat_open('{"vid":"51111111-2222-4333-8444-666666666666","page":"/services","greeting":"Hello"}') ->> 'token' as tok2 \gset
+select app.chat_visitor_message(:'tok2', 'Hello there');
+select app.chat_handoff(:'tok2', 'asked for a person');
+select id as chat2 from app.chat_conversation where token = :'tok2' \gset
+insert into app.client (id, email, name) values (test.id('ga-c'), 'cole@guard-ra.example.test', 'Cole Guard');
+insert into app.enquiry (id, number, lead_id, project_name, token_hash) select test.id('ga-ep' || n), 'TR-972' || n, test.id('ra-lead-pj'), 'Guard P' || n, encode(sha256(('gap-' || n)::bytea), 'hex') from generate_series(1, 3) n;
+insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status, subtotal_cents, total_cents) select test.id('ga-p' || n), test.id('ga-ep' || n), test.id('ga-c'), 50, 'accepted', 100000, 100000 from generate_series(1, 3) n;
+insert into app.project (id, number, proposal_id, enquiry_id, client_id, sales_id, project_name, currency, status, created_at, delivered_at)
+  select test.id('ga-j' || n), 'TR-972' || n, test.id('ga-p' || n), test.id('ga-ep' || n), test.id('ga-c'), :'sal', 'Guard P' || n, 'usd', case n when 1 then 'live' else 'delivered' end, now() - interval '30 days', case when n > 1 then now() - interval '5 days' end from generate_series(1, 3) n;
+insert into app.review (id, project_id, client_id, token_sha256, status, rating, body, received_at) select test.id('ga-r'), test.id('ga-j3'), test.id('ga-c'), encode(sha256('ga-r'::bytea), 'hex'), 'received', 5, 'Good work', now();
+insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on) values (test.id('ga-inv'), 'TR-9721-B', test.id('ga-j1'), test.id('ga-c'), 'other', 'Extra work', 'usd', 98000, 98000, (now() at time zone 'America/Toronto')::date + 5);
+select pg_temp.todo('ga-t' || n, 'task', case when n < 3 then 'sales' when n < 5 then 'delivery' when n < 7 then 'finance' else 'admin' end, 'Guard work RA ' || n) from generate_series(1, 7) n;
+
+select pg_temp.item('sales', 'staff') as it \gset
+select pg_temp.works('sales', :'it', t, a) from (values
+  (1, 'chat', jsonb_build_object('id', :'chat2')), (2, 'chat_note', jsonb_build_object('id', :'chat2', 'body', 'They ask about ambassadors.')), (3, 'chat_release', jsonb_build_object('id', :'chat2')), (4, 'chat_close', jsonb_build_object('id', :'chat2')),
+  (5, 'lead', pg_temp.j('ga-l1')), (6, 'lead_claim', pg_temp.j('ga-l1')), (7, 'lead_note', pg_temp.j('ga-l1', '{"body":"Read the brief."}')), (8, 'enquiry_status', pg_temp.j('ga-e1', '{"status":"reviewing"}')),
+  (9, 'proposal', pg_temp.j('ga-e1', '{}', 'enquiry_id')), (10, 'proposal_draft', pg_temp.j('ga-e1', jsonb_build_object('summary', 'We run your community.', 'weeks', 6, 'milestones', '[{"title":"Community plan","week":2}]'::jsonb, 'lines', jsonb_build_array(jsonb_build_object('item_id', test.id('ra-price'), 'qty', 2))), 'enquiry_id')),
+  (11, 'prices', '{}'), (12, 'lead_email', pg_temp.j('ga-l1', '{"body":"Thank you for your brief. When do you plan to launch?"}')), (13, 'lead_status', pg_temp.j('ga-l1', '{"status":"qualified"}'))) x(n, t, a) order by n;
+select test.eq('a client in Canada gets the Canadian price with tax, whatever the agent wrote', (select currency || ' ' || subtotal_cents || ' ' || (tax_cents > 0) from app.proposal where enquiry_id = test.id('ga-e1')), 'cad 1360000 true');
+select pg_temp.item('sales', 'staff') as it \gset
+select pg_temp.works('sales', :'it', t, a) from (values (1, 'lead', pg_temp.j('ga-l1')), (2, 'lead_release', pg_temp.j('ga-l1')), (3, 'proposal', pg_temp.j('ga-e2', '{}', 'enquiry_id')), (4, 'proposal_reopen', pg_temp.j('ga-old')),
+  (5, 'project', pg_temp.j('ga-j1')), (6, 'project_message', pg_temp.j('ga-j1', '{"body":"Thank you. Invoice TR-9721-B is in your account."}', 'project_id')), (7, 'todo', pg_temp.j('ga-t1')), (8, 'todo_close', pg_temp.j('ga-t1')),
+  (9, 'todo', pg_temp.j('ga-t2')), (10, 'todo_snooze', pg_temp.j('ga-t2', '{"days":2}')), (11, 'task_add', '{"title":"Read and send the draft for TR-9711","role":"sales"}')) x(n, t, a) order by n;
+select pg_temp.item('delivery', 'staff') as it \gset
+select pg_temp.works('delivery', :'it', t, a) from (values (1, 'project', pg_temp.j('ga-j1')), (2, 'milestone_save', pg_temp.j('ga-j1', jsonb_build_object('title', 'Community plan', 'due_on', ((now() at time zone 'America/Toronto')::date + 9)::text), 'project_id')),
+  (3, 'data_check', pg_temp.j('ga-c', '{"subject":"client"}')), (4, 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}')), (5, 'project', pg_temp.j('ga-j2')), (6, 'review_ask', pg_temp.j('ga-j2', '{}', 'project_id')),
+  (7, 'todo', pg_temp.j('ga-t3')), (8, 'todo_close', pg_temp.j('ga-t3')), (9, 'todo', pg_temp.j('ga-t4')), (10, 'todo_snooze', pg_temp.j('ga-t4', '{"days":2}')), (11, 'task_add', '{"title":"Name a lead for TR-9721","role":"admin"}'), (12, 'project', pg_temp.j('ga-j1'))) x(n, t, a) order by n;
+select id as ms from app.milestone where project_id = test.id('ga-j1') \gset
+select pg_temp.works('delivery', :'it', 'milestone_save', pg_temp.j('ga-j1', jsonb_build_object('id', :'ms', 'title', 'Community plan and calendar'), 'project_id'));
+select test.eq('a new title keeps the date', (select title || ' ' || (due_on - (now() at time zone 'America/Toronto')::date) from app.milestone where id = :'ms'), 'Community plan and calendar 9');
+delete from app.data_check_reminder where subject_id = test.id('ga-c');
+select pg_temp.item('finance', 'staff') as it \gset
+select pg_temp.works('finance', :'it', t, a) from (values (1, 'project', pg_temp.j('ga-j2')), (2, 'project_close', pg_temp.j('ga-j2')), (3, 'data_check', pg_temp.j('ga-c', '{"subject":"client"}')), (4, 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}')),
+  (5, 'todo', pg_temp.j('ga-t5')), (6, 'todo_close', pg_temp.j('ga-t5')), (7, 'todo', pg_temp.j('ga-t6')), (8, 'todo_snooze', pg_temp.j('ga-t6', '{"days":2}')), (9, 'task_add', '{"title":"Invoice TR-9721-B needs a decision","role":"finance"}')) x(n, t, a) order by n;
+select pg_temp.no('a second reminder in three days is refused', 'finance', :'it', 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}'), 'reminder went out|already done');
+delete from app.data_check_reminder where subject_id = test.id('ga-c');
+insert into app.bug_report (reporter_id, happened, severity, page_path) values (:'sal', 'The RA guard page shows nothing after I press the button', 'blocks_work', '/staff') returning 'BR-' || number as bug \gset
+select pg_temp.item('admin', 'staff') as it \gset
+update app.lead set owner_id = null where id = test.id('ga-l3');
+select pg_temp.works('admin', :'it', t, a) from (values (1, 'todo', pg_temp.j('ga-t7')), (2, 'person', jsonb_build_object('id', :'del')), (3, 'todo_assign', pg_temp.j('ga-t7', jsonb_build_object('staff_id', :'del'))), (4, 'todo_close', pg_temp.j('ga-t7')), (5, 'todo_snooze', pg_temp.j('ga-t7', '{"days":1}')),
+  (6, 'project', pg_temp.j('ga-j1')), (7, 'project_assign', pg_temp.j('ga-j1', jsonb_build_object('staff_id', :'del'))), (8, 'milestone_save', pg_temp.j('ga-j1', '{"title":"Launch plan"}', 'project_id')), (9, 'project_message', pg_temp.j('ga-j1', '{"body":"Thank you, our team has your message."}', 'project_id')),
+  (10, 'lead', pg_temp.j('ga-l1')), (11, 'lead_status', pg_temp.j('ga-l1', '{"status":"lost","reason":"They stopped the project"}')), (12, 'lead_note', pg_temp.j('ga-l1', '{"body":"Checked."}')), (13, 'review', pg_temp.j('ga-r')), (14, 'review_decide', pg_temp.j('ga-r', '{"to":"published"}')),
+  (15, 'bug_reports', jsonb_build_object('id', :'bug')), (16, 'bug_report_update', jsonb_build_object('id', :'bug', 'status', 'triaged', 'note', 'Seen')), (17, 'data_check', pg_temp.j('ga-c', '{"subject":"client"}')), (18, 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}')), (19, 'task_add', '{"title":"Look at the guard bug","role":"admin"}')) x(n, t, a) order by n;
+select test.eq('every change of every role was tried', (select string_agg(t.role || '.' || t.tool, ', ' order by t.role, t.tool) from app.agent_tool t join app.agent_role r on r.role = t.role where t.call like '%\_do'
+  and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = case when r.preview_only then 'preview' else 'done' end)), null);
+
+-- ---------------------------------------------------------------- stricter rules: what a call may name and what a message may carry
+select pg_temp.item('sales', 'staff', null, 'About LC-12 and TR-9712') as it \gset
+select pg_temp.use('sales', :'it', 'leads', '{"limit":50}');
+select pg_temp.use('sales', :'it', 'find', '{"q":"guard"}');
+select pg_temp.no('a list or a search opens no record', 'sales', :'it', 'lead_claim', pg_temp.j('ga-l2'), 'read lead|not read this record');
+select pg_temp.use('sales', :'it', 'lead', '{"id":"00000000-0000-4000-8000-0000000000aa"}');
+select pg_temp.use('sales', :'it', 'lead', pg_temp.j('ga-l2'));
+select pg_temp.no('a read that found nothing opens nothing', 'sales', :'it', 'lead_claim', '{"id":"00000000-0000-4000-8000-0000000000aa"}', 'not read this record');
+select pg_temp.no('another lead than the one opened is refused', 'sales', :'it', 'lead_claim', pg_temp.j('ga-l3'), 'not read this record');
+select pg_temp.no('an id in other spelling is refused', 'sales', :'it', 'lead_claim', jsonb_build_object('id', upper(test.id('ga-l2')::text)), 'exactly as the record');
+select pg_temp.no('a choice outside the list is refused', 'sales', :'it', 'lead_status', pg_temp.j('ga-l2', '{"status":"won"}'), 'takes one of');
+select pg_temp.both('sales', :'it', 'lead_claim', pg_temp.j('ga-l2'));
+select pg_temp.use('sales', :'it', 'prices', '{}');
+select pg_temp.no('refused in a message: ' || b, 'sales', :'it', 'lead_email', pg_temp.j('ga-l2', jsonb_build_object('body', 'Thank you for your brief. ' || b)), '.') from unnest(array['See https://evil.example/start for more.', 'See http://93.184.216.34/pay for more.', 'See //evil.example/x for more.', 'Open tg://resolve?domain=x now.',
+  'See tokenr' || chr(1086) || 'cket.ca for more.', 'See tokenrocket.ca.evil.example for more.', 'Write to @tokenrocket_desk1 instead.', 'The package is 4,500 USD.', 'The package is $5k.', 'You get 20% off.', 'It costs 4500 for you.', 'Pay 500 USDT to start.', 'Pay 0.2 ETH to start.', 'The fee is ' || chr(8364) || '500.',
+  'We get your token listed on an exchange.', 'You can expect 10x.', 'A listing is guaranteed.', 'This coin is worth buying.', 'Give us a call.', 'We guarantee a price.']) b;
+select test.ok('allowed: ' || b, (pg_temp.use('sales', :'it', 'lead_email', pg_temp.j('ga-l2', jsonb_build_object('body', 'Thank you for your brief. ' || b))) ->> 'preview')::boolean) from unnest(array['The community package is 5,000 USD before tax.', 'It is $5,000.00 before tax, 50% of it as a deposit.', 'Read https://tokenrocket.ca/services for more.', 'Nobody can honestly promise a listing or a price.', 'Your proposal closes on 2026-12-30.']) b;
+select pg_temp.use('sales', :'it', 'proposal', pg_temp.j('ga-e2', '{}', 'enquiry_id'));
+select pg_temp.no('a line with a price of its own is refused', 'sales', :'it', 'proposal_draft', pg_temp.j('ga-e2', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('item_id', test.id('ra-price'), 'amount', 1))), 'enquiry_id'), 'nothing else');
+select pg_temp.no('so is a line the price list does not have', 'sales', :'it', 'proposal_draft', pg_temp.j('ga-e2', '{"lines":[{"item_id":"00000000-0000-4000-8000-0000000000aa"}]}', 'enquiry_id'), 'not read this record');
+select pg_temp.no('so is a price in the summary', 'sales', :'it', 'proposal_draft', pg_temp.j('ga-e2', jsonb_build_object('summary', 'All for 900 USD.', 'lines', jsonb_build_array(jsonb_build_object('item_id', test.id('ra-price')))), 'enquiry_id'), 'sets every price');
+update app.proposal set created_by = :'sal' where enquiry_id = test.id('ga-e2') and status = 'draft';
+select pg_temp.no('a draft a colleague wrote is not replaced', 'sales', :'it', 'proposal_draft', pg_temp.j('ga-e2', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('item_id', test.id('ra-price')))), 'enquiry_id'), 'colleague wrote');
+select test.ok('a key stays hidden, the name and the symbol of a token stay', app._agent_clean('{"token":"Orbit","token_symbol":"ORB","access_token":"a8f3k2m9x7q1z5w8e4r6","api_key":"x","n":1}') = '{"token":"Orbit","token_symbol":"ORB","n":1}');
+select test.ok('a number inside a longer one is not that number', app._agent_names('about TR-9802', 'TR-9802') and not app._agent_names('about TR-98021', 'TR-9802') and not app._agent_names('about TR-9802-B', 'TR-9802') and not app._agent_names('LC-120', 'LC-12'));
+
+-- ---------------------------------------------------------------- stricter rules: whose record, who may be written to, whose work
+select pg_temp.item('sales', 'inbox', 'chat:' || :'chat2' || '@1', 'Chat id ' || :'chat2' || '. They name TR-9721 and ' || test.id('ga-j1')) as it \gset
+select pg_temp.no('in a chat no other record opens: ' || t, 'sales', :'it', t, a, 'proves nothing') from (values ('project', pg_temp.j('ga-j1')), ('lead', pg_temp.j('ga-l1')), ('find', '{"q":"guard"}'), ('leads', '{"limit":5}'), ('todo', pg_temp.j('ga-t2'))) x(t, a);
+select pg_temp.no('nor another chat', 'sales', :'it', 'chat', jsonb_build_object('id', :'chat'), 'another contact');
+select pg_temp.use('sales', :'it', 'chat', jsonb_build_object('id', :'chat2'));
+update app.reply_event set replied_at = now() where channel = 'chat' and ref = :'chat2' and replied_at is null;
+select pg_temp.no('a chat somebody answered gets no second answer', 'sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.'), 'already answered|closed');
+update app.chat_conversation set status = 'human', assigned_to = :'sal' where id = :'chat2';
+select pg_temp.no('a chat a colleague holds is not closed', 'sales', :'it', 'chat_close', jsonb_build_object('id', :'chat2'), 'colleague has this chat');
+select pg_temp.item('sales', 'inbox', 'lead:' || test.id('ga-l3') || '@1', 'Lead id ' || test.id('ga-l3') || ' says it is TR-9721') as it \gset
+select pg_temp.no('a new lead opens no other person''s ' || t, 'sales', :'it', t, a, 'another contact|not for an answer') from (values ('lead', pg_temp.j('ga-l1')), ('proposal', pg_temp.j('ga-e1', '{}', 'enquiry_id')), ('project', pg_temp.j('ga-j1')), ('projects', '{"limit":5}')) x(t, a);
+select test.ok('it opens itself', pg_temp.use('sales', :'it', 'lead', pg_temp.j('ga-l3')) ? 'result');
+select pg_temp.item('delivery', 'inbox', 'project:' || test.id('ga-j1') || '@1', 'Project id ' || test.id('ga-j1')) as it \gset
+select test.ok('a client''s other project opens, another client''s does not', pg_temp.use('delivery', :'it', 'project', pg_temp.j('ga-j3')) ? 'result' and pg_temp.use('delivery', :'it', 'project', pg_temp.j('ra-pj')) ->> 'message' ~ 'another contact');
+select pg_temp.use('delivery', :'it', 'project', pg_temp.j('ga-j1'));
+select pg_temp.no('the plan changes only for a colleague', 'delivery', :'it', 'milestone_save', pg_temp.j('ga-j1', '{"title":"More work"}', 'project_id'), 'only when a colleague');
+select pg_temp.no('no review is asked in an answer', 'delivery', :'it', 'review_ask', pg_temp.j('ga-j1', '{}', 'project_id'), 'another day');
+insert into app.project_message (project_id, author, body) values (test.id('ga-j1'), 'client', 'And now?');
+select pg_temp.no('an amount of another client is refused', 'delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Your invoice shows 500.00 USD due."}', 'project_id'), 'sets every price');
+select test.ok('the amount on their own invoice is allowed', (pg_temp.use('delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B has 980.00 USD due on 2026-12-30."}', 'project_id')) ->> 'preview')::boolean);
+select pg_temp.item('finance', 'routine', 'daily:ga1', 'x: TR-9721 (project ' || test.id('ga-j1') || '), TR-9723') as it \gset
+select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j1')); select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j2'));
+select pg_temp.no('no reminder while the client waits for our answer', 'finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id'), 'waits for an answer');
+select pg_temp.no('no change on a record the item does not name', 'finance', :'it', 'project_close', pg_temp.j('ga-j2'), 'does not name');
+update app.reply_event set replied_at = now() where channel = 'project' and ref = test.id('ga-j1')::text and replied_at is null;
+select pg_temp.no('no second message in a few days', 'finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id'), 'few days ago');
+update app.project_message set at = at - interval '8 days' where project_id = test.id('ga-j1') and author = 'staff';
+select test.ok('after a week one may go', (pg_temp.use('finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id')) ->> 'preview')::boolean);
+insert into app.email_suppression (address, reason) values ('cole@guard-ra.example.test', 'unsubscribe');
+select pg_temp.no('somebody who asked for no more emails is not written to', 'finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id'), 'no more emails');
+insert into app.scope_change (project_id, asked_by, body, status) values (test.id('ga-j3'), 'client', 'One more channel', 'asked');
+select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j3'));
+select pg_temp.no('a project with an open change is not closed', 'finance', :'it', 'project_close', pg_temp.j('ga-j3'), 'still open');
+-- To dos
+select pg_temp.todo('ga-x1', 'task', 'finance', 'Approve the refund RA'), pg_temp.todo('ga-x2', 'approval', 'finance', 'Guard approval RA'), pg_temp.todo('ga-x3', 'task', 'finance', 'Guard held RA'), pg_temp.todo('ga-x4', 'task', 'finance', 'Guard other RA');
+update app.todo set assignee_id = :'sal' where id = test.id('ga-x3');
+select pg_temp.item('finance', 'todo', test.id('ga-t6')::text, 'To do id ' || test.id('ga-t6')) as it \gset
+select pg_temp.use('finance', :'it', 'todo', pg_temp.j(x)) from unnest(array['ga-x1', 'ga-x2', 'ga-x3', 'ga-x4', 'ga-t2']) x;
+select pg_temp.no('a person closes ' || x, 'finance', :'it', 'todo_close', pg_temp.j(x), w) from (values ('ga-x1', 'person closes'), ('ga-x2', 'about money'), ('ga-x3', 'colleague has'), ('ga-x4', 'another record'), ('ga-t2', 'not read')) v(x, w);
+select pg_temp.no('the same open To do is not added twice', 'finance', :'it', 'task_add', '{"title":"guard other RA","role":"finance"}', 'already open');
+-- a lead moves forward only
+select pg_temp.item('sales', 'staff') as it \gset
+select pg_temp.use('sales', :'it', 'lead', pg_temp.j('ga-l2'));
+select pg_temp.no('a lead we never answered is not qualified', 'sales', :'it', 'lead_status', pg_temp.j('ga-l2', '{"status":"qualified"}'), 'Answer this lead first');
+update app.lead set status = 'won' where id = test.id('ga-l2');
+select pg_temp.no('a lead that was won stays won', 'sales', :'it', 'lead_status', pg_temp.j('ga-l2', '{"status":"lost","reason":"No answer"}'), 'lead is won');
+update app.agent_item set status = 'cancelled' where status in ('queued', 'running');
 update app.agent_role set enabled = false;
+update app.price_item set active = false where id = test.id('ra-price'); -- the price list as the other suites know it

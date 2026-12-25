@@ -22,10 +22,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   const staff = { id: STAFF_ID.admin!, email: 'avery@example.test', name: 'Avery Admin', role: 'admin', owner: false };
   const hub = await FakeHub.create();
-  const hubServer = await hub.listen({ staff, redirects: { tokenrocket: `${base}/sso/callback` } });
-  // POST /role/<role> makes the next hub sign-in that role
+  const customer = { id: '00000000-0000-4000-8000-0000000000c1', email: 'nobody@example.test' };
+  const hubServer = await hub.listen({ staff, customer, customerRedirects: { tokenrocket: `${base}/account/almash/callback` }, redirects: { tokenrocket: `${base}/sso/callback` } });
+  // POST /role/<role> makes the next hub sign-in that role; POST /customer/<email> says whose Almash login the browser holds
   const control = createServer((req, res) => {
     const role = /^\/role\/(admin|sales|delivery|finance)$/.exec(req.url ?? '')?.[1];
+    const email = /^\/customer\/([^/]+)$/.exec(req.url ?? '')?.[1];
+    if (req.method === 'POST' && email) { customer.email = decodeURIComponent(email); res.writeHead(204).end(); return; }
     if (req.method !== 'POST' || !role) { res.writeHead(404).end(); return; }
     Object.assign(staff, { id: STAFF_ID[role], role: HUB_ROLE[role], name: `${role[0]!.toUpperCase()}${role.slice(1)} Tester`, email: `${role}@example.test` });
     res.writeHead(204).end();

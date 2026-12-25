@@ -1,6 +1,6 @@
 import { chainName } from '../lib/crypto/chains.ts';
 import { longDate, money } from '../lib/money.ts';
-import { button, esc, layout, para, rows, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
+import { button, bullets, esc, layout, para, rows, short, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 
 // R2 emails: proposals, the statement of work, invoices and payments, the project's moments, the client account and
 // the staff side of each. The data is the notice's facts (app.notice_facts) plus the moment's own values. Every
@@ -15,31 +15,31 @@ const projectUrl = (d: Data, c: EmailContext) => `${c.appUrl}/account/projects/$
 const staffUrl = (d: Data, c: EmailContext) => `${c.appUrl}/staff/projects/${encodeURIComponent(s(d.project_id))}`;
 const proposalUrl = (d: Data, c: EmailContext) => `${c.appUrl}/proposal/${encodeURIComponent(s(d.token))}`;
 
-interface Mail { subject: string; title: string; preview: string; hello?: boolean; lines: string[]; facts?: Array<[string, unknown]>; cta?: [string, string]; after?: string[] }
+interface Mail { subject: string; title: string; preview: string; hello?: boolean; lines: string[]; list?: string[]; facts?: Array<[string, unknown]>; cta?: [string, string]; after?: string[] }
 /** One email in the theme: plain lines (escaped here), the facts table, one button. */
 function mail(d: Data, c: EmailContext, m: Mail): Rendered {
   const hello = m.hello === false ? null : first(d.name) ? `Hi ${first(d.name)},` : 'Hi,';
   const facts = (m.facts ?? []).filter(([, v]) => v !== '' && v !== null && v !== undefined);
-  const html = (hello ? para(esc(hello)) : '') + m.lines.map((l) => para(esc(l))).join('') + (facts.length ? rows(facts) : '') + (m.cta ? button(m.cta[0], m.cta[1]) : '') + (m.after ?? []).map((l) => para(esc(l))).join('');
-  const text = [...(hello ? [hello, ''] : []), ...m.lines, ...(facts.length ? ['', ...facts.map(([k, v]) => `${k}: ${s(v)}`)] : []), ...(m.cta ? ['', `${m.cta[0]}: ${m.cta[1]}`] : []), ...(m.after?.length ? ['', ...m.after] : []), textFooter(c)].join('\n');
+  const html = (hello ? para(esc(hello)) : '') + m.lines.map((l) => para(esc(l))).join('') + (m.list?.length ? bullets(m.list) : '') + (facts.length ? rows(facts) : '') + (m.cta ? button(m.cta[0], m.cta[1]) : '') + (m.after ?? []).map((l) => para(esc(l))).join('');
+  const text = [...(hello ? [hello, ''] : []), ...m.lines, ...(m.list ?? []).map((l) => `- ${l}`), ...(facts.length ? ['', ...facts.map(([k, v]) => `${k}: ${s(v)}`)] : []), ...(m.cta ? ['', `${m.cta[0]}: ${m.cta[1]}`] : []), ...(m.after?.length ? ['', ...m.after] : []), textFooter(c)].join('\n');
   return { subject: subjectLine(m.subject), html: layout({ title: m.title, preview: m.preview, ctx: c, body: html }), text };
 }
 const num = (d: Data) => s(d.number), name = (d: Data) => s(d.project_name) || 'your project';
 
 export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   // ---- the client: proposals
-  proposal_ready: (d, c) => mail(d, c, { subject: `Your TokenRocket proposal for ${name(d)}`, title: 'Your proposal is ready', preview: `Open it, sign it and pay the deposit on one page.`,
+  proposal_ready: (d, c) => mail(d, c, { subject: `Your TokenRocket proposal for ${short(name(d))}`, title: 'Your proposal is ready', preview: `Open it, sign it and pay the deposit on one page.`,
     lines: [`Here is our proposal for ${name(d)}: what we will do, in what order, and the price.`, 'Read it, then accept, sign the statement of work and pay the deposit in crypto from the same page. It takes a few minutes.'],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)], ['Deposit to start', money(d.deposit_cents, d.currency)], ['Open until', longDate(d.expires_at)]],
     cta: ['Open my proposal', proposalUrl(d, c)], after: ['Questions about any line? Reply to this email and the person who wrote it answers.'] }),
-  proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${name(d)} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'One reminder before it expires.',
+  proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'One reminder before it expires.',
     lines: [`Your proposal for ${name(d)} is open until ${longDate(d.expires_at)}. After that date we close it and the price and dates are no longer held.`],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)]], cta: ['Open my proposal', proposalUrl(d, c)], after: ['Need more time or a change? Reply to this email.'] }),
-  proposal_expired: (d, c) => mail(d, c, { subject: `Your proposal for ${name(d)} has closed`, title: 'Your proposal has closed', preview: 'Reply and we send a fresh one.',
+  proposal_expired: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} has closed`, title: 'Your proposal has closed', preview: 'Reply and we send a fresh one.',
     lines: [`Your proposal for ${name(d)} passed its date, so we have closed it.`, 'Still interested? Reply to this email and we send a fresh proposal with today\'s plan and dates.'], facts: [['Reference', num(d)]] }),
-  proposal_withdrawn: (d, c) => mail(d, c, { subject: `We withdrew the proposal for ${name(d)}`, title: 'Proposal withdrawn', preview: 'A new one follows if the plan changes.',
+  proposal_withdrawn: (d, c) => mail(d, c, { subject: `We withdrew the proposal for ${short(name(d))}`, title: 'Proposal withdrawn', preview: 'A new one follows if the plan changes.',
     lines: [`We have withdrawn the proposal for ${name(d)}.`, ...(s(d.reason) ? [`Why: ${s(d.reason)}`] : []), 'If we agreed a new plan with you, the new proposal follows in a separate email.'], facts: [['Reference', num(d)]] }),
-  proposal_accepted: (d, c) => mail(d, c, { subject: `Welcome aboard: ${name(d)} is booked`, title: 'Your project is booked', preview: 'Sign the statement of work and pay the deposit to start.',
+  proposal_accepted: (d, c) => mail(d, c, { subject: `Welcome aboard: ${short(name(d))} is booked`, title: 'Your project is booked', preview: 'Sign the statement of work and pay the deposit to start.',
     lines: [`Thank you for accepting our proposal. ${name(d)} is booked with us as project ${num(d)}.`,
       'If you have not finished yet, sign the statement of work and pay the deposit on your proposal page. Work starts once the deposit is paid.',
       'Your client account follows the project from here: milestones, invoices, your signed documents and messages with the team. Sign in with this email address; we send you a one-time link each time.'],
@@ -48,7 +48,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`Your statement of work for ${name(d)} is signed. A certified copy, with the record of your signature, is kept in your client account under Documents.`, 'Next step: the deposit. Work starts once it is paid.'],
     cta: ['Open my project', projectUrl(d, c)] }),
   // ---- the client: money
-  invoice_ready: (d, c) => mail(d, c, { subject: `Invoice ${s(d.invoice)} for ${name(d)}`, title: 'A new invoice', preview: `${money(d.amount_cents, d.currency)} due.`,
+  invoice_ready: (d, c) => mail(d, c, { subject: `Invoice ${s(d.invoice)} for ${short(name(d))}`, title: 'A new invoice', preview: `${money(d.amount_cents, d.currency)} due.`,
     lines: [`There is a new invoice on ${name(d)}.`], facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Amount', money(d.amount_cents, d.currency)]],
     cta: ['View and pay', projectUrl(d, c)], after: ['Pay in crypto from your account: pick the coin and network, and send the exact amount shown to the address shown.'] }),
   payment_receipt: (d, c) => mail(d, c, { subject: `Receipt: ${money(d.amount_cents, d.currency)} for ${num(d)}`, title: 'Payment received', preview: 'Thank you. Your receipt is below.',
@@ -75,7 +75,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     facts: [['Invoice amount', money(d.amount_cents, d.currency)]], cta: ['Get a fresh amount', projectUrl(d, c)] }),
   crypto_dropped: (d, c) => mail(d, c, { subject: `The transfer for ${s(d.invoice)} did not complete`, title: 'Your transfer did not complete', preview: 'It left the network, so it did not count. Open the invoice to pay again.',
     lines: [`The transfer we saw for invoice ${s(d.invoice)} on ${chainName(d.chain)} was replaced or dropped by the network before it was confirmed, so it does not count as a payment.`,
-      'Nothing was taken from us and nothing was lost on our side. Check your wallet: the coins are normally still with you. Then open the invoice for a fresh amount.'],
+      'Check your wallet first: the coins are normally still there. If they left your wallet, reply to this email and do not pay again. If they are still with you, open the invoice for a fresh amount.'],
     facts: [['Invoice', s(d.invoice)], ['Still due', money(d.amount_cents, d.currency)], ['Transaction', s(d.tx_hash)]], cta: ['Pay again', projectUrl(d, c)] }),
   refund_issued: (d, c) => mail(d, c, { subject: `Refund on ${num(d)}: ${money(d.amount_cents, d.currency)}`, title: 'Refund sent', preview: 'It is on the network now.',
     lines: [`We have sent a refund of ${money(d.amount_cents, d.currency)}${s(d.amount) ? ` (${s(d.amount)} ${s(d.coin)})` : ` in ${s(d.coin)}`} on ${chainName(d.chain)} to the address you gave us.`, 'It usually arrives within minutes. The transaction is below so you can follow it.'],
@@ -84,28 +84,28 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`Invoice ${s(d.invoice)} for ${name(d)} was due on ${longDate(d.due_on)} and is still open.`, 'If your transfer is already on its way, thank you and ignore this email. If something is wrong with it, reply and we sort it out.'],
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Still due', money(d.amount_cents, d.currency)]], cta: ['Pay now', projectUrl(d, c)] }),
   // ---- the client: the project's moments
-  scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${name(d)} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
+  scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${short(name(d))} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
     lines: [`We priced the change to ${name(d)}: "${s(d.change)}"`, ...(s(d.answer) ? [s(d.answer)] : []), 'Nothing changes until you accept it. Accepting adds an invoice for the change.'],
     facts: [['Price', Number(d.amount_cents) > 0 ? `${money(d.amount_cents, d.currency)} before tax` : 'No charge'], ['Effect on dates', d.weeks ? `${s(d.weeks)} week(s) more` : 'None']],
     cta: ['Answer the change', projectUrl(d, c)] }),
-  milestone_done: (d, c) => mail(d, c, { subject: `Done: ${s(d.milestone)} on ${name(d)}`, title: 'A milestone is done', preview: s(d.milestone),
+  milestone_done: (d, c) => mail(d, c, { subject: `Done: ${short(d.milestone)} on ${short(name(d))}`, title: 'A milestone is done', preview: s(d.milestone),
     lines: [`We have finished "${s(d.milestone)}" on ${name(d)}.`, ...(s(d.note) ? [s(d.note)] : [])], cta: ['See the project', projectUrl(d, c)] }),
-  deliverable_ready: (d, c) => mail(d, c, { subject: `Ready for your approval: ${s(d.milestone)}`, title: 'A deliverable needs your approval', preview: 'Approve it or tell us what to change.',
+  deliverable_ready: (d, c) => mail(d, c, { subject: `Ready for your approval: ${short(d.milestone)}`, title: 'A deliverable needs your approval', preview: 'Approve it or tell us what to change.',
     lines: [`"${s(d.milestone)}" on ${name(d)} is ready for you to review.`, ...(s(d.note) ? [s(d.note)] : []), 'Approve it in your account, or tell us what to change and we rework it.'],
     cta: ['Review it', projectUrl(d, c)] }),
-  project_started: (d, c) => mail(d, c, { subject: `Work on ${name(d)} has started`, title: 'Work has started', preview: 'Follow each milestone in your account.',
+  project_started: (d, c) => mail(d, c, { subject: `Work on ${short(name(d))} has started`, title: 'Work has started', preview: 'Follow each milestone in your account.',
     lines: [`Work on ${name(d)} is under way.${s(d.owner) ? ` ${s(d.owner)} leads it and is your contact.` : ''}`, 'Each milestone, deliverable and message is in your account as it happens.'], cta: ['Open my project', projectUrl(d, c)] }),
-  project_delivered: (d, c) => mail(d, c, { subject: `${name(d)} is delivered`, title: 'Your project is delivered', preview: 'Thank you for working with us.',
+  project_delivered: (d, c) => mail(d, c, { subject: `${short(name(d))} is delivered`, title: 'Your project is delivered', preview: 'Thank you for working with us.',
     lines: [`Every milestone of ${name(d)} is delivered. Thank you for working with us.`, 'If a balance is due, its invoice is in your account. Want to keep the momentum going after launch? Reply and we plan the next stage with you.'],
     cta: ['Open my project', projectUrl(d, c)] }),
-  project_cancelled: (d, c) => mail(d, c, { subject: `${name(d)} is cancelled`, title: 'Your project is cancelled', preview: 'What happens to payments is set out in your statement of work.',
+  project_cancelled: (d, c) => mail(d, c, { subject: `${short(name(d))} is cancelled`, title: 'Your project is cancelled', preview: 'What happens to payments is set out in your statement of work.',
     lines: [`Project ${num(d)} (${name(d)}) is cancelled.`, ...(s(d.reason) ? [`Reason: ${s(d.reason)}`] : []), 'Open invoices are voided. Any refund due under your statement of work follows in a separate email.'],
     cta: ['Open my account', `${c.appUrl}/account`] }),
-  client_staff_message: (d, c) => mail(d, c, { subject: `New message on ${name(d)}`, title: `${s(d.from) || 'Your team'} wrote to you`, preview: s(d.message).slice(0, 90),
+  client_staff_message: (d, c) => mail(d, c, { subject: `New message on ${short(name(d))}`, title: `${s(d.from) || 'Your team'} wrote to you`, preview: s(d.message).slice(0, 90),
     lines: [s(d.message)], cta: ['Reply in my account', projectUrl(d, c)], after: ['Replies in your account keep the whole project in one place.'] }),
   // REQ-029: staff remind the client of details to check (once a day at most); the list is the data checks' own words
   client_data_check: (d, c) => mail(d, c, { subject: 'A detail to check on your TokenRocket account', title: 'Please check a detail', preview: 'It keeps your invoices and your project on time.',
-    lines: ['Please check this on your account:', ...(Array.isArray(d.check_items) ? d.check_items.map(s) : [s(d.check_items)]).filter(Boolean)],
+    lines: ['Please check this on your account:'], list: (Array.isArray(d.check_items) ? d.check_items.map(s) : [s(d.check_items)]).filter(Boolean),
     cta: ['Open my profile', `${c.appUrl}/account/profile`], after: ['If it is already right, reply to this email and tell us.'] }),
   // ---- the client account
   client_sign_in_link: (d, c) => mail(d, c, { subject: 'Your TokenRocket sign-in link', title: 'Sign in to your account', preview: `The link works once, for ${s(d.minutes) || '20'} minutes.`,
@@ -114,7 +114,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   account_security_notice: (d, c) => {
     const what = s(d.event) === 'second_contact' ? 'The second contact on your account was changed.' : s(d.event) === 'delete_asked' ? 'Someone asked to delete your account.' : 'Someone signed in to your account.';
     return mail(d, c, { subject: 'Security notice for your TokenRocket account', title: 'A change on your account', preview: what, lines: [what, `It happened on ${timeOf(d.at)}.`,
-      'If this was you, nothing more to do. If it was not, sign out everywhere from your account and reply to this email so we can lock it.'], cta: ['Open my account', `${c.appUrl}/account`] });
+      'If this was you, nothing more to do. If it was not, reply to this email at once and we lock the account.'], cta: ['Open my account', `${c.appUrl}/account`] });
   },
   client_delete_confirm: (d, c) => mail(d, c, { subject: 'Confirm: delete your TokenRocket account', title: 'Delete your account', preview: `The link works once, for ${s(d.minutes) || '20'} minutes.`,
     lines: ['You asked to delete your TokenRocket client account. Press the button to delete it now. This cannot be undone.', 'We remove your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires.'],
@@ -124,7 +124,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: ['Your TokenRocket client account is deleted and you are signed out on every device.', d.kept ? 'We keep your invoices, payments and signed statements of work with your billing name, as the law requires. Everything else about you is removed.' : 'Your personal details are removed.',
       'This is the last email we send to this address. To work with us again, send a new enquiry.'], cta: ['Start a project', `${c.appUrl}/contact`] }),
   // ---- staff
-  staff_proposal_accepted: (d, c) => mail(d, c, { hello: false, subject: `Accepted: ${num(d)} ${name(d)}`, title: `Proposal accepted: ${num(d)}`, preview: 'The project is booked.',
+  staff_proposal_accepted: (d, c) => mail(d, c, { hello: false, subject: `Accepted: ${num(d)} ${short(name(d))}`, title: `Proposal accepted: ${num(d)}`, preview: 'The project is booked.',
     lines: ['The client accepted the proposal. The project is booked; the statement of work and the deposit follow on the same page.', 'An Admin assigns the delivery lead.'],
     facts: [['Project', name(d)], ['Total', money(d.total_cents, d.currency)]], cta: ['Open the project', staffUrl(d, c)] }),
   staff_payment_received: (d, c) => mail(d, c, { hello: false, subject: `Paid: ${s(d.invoice)} ${money(d.amount_cents, d.currency)}`, title: 'Payment received', preview: `${s(d.invoice)} is paid.`,
@@ -132,7 +132,16 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   staff_approval_needed: (d, c) => mail(d, c, { hello: false, subject: `Refund waits for approval: ${s(d.invoice)}`, title: 'A refund needs an Admin', preview: 'It is above the Finance limit.',
     lines: ['A refund above the Finance limit waits for an Admin other than the person who asked. Once approved, it is sent from the wallet by hand and its hash recorded.'], facts: [['Project', num(d)], ['Amount', money(d.amount_cents, d.currency)], ['In', `${s(d.coin)} on ${chainName(d.chain)}`], ['Reason', s(d.reason)]],
     cta: ['Open approvals', `${c.appUrl}/staff/approvals`] }),
-  review_request: (d, c) => mail(d, c, { subject: `How did ${name(d)} go?`, title: 'Tell us how it went', preview: 'One rating and a few words. It takes a minute.',
+  report_ready: (d, c) => mail(d, c, { subject: `${s(d.correction) ? 'Corrected results' : 'Results'} for ${name(d)}, week of ${longDate(d.week_start)}`, title: s(d.correction) ? 'We corrected your results report' : 'Your weekly results are ready', preview: s(d.correction) ? 'What changed and why is below.' : 'The figures, where each one comes from, and what is next.',
+    lines: s(d.correction) ? [`We corrected the results report for ${name(d)}, week of ${longDate(d.week_start)}.`, `What changed: ${s(d.correction)}`] : [`The results report for ${name(d)} is in your account: the figures for the week, where each one comes from, and what we do next.`],
+    facts: [['Week of', longDate(d.week_start)]], cta: ['Open the report', `${projectUrl(d, c)}/reports?week=${encodeURIComponent(s(d.week_start).slice(0, 10))}`], after: ['A question about a figure? Write to us on the project page.'] }),
+  case_study_ready: (d, c) => mail(d, c, { subject: `May we share the story of ${name(d)}?`, title: 'A case study for you to check', preview: 'Nothing is published unless you approve it.',
+    lines: [`We wrote a short case study about ${name(d)} and would like to put it on our site.`, 'Read it, change any words you like, and choose to be named or to stay anonymous. Nothing is published unless you approve it, and you can withdraw it later from the same link.'],
+    facts: [['Title', s(d.title)]], cta: ['Read and answer', `${c.appUrl}/approve/${encodeURIComponent(s(d.case_token))}`], after: ['No is a fine answer. It changes nothing about our work with you.'] }),
+  staff_case_study_answered: (d, c) => { const did = d.answer === 'approve' ? 'approved' : d.answer === 'withdraw' ? 'withdrew' : 'declined'; return mail(d, c, { hello: false, subject: `Case study ${did === 'withdrew' ? 'withdrawn' : did}: ${num(d)}`, title: `The client ${did} the case study`, preview: `${num(d)}: ${did}.`,
+    lines: [did === 'approved' ? 'The client approved the text. An Admin can publish it now.' : did === 'withdrew' ? 'The client withdrew the case study. It is off the site.' : 'The client declined. Nothing is published.'],
+    facts: [['Project', num(d)], ['Their note', s(d.note)]], cta: ['Open the case study', `${c.appUrl}/staff/case-studies/${encodeURIComponent(s(d.case_id))}`] }); },
+  review_request: (d, c) => mail(d, c, { subject: `How did ${short(name(d))} go?`, title: 'Tell us how it went', preview: 'One rating and a few words. It takes a minute.',
     lines: [`${name(d)} is delivered. A short review helps us do better and helps the next team decide.`, 'Choose a rating and, if you like, write a few words. You decide whether your name is shown.'],
     cta: ['Write my review', `${c.appUrl}/review/${encodeURIComponent(s(d.review_token))}`], after: ['If something went wrong, write on your project page first and we put it right.'] }),
   staff_review_received: (d, c) => mail(d, c, { hello: false, subject: `New ${s(d.rating)} star review on ${num(d)}`, title: 'A client wrote a review', preview: `${s(d.rating)} out of 5 on ${num(d)}.`,
@@ -148,7 +157,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`"${s(d.change)}"`, 'Price it (or say no charge) in the project page; the client accepts or declines it there.'], cta: ['Price the change', staffUrl(d, c)] }),
   staff_change_answered: (d, c) => mail(d, c, { hello: false, subject: `Change ${d.accepted === true ? 'accepted' : 'declined'} on ${num(d)}`, title: `The client ${d.accepted === true ? 'accepted' : 'declined'} a change`, preview: s(d.change).slice(0, 90),
     lines: [`"${s(d.change)}"`, d.accepted === true ? 'Accepted. Its invoice, if it has a price, is issued.' : 'Declined. The plan stays as it was.'], cta: ['Open the project', staffUrl(d, c)] }),
-  staff_milestone_answered: (d, c) => mail(d, c, { hello: false, subject: `${d.approved === true ? 'Approved' : 'Changes asked'}: ${s(d.milestone)}`, title: d.approved === true ? 'A deliverable is approved' : 'The client asked for changes',
+  staff_milestone_answered: (d, c) => mail(d, c, { hello: false, subject: `${d.approved === true ? 'Approved' : 'Changes asked'}: ${short(d.milestone)}`, title: d.approved === true ? 'A deliverable is approved' : 'The client asked for changes',
     preview: `${s(d.milestone)} on ${num(d)}`, lines: [`${s(d.milestone)} on ${num(d)}.`, ...(s(d.note) ? [`The client wrote: "${s(d.note)}"`] : [])], cta: ['Open the project', staffUrl(d, c)] }),
   staff_digest: (d, c) => {
     const role = s(d.role);

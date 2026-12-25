@@ -16,7 +16,6 @@
     "db:migrate": "bash scripts/db-migrate.sh",
     "db:test": "bash scripts/db-test.sh",
     "db:types": "node --experimental-strip-types --no-warnings scripts/db-types.ts",
-    "emails:check": "node --experimental-strip-types --no-warnings emails/check.ts",
     "check:text": "bash scripts/check-text.sh",
     "learn:build": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs build",
     "learn:migration": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs migration",
@@ -34,7 +33,6 @@
     "@radix-ui/react-slot": "1.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "framer-motion": "12.43.0",
     "gsap": "3.14.2",
     "lucide-react": "^0.454.0",
     "next": "16.4.6",
@@ -44,6 +42,7 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {

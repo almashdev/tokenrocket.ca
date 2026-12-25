@@ -67,7 +67,7 @@ try {
   check('compliance note in the footer', html.includes('does not sell tokens'));
 
   // pages
-  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/account/sign-in', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
+  for (const p of ['/services', '/services/community-growth', '/contact', '/careers', '/privacy', '/terms', '/about', '/faq', '/guide', '/how-we-work', '/tools', '/tools/launch-readiness', '/tools/launch-timeline', '/tools/unlock-schedule', '/account/sign-in', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/og?title=Hello', '/sign-in', '/sign-in/local', '/unsubscribe']) {
     const r = await get(p); check(`GET ${p} answers 200`, r.status === 200, String(r.status)); await r.arrayBuffer();
   }
   check('the share image is a PNG (REQ-090)', (await get('/og?title=Test')).headers.get('content-type') === 'image/png');
@@ -137,7 +137,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/reports', '/staff/money', '/staff/referrals', '/staff/reviews', '/admin/kpis', '/staff/bug-reports', '/admin/bug-reports', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/reports', '/staff/money', '/staff/referrals', '/staff/reviews', '/admin/kpis', '/staff/bug-reports', '/admin/bug-reports', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/notes', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -256,7 +256,7 @@ try {
   check('an unknown chain answers 404', (await get('/cost/token-launch-strategy/nochain')).status === 404);
   { const sm = await (await get('/sitemaps/pages.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
   // the grid (REQ-071): variants of a passing page, indexed in the core and served noindex outside it; wrong addresses answer 404
-  { const r = await get(`${SP}/stage/live/for/defi/in/canada`); const b = await r.text(); check('a grid variant of a passing page is indexable in a core place and says what is coming soon', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Teams in Canada') && b.includes('coming soon'), String(r.status)); }
+  { const r = await get(`${SP}/stage/live/for/defi/in/canada`); const b = await r.text(); check('a grid variant of a passing page is indexable in a core place and cites the official rules it read', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Teams in Canada') && b.includes('not legal advice'), String(r.status)); }
   { const r = await get(`${SP}/in/canada-ontario-toronto`); const b = await r.text(); check('a million-person city is in the core and indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b), String(r.status)); }
   { const r = await get(`${SP}/for/gaming`); const b = await r.text(); check('a use-case variant answers and is indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('blockchain games'), String(r.status)); }
   check('a grid address in the wrong order, or with an unknown stage or place, answers 404', (await get(`${SP}/in/canada/for/defi`)).status === 404 && (await get(`${SP}/stage/nope`)).status === 404 && (await get(`${SP}/in/atlantis`)).status === 404);

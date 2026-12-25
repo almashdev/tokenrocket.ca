@@ -5,14 +5,16 @@
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { PULL, faqBlock, vizBlocks, type VizLike } from './site-pages.ts';
 import { cite, list, money, seconds, usd, weeks } from '../../features/seo-pages/format.ts';
-import { inSentence, pageFaq, pageText, promises } from '../../features/seo-pages/text.ts';
+import { inSentence, promises } from '../../features/seo-pages/text.ts';
 import type { Family, SeoPage } from '../../features/seo-pages/types.ts';
 import { factsSection, linkSection, textSection } from '../../features/seo-pages/viz.ts';
 import { STAGES, USE_CASES, stageBySlug, useBySlug } from '../../lib/seo-grid/dims.ts';
 import { compareBases, modPath, parseCompare, parseMods, type Mods } from '../../lib/seo-grid/grid.ts';
-import { gridBlocks, gridFaq, gridH1, compareText, unsafe, type Ctx } from '../../lib/seo-grid/text.ts';
-import { FEATURES, REASONS, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '../../lib/seo-grid/crypto.ts';
-import { isCore, nearby, placeBySlug, placeCtx, inCoinGrid, type WorldPlace } from '../../lib/seo-grid/places.ts';
+import { comparePlace, compareText, gridH1, pageBlocks, pageQa, unsafe, type Ctx } from '../../lib/seo-grid/text.ts';
+import { FEATURES, REASONS, coinBySlug, coinRows, cryptoH1, cryptoPath, cryptoText, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '../../lib/seo-grid/crypto.ts';
+import { regionSources } from '../../lib/seo-grid/rules.ts';
+import { PLAYBOOKS, playbookForReason, playbookPath, playbooksForService } from '../../features/playbooks/index.ts';
+import { isCore, nearby, placeBySlug, placeCtx, inCoinGrid, inServiceGrid, type WorldPlace } from '../../lib/seo-grid/places.ts';
 
 const NO_MODS: Mods = { stage: null, use: null, place: null };
 const asViz = (x: unknown) => x as VizLike;
@@ -32,7 +34,7 @@ export function seoTitles(d: SeoPage): { h1: string; title: string; description:
 }
 /** The grid context of a variant: stage, use case and place. Null when the place does not exist (a 404). */
 export function gridCtx(m: Mods, placeRow: WorldPlace | null = m.place ? placeBySlug(m.place) : null): Ctx | null {
-  if (m.place && !placeRow) return null;
+  if (m.place && (!placeRow || !inServiceGrid(placeRow))) return null;
   return { stage: stageBySlug(m.stage), use: useBySlug(m.use), place: placeRow ? placeCtx(placeRow) : null };
 }
 /** `passing`: the paths of the base pages that pass the quality gate (the website reads them from seo_sitemap). */
@@ -41,19 +43,20 @@ export function seoDoc(d: SeoPage, mods: Mods, passing: string[]): ViewDoc | nul
   if (!c) return null;
   const family: Family = d.family, base = seoTitles(d), grid = !!(c.stage || c.use || c.place), C = d.chain.name;
   const path = `${d.path}${modPath(mods)}`;
-  const h1 = gridH1(base.h1, c), baseText = pageText(d);
-  const blocks = grid ? [baseText[0]!, ...gridBlocks(d, c), ...baseText.slice(1)] : baseText;
-  const qa = [...gridFaq(d, c), ...pageFaq(d)], f = d.facts;
+  const h1 = gridH1(base.h1, c), blocks = pageBlocks(d, c, path);
+  const qa = pageQa(d, c), f = d.facts;
   const safe = blocks.map((b) => ({ ...b, paragraphs: b.paragraphs.filter((p) => promises(p).length === 0) })).filter((b) => b.paragraphs.length);
   const pass = grid || family !== 'tr1' ? [] : passing.map((p) => /^\/services\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(p)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ service: m[1]!, chain: m[2]! }));
   const compareLinks = compareBases(pass).filter((b) => (b.startsWith('/compare/chains/') && b.endsWith(`/${d.service.slug}`) && b.includes(d.chain.slug)) || (b.startsWith('/compare/services/') && b.endsWith(`/${d.chain.slug}`) && b.includes(d.service.slug)) || b === `/compare/in-house-vs-agency/${d.service.slug}/${d.chain.slug}` || b === `/compare/launchpad-vs-own-launch/${d.chain.slug}`);
-  const near = c.place ? nearby(placeBySlug(c.place.slug)!, 6) : [];
+  const near = c.place ? nearby(placeBySlug(c.place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : [];
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = [
     ...(compareLinks.length ? [{ title: 'Compare', items: compareLinks.map((b) => ({ href: b, label: b.split('/').slice(2).join(' ').replace(/-vs-/g, ' or ').replace(/-/g, ' ') })) }] : []),
     ...(grid ? [] : [{ title: 'By project stage', items: STAGES.map((x) => ({ href: `${d.path}${modPath({ ...mods, stage: x.slug })}`, label: `${x.name} projects` })) }]),
     ...(grid ? [] : [{ title: 'By kind of project', items: USE_CASES.map((x) => ({ href: `${d.path}${modPath({ ...mods, use: x.slug })}`, label: `For ${x.audience}` })) }]),
-    ...(near.length ? [{ title: `Near ${c.place!.name}`, items: near.map((q) => ({ href: `${d.path}${modPath({ ...mods, place: q.slug })}`, label: q.name })) }] : []),
-    ...(c.place ? [{ title: `In ${c.place.name}`, items: [{ href: `/in/${c.place.slug}`, label: `TokenRocket services in ${c.place.name}` }] }] : [])
+    ...(near.length ? [{ title: `Near ${c.place!.say}`, items: near.map((q) => ({ href: `${d.path}${modPath({ ...mods, place: q.slug })}`, label: q.name })) }] : []),
+    ...(c.place ? [{ title: `In ${c.place.say}`, items: [{ href: `/in/${c.place.slug}`, label: `TokenRocket services in ${c.place.say}` }] }] : []),
+    ...(c.place && regionSources(c.place.iso).length ? [{ title: 'Official pages we read', items: regionSources(c.place.iso) }] : []),
+    { title: 'Playbooks', items: playbooksForService(d.service.slug).slice(0, 4).map((p) => ({ href: playbookPath(p.slug), label: p.title })) }
   ];
   const rows: Array<[string, string, string]> = [
     ...(d.chain.token_standard ? [['Token standard', d.chain.token_standard, `${C} documentation`] as [string, string, string]] : []),
@@ -79,7 +82,7 @@ export function seoDoc(d: SeoPage, mods: Mods, passing: string[]): ViewDoc | nul
     ask('Request a proposal', d.service.slug, C),
     ...(c.place ? [attribution(c.place.kind === 'neighbourhood')] : []),
     ...faqBlock(qa.map((q) => ({ q: q.q, a: q.a })), `Questions about ${inSentence(d.service.title)} on ${C}`),
-    ...board([...links.map((l, i) => linkSection(`l${i}`, l.title, l.items)), linkSection('related', 'Related pages', [{ href: `/services/${d.service.slug}`, label: `${d.service.title}: the full service` }, ...d.related.map((r) => ({ href: r.path, label: r.label })), { href: '/services', label: 'All TokenRocket services' }])])
+    ...board([...links.map((l, i) => linkSection(`l${i}`, l.title, l.items)), linkSection('related', 'Related pages', [...(grid ? [{ href: d.path, label: `${base.h1}: network figures and all stages` }] : []), { href: `/services/${d.service.slug}`, label: `${d.service.title}: the full service` }, ...d.related.map((r) => ({ href: r.path, label: r.label })), { href: '/services', label: 'All TokenRocket services' }])])
   ]);
 }
 
@@ -100,10 +103,12 @@ export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | nul
   const around = place ? nearby(row!, 16) : [];
   const near = around.filter((q) => inCoinGrid(q)).slice(0, 6), alsoNear = around.filter((q) => !inCoinGrid(q)).slice(0, 8);
   const intro = blocks.filter((b) => b.id === 'intro').flatMap((b) => b.paragraphs.map((p): Block => ({ t: 'p', text: p })));
+  const deep = reason ? [playbookForReason(reason.slug)!, ...playbooksForService(reason.service)] : PLAYBOOKS.filter((p) => p.coins.includes(coin.slug)).concat(PLAYBOOKS.slice(0, 4));
+  const guides = [...new Map(deep.map((p) => [p.slug, { href: playbookPath(p.slug), label: p.title }])).values()].slice(0, 4);
   return doc(h1, path, [
     { t: 'badges', items: [{ text: reason ? 'Crypto marketing' : 'Coin' }] },
     ...intro,
-    ...board([factsSection(`${coin.name} in the open token lists`, [['Name', coin.name, 'Open token lists'], ['Symbol', coin.symbol, 'Open token lists'], ...(coin.networks.length ? [['Networks', coin.networks.join(', '), 'Open token lists'] as [string, string, string]] : [])], ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection)]),
+    ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection)]),
     { t: 'h2', text: 'Request a proposal' },
     ...blocks.filter((b) => b.id === 'next').map((b): Block => ({ t: 'p', text: b.paragraphs[0]! })),
     ask('Request a proposal', svc?.slug, chainOption),
@@ -112,8 +117,10 @@ export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | nul
       ...(!reason ? [linkSection('reasons', 'Why teams come to us', REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title })))] : []),
       ...(reason && !feature ? [linkSection('features', 'What the work includes', FEATURES.map((f) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: f.slug, place: m.place }), label: f.title })))] : []),
       ...(reason ? [linkSection('related', 'Related pages', [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `All TokenRocket work for ${coin.name}` }, ...(svc ? [{ href: `/services/${svc.slug}`, label: `${svc.title}: the full service` }] : []), ...links.map((l) => ({ href: `/services/${svc!.slug}/${l.chain}`, label: `${svc!.title} on ${l.network}` })), ...REASONS.filter((r) => r.service === reason.service && r.slug !== reason.slug).slice(0, 4).map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title }))])] : []),
-      ...(alsoNear.length ? [factsSection(`Also close to ${place!.name}`, [['Other places nearby', alsoNear.map((q) => q.name).join(', '), 'GeoNames']], ['These places have no page of their own; their names are here so the page holds what we know of the area.'])] : []),
-      ...(near.length ? [linkSection('near', `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), 'globe')] : [])
+      linkSection('playbooks', 'Playbooks for this work', guides),
+      ...(place && regionSources(place.iso).length ? [linkSection('official', 'Official pages we read', regionSources(place.iso))] : []),
+      ...(alsoNear.length ? [factsSection(`Also close to ${place!.say}`, [['Other places nearby', alsoNear.map((q) => q.name).join(', '), 'GeoNames']], ['These places have no page of their own; their names are here so the page holds what we know of the area.'])] : []),
+      ...(near.length ? [linkSection('near', `Near ${place!.say}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), 'globe')] : [])
     ]),
     ...(place ? [attribution(place.kind === 'neighbourhood')] : []),
     { t: 'quiet', text: `${coin.name} is named here only to describe the project we plan for. Nothing on this page is investment advice.` }
@@ -135,14 +142,14 @@ export function compareDoc(slug: string[], sides: Array<SeoPage | null>): ViewDo
   const m = parseMods(c.rest, { stages: false });
   if (!m) return null;
   const row = m.place ? placeBySlug(m.place) : null;
-  if (m.place && !row) return null;
+  if (m.place && (!row || !inServiceGrid(row))) return null;
   const place = row ? placeCtx(row) : null, use = useBySlug(m.use);
   const [a, b] = [sides[0] ?? null, sides[1] ?? null];
   if (!a || (c.b && !b)) return null;
   const text = compareText(c.kind, a, b, { stage: null, use, place });
   const path = `${c.base}${modPath(m)}`, stem = c.base;
   const safe = text.blocks.map((x) => ({ ...x, paragraphs: x.paragraphs.filter((p) => unsafe([{ ...x, paragraphs: [p] }], []).length === 0) }));
-  const near = place ? nearby(placeBySlug(place.slug)!, 6) : [];
+  const near = place ? nearby(placeBySlug(place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : [];
   return doc(text.h1, path, [
     { t: 'badges', items: [{ text: 'Compare' }] },
     ...safe.filter((x) => x.id === 'intro').flatMap((x) => x.paragraphs.map((p): Block => ({ t: 'p', text: p }))),
@@ -150,7 +157,7 @@ export function compareDoc(slug: string[], sides: Array<SeoPage | null>): ViewDo
       ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, paras: [], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
       ...safe.filter((x) => x.id !== 'intro').map(textSection),
       ...(use ? [{ id: 'use', heading: `For ${use.audience}`, paras: [use.fit] }] : []),
-      ...(place ? [{ id: 'place', heading: `Teams in ${place.name}`, paras: [`TokenRocket works online, so a team in ${place.label} works with us the same way as any other. Our review of the local rules for ${place.name} is coming soon, so this page makes no statement about them.`] }] : [])
+      ...(place ? [textSection(comparePlace(place, path))] : [])
     ]),
     ...faqBlock(text.faq.map((q) => ({ q: q.q, a: q.a })), 'Questions'),
     ...board([linkSection('related', 'Related', [

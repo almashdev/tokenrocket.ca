@@ -9,16 +9,17 @@ import "@almash/kit/search/search.css"
 import "@almash/kit/chat/chat.css"
 import "@almash/kit/ui/float.css"
 import { ChatWidget } from "@almash/kit/chat/widget"
-import { setting, site, telegramUrl } from "@/lib/site"
+import "@/features/site/site.css"
+import { cases, publicReviews, setting, site, telegramUrl } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const s = await site()
   return (
     <>
-      <Navigation />
-      {children}
-      <Footer telegram={telegramUrl(s)} note={setting(s, "compliance.footer_note")} legalName={setting(s, "brand.legal_name")} />
+      <div className="site-chrome"><Navigation /></div>
+      <div className="site">{children}</div>
+      <Footer services={s.services.map(({ slug, title }) => ({ slug, title }))} telegram={telegramUrl(s)} note={setting(s, "compliance.footer_note")} legalName={setting(s, "brand.legal_name")} work={[...(cases(s).length ? [["Case studies", "/case-studies"] as [string, string]] : []), ...(publicReviews(s) ? [["Reviews", "/reviews"] as [string, string]] : [])]} />
       <Beacon />
       <Lens />
       <ChatWidget brand="TokenRocket" />

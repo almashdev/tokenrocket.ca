@@ -44,13 +44,13 @@ Staff sign in through the Almash hub (single sign-on). Every Admin upgrade also 
 | Almash OVH server | App container behind Caddy, Postgres from migrations, storage, scheduler |
 | Cloudflare | DNS, proxy, WAF, Turnstile |
 | GitHub | Source of truth for code and database; CI |
-| Amazon SES | All transactional and staff email; Resend for marketing only |
+| Amazon SES | Every email |
 | Phone | no phone line (email and in-account updates only) |
 | Payments | TokenRocket takes client payments in crypto to its own wallets (stablecoins, ETH, BTC on the networks set in Admin > Wallets), never through a card processor or Stripe (owner Nov 15). |
 | Google | Workspace mailbox and aliases, Search Console |
 | Server AI | Live chat and auto-replies; Gemini only for image generation |
 | App stores | Almash Corp Apple and Google developer accounts |
-| Almash hub | Single sign-on, shared phone line, lead inbox, internal API `/internal/v1` |
+| Almash hub | Single sign-on, lead inbox, internal API `/internal/v1` |
 
 ## 7. The owner's rules (summary; full wording in the REQs)
 
@@ -72,24 +72,30 @@ Staff sign in through the Almash hub (single sign-on). Every Admin upgrade also 
 
 Also from the shared working rules (CLAUDE.md): output is final; answer, next steps, validation, edge cases; one combined CI run per release; fixes to a live site ship as hotfixes; push finished work without asking; plain short English, no em dashes; never guess a value.
 
-## 8. What is done (Dec 23, 2026)
+## 8. What is done (Dec 24, 2026)
 
-Built and passing the full checks. Not live: tokenrocket.ca has to be added to the Almash Cloudflare account and its nameservers changed.
+Built and tested. Not live: the domain step in section 9 comes first.
 
-- Website, portals and phone app on one code base; database migrations up to 0074.
-- Search pages on the shared visual board with real local data, sitemaps and share images.
-- Lead dashboard, live chat in plain code, grouped alerts, spend guard on AI calls, growth tools (offers, first-call wins, email look).
-- Phone app for iPhone and Android in apps/tokenrocket-native; the store accounts and submission are owner steps.
+- Website, client account, investor portal, staff and Admin portals and phone app on one code base; database migrations up to 0076.
+- Proposal, signing, crypto payment, projects, milestones, scope changes, refunds and the books. Every coin on every network is tested for exact, short, over, late, dropped and wrong-coin payments.
+- Search pages with sitemaps and share images; lead dashboard, live chat, grouped alerts, self-healing, spend guard on AI calls.
+- 55 emails in one design.
+- Security audit against the 20 points: `docs/security/audit-2026-12.md`.
 
-Status of each instruction, with proof: `docs/owner/requirements.md`.
+Status of each instruction, with proof: `docs/owner/requirements.md`. What exists and where: `docs/KNOWLEDGE_BASE.md`.
 
 ## 9. What is open
 
-1. Domain step above.
+1. tokenrocket.ca into the Almash Cloudflare account and its nameservers at the registrar, then the rest of `docs/handoff/OWNER_STEPS.md`.
 2. Results stats stay hidden until each has a source note (OPEN_QUESTIONS 7).
 3. The app on the App Store and Google Play (owner accounts).
 4. Open questions and their defaults: `docs/handoff/OPEN_QUESTIONS.md`.
 
 ## 10. Known bugs and gaps
 
-- None known beyond section 9. New ones go to `docs/owner/requirements.md` the same day.
+1. Extra money (an overpayment or a transfer nobody can match) has no refund path in the system. Finance gets a to-do and settles it by hand.
+2. The referral reward counts tax and does not shrink after a refund.
+3. An unpaid deposit gets no reminder email.
+4. Merging two leads ignores who owns them, and a won or lost lead can still be claimed.
+5. The first price ever read for a coin has no earlier price to check it against.
+6. Security points still open, all low: `docs/security/audit-2026-12.md`.

@@ -2,6 +2,8 @@ import { BTN, Card, Do, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 
+export const metadata = { title: "Statement of work" }
+
 // The statement of work clients sign. Publishing makes a new version for proposals sent from now on; a signed
 // statement keeps the exact text it was signed with. Fields in double braces are filled from each proposal.
 export default async function Sow({ searchParams }: { searchParams: Q }) {

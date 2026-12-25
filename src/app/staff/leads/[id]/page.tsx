@@ -1,34 +1,44 @@
+import { cache, type ReactNode } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { CopyText } from "@/features/portal/copy"
 import type { LeadRow, Q } from "@/features/portal/types"
 import { currentStaff, door } from "@/server/staff-session"
 import { emailLead } from "@/server/actions/staff"
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
 import "@almash/kit/ui/lead-email.css"
 
+const UUID = /^[0-9a-f-]{36}$/
 interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
-  enquiries: Array<{ id: string; number: string; status: string; created_at: string }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
+  enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
+const read = cache((id: string) => door<Lead | null>("staff_read", "lead", { id }))
+const nameOf = (l: Lead) => l.project_name ?? (l.source === "missed_call" ? "Missed call" : "Lead")
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const l = UUID.test(id) ? await read(id).catch(() => null) : null
+  return { title: l ? `${nameOf(l)}, lead` : "Lead" }
+}
 const STATUSES = ["contacted", "qualified", "quoted", "won", "lost", "spam"]
 export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const [l, me] = await Promise.all([door<Lead | null>("staff_read", "lead", { id }), currentStaff()])
+  if (!UUID.test(id)) notFound()
+  const [l, me] = await Promise.all([read(id), currentStaff()])
   if (!l) notFound()
   const back = `/staff/leads/${id}`
   // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? "")
-  const facts: Array<[string, string | null | undefined]> = [["Name", l.name], ["Email", l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
+  const facts: Array<[string, ReactNode]> = [["Name", l.name], ["Email", l.email && !l.email.includes("*") ? <CopyText key="e" value={l.email} label="email" /> : l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
     ["Services", l.services.join(", ")], ["Links", l.links], ["Heard from", l.heard_from], ["Country", l.country], ["Form", l.form], ["Source", [l.utm?.source, l.referrer].filter(Boolean).join(" / ") || l.source], ["Next step", l.next_step]]
   return (<>
     <p className="text-sm font-mono"><Link href="/staff/leads" className="underline text-white/60">Leads</Link></p>
-    <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{l.project_name ?? (l.source === "missed_call" ? "Missed call" : "Lead")}</h1><Badge tone={l.status === "won" ? "ok" : "muted"}>{l.status}</Badge><Badge tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge></div>
+    <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{nameOf(l)}</h1><Badge tone={l.status === "won" ? "ok" : "muted"}>{l.status}</Badge><Badge tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge></div>
     <Notice q={await searchParams} />
     <Card title="Owner" action={l.owner_id ? (l.mine ? <Do name="lead_release" back={back} params={{ id }}><button data-bm="ghost" className={BTN_QUIET}>Release to the pool</button></Do> : undefined) : <Do name="lead_claim" back={back} params={{ id }}><button data-bm="primary" className={BTN}>Claim this lead</button></Do>}>
-      <p className="text-sm font-mono text-white/70">{l.owner_id ? `${l.mine ? "You" : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ""}.` : "In the open pool. Contact details show in full once the lead is yours."} First reply due {when(l.reply_due_at)}{l.first_reply_at ? `, sent ${when(l.first_reply_at)}` : ""}.</p>
-      {l.mine && <Do name="lead_hold" back={back} params={{ id, "minutes:int": "10" }}><button data-bm="ghost" className={BTN_QUIET}>I am on a call with this lead (hold 10 minutes)</button></Do>}
+      <p className="text-sm font-mono text-white/70">{l.owner_id ? `${l.mine ? "You" : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ""}.` : "In the open pool. Contact details show in full once the lead is yours."} {l.first_reply_at ? `First reply sent ${when(l.first_reply_at)}` : `First reply due ${when(l.reply_due_at)}`}</p>
+      {l.mine && <Do name="lead_hold" back={back} params={{ id, "minutes:int": "10" }}><button data-bm="ghost" className={BTN_QUIET}>I am with this lead: hold 10 minutes</button></Do>}
     </Card>
-    <Card title="Details"><dl className="grid sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2 text-sm font-mono">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-white/50">{k}</dt><dd className="text-white/85 break-words">{v}</dd></div>)}</dl>
+    <Card title="Details"><Facts rows={facts} />
       {l.message && <p className="text-sm font-mono text-white/80 whitespace-pre-wrap border-t border-white/10 pt-3">{l.message}</p>}</Card>
     {l.email && (l.mine || me?.role === "admin") && <Card title="Email"><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /></Card>}
     {!number && l.phone && !l.phone_people && <Card title="Phone">
@@ -51,7 +61,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
       {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No notes yet.</Empty>}
     </Card>
+    {l.enquiries.filter((e) => e.plan).map((e) => <Card key={e.id} title="Plan from our tools">
+      <p className="text-sm font-mono text-white">{e.plan!.title} <span className="text-white/60">({e.number})</span></p>
+      <ul className="space-y-1 text-sm font-mono text-white/80 list-disc pl-5">{e.plan!.lines.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <p className="text-sm font-mono"><Link href={`/tools/${e.plan!.tool}?${e.plan!.query}`} className="underline text-white">Open it in the tool</Link></p></Card>)}
     <Card title="Enquiries">{l.enquiries.length ? <Table head={["Number", "Status", "Received", "Proposal"]} rows={l.enquiries.map((e) => [e.number, e.status, when(e.created_at), <Link key="p" href={`/staff/proposals/${e.id}`} className="underline text-white">{["proposal", "won"].includes(e.status) ? "Open the proposal" : "Write the proposal"}</Link>])} /> : <Empty>No enquiry form was sent for this lead.</Empty>}</Card>
-    <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only, or came by phone.</Empty>}</Card>
+    <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only.</Empty>}</Card>
   </>)
 }

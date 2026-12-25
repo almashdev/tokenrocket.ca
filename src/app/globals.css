@@ -52,11 +52,8 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: rgba(255, 255, 255, 0.05);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: rgba(255, 255, 255, 0.05);
   --muted-foreground: rgba(255, 255, 255, 0.5);
-  --accent: #dc2626;
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: #dc2626;
   --destructive-foreground: oklch(0.985 0 0);
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.05);
@@ -76,6 +73,21 @@
   --sidebar-ring: #dc2626;
 }
 
+/* The kit's tokens in this brand's dark colours (REQ-028). Every kit screen (guide, academy, deck, investors, live chat,
+   Lens, search, the bug form) reads these; without them its light fallbacks put white text on white. The kit reads --muted,
+   --accent and --destructive as text colours, so the Tailwind names of the same words are fixed colours in @theme below. */
+.dark {
+  color-scheme: dark;
+  --bg: #020408; --surface: #0a0d16; --soft: #181d29; --note: #2b230c;
+  --text: #ffffff; --ink: #ffffff; --text-2: #b9bdc7; --muted: #b9bdc7;
+  --line: #2b313e; --accent: #f87171; --accent-fg: #0a0d16; --accent-ink: #0a0d16; --destructive: #fca5a5;
+  --brand: #dc2626; --on-brand: #ffffff; --alert: #dc2626; --focus: #f87171;
+  --green-bg: #0c2f21; --green: #6ee7b7; --red-bg: #3a1215; --red: #fca5a5; --warn: #f59e0b;
+  --gm-accent: #f87171; --gm-on-accent: #0a0d16; --gm-surface: #0a0d16; --gm-ink: #ffffff; --gm-line: #2b313e; --gm-muted: #b9bdc7; --gm-card: #181d29;
+  --akdc-warn-bg: #1c1608; --akdc-block-bg: #210c0f; --akdc-block: #dc2626; --akdc-ink: #ffffff; --akdc-muted: #d3d6dd; --akdc-line: #4a5162; --akdc-focus: #f87171;
+  --akbr-error: #fca5a5; --akbr-focus: #f87171;
+}
+
 @theme inline {
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
@@ -89,11 +101,11 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-muted: rgb(255 255 255 / 0.05);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
+  --color-accent: #dc2626;
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
+  --color-destructive: #dc2626;
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -121,11 +133,16 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* the page colour behind everything: pulling past either end shows this, never white */
+  html { background: #020408; }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    min-height: 100dvh;
     background: linear-gradient(180deg, #020408 0%, #060918 100%);
     background-attachment: fixed;
   }
+  /* one heading face everywhere: a kit screen's headings match ours (the body is the mono face) */
+  h1, h2, h3, h4 { font-family: var(--font-space-grotesk), system-ui, sans-serif; }
 }
 
 /* Snap scroll container */
@@ -217,13 +234,69 @@ button:active:not(:disabled) { transform: scale(0.98); }
 @media (hover: hover) { a:hover, button:hover:not(:disabled) { transition-duration: var(--t-1); } }
 @media (prefers-reduced-motion: reduce) { .skel, .logo-line path, .logo-line circle { animation: none; } .hero-logo path, .hero-logo circle { animation: none; stroke-dashoffset: 0; } button:active:not(:disabled) { transform: none; } }
 
-/* Kit learn-style panels (Admin > Settings, Emails to you; Admin > Self-healing) on the dark portal: the kit's
-   light defaults would put white text on a white card. */
-.lr-dark { --surface: #0a0a0f; --text: oklch(0.985 0 0); --text-2: rgba(255, 255, 255, 0.72); --bg: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.14); --accent: #f87171; --accent-fg: #0a0a0f; color: var(--text); }
-.lr-dark select { background: #0a0a0f; color: inherit; border: 1px solid var(--border); border-radius: 0.35rem; padding: 0.3rem 0.4rem; }
-/* Guide me in the staff top row keeps its word on a phone: the row wraps, and the kit's visually hidden label measures
-   past its button (labels-in-buttons e2e). */
-[data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+/* Kit screens inside the portals: the same headings, cards, fields and buttons as our own (colours come from the tokens above). */
+.dark .lr { max-width: none; }
+.dark :is(.lr-lead, .lr-guide, .gd) { max-width: 60rem; }
+.dark .lr-h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 800; margin: 0 0 1.5rem; }
+.dark .lr-h2 { font-size: 1.125rem; }
+.dark :is(.lr-card, .lr-slide) { border-color: rgb(255 255 255 / 0.1); border-radius: 0.75rem; margin-bottom: 1.5rem; }
+.dark .lr-lead { font-size: 0.95rem; color: var(--text-2); }
+.dark .lr-note { background: var(--soft); }
+.dark .lr-locked { opacity: 1; color: var(--text-2); }
+.dark .lr-btn { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.375rem; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 0.875rem; text-decoration: none; }
+.dark .lr-btn:not(.lr-ghost, .lr-danger) { background: #dc2626; border-color: #dc2626; color: #fff; }
+.dark .lr-ghost { border-color: rgb(255 255 255 / 0.2); color: #fff; }
+.dark :is(.lr-form input:not([type="checkbox"]), .lr-form textarea, .lr select, .iv-field input, .iv-field select) { background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.15); border-radius: 0.375rem; color: inherit; min-height: 2.75rem; padding: 0.45rem 0.7rem; }
+.dark :is(.lr, .iv, .lens) option { background: #0a0d16; color: #fff; }
+.dark .gd-pin { color: #0a0d16; }
+.dark .iv { background: transparent; }
+.dark :is(.iv-field, .iv-field input, .iv-field select) { min-width: 0; max-width: 100%; }
+/* a word in a button, a badge or a table stays whole; long addresses elsewhere may still break */
+.dark :is(.lr :is(button, .lr-btn, .lr-badge, .lr-table *), .rw *) { overflow-wrap: break-word; }
+.dark .lr :is(button, .lr-btn, .lr-badge) { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 39.99rem) {
+  .dark .lr-table { font-size: 0.75rem; } .dark .lr-table :is(th, td) { padding: 0.4rem 0.3rem 0.4rem 0; }
+  .dark .rw__table, .dark .rw__table tbody { display: block; } .dark .rw__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dark .rw__row { display: grid; gap: 0.4rem; padding: 0.875rem 0.5rem; } .dark .rw__row > * { padding: 0; border: 0; }
+  .dark .rw__row td { display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 0.75rem; }
+  .dark .rw__row td::before { color: rgb(255 255 255 / 0.7); font-size: 0.75rem; }
+  .dark .rw__row td:nth-of-type(1)::before { content: "State"; } .dark .rw__row td:nth-of-type(2)::before { content: "Last message in"; } .dark .rw__row td:nth-of-type(3)::before { content: "Last reply"; }
+  .dark .rw__row td:nth-of-type(4)::before { content: "Answered this week by"; } .dark .rw__row td:nth-of-type(5)::before { content: "Waiting over the limit"; }
+}
+.dark .akch-error { color: #fca5a5; }
+.dark .akch-inbox :is(textarea, input) { background: rgb(255 255 255 / 0.05); }
+.dark .akdc-btn { background: transparent; }
+.dark .gm-flows button:hover { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.15); }
+.dark .aknew__ok { background: var(--brand); }
+/* Lens is drawn from the grey ramp: panels dark, the chosen tab light */
+.dark .lens { --white: #0a0d16; --grey-100: #10141f; --grey-200: #262c39; --grey-300: #3b4252; --grey-400: #8d94a3; --grey-600: #b9bdc7; --grey-950: #ffffff; --red-50: #3a1215; --red-700: #fca5a5; }
+/* Report a bug inside the menu sheet: at its end, not over the lines */
+.dark [data-testid="portal-sheet"] .akbr-float { position: static; transform: none; margin: 0 1.5rem 1.5rem; }
+/* The search button on the public site's white header was white on white */
+:is(.bg-white\/95, .bg-white\/98) .aksr-btn { color: #111827; --line: #9ca3af; --muted: #4b5563; }
+/* Guide me in the portal's top row: its word shows from a tablet up; on a phone the button is a 44 pixel square. */
+[data-testid="portal-top"] .gm-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+@media (min-width: 40rem) { [data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; } }
+
+/* Portal tables with too little room: each row is a card, its first cell the title and every other cell its column name and
+   value. The room of the table counts, not the screen, so a tablet or a split window beside the menu gets cards too. In a
+   container query 1em is the box's own font size: a table of many columns (.pt-6, .pt-8) turns to cards at a wider box. */
+.pt-box { container-type: inline-size; font-size: 1rem; }
+.pt-box.pt-6 { font-size: 1.25rem; } .pt-box.pt-8 { font-size: 1.5rem; }
+@container (max-width: 35.99em) {
+  .pt, .pt tbody { display: block; }
+  .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
+  .pt td { display: grid; align-items: start; grid-template-columns: clamp(5.5rem, 34%, 10rem) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.6); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
+  .pt td:is(:first-child, [data-label=""]) { grid-template-columns: minmax(0, 1fr); }
+  .pt td:first-child { font-size: 0.95rem; color: #fff; }
+  .pt td:is(:first-child, [data-label=""])::before { content: none; }
+  .pt td:empty { display: none; }
+  .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
+  .pt td > :is(form, div) { flex-wrap: wrap; }
+  .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: nowrap; flex-shrink: 0; }
+}
 
 
 /* Hero launch sequence (REQ-069): four steps light up in turn along a line. Decorative. */
@@ -246,12 +319,58 @@ html[data-motion="reduced"] .lt__dot { background: #dc2626; border-color: #f8717
 /* REQ-075 button motion in TokenRocket red (html:root outranks the kit's :root defaults) */
 html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: rgb(255 255 255 / 0.08); --bm-switch-on: #22c55e; --bm-switch-off: rgb(255 255 255 / 0.22); --bm-focus: #f87171; }
 
+/* a web address or a long name never pushes a page wider than the phone (kit seo-overflow long word pass) */
+main :is(p, li, dt, dd, h1, h2, h3, h4, figcaption) { overflow-wrap: anywhere; }
+
 /* REQ-081 kit SEO board on the dark site: spacing and type tokens, and the dark surface for cards and questions (the glance band keeps its own gradient) */
 .vz, .vz-faq { --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --fs-2xs: 0.75rem; --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-d4: 1.125rem; --ui-r-card: 16px; --ui-r-tile: 12px; --ui-r-pill: 999px; --r-pill: 999px; --t-1: 120ms; --t-2: 220ms; --ui-ok: #4ade80; --header-h: 60px;
   --font-display: var(--font-space-grotesk), system-ui, sans-serif; --font-text: var(--font-space-mono), ui-monospace, monospace; --vz-accent: #ef4444; --ui-shadow: none; --white: #fff; --grey-300: #c9c9c9; }
 .vz-card, .vz-faq { --white: #121214; --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --text: #fff; --text-2: rgb(255 255 255 / 0.68); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
 .vz-glance { --text: #fff; --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.18); --vz-tint: rgb(255 255 255 / 0.07); --grey-100: rgb(255 255 255 / 0.1); --text-2: rgb(255 255 255 / 0.7); }
 .vz-card a, .vz-faq a { color: #fff; }
+/* the board sits in a 56rem column here, so two cards a row at most; the icon tile is a red tint, not a white square; the glance band stays in the brand's red */
+html .vz-card__ico { background: rgb(239 68 68 / 0.16); color: #fca5a5; }
+html .vz { --vz-glance-bg: linear-gradient(150deg, #101018, #3b0d12); }
+@media (min-width: 80rem) { html .vz-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a figure never breaks inside a number: no decorative icon beside it in a card or on a phone; link pills keep their padding on two lines */
+html .vz-stat .vz-stat__v b { font-size: 1.0625rem; line-height: 1.25; }
+html .vz-card .vz-stat__ico { display: none; }
+html .vz-card .vz-stat { grid-template-columns: minmax(0, 1fr); grid-template-areas: "v" "l" "m"; }
+@media (max-width: 39.99rem) { html .vz-glance .vz-stat__ico { display: none; } html .vz-glance .vz-stat { grid-template-columns: minmax(0, 1fr); grid-template-areas: "v" "l" "m"; } }
+html .vz-chips a { padding-block: 0.5rem; line-height: 1.35; border-radius: 1.375rem; }
+html .vz-more { margin-top: 0.75rem; }
+html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(--font-display); line-height: 1.6; }
+
+/* REQ-085, REQ-033 reading pages: the notes and the playbooks */
+.bl__h1, .bl__body :is(h2, h3) { font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 700; color: #fff; }
+.pb-lead, .pb-text, .bl__body { font-family: var(--font-space-grotesk), system-ui, sans-serif; line-height: 1.75; }
+.pb-text { color: rgb(255 255 255 / 0.8); font-size: 1.0625rem; }
+.pb-text > section > h2 { font-size: clamp(1.4rem, 1.2rem + 0.9vw, 1.75rem); line-height: 1.25; font-weight: 700; color: #fff; margin-bottom: 1rem; scroll-margin-top: 6rem; }
+.pb-text :is(p, ul, ol), .bl__body :is(p, ul, ol) { max-width: 70ch; margin: 0 0 1.1rem; }
+.pb-text ul, .bl__body ul { list-style: disc; padding-left: 1.35rem; }
+.pb-text :is(ul, ol) li, .bl__body :is(ul, ol) li { margin-bottom: 0.5rem; }
+.pb-text ul li::marker, .bl__body ul li::marker { color: #ef4444; }
+:is(.pb-text, .bl__body) .gd-ol { list-style: none; padding: 0; }
+:is(.pb-text, .bl__body) .gd-ol li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); }
+:is(.pb-text, .bl__body) .gd-n { color: #f87171; font-weight: 700; }
+.pb-text a { color: rgb(255 255 255 / 0.72); font-size: 0.875em; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(248 113 113 / 0.6); }
+.pb-text a:hover { color: #fff; }
+.pb-text b, .bl__body b { color: #fff; font-weight: 700; }
+.pb-table { margin-top: 1.25rem; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; overflow: hidden; }
+.pb-table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+.pb-table :is(th, td) { text-align: left; vertical-align: top; padding: 0.7rem 0.9rem; border-bottom: 1px solid rgb(255 255 255 / 0.1); overflow-wrap: anywhere; }
+.pb-table thead th { background: rgb(255 255 255 / 0.05); color: rgb(255 255 255 / 0.7); font-size: 0.8125rem; }
+.pb-table tbody th { color: #fff; font-weight: 600; }
+.pb-table tbody tr:last-child > * { border-bottom: 0; }
+/* phones: each row is its own block, every cell named by its column */
+@media (max-width: 47.99rem) {
+  .pb-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pb-table :is(table, tbody, tr, th, td) { display: block; }
+  .pb-table tr { padding: 0.75rem 0.9rem; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+  .pb-table tr:last-child { border-bottom: 0; }
+  .pb-table :is(tbody th, td) { padding: 0.15rem 0; border: 0; }
+  .pb-table td::before { content: attr(data-label) ": "; color: rgb(255 255 255 / 0.6); }
+}
 
 /* the kit cookie bar (REQ-096) takes the brand colours */
 :root { --ck-bg: #0a1628; --ck-fg: #fff; --ck-accent: #dc2626; --ck-accent-fg: #fff; }
@@ -261,3 +380,11 @@ html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-g
   --akal-ink: #ffffff; --akal-line: rgba(255, 255, 255, 0.15); --akal-muted: rgba(255, 255, 255, 0.7); --akal-surface: #0a0a0f; --akal-accent: #f87171; --akal-urgent: #fca5a5; --akal-radius: 12px;
   --akld-ink: #ffffff; --akld-line: rgba(255, 255, 255, 0.15); --akld-muted: rgba(255, 255, 255, 0.7); --akld-surface: #0a0a0f; --akld-accent: #f87171; --akld-second: #fbbf24; --akld-third: #4ade80; --akld-radius: 12px;
 }
+/* wide tables: a long transaction id or message wraps in its own cell and never squeezes the dates beside it */
+@media (min-width: 40rem) { .pt td .block { overflow-wrap: anywhere; } }
+/* kit screens whose first line touched the card under it */
+.dark p:has(> .lr-btn:only-child), .dark .lr-small:has(+ .lr-card), .dark p:has(+ .iv-kind) { margin-bottom: 1rem; }
+/* while the cookie bar asks, the chat button waits: on a tablet the bar covered it */
+@media (max-width: 64rem) { body:has(.ckbar) [data-ak-float] { display: none !important; } }
+/* What's new for investors: real bullets, and air under the line above the list */
+.dark .iv-wn { display: grid; gap: 1.25rem; margin-top: 0.75rem; } .dark .iv-wn ul { list-style: disc; padding-left: 1.1rem; margin-top: 0.35rem; display: grid; gap: 0.25rem; }

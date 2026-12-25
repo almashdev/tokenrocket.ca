@@ -32,7 +32,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
   const agreement = v.sow ? await rpc<{ title: string; version: number; body: string } | null>("agreement_current", { p_kind: "sow" }) : null
   const sow = agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null
   const accepted = v.status === "accepted", signed = !!v.project?.signed, dep = v.project?.deposit ?? null
-  const step = !accepted && !v.live ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
+  const step = v.project?.status === "cancelled" || (!accepted && !v.live) ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
   return (
     <InnerPage title={`Proposal for ${v.project_name}`} kicker={`Reference ${v.number}`} crumbs={[["Home", "/"], ["Proposal"]]}>
       <ol className="grid grid-cols-3 gap-2 text-xs sm:text-sm font-mono" aria-label="Steps">
@@ -40,18 +40,24 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
           <li key={String(label)} className={`rounded-md border px-3 py-2 ${on ? "border-red-600 text-white bg-red-600/10" : "border-white/10 text-white/60"}`} aria-current={on ? "step" : undefined}>{label}</li>))}
       </ol>
       {step === "closed" && <p role="status" className="rounded-md border border-white/15 bg-white/5 p-4 font-mono text-white/80">
-        {v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
+        {v.project?.status === "cancelled" ? "This project was cancelled." : v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
+
+      {step !== "closed" && <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3" data-testid="glance">
+        {([["Total", money(v.total_cents, v.currency)], ["Deposit to start", v.sow?.deposit ?? `${v.deposit_pct} percent`], ["Length", v.weeks ? `${v.weeks} weeks` : "See the milestones"], accepted ? ["Reference", v.number] : ["Open until", longDate(v.expires_at)]] as Array<[string, string]>)
+          .map(([k, x]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><dt className="font-mono text-xs text-white/60">{k}</dt><dd className="font-sans font-bold text-white">{x}</dd></div>)}
+      </dl>}
+      {step === "sign" && <p className="font-mono text-sm text-white/80">Read the plan and the statement of work, then sign at the end of this page. Nothing is charged when you sign. <a href="#sign" className="inline-flex items-center min-h-11 underline text-red-500">Go to the signature</a></p>}
 
       <section className={box} aria-labelledby="scope">
         <h2 id="scope" className={h2}>What we will do</h2>
         {v.summary && <p className="font-mono text-white/80 whitespace-pre-line">{v.summary}</p>}
         <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Proposal lines"><table className="min-w-full text-sm font-mono">
-          <thead><tr className="text-white/60 text-left"><th scope="col" className="py-2 pr-4">Item</th><th scope="col" className="py-2 pr-4">Qty</th><th scope="col" className="py-2 text-right">Amount</th></tr></thead>
-          <tbody>{v.lines.map((l, i) => <tr key={i} className="border-t border-white/10 align-top"><td className="py-2 pr-4 text-white">{l.name}{l.detail && <span className="block text-white/60">{l.detail}</span>}</td><td className="py-2 pr-4 text-white/80">{l.qty}</td><td className="py-2 text-right text-white">{money(l.amount_cents, v.currency)}</td></tr>)}</tbody>
+          <thead><tr className="text-white/60 text-left"><th scope="col" className="py-2 pr-4">Item</th><th scope="col" className="py-2 pr-4 whitespace-nowrap">Qty</th><th scope="col" className="py-2 text-right">Amount</th></tr></thead>
+          <tbody>{v.lines.map((l, i) => <tr key={i} className="border-t border-white/10 align-top"><td className="py-2 pr-4 text-white">{l.name}{l.detail && <span className="block text-white/60">{l.detail}</span>}</td><td className="py-2 pr-4 text-white/80">{l.qty}</td><td className="py-2 text-right text-white whitespace-nowrap">{money(l.amount_cents, v.currency)}</td></tr>)}</tbody>
           <tfoot className="text-white">
-            <tr className="border-t border-white/10"><td className="py-2" colSpan={2}>Project price</td><td className="py-2 text-right">{money(v.subtotal_cents, v.currency)}</td></tr>
-            {v.tax_cents > 0 && <tr><td className="py-1" colSpan={2}>HST</td><td className="py-1 text-right">{money(v.tax_cents, v.currency)}</td></tr>}
-            <tr className="font-bold"><td className="py-2" colSpan={2}>Total</td><td className="py-2 text-right">{money(v.total_cents, v.currency)}</td></tr>
+            <tr className="border-t border-white/10"><td className="py-2" colSpan={2}>Project price</td><td className="py-2 text-right whitespace-nowrap">{money(v.subtotal_cents, v.currency)}</td></tr>
+            {v.tax_cents > 0 && <tr><td className="py-1" colSpan={2}>HST</td><td className="py-1 text-right whitespace-nowrap">{money(v.tax_cents, v.currency)}</td></tr>}
+            <tr className="font-bold"><td className="py-2" colSpan={2}>Total</td><td className="py-2 text-right whitespace-nowrap">{money(v.total_cents, v.currency)}</td></tr>
           </tfoot>
         </table></div>
         <p className="text-sm font-mono text-white/70">Deposit to start: {v.deposit_pct} percent of the project price{v.tax_cents > 0 ? ", with its HST" : ""}. The rest is invoiced on delivery.{v.expires_at && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ""}</p>
@@ -65,7 +71,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
           {sow.blocks.map((b, i) => b.t === "title" ? <p key={i} className="text-lg font-sans font-bold text-white">{b.text}</p> : b.t === "h" ? <p key={i} className="pt-2 font-sans font-bold text-white">{b.text}</p>
             : b.t === "li" ? <p key={i} className="pl-4">&bull; {b.text}</p> : <p key={i}>{b.text}</p>)}
         </div>
-        {step === "sign" && <AcceptSign token={token} signer={v.client.name} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} />}
+        {step === "sign" && <div id="sign" className="scroll-mt-24"><AcceptSign token={token} signer={v.client.name} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} /></div>}
         {signed && <p role="status" className="text-sm font-mono text-emerald-300">Signed. {v.project?.document_id ? "Your certified copy is in your account under Documents." : "Your certified copy is being made and appears in your account in a minute."}</p>}
       </section>}
 

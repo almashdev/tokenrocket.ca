@@ -1,5 +1,7 @@
+import { cache } from "react"
 import Link from "next/link"
-import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
@@ -24,28 +26,33 @@ interface Pj {
   notices: Array<{ code: string; at: string; audience: string }>
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
+const read = cache((id: string) => door<Pj>("staff_read", "project", { id }))
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const p = await read((await params).id).catch(() => null)
+  return { title: p ? `${p.number} ${p.project_name}` : "Project" }
+}
 const MONEY_ROLES = ["admin", "finance"]
 
 // One project for staff: status and history, milestones, invoices and payments, refunds, changes, messages, documents
 // and every notice sent. What a role may do is decided by app.door; the buttons only mirror it.
 export default async function StaffProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q, me] = await Promise.all([params, searchParams, requireStaff()])
-  const p = await door<Pj>("staff_read", "project", { id })
+  const p = await read(id)
   const back = `/staff/projects/${id}`
   const money_ = MONEY_ROLES.includes(me.role), delivery = ["admin", "delivery"].includes(me.role), closed = ["closed", "cancelled"].includes(p.status)
   const m = (c: number | null) => money(c ?? 0, p.currency)
   return (<>
-    <p className="text-sm font-mono text-white/50"><Link href="/staff/projects" className="underline">Projects</Link> / {p.number}</p>
+    <p className="text-sm font-mono text-white/50"><Link href="/staff/projects" className="underline">Projects</Link> / <CopyText value={p.number} label="project number" /></p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{p.number} {p.project_name}</h1><Badge tone={p.status === "live" ? "ok" : "warm"}>{p.status.replace("_", " ")}</Badge>{p.overdue && <Badge tone="hot">overdue</Badge>}</div>
     <Notice q={q} />
     <ProjectDataChecks issues={p.data_checks} projectId={p.id} clientId={p.client_id} who={`${p.number}, ${p.client.name}`} />
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Client">
-        <Table head={["", ""]} rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
-          ["Account", p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Not opened yet"], ["Lead", <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link>]]} />
+        <Facts rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email ? <CopyText key="e" value={p.client.email} label="email" /> : null], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
+          ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link>]]} />
       </Card>
       <Card title="Where it stands">
-        <Table head={["", ""]} rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
+        <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
         {me.role === "admin" && !closed && <Do name="project_assign" back={back} params={{ id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Delivery lead<select name="p.staff_id" defaultValue={p.delivery_id ?? ""} className={INPUT}>{p.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
           <button data-bm="ghost" className={BTN_QUIET}>Assign</button></Do>}
@@ -63,6 +70,10 @@ export default async function StaffProject({ params, searchParams }: { params: P
       </Card>
     </div>
 
+    <Card title="Results reports" action={<Link href={`/staff/projects/${id}/reports`} className="underline text-sm font-mono text-white/80">Open reports</Link>}>
+      <p className="text-sm font-mono text-white/70">One a week while the work is live: figures with their sources, what happened, what is next. The delivery lead or an Admin publishes it to the client.{["delivered", "closed"].includes(p.status) && me.role !== "finance" && <> The work is delivered: <Link href="/staff/case-studies" className="underline">write a case study</Link> from its figures.</>}</p>
+    </Card>
+
     <Card title="Milestones">
       {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Client", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
         ms.client_note ?? "", delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note to the client" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null])} />
@@ -73,7 +84,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Invoices and payments">
-      <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" href={`/staff/invoices/${i.id}`} className="underline">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
+      <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" id={i.number} href={`/staff/invoices/${i.id}`} className="underline whitespace-nowrap scroll-mt-20">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
         money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
           <Do name="invoice_record_payment" back={back} params={{ invoice_id: i.id }} className="flex flex-wrap gap-2"><input name="p.amount" aria-label={`Amount credited on ${i.number}`} placeholder={`Credit (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />

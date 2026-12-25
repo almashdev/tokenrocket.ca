@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { AgentOverview } from '@almash/kit/agents';
 import type { Block } from '@almash/kit/native-app/view';
+import { pagesFor } from '../../features/portal/menu.ts';
 import { agentsDoc } from './agents-view.ts';
 
 const role = { role: 'sales', label: 'Sales', enabled: false, has_key: true, preview_only: false, note: null, tools: 27, waiting: 2, academy: { sections: 7, passed: 7, trained: true }, done_7d: 0, handed_back_7d: 0, failed_7d: 0 };
@@ -16,7 +17,6 @@ test('agents: an Admin switches, instructs and runs again; staff only ask and ca
   assert.ok(!acts({ admin: true, roles: [{ ...role, has_key: false }], items: [] }, '/admin/agents').includes('agent_switch'), 'no switch before the key and the academy');
 });
 test('agents: every role has a menu entry, and the website keeps one shared page', () => {
-  const shell = readFileSync(new URL('../../features/portal/shell.tsx', import.meta.url), 'utf8');
-  assert.ok(shell.includes('["Agents", "/staff/agents", ["sales", "delivery", "finance"]]') && shell.includes('["Agents", "/admin/agents"]'));
+  for (const r of ['sales', 'delivery', 'finance', 'admin']) assert.deepEqual(pagesFor(r).filter((i) => i.label === 'Agents').map((i) => i.href), [r === 'admin' ? '/admin/agents' : '/staff/agents']);
   for (const p of ['admin', 'staff']) assert.ok(readFileSync(new URL(`../../app/${p}/agents/page.tsx`, import.meta.url), 'utf8').includes('AgentsPage'));
 });

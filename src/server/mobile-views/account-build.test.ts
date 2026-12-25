@@ -16,11 +16,13 @@ test('home: hello, empty states, invoices to pay, the terms gate', () => {
   const d = B.homeDoc(me, empty, []);
   assert.equal(d.title, 'Hello Ada');
   assert.ok(text(d).includes('Your projects appear here once you accept a proposal.') && text(d).includes('Nothing yet.'));
-  const h: B.Home = { ...empty, projects: [{ id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', next: null, open_cents: 500, to_answer: 1 }],
+  const h: B.Home = { ...empty, projects: [{ id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', next: null, open_cents: 500, to_answer: 1, done: 1, milestones: 3, waiting: [{ kind: 'milestone', title: 'Strategy' }, { kind: 'case_study', title: 'Our story', token: 'ctok' }],
+    report: { week_start: '2026-11-30', published_at: '2026-12-04T15:00:00Z', summary: 'Good week.' }, message: { author: 'staff', from: 'Sam', body: 'Hello.', at: '2026-12-04T15:00:00Z' } }],
     invoices: [{ id: 'i1', number: 'TR-1-1', label: 'Deposit', status: 'open', total_cents: 1000, paid_cents: 0, currency: 'usd', due_on: '2026-12-01', project_id: 'p1', overdue: true }],
     proposals: [{ number: 'TR-2', project_name: 'Nova', expires_at: '2026-12-20T00:00:00Z', token: 'tok', total_cents: 100, currency: 'usd' }] };
   const d2 = B.homeDoc(me, h, [{ code: 'x', severity: 'block', message: 'Add your company.', fix: '/account/profile' }]);
   assert.ok(acts(d2).includes('pay') && text(d2).includes('(overdue)') && text(d2).includes('/proposal/tok') && text(d2).includes('Fix it now'));
+  assert.ok(text(d2).includes('1 of 3 done') && text(d2).includes('/approve/ctok') && text(d2).includes('Approve: Strategy') && text(d2).includes('Sam: Hello.') && acts(d2).includes('file'));
   assert.ok(d2.blocks.some((b) => b.t === 'card' && b.to === '/account/projects/p1'));
   const g = B.homeDoc({ ...me, terms_ok: false }, empty, []);
   assert.equal(g.title, 'Our terms have changed');
@@ -29,7 +31,7 @@ test('home: hello, empty states, invoices to pay, the terms gate', () => {
 });
 
 test('project: milestones to approve, invoices with PDF and pay, changes, messages, files', () => {
-  const p: B.Project = { id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', starts_on: null, signed_at: '2026-11-01', lead: 'Sam',
+  const p: B.Project = { report: { week_start: '2026-11-30', published_at: '2026-12-04T15:00:00Z', summary: 'Good week.' }, case_study: null, id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', starts_on: null, signed_at: '2026-11-01', lead: 'Sam',
     proposal: { summary: 'Launch.', lines: [{ name: 'Plan', detail: null, qty: 2, amount_cents: 1000 }], subtotal_cents: 1000, tax_cents: 130, total_cents: 1130, token: null },
     milestones: [{ id: 'm1', title: 'Strategy', due_on: '2026-12-01', status: 'review', note: null, needs_approval: true, done_at: null }],
     invoices: [{ id: 'i1', number: 'TR-1-1', kind: 'balance', label: 'Balance', status: 'open', total_cents: 500, paid_cents: 0, due_on: '2026-12-02', issued_at: '2026-11-02' }],
@@ -80,20 +82,22 @@ test('unsubscribe, review and my request: valid, used and broken links', () => {
 });
 
 const quote: B.Quote = { asset_code: 'usdc-base', symbol: 'USDC', chain: 'base', name: 'USD Coin', decimals: 6, address: '0xabc', amount_units: '6000370000', amount: '6000.37', received: '0', derived: false,
-  rate: '1', rate_source: 'peg', currency: 'usd', due_cents: 600000, status: 'open', late: false, expires_at: '2026-12-07T15:30:00Z', confirmations: 12, transfers: [] };
+  rate: '1.0000000000', rate_source: 'peg', currency: 'usd', due_cents: 600000, status: 'open', late: false, expires_at: '2099-12-07T15:30:00Z', confirmations: 12, transfers: [] };
 const payv: B.PayView = { number: 'TR-1-1', label: 'Deposit', kind: 'deposit', project: 'TR-1', project_name: 'Orbit', project_id: 'p1', currency: 'usd', subtotal_cents: 600000, tax_cents: 0, total_cents: 600000,
   paid_cents: 0, due_cents: 600000, status: 'open', link_expired: false, offered: [{ code: 'usdc-base', chain: 'base', symbol: 'USDC' }], quote: null, proposal_token: null };
 
 test('pay: pick a coin, then amount, address and network with copy buttons, a QR code and live refresh', () => {
   const pick = B.payDoc(payv, 'tok', null, false);
-  assert.deepEqual(acts(pick), ['coin']);
+  assert.deepEqual(acts(pick), ['coin', 'help']);
   assert.equal(pick.live, undefined);
   const live = B.payDoc({ ...payv, quote }, 'tok', ['101', '010', '101'], false);
   assert.equal(live.live, 20);
   const codes = flat(live).filter((b) => b.t === 'code') as Array<Extract<Block, { t: 'code' }>>;
   assert.deepEqual(codes.map((c) => [c.text, c.copy]), [['6000.37', true], ['0xabc', true]]);
-  assert.ok(flat(live).some((b) => b.t === 'qr') && text(live).includes('Only send USDC on this network'));
-  assert.ok(text(live).includes('Fresh amount: USDC on Base'));
+  assert.ok(flat(live).some((b) => b.t === 'qr') && text(live).includes('Send only USDC, and only on the Base network'));
+  assert.ok(text(live).includes('Fresh amount: USDC on Base') && acts(live).includes('help'));
+  const over = B.payDoc({ ...payv, quote: { ...quote, expires_at: '2026-01-01T00:00:00Z' } }, 'tok', null, false);
+  assert.ok(text(over).includes('The time for this amount is over') && !text(over).includes('0xabc') && over.live === 20, 'an amount past its time is not offered, and the page keeps reading');
   const seen = B.payDoc({ ...payv, quote: { ...quote, status: 'seen', transfers: [{ tx_hash: '0xfeed', amount: '6000.37', confirmations: 3, status: 'seen' }] } }, 'tok', null, true);
   assert.ok(text(seen).includes('3 of 12 confirmations') && acts(seen).includes('test'));
   assert.ok(flat(seen).some((b) => b.t === 'list' && b.items[0]!.to === 'https://basescan.org/tx/0xfeed'));
@@ -131,4 +135,24 @@ test('investor portal: documents with open, empty library, the release feed, not
   const u = B.investorUpdatesDoc('TokenRocket', me2, []);
   assert.ok(text(u).includes('New: Plan, version 2') && text(u).includes('The first release notes appear here'));
   clean(h);
+});
+
+test('results: the newest week, the change, sources, corrections and older weeks; nothing yet', () => {
+  const f = (value: string) => ({ id: value, label: 'Members', value, unit: 'members', source_url: 'https://example.test/x', source_note: null });
+  const r = (week_start: string, v: string) => ({ id: week_start, week_start, status: 'published', summary: 'Went well.', next_steps: 'More calls.', published_at: '2026-12-04T15:00:00Z', figures: [f(v)], corrections: v === '1290' ? [{ note: 'Counted twice.', at: '2026-12-05T15:00:00Z' }] : [] });
+  const p = { id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', reports: [r('2026-11-30', '1290'), r('2026-11-23', '1250')] };
+  const d = B.reportsDoc(p, null);
+  assert.ok(text(d).includes('1,290') && text(d).includes('Up 40 (3.2%) since last week') && text(d).includes('Counted twice.') && text(d).includes('https://example.test/x') && text(d).includes('?week=2026-11-23') && flat(d).some((b) => b.t === 'bars'));
+  assert.ok(text(B.reportsDoc(p, '2026-11-23')).includes('First week of this figure'));
+  assert.ok(text(B.reportsDoc({ ...p, reports: [] }, null)).includes('No report yet'));
+  clean(d);
+});
+test('case study link: approve with words and a name choice, decline, withdraw, a dead link', () => {
+  const v: B.CaseView = { status: 'sent', project: 'Orbit', title: 'A community first', challenge: 'c', work: 'w', quote: '', quote_by: '', show_name: false, public_name: 'Orbit Labs', slug: null, sha256: 'a'.repeat(64), results: [{ label: 'Members', value: '1290', unit: 'members', source_url: null, source_note: 'Counted', week_start: '2026-11-30' }] };
+  assert.deepEqual(acts(B.caseDoc(v, 'tok')), ['approve', 'decline']);
+  const on = B.caseDoc({ ...v, status: 'published', slug: 'a-community-first' }, 'tok');
+  assert.ok(acts(on).includes('withdraw') && text(on).includes('/case-studies/a-community-first'));
+  assert.deepEqual(acts(B.caseDoc({ ...v, status: 'withdrawn' }, 'tok')), []);
+  assert.deepEqual(acts(B.caseDoc(null, 'tok')), []);
+  clean(on);
 });

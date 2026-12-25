@@ -33,7 +33,7 @@ test('today', () => {
 test('activity', () => { const d = V.activity({ rows: [] }); shape(d, '/staff/activity'); assert.ok(text(d).includes('Nothing has happened yet.')); });
 test('academy and a section', () => {
   shape(V.academy({ pass_bps: 8000, gate: false, admin: false, role: 'sales', paths: [{ code: 'p', title: 'Sales path', blurb: '', mine: true, sections: [{ slug: 'intro', title: 'Intro', blurb: '', status: 'open', best_bps: null, lessons: 2, questions: 3 }] }] }), '/staff/academy');
-  const s = V.study({ slug: 'intro', title: 'Intro', blurb: '', status: 'open', pass_bps: 8000, lessons: [{ id: 'l1', title: 'One', scenes: [{ caption: 'Hi', image: { src: '/learn/a.png', alt: 'A' } }], seen: false }], questions: [{ id: 'q', prompt: 'Two?', options: ['1', '2'] }], last: null }, null, 'https://tokenrocket.ca', 'intro');
+  const s = V.study({ slug: 'intro', title: 'Intro', blurb: '', status: 'open', pass_bps: 8000, lessons: [{ id: 'l1', title: 'One', scenes: [{ caption: 'Hi', image: { src: '/learn/a.png', alt: 'A' } }, { caption: 'Day', visual: { kind: 'flow', heading: 'Day', alt: 'Two steps of the day', steps: [{ icon: 'lock', label: 'Sign in' }, { icon: 'check', label: 'Open Today' }] } }], seen: false }], questions: [{ id: 'q', prompt: 'Two?', options: ['1', '2'] }], last: null }, null, 'https://tokenrocket.ca', 'intro');
   shape(s, '/staff/academy/intro');
   assert.deepEqual(acts(s), ['seen', 'quiz']);
   assert.ok(text(s).includes('https://tokenrocket.ca/learn/a.png'));
@@ -135,6 +135,29 @@ test('referrals, reports, reviews, social', () => {
   const s = V.social({ month: '2026-12-01', months: ['2026-12-01'], counts: { draft: 1 }, formats: { photo: 1 }, rows: [{ id: 's', channel: 'x', day: '2026-12-02', time: '10:00', pillar: 'T', format: 'photo', caption: 'Body of the post.', path: null, status: 'draft', by: null, posted_url: null }] });
   shape(s, '/staff/social'); assert.deepEqual(acts(s), ['social_decide', 'social_decide', 'social_decide', 'social_decide']);
   assert.equal(s.pull?.[0]?.to, '/staff/social?month=2026-11-01');
+});
+test('results reports and case studies', () => {
+  const desk = V.clientReports({ remind_days: 8, rows: [{ project_id: ID, number: 'TR-1', project: 'Moon', status: 'live', lead: null, last_week: null, last_at: null, draft: false, due: true }] });
+  shape(desk, '/staff/client-reports'); assert.ok(JSON.stringify(desk).includes(`/staff/projects/${ID}/reports`));
+  const rep = (status: string, week_start: string) => ({ id: week_start, week_start, status, summary: 'S', next_steps: 'N', published_at: AT, figures: [{ id: 'f1', label: 'Members', value: '10', unit: 'members', source_url: null, source_note: 'Counted' }], corrections: [] });
+  const base = { project: { id: ID, number: 'TR-1', project_name: 'Moon', status: 'live', lead: 'Sam' }, may_write: true, this_week: '2026-12-21' };
+  const d = V.projectReports({ ...base, reports: [rep('draft', '2026-12-14'), rep('published', '2026-12-07')] }); shape(d, `/staff/projects/${ID}/reports`);
+  assert.deepEqual(acts(d), ['report_save', 'report_publish', 'report_discard', 'report_save', 'report_save']);
+  assert.deepEqual(acts(V.projectReports({ ...base, may_write: false, reports: [rep('published', '2026-12-07')] })), []);
+  shape(V.caseStudies({ admin: true, rows: [], ready: [{ project_id: ID, number: 'TR-1', project: 'Moon', delivered_at: AT, figures: 2 }] }), '/staff/case-studies');
+  const c = { id: ID, admin: true, status: 'approved', slug: null, title: 'A community first', challenge: 'c', work: 'w', quote: '', quote_by: '', show_name: false, public_name: '', client_note: null, number: 'TR-1', project: 'Moon', project_id: ID, approved_at: AT, sent_at: AT, results: [], figures: [{ id: 'f1', label: 'Members', value: '10', unit: 'members', week_start: '2026-12-07' }] };
+  const cd = V.caseStudy(c); shape(cd, `/staff/case-studies/${ID}`); assert.ok(acts(cd).includes('case_publish') && acts(cd).includes('case_save'));
+  assert.ok(!acts(V.caseStudy({ ...c, admin: false })).includes('case_publish'));
+  assert.deepEqual(acts(V.caseStudy({ ...c, status: 'sent' })), ['case_take_back']);
+});
+test('my page: the text first, then the photo, the switch and the granted domain', () => {
+  const none = { on: true, item_limit: 10, own_domain: false, badge: true, domain_target: '', page: null }, svc = [{ slug: 'community-growth', title: 'Community Growth' }];
+  const d = V.myPage(none, { name: 'Jordan Lee' }, svc, null); shape(d, '/staff/my-page');
+  assert.deepEqual(acts(d), ['page_save']); assert.ok(text(d).includes('jordan-lee'));
+  const page = { handle: 'jordan-lee', name: 'Jordan Lee', headline: null, bio: null, photo_key: 'pages/x/y.jpg', items: ['community-growth'], status: 'live' as const, live: true, taken_down: false, taken_down_reason: null, domain: { name: 'jordan.example', token: 'abc', verified: false, checked_at: null, live: false } };
+  assert.deepEqual(acts(V.myPage({ ...none, page }, { name: 'x' }, svc, 'https://example.test/p')), ['page_publish', 'page_save', 'photo', 'photo_remove']);
+  const own = V.myPage({ ...none, own_domain: true, domain_target: 'pages.example.test', page }, { name: 'x' }, svc, null); assert.ok(acts(own).includes('page_domain') && text(own).includes('_page-verify.jordan.example'));
+  assert.ok(!acts(V.myPage({ ...none, page: { ...page, live: false, status: 'draft', taken_down: true, taken_down_reason: 'Old' } }, { name: 'x' }, svc, null)).includes('page_publish'));
 });
 test('tasks, unanswered, visitors', () => {
   const t = V.tasks({ open: [], done: [], staff: [] }, false); shape(t, '/staff/tasks'); assert.deepEqual(acts(t), ['task_add']);

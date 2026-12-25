@@ -2,6 +2,7 @@ import 'server-only';
 import postgres from 'postgres';
 import { DbError, callSql, friendlyDbError, jsonb } from '@almash/kit/db';
 import { env } from '../env';
+import { storable } from './clean';
 import type { RpcArgs, RpcName } from './types';
 
 // The one module that talks to the database driver. Everything else calls rpc(): one SQL function in the app schema,
@@ -29,7 +30,7 @@ export async function rpcRows<T = unknown, F extends RpcName = RpcName>(fn: F, a
 
 async function call<F extends RpcName>(fn: F, args: RpcArgs<F>, rows: boolean): Promise<readonly unknown[]> {
   // every list this app passes is a jsonb argument (kit 0.1.2: objects go as JSON text, a list is wrapped in jsonb())
-  const { text, params } = callSql('app', fn, Object.fromEntries(Object.entries(args).map(([k, v]) => [k, Array.isArray(v) ? jsonb(v) : v])));
+  const { text, params } = callSql('app', fn, Object.fromEntries(Object.entries(args).map(([k, v]) => [k, Array.isArray(v) ? jsonb(storable(v)) : storable(v)])));
   try {
     return await client().unsafe(rows ? text.replace(/^select (.*) as r$/s, 'select * from $1') : text, params as never[]);
   } catch (e) {

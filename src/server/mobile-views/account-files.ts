@@ -8,10 +8,11 @@ import { currentClient } from '../client-session';
 // web pages read the session cookie; the app has none, so after the app's token is checked the server hands out a
 // 5-minute signed link that names the client, the kind and the file. The file route still asks the database whether the
 // file is that client's own (the same call as with the cookie).
-export type FileKind = 'invoice' | 'document' | 'calendar' | 'wallet';
+export type FileKind = 'invoice' | 'document' | 'calendar' | 'wallet' | 'statement';
 const PATHS: Record<FileKind, (id: string) => string> = {
   invoice: (id) => `/account/invoices/${id}`, document: (id) => `/account/documents/${id}`,
-  calendar: (id) => `/account/projects/${id}/calendar`, wallet: (id) => `/account/projects/${id}/wallet`
+  calendar: (id) => `/account/projects/${id}/calendar`, wallet: (id) => `/account/projects/${id}/wallet`,
+  statement: () => '/account/statement'
 };
 const secret = () => investorDeps().fileSecret;
 const key = (kind: FileKind, client: string, id: string) => `client-file/${kind}/${client}/${id}`;

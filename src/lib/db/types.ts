@@ -11,6 +11,7 @@ export interface RpcFunctions {
   agreement_current: ['p_kind'];
   ai_served_add: ['p'];
   ai_spend: ['p_now'];
+  alert_seen: ['p_staff', 'p_ids', 'p_path'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
   case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
   case_public: ['p_slug'];

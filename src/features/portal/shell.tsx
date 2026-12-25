@@ -1,6 +1,9 @@
 import { settle } from "@/lib/settle"
 import { StaffGuide } from "@/features/guide-me/Help"
+import { Suspense } from "react"
 import Link from "next/link"
+import { PageSeen } from "@almash/kit/alerts/seen"
+import { seeAlerts } from "@/server/actions/alert-seen"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { Bell } from "lucide-react"
@@ -54,6 +57,7 @@ export async function PortalShell({ children, admin = false }: { children: React
         {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">
           <WhatsNew /><MuteButton /><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
+        <Suspense fallback={null}><PageSeen seen={seeAlerts} unread={alerts.unread} /></Suspense>
         <PhoneBar daily={dailyFor(s.role)} foot={person} />
         <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments", "pages"]} />
       </div>

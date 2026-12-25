@@ -17,6 +17,7 @@ import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
 import { mobileDoor } from './staff-auth';
 import * as V from './staff-views';
 import { bugShots, staffFile, staffFileLink } from './staff-files';
+import { liveMap } from '../live-map';
 import { doorParams } from './staff-views';
 import { agentOverview } from '../agents';
 import { agentActs } from './agents';
@@ -208,6 +209,6 @@ staff('/staff/social', async (c) => {
 staff('/staff/tasks', async (c) => { const mine = c.query.get('mine') === '1'; return V.tasks(await read(c, 'tasks', { mine, limit: 200 }), mine); }, { ...todo, task_add: act('task_add', { ints: ['priority'] }) });
 staff('/staff/unanswered', async (c) => V.unanswered(await read(c, 'unanswered')));
 staff('/staff/visitors', async (c) => {
-  const [r, m] = await Promise.all([read<Parameters<typeof V.visitors>[0]>(c, 'visitors', { limit: 100 }), read<Parameters<typeof V.visitors>[1]>(c, 'visitors_map')]);
-  return V.visitors(r, m);
+  const [r, m, map] = await Promise.all([read<Parameters<typeof V.visitors>[0]>(c, 'visitors', { limit: 100 }), read<Parameters<typeof V.visitors>[1]>(c, 'visitors_map'), liveMap.read({ id: me(c).id, role: me(c).role, aal: 'aal2' }).catch(() => null)]);
+  return V.visitors(r, m, map ? { site: env.appUrl, data: map } : undefined);
 });

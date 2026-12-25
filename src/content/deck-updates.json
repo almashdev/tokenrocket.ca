@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-5",
+    "title": "Release 2.5: a live map of visitors",
+    "date": "2026-12-25",
+    "summary": "Admin and Sales see on a real map who is on the site now and this week, and alerts go away once somebody opened them.",
+    "points": [
+      "Visitors opens on a street map: who is on the site now, today and in the last 7 days, with the leads and projects of the week.",
+      "A place is rounded to about 1 km and kept for 8 days, with no name, email or address. The privacy policy says so.",
+      "An alert counts as read once its person opens it, on every device. A live chat one colleague opened stops counting for the team until the visitor writes again."
+    ]
+  },
+  {
     "id": "r2-4",
     "title": "Release 2.4: an agent for every staff role",
     "date": "2026-12-25",

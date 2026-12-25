@@ -16,6 +16,7 @@ import { waitWords } from '../../features/portal/wait.ts';
 import { canClaim } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
+import { WORLD } from '@almash/kit/live-map';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
 import { verifyName } from '@almash/kit/personal-page/domains';
@@ -736,23 +737,23 @@ export function unanswered(r: { leads: Waiting[]; messages: Waiting[]; target_mi
   ], { live: 10 });
 }
 export interface Visitor { sid: string; first_at: string; last_at: string; landing: string | null; last_path: string | null; referrer: string | null; utm: Record<string, string>; device: string | null; country: string | null; pages: number; score: number; level: string; lead_id: string | null; live: boolean }
-/** The website's visitor map (src/features/visitors/map.tsx): the same dots from the same geometry, then the same table as rows. */
-export function visitorMap(m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }): Block[] {
-  if (!m.rows.length) return [{ t: 'quiet', text: `No visits with a known country in the last 24 hours.${m.unknown ? ` ${m.unknown} came without one.` : ''}` }];
+/** The Live map of the website's Visitors page where the app can draw streets; an older app draws a dot a country. The countries as rows either way. */
+export function visitorMap(m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }, map?: { site: string; data: unknown }): Block[] {
+  if (!m.rows.length && !map) return [{ t: 'quiet', text: `No visits with a known country in the last 24 hours.${m.unknown ? ` ${m.unknown} came without one.` : ''}` }];
   const { dots: d, unplaced } = dots(m.rows);
   const total = m.rows.reduce((n, r) => n + r.day, 0), live = m.rows.reduce((n, r) => n + r.live, 0);
-  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
+  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, ...(map ? { live: { site: map.site, home: WORLD, area: 'World', data: map.data } } : {}), alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
     caption: `Red dots have someone on the site now. A thicker ring marks strong interest. Dot size follows the visits in the last 24 hours. Tap a dot for its numbers.${m.unknown ? ` ${m.unknown} visits came without a country.` : ''}` },
   list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: nameOf(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
   ...(unplaced.length ? [{ t: 'quiet', text: `Listed above but not drawn: ${unplaced.map((r) => r.country).join(', ')}.` } as Block] : [])];
 }
-export function visitors(r: { rows: Visitor[] }, m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }): ViewDoc {
+export function visitors(r: { rows: Visitor[] }, m: { rows: Array<{ country: string; live: number; day: number; hot: number }>; unknown: number }, map?: { site: string; data: unknown }): ViewDoc {
   const item = (v: Visitor): Item => ({ id: v.sid, title: `${v.utm?.source || v.referrer || 'Direct'}: ${v.landing || v.last_path || '/'}`, detail: [v.live ? 'live' : when(v.last_at), v.last_path && v.last_path !== v.landing ? `last ${v.last_path}` : '', pagesWord(v.pages), v.device, countryName(v.country)].filter(Boolean).join(', '),
     badge: { text: `${v.level} ${v.score}`, tone: tone(v.level) }, ...(v.lead_id ? { to: `/staff/leads/${v.lead_id}` } : {}) });
   const live = r.rows.filter((v) => v.live);
   return doc('Visitors', '/staff/visitors', [
+    section('Live map', visitorMap(m, map)),
     list(live.map(item), 'Nobody is on the site right now.', `On the site now (${live.length})`),
-    section('Live map (worldwide, last 24 hours)', visitorMap(m)),
     list(r.rows.filter((v) => !v.live).map(item), 'No visits recorded yet.', 'Recent visits')
   ], { live: 10 });
 }

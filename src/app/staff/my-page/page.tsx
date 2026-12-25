@@ -33,7 +33,7 @@ export default async function MyPageEditor({ searchParams }: { searchParams: Q }
     {p && <Card title="Photo">
       {p.photo_key && <img src={`/staff/my-page/photo?v=${p.photo_key.replace(/^.*\//, "")}`} alt="Your photo" width={640} height={640} className="size-32 rounded-xl border border-white/10 object-cover" />}
       <form action="/api/staff/page-photo" method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
-        <label className="block text-sm font-mono text-white/70 min-w-0">JPG or PNG, up to 5 MB<input name="file" type="file" accept="image/jpeg,image/png" required className={`${INPUT} py-2`} /></label>
+        <label className="block text-sm font-mono text-white/70 min-w-0">Your photo (JPG or PNG, up to 5 MB)<input name="file" type="file" accept="image/jpeg,image/png" required className={`${INPUT} py-2`} /></label>
         <button data-bm="primary" className={BTN}>Save the photo</button></form>
       {p.photo_key && <form action="/api/staff/page-photo" method="post" encType="multipart/form-data"><input type="hidden" name="remove" value="1" /><button data-bm="ghost" className={BTN_QUIET}>Remove the photo</button></form>}</Card>}
     {p && my.own_domain && <Card title="Your own web address" action={dom ? <Badge tone={dom.live ? "ok" : "warm"}>{dom.live ? "Working" : dom.verified ? "Proven" : "Waiting for the records"}</Badge> : undefined}>

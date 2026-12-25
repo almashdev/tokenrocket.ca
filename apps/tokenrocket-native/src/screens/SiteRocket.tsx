@@ -109,7 +109,7 @@ export function LaunchTrack() {
   const { reduce } = useTheme();
   const v = useRef(LAUNCH.map(() => new Animated.Value(0))).current;
   const line = useRef(new Animated.Value(0)).current;
-  const W = 260;
+  const W = 320, IN = W / 8;   // four equal columns, the line from the middle of the first to the middle of the last
   useEffect(() => {
     if (reduce) { v.forEach((x) => x.setValue(1)); line.setValue(1); return; }
     const t = (x: Animated.Value, to: number, ms: number) => Animated.timing(x, { toValue: to, duration: ms, easing: ease, useNativeDriver: true });
@@ -120,19 +120,19 @@ export function LaunchTrack() {
   }, [reduce, v, line]);
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: W, marginTop: 8 }}>
-      <View style={{ position: 'absolute', left: 6, right: 6, top: 6, height: 2, backgroundColor: ART.track, overflow: 'hidden' }}>
-        <Animated.View style={{ height: 2, width: '100%', backgroundColor: RED, transform: [{ translateX: line.interpolate({ inputRange: [0, 1], outputRange: [-(W - 12), 0] }) }] }} />
+      <View style={{ position: 'absolute', left: IN, right: IN, top: 6, height: 2, backgroundColor: ART.track, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 2, width: '100%', backgroundColor: RED, transform: [{ translateX: line.interpolate({ inputRange: [0, 1], outputRange: [-(W - 2 * IN), 0] }) }] }} />
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row' }}>
         {LAUNCH.map((name, i) => (
-          <View key={name} style={{ alignItems: 'center', gap: 8 }}>
+          <View key={name} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
             <View style={{ width: 13, height: 13 }}>
               <View style={{ position: 'absolute', width: 13, height: 13, borderRadius: 7, backgroundColor: ART.sky, borderWidth: 2, borderColor: ART.edge }} />
               <Animated.View style={{ position: 'absolute', width: 13, height: 13, borderRadius: 7, backgroundColor: RED, borderWidth: 2, borderColor: ART.redPale, opacity: v[i]!, transform: [{ scale: v[i]!.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }] }} />
             </View>
             <View>
-              <Text style={{ fontSize: type.small, letterSpacing: 1, textTransform: 'uppercase', color: ART.faint }}>{name}</Text>
-              <Animated.Text style={{ position: 'absolute', fontSize: type.small, letterSpacing: 1, textTransform: 'uppercase', color: ART.white, opacity: v[i]! }}>{name}</Animated.Text>
+              <Text style={{ fontSize: type.small, color: ART.faint }}>{name}</Text>
+              <Animated.Text style={{ position: 'absolute', fontSize: type.small, color: ART.white, opacity: v[i]! }}>{name}</Animated.Text>
             </View>
           </View>
         ))}

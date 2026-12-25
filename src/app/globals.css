@@ -291,7 +291,7 @@ button:active:not(:disabled) { transform: scale(0.98); }
   .pt, .pt tbody { display: block; }
   .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
-  .pt td { display: grid; align-items: start; grid-template-columns: clamp(5.5rem, 34%, 10rem) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .pt td { display: grid; align-items: start; grid-template-columns: min(34%, 10rem) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
   .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.6); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
   .pt td:is(:first-child, [data-label=""]) { grid-template-columns: minmax(0, 1fr); }
   .pt td:first-child { font-size: 0.95rem; color: #fff; }
@@ -299,8 +299,20 @@ button:active:not(:disabled) { transform: scale(0.98); }
   .pt td:empty { display: none; }
   .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
   .pt td > :is(form, div) { flex-wrap: wrap; }
-  .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: nowrap; flex-shrink: 0; }
+  .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }
 }
+/* with large text a column name stands above its value, so no word breaks in the middle */
+@container (max-width: 14em) { .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
+  .dark .rw__row td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
+}
+.rw__row { container-type: inline-size; font-size: 1rem; }
+.gd-tablewrap { container-type: inline-size; font-size: 1rem; }
+/* a guide table with too little room: each row a block, its first cell the title */
+@container (max-width: 16em) {
+  .gd .gd-table, .gd .gd-table :is(tbody, tr, td) { display: block; } .gd .gd-table thead { display: none; }
+  .gd .gd-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border, #ddd); } .gd .gd-table td { border: 0; padding: 0.125rem 0; }
+}
+@media (max-width: 39.99rem) { #page .lr-row { flex-wrap: wrap; } #page .lr-row > span:first-child { flex: 1 1 min(100%, 10rem); min-width: 0; } }
 
 
 /* Hero launch sequence (REQ-069): four steps light up in turn along a line. Decorative. */
@@ -325,6 +337,25 @@ html:root { --bm-ledge: #7f1d1d; --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-g
 
 /* a web address or a long name never pushes a page wider than the phone (kit seo-overflow long word pass) */
 main :is(p, li, dt, dd, h1, h2, h3, h4, figcaption) { overflow-wrap: anywhere; }
+
+/* a portal page at the largest text a phone offers (double) still fits its width: a part may shrink, a form row and a badge may wrap */
+@layer base {
+  #page { overflow-wrap: break-word; }
+  #page :is(section, form, label, fieldset, .grid > *, input, select, textarea) { min-width: 0; }
+  #page :is(input, select, textarea, button) { max-width: 100%; }
+  @media (max-width: 39.99rem) { #page form.flex { flex-wrap: wrap; } }
+}
+/* the top row and the bar below have one line on a phone: with large text they grow as far as the width lets them */
+@media (max-width: 39.99rem) {
+  [data-testid="portal-top"] { gap: min(0.5rem, 2vw); height: min(3.5rem, 16vw); padding-inline: max(min(1rem, 4.5vw), env(safe-area-inset-left)) max(min(1rem, 4.5vw), env(safe-area-inset-right)); }
+  [data-testid="portal-top"] > :first-child { font-size: min(1rem, 5vw); }
+  [data-testid="portal-top"] > :not(:first-child):is(a, button), [data-testid="portal-top"] > :not(:first-child) :is(a, button) { min-width: max(44px, min(2.75rem, 12vw)); max-width: max(44px, min(2.75rem, 12vw)); min-height: 44px; padding-inline: 0; }
+  [data-testid="phone-bar"] > * { font-size: min(0.75rem, 3.6vw); }
+}
+#page label > span { overflow-wrap: anywhere; }
+#page .lr-toc ol { list-style: decimal; margin: 0; padding-left: 2.75rem; }
+#page .iv-btn-2 { white-space: normal; max-width: 100%; }
+#page .iv-form { grid-template-columns: minmax(0, 1fr); }
 
 /* REQ-081 kit SEO board on the dark site: spacing and type tokens, and the dark surface for cards and questions (the glance band keeps its own gradient) */
 .vz, .vz-faq { --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --fs-2xs: 0.75rem; --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-d4: 1.125rem; --ui-r-card: 16px; --ui-r-tile: 12px; --ui-r-pill: 999px; --r-pill: 999px; --t-1: 120ms; --t-2: 220ms; --ui-ok: #4ade80; --header-h: 60px;

@@ -12,7 +12,7 @@ test("sql errors in deploy and CI logs: the value part is hidden, the rest is ke
   const b = mask("psql:db/migrations/0001_platform.sql:9: DETAIL:  Key (id)=(5) already exists.\n")
   assert.ok(!b.includes("(5)") && b.includes("psql:db/migrations/0001_platform.sql:9: DETAIL:"))
 })
-test("the Today tiles show three a row on a phone (CarmaCars b7ac4b3f)", () => {
-  assert.match(readFileSync("src/features/portal/ui.tsx", "utf8"), /TILE_GRID = "grid grid-cols-3 /)
+test("the Today tiles show three a row on a phone, fewer with large text (CarmaCars b7ac4b3f)", () => {
+  assert.match(readFileSync("src/features/portal/ui.tsx", "utf8"), /TILE_GRID = "grid grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,6\.5rem\)/)
   assert.ok(readFileSync("src/app/staff/page.tsx", "utf8").includes("className={TILE_GRID}"))
 })

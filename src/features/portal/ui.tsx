@@ -16,7 +16,9 @@ export const Card = ({ title, children, action }: { title?: string; children: Re
     {children}
   </section>)
 /** (owner: "you can fit more than 2 buttons side by side on the top dash"): a phone shows three Today tiles a row. */
-export const TILE_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5"
+export const TILE_GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-5"
+/** Tiles with longer words or amounts: two a row on a phone. */
+export const TILE_PAIRS = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3"
 export const Tile = ({ label, value, href }: { label: string; value: ReactNode; href?: string }) => {
   const body = <><div className="text-2xl sm:text-3xl font-sans font-extrabold text-white tabular-nums">{value}</div><div className="text-xs font-mono text-white/60 mt-1 break-words">{label}</div></>
   return href ? <Link href={href} className="block rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4 hover:border-red-600/40">{body}</Link> : <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">{body}</div>
@@ -37,8 +39,8 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 /** Names and values, one line each; a line with no value is left out. */
 export const Facts = ({ rows }: { rows: Array<[string, ReactNode]> }) => (
-  <dl className="grid grid-cols-[minmax(6rem,34%)_minmax(0,1fr)] sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm font-mono">{rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => (
-    <div key={k} className="contents"><dt className="text-white/60">{k}</dt><dd className="text-white/85 break-words min-w-0">{v}</dd></div>))}</dl>)
+  <div className="pt-box"><dl className="facts grid grid-cols-[minmax(6rem,34%)_minmax(0,1fr)] sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm font-mono">{rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => (
+    <div key={k} className="contents"><dt className="text-white/60">{k}</dt><dd className="text-white/85 break-words min-w-0">{v}</dd></div>))}</dl></div>)
 /** A row of links that change what the page lists. The choice is in the address, so it survives a reload and can be sent on. */
 export const Tabs = ({ label, items }: { label: string; items: Array<{ label: string; href: string; on: boolean }> }) => (
   <nav aria-label={label} className="flex flex-wrap gap-2">{items.map((t) => <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}
@@ -55,11 +57,11 @@ export const matches = (q: string | undefined, ...cells: unknown[]): boolean => 
 }
 /** What waits, most pressing first: each line opens the page where it is done. */
 export const Needs = ({ rows, none }: { rows: Need[]; none: ReactNode }) => rows.length ? (
-  <ul className="grid md:grid-cols-2 gap-2">{rows.map((n) => <li key={n.label}><Link href={n.href} className={`flex items-center gap-4 min-h-14 px-4 py-2 rounded-md border hover:bg-white/5 ${n.late ? "border-red-600/50 bg-red-600/10" : "border-white/10"}`}>
-    <span className="text-2xl font-sans font-extrabold text-white tabular-nums min-w-8">{n.count}</span><span className="flex-1 min-w-0 text-sm font-mono text-white/85">{n.label}{n.late && <span className="block text-xs text-red-300">late</span>}</span><ChevronRight size={18} aria-hidden="true" className="text-white/60 shrink-0" /></Link></li>)}</ul>) : <Empty>{none}</Empty>
+  <ul className="grid md:grid-cols-2 gap-2">{rows.map((n) => <li key={n.label}><Link href={n.href} className={`relative flex flex-wrap items-center gap-x-4 min-h-14 pl-[16px] pr-[40px] py-2 rounded-md border hover:bg-white/5 ${n.late ? "border-red-600/50 bg-red-600/10" : "border-white/10"}`}>
+    <span className="text-2xl font-sans font-extrabold text-white tabular-nums min-w-8">{n.count}</span><span className="flex-[1_1_min(100%,8rem)] min-w-0 text-sm font-mono text-white/85">{n.label}{n.late && <span className="block text-xs text-red-300">late</span>}</span><ChevronRight size={18} aria-hidden="true" className="absolute right-[14px] top-1/2 -translate-y-1/2 text-white/60" /></Link></li>)}</ul>) : <Empty>{none}</Empty>
 export const Failed = ({ children }: { children: ReactNode }) => <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100">{children}</p>
 export const Badge = ({ tone, children }: { tone?: "hot" | "warm" | "ok" | "muted"; children: ReactNode }) => (
-  <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
+  <span className={`inline-block max-w-full sm:whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
 export const when = (iso: string | null | undefined): string => shortWhen(iso)
 
 /** A form that calls one door action and returns to `back`. */

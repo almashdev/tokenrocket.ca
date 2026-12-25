@@ -18,7 +18,14 @@ for (const role of ROLES) {
     for (const path of portalPages(role)) await test.step(path, async () => {
       await checkPage(page, path);
       await noOverflow(page);
-      if (phone) await tablesFit(page);
+      await expect(page.getByTestId('portal-top'), `${path} keeps the portal around it`).toBeVisible();
+      if (phone) {
+        await tablesFit(page);
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });   // the largest text a phone offers
+        await noOverflow(page);
+        const [name, find] = await page.getByTestId('portal-top').evaluate((e) => [e.querySelector('a')!.getBoundingClientRect().right, e.children[1]!.getBoundingClientRect().left]);
+        expect(name, `${path}: the name in the top row ends before the search button`).toBeLessThanOrEqual(find!);
+      }
       const title = await page.title();
       expect(title, `${path} names its tab`).not.toMatch(/^(TokenRocket|Staff|Admin)( \||$)/);
       expect(titles.get(title), `${path} has the same tab title as another page: ${title}`).toBeUndefined();

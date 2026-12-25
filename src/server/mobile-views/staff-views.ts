@@ -4,6 +4,7 @@
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
 import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
+import type { Visual } from '@almash/kit/learn';
 import { longDate, money } from '../../lib/money.ts';
 import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
@@ -93,7 +94,14 @@ export function academy(h: AcademyHome): ViewDoc {
         badge: { text: STATUS_WORD[s.status] ?? s.status, tone: s.status === 'passed' ? 'ok' : s.status === 'locked' ? undefined : 'accent' }, ...(s.status === 'locked' ? {} : { to: `/staff/academy/${s.slug}` }) })), 'No sections yet.')]))
   ]);
 }
-interface Scene { caption: string; say?: string; points?: string[]; image?: { src: string; alt: string } }
+interface Scene { caption: string; say?: string; points?: string[]; image?: { src: string; alt: string }; visual?: Visual }
+/** The picture of a "See it" scene, drawn by the website, said in blocks the app has. */
+function visualBlocks(v: Visual, abs: (src: string) => string): Block[] {
+  if (v.kind === 'flow') return [{ t: 'bullets', items: v.steps.map((x, i) => `Step ${i + 1}: ${x.label}`) }];
+  if (v.kind === 'icons') return [{ t: 'bullets', items: v.items.map((x) => x.text) }];
+  if (v.kind === 'dodont') return v.pairs.flatMap((x): Block[] => [{ t: 'note', tone: 'ok', text: `Do: ${x.do}` }, { t: 'note', tone: 'bad', text: `Do not: ${x.dont}` }]);
+  return [{ t: 'image', src: abs(v.src), alt: v.alt, ratio: v.w / v.h }, ...(v.pins?.length ? [{ t: 'bullets', items: v.pins.map((x) => `${x.n}: ${x.label}`) } as Block] : [])];
+}
 export interface StudySection { slug: string; title: string; blurb: string; status: string; pass_bps: number; lessons: Array<{ id: string; title: string; scenes: Scene[]; seen: boolean }>; questions: Array<{ id: string; prompt: string; options: string[] }>
   last: { score_bps: number; passed: boolean; at: string; correct: number; total: number; results: Array<{ id: string; right: boolean; explain: string }> } | null }
 export function study(s: StudySection | null, refused: string | null, site: string, slug: string): ViewDoc {
@@ -103,7 +111,7 @@ export function study(s: StudySection | null, refused: string | null, site: stri
     s.blurb ? { t: 'quiet', text: s.blurb } : null,
     ...s.lessons.map((l): Block => card([{ t: 'h2', text: l.title }, ...(l.seen ? [{ t: 'badges', items: [{ text: 'Read', tone: 'ok' }] } as Block] : []),
       ...l.scenes.flatMap((sc): Block[] => [...(sc.image ? [{ t: 'image', src: abs(sc.image.src), alt: sc.image.alt } as Block] : []), { t: sc.caption.length > 60 || /[.!?]$/.test(sc.caption) ? 'p' : 'h3', text: sc.caption },
-        ...(sc.say ? [{ t: 'p', text: sc.say } as Block] : []), ...(sc.points?.length ? [{ t: 'bullets', items: sc.points } as Block] : [])]),
+        ...(sc.say ? [{ t: 'p', text: sc.say } as Block] : []), ...(sc.points?.length ? [{ t: 'bullets', items: sc.points } as Block] : []), ...(sc.visual ? visualBlocks(sc.visual, abs) : [])]),
       l.seen ? null : btn(a('seen', 'I have read this', { lesson: l.id }))])),
     ...(s.last ? [{ t: 'note', tone: s.last.passed ? 'ok' : 'warn', text: `Last try ${when(s.last.at)}: ${s.last.correct} of ${s.last.total} (${pctOf(s.last.score_bps)}). ${s.last.passed ? 'Passed.' : `The pass mark is ${pctOf(s.pass_bps)}.`}` } as Block,
       ...s.last.results.filter((x) => !x.right && x.explain).map((x): Block => ({ t: 'quiet', text: x.explain }))] : []),
@@ -465,6 +473,7 @@ export function project(p: Project, role: string): ViewDoc {
         delivery && ms.status === 'open' && ['deposit_paid', 'live'].includes(p.status) ? form(`deliver-${ms.id}`, [txt('note', 'Note to the client')], a('milestone_deliver', 'Deliver', { id: ms.id })) : null])) : [{ t: 'quiet', text: 'No milestones yet.' } as Block]),
       delivery && !closed ? form('milestone', [txt('title', 'New milestone', { required: true }), { id: 'due_on', kind: 'date', label: 'Date' }, { id: 'needs_approval', kind: 'switch', label: 'Client approves it', value: false }], a('milestone_save', 'Add', { project_id: id })) : null]),
     section('Invoices and payments', [
+      p.invoices.length ? null : { t: 'quiet', text: 'No invoices yet.' },
       ...p.invoices.map((i): Block => card([{ t: 'h3', text: `${i.number} ${i.label}` }, { t: 'badges', items: [{ text: `${i.status}${i.chase_count ? `, ${i.chase_count} reminder(s)` : ''}`, tone: i.status === 'paid' ? 'ok' : 'warn' }] },
         kv([['Total', m(i.total_cents)], ['Paid', m(i.paid_cents)], ['Due', i.due_on]]),
         btn(a('file', 'Invoice PDF', { kind: 'invoice', id: i.id, name: i.number })),

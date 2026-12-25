@@ -33,7 +33,7 @@ test('today', () => {
 test('activity', () => { const d = V.activity({ rows: [] }); shape(d, '/staff/activity'); assert.ok(text(d).includes('Nothing has happened yet.')); });
 test('academy and a section', () => {
   shape(V.academy({ pass_bps: 8000, gate: false, admin: false, role: 'sales', paths: [{ code: 'p', title: 'Sales path', blurb: '', mine: true, sections: [{ slug: 'intro', title: 'Intro', blurb: '', status: 'open', best_bps: null, lessons: 2, questions: 3 }] }] }), '/staff/academy');
-  const s = V.study({ slug: 'intro', title: 'Intro', blurb: '', status: 'open', pass_bps: 8000, lessons: [{ id: 'l1', title: 'One', scenes: [{ caption: 'Hi', image: { src: '/learn/a.png', alt: 'A' } }], seen: false }], questions: [{ id: 'q', prompt: 'Two?', options: ['1', '2'] }], last: null }, null, 'https://tokenrocket.ca', 'intro');
+  const s = V.study({ slug: 'intro', title: 'Intro', blurb: '', status: 'open', pass_bps: 8000, lessons: [{ id: 'l1', title: 'One', scenes: [{ caption: 'Hi', image: { src: '/learn/a.png', alt: 'A' } }, { caption: 'Day', visual: { kind: 'flow', heading: 'Day', alt: 'Two steps of the day', steps: [{ icon: 'lock', label: 'Sign in' }, { icon: 'check', label: 'Open Today' }] } }], seen: false }], questions: [{ id: 'q', prompt: 'Two?', options: ['1', '2'] }], last: null }, null, 'https://tokenrocket.ca', 'intro');
   shape(s, '/staff/academy/intro');
   assert.deepEqual(acts(s), ['seen', 'quiz']);
   assert.ok(text(s).includes('https://tokenrocket.ca/learn/a.png'));

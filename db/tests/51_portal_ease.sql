@@ -61,7 +61,7 @@ select test.throws('Sales cannot save settings', format($$select app.door(%L, 'a
 -- the books without cards
 select test.ok('no view names a card processor or a dispute', not exists (select 1 from unnest(array['tb', 'pl', 'bs', 'journal']) v where app.door(:'fin', 'aal2', 'staff_read', 'accounting', jsonb_build_object('view', v))::text ~* 'stripe|dispute|chargeback|card pay'));
 select test.throws('a manual entry cannot use a switched off account', format($$select app.door(%L, 'aal2', 'staff_do', 'ledger_entry', '{"memo":"Test","account_1":"1000","debit_1":"5","account_2":"4000","credit_2":"5"}')$$, :'fin'), '%choose an account%');
-select app.ledger_post('pe:old', 'manual', current_date, null, 'An old card entry', '[{"a":"1000","cents":700},{"a":"4000","cents":-700}]');
+select app.ledger_post('pe:old', 'manual', (now() at time zone 'America/Toronto')::date, null, 'An old card entry', '[{"a":"1000","cents":700},{"a":"4000","cents":-700}]');
 select test.ok('an entry already on one still shows, so the sheet adds up', (select v -> 'rows' @> '[{"code":"1000"}]' and (v ->> 'assets_cents')::bigint = (v ->> 'liabilities_cents')::bigint + (v ->> 'equity_cents')::bigint from (select app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{"view":"bs"}') v) x));
 select test.ok('the trial balance balances', (select sum((x ->> 'debit_cents')::bigint) = sum((x ->> 'credit_cents')::bigint) from jsonb_array_elements(app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{"view":"tb"}') -> 'rows') x));
 select test.eq('the server role cannot call the two around the door', array[has_function_privilege('service_role', 'app.staff_find(jsonb)', 'execute'), has_function_privilege('service_role', 'app.admin_settings_save(jsonb)', 'execute')], array[false, false]);

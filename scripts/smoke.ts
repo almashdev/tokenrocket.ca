@@ -145,15 +145,15 @@ try {
   // What's new and Report a bug fit a phone (REQ-055): the kit check opens both dialogs at 360 and 1440 px
   { const w = spawnSync('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', '/staff'], { encoding: 'utf8', env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: session ?? '', NO_PROXY: 'localhost,127.0.0.1', no_proxy: 'localhost,127.0.0.1' } });
     check('What\'s new and Report a bug fit a phone at 360 px', w.status === 0, `${w.stdout}${w.stderr}`.trim().slice(0, 600)); }
-  // Search Console with the fixtures: connect, then the job syncs
+  // Search Console with the fixtures: connect, then the job syncs. 8 pages, or more when the hourly notes job published one first.
   const conn = await get('/admin/seo/connect', { method: 'POST', headers: { cookie: session ?? '', origin: BASE } });
   const gscCookie = cookieOf(conn, '__Host-tokenrocket_gsc'); const cbLoc = new URL(conn.headers.get('location') ?? BASE);
   const gcb = await get(cbLoc.pathname + cbLoc.search, { headers: { cookie: `${session}; ${gscCookie}` } });
   check('an Admin connects Search Console', conn.status === 303 && gcb.status === 303 && gcb.headers.get('location') === '/admin/seo?done=1' && sql('select status from app.gsc_link') === 'connected', `${conn.status} ${gcb.status} ${gcb.headers.get('location')}`);
   check('a callback with another state is refused', ((await get(`/admin/seo/callback?code=x&state=nope`, { headers: { cookie: `${session}; ${gscCookie}` } })).headers.get('location') ?? '').includes('error='));
   const gt = await (await get('/api/tick?job=search_console', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean; jobs: Array<{ name: string }> };
-  check('the Search Console job syncs: totals, coverage, sitemap, rewrite queue', gt.ok && gt.jobs.length === 1 && sql('select clicks from app.gsc_link') === '47' && Number(sql('select count(*) from app.gsc_url_inspection')) === 8 && sql('select sitemap_at is not null from app.gsc_link') === 't' && Number(sql('select count(*) from app.gsc_rewrite_queue')) >= 1,
-    sql(`select coalesce(last_error, 'no error') || ' / ' || clicks from app.gsc_link`));
+  check('the Search Console job syncs: totals, coverage, sitemap, rewrite queue', gt.ok && gt.jobs.length === 1 && sql('select clicks from app.gsc_link') === '47' && Number(sql('select count(*) from app.gsc_url_inspection')) >= 8 && sql('select sitemap_at is not null from app.gsc_link') === 't' && Number(sql('select count(*) from app.gsc_rewrite_queue')) >= 1,
+    sql(`select concat_ws(' / ', coalesce(last_error, 'no error'), clicks, sitemap_at, (select count(*) from app.gsc_url_inspection) || ' pages', (select count(*) from app.gsc_rewrite_queue) || ' to write again') from app.gsc_link`));
   { const seo = await (await get('/admin/seo', { headers: { cookie: session ?? '' } })).text(); check('the SEO screen shows the figures and says they are fixtures', seo.includes('web3 growth agency') && seo.includes('test fixtures')); }
   { const v = await (await get('/staff/visitors', { headers: { cookie: session ?? '' } })).text(); check('the visitors page has the map', v.includes('Live map')); }
   const leadId = sql(`select id from app.lead where email = 'ada@example.test'`);

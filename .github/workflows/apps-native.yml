@@ -62,7 +62,7 @@ jobs:
   # Compile check (no secrets, no signing, no store upload): proves the app builds. The Firebase files are gitignored, so
   # harmless placeholders are written on the runner for the compile only.
   compile-ios:
-    runs-on: macos-15
+    runs-on: xcode-27   # Xcode 27.1: Expo 58, and the iPhone Duo screen sizes
     timeout-minutes: 60
     defaults: { run: { working-directory: apps/tokenrocket-native } }
     steps:
@@ -87,6 +87,7 @@ jobs:
           </dict></plist>
           EOF
       - run: npx expo prebuild --platform ios --no-install
+      - run: xcodebuild -version
       - name: Install the pods (they make the workspace)
         working-directory: apps/tokenrocket-native/ios
         run: pod install

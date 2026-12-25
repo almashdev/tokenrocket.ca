@@ -1,4 +1,4 @@
-# 0100: pictures sent in the background (REQ-112)
+# 0101: pictures sent in the background (REQ-112)
 
 - Bug reports in the phone app: one picker in place of three file fields. Up to 6 pictures at once from the phone's own photos, sent while the person writes. The report waits for its pictures and goes by itself.
 - My page: the photo goes in the background, on the website and in the phone app.

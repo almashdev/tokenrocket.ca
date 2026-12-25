@@ -1,4 +1,4 @@
--- Files sent in the background (kit uploads, REQ-112). See docs/changes/0100_uploads.md
+-- Files sent in the background (kit uploads, REQ-112). See docs/changes/0101_uploads.md
 -- Uploads sent in the background (kit uploads): what was already stored for a key the device made, so a retry stores nothing
 -- twice. After platform. One table behind the server role; storeOnce in @almash/kit/uploads/server calls the functions.
 --   upload_claim(owner, place, key)          {"state":"new","try":n}, {"state":"busy"} or {"state":"done","answer":{...}}
@@ -45,4 +45,4 @@ $$;
 revoke all on function app.upload_claim(text, text, uuid), app.upload_done(text, text, uuid, jsonb), app.upload_release(text, text, uuid, int) from public, anon, authenticated;
 grant execute on function app.upload_claim(text, text, uuid), app.upload_done(text, text, uuid, jsonb), app.upload_release(text, text, uuid, int) to service_role;
 
-update app.schema_marker set version = 100, applied_at = now();
+update app.schema_marker set version = 101, applied_at = now();

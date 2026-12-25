@@ -1,6 +1,6 @@
 # TokenRocket go-live
 
-What is left between this code and an open site (Dec 24, 2026, schema 0084). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` still has to join the Almash Cloudflare account.
+What is left between this code and an open site (Dec 25, 2026, schema 0086, on the server). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` has no nameservers at its registrar yet.
 
 ## Order
 

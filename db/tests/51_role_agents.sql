@@ -319,6 +319,7 @@ select pg_temp.no('nor may the agent answer in it', 'sales', :'it', 'chat_reply'
 select pg_temp.asked(:'chat2', '11 minutes');
 select test.eq('after ten minutes the agent helps the visitor', pg_temp.who('chat:' || :'chat2'), 'sales');
 select test.ok('as a new piece of work, so an agent that stood back gets it again', exists (select 1 from ra_work where ref like 'chat:' || :'chat2' || '@%-taken'));
+select pg_temp.no('a sentence that gives something away is left out, the rest is answered', 'sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do. A request costs nothing.'), 'Leave that sentence out and answer the rest');
 select test.eq('and its answer goes out', pg_temp.both('sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.')) #>> '{result,ok}', 'true');
 update app.agent_setting set swept_at = now() - interval '51 seconds';
 select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));

@@ -11,7 +11,7 @@ const text = (d: ViewDoc) => JSON.stringify(d);
 const clean = (d: ViewDoc) => assert.ok(!new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`).test(text(d)) && !/undefined|\[object/.test(text(d)), 'no long dashes, no undefined');
 
 const me: B.Me = { id: 'c1', name: 'Ada Example', email: 'ada@example.test', company: null, country: null, second_name: null, second_email: null, terms_ok: true, terms_version: '2', delete_asked_at: null };
-const owed: Owed = { invoice_id: 'i1', project_id: 'p1', number: 'TR-1-1', label: 'Deposit', project_name: 'Orbit', currency: 'usd', cents: 500, paid_cents: 0, due_on: '2026-12-01', overdue: true, sign_token: null, seen: null, offered: true, asked: false };
+const owed: Owed = { invoice_id: 'i1', project_id: 'p1', number: 'TR-1-1', label: 'Deposit', project_name: 'Orbit', currency: 'usd', cents: 500, paid_cents: 0, due_on: '2026-12-01', overdue: true, seen: null, offered: true, asked: false };
 const empty: B.Home = { projects: [], proposals: [], invoices: [], updates: [] };
 
 test('home: hello, empty states, invoices to pay, the terms gate', () => {

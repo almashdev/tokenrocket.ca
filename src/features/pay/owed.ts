@@ -6,7 +6,7 @@ import { money } from '../../lib/money.ts'
 // account pages and the app's view documents. The database decides what is open and how much; here are only the words.
 export interface Seen { amount: string; chain: string; confirmations: number; needed: number }
 export interface Owed { invoice_id: string; project_id: string; number: string; label: string; project_name: string; currency: string; cents: number; paid_cents: number; due_on: string | null; overdue: boolean
-  sign_token: string | null; seen: Seen | null; offered: boolean; asked: boolean }
+  seen: Seen | null; offered: boolean; asked: boolean }
 export interface Money { total_cents: number; later_cents: number; paid_cents: number; refunded_cents: number; back_cents: number; extras: string[] }
 
 /** A transfer on the chain that is not confirmed yet. */
@@ -14,9 +14,9 @@ export const seenLine = (s: Seen): string => `We see your transfer of ${s.amount
 /** One row for each open amount. `named` adds the project's name, for a list over several projects. */
 export const owedRows = (list: readonly Owed[], named = false): OwedRow[] => list.map((o) => ({
   key: o.invoice_id, title: `${o.number} ${o.label}`, cents: o.cents, currency: o.currency, dueOn: o.due_on, overdue: o.overdue,
-  note: [named ? o.project_name : '', o.paid_cents > 0 ? `${money(o.paid_cents, o.currency)} of it is paid.` : '', o.sign_token ? 'You sign the statement of work first, then you pay.' : '',
+  note: [named ? o.project_name : '', o.paid_cents > 0 ? `${money(o.paid_cents, o.currency)} of it is paid.` : '',
     o.asked ? 'You told us about a transfer. Finance looks for it and writes to you: do not send it again.' : ''].filter(Boolean).join(' · ') || undefined,
-  href: o.sign_token ? `/proposal/${o.sign_token}` : null,
+  href: null,
   how: o.seen ? seenLine(o.seen) : o.offered ? null : 'Crypto payments are being set up. Write to us on your project page and we send you the details.'
 }))
 /** The money of one project, line by line: only the lines that say something. */

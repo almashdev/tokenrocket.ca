@@ -6,8 +6,22 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       "Sales: change a proposal that is with the client and press Save the new version. The link stays, and the old total can no longer be accepted.",
       "Changes to the scope: a minus lowers the price. What the client already paid above it becomes one to-do for Finance.",
+      "Finance: a refund now says if it is for the lower price or for something else.",
       "Tell the client by email can be switched off for a proposal, a price or an extra invoice. The page says it was not emailed, with Email it now.",
       "Clients see every open amount in one list, Still to pay, with a pay button for each."
+    ] },
+  { release: "p2026-12-25-start", date: "2026-12-25", summary: "A proposal nobody signed is chased before the work must start.",
+    items: [
+      "Sales and Admin: when a proposal is not signed near the day the work must start, the client gets a reminder and you get a To do.",
+      "The alert comes back until you close the To do or the client signs. The proposal page shows the day."
+    ] },
+  { release: "p2026-12-25-todos", date: "2026-12-25", summary: "One To do for each person, and To dos that close by themselves.",
+    items: [
+      "Two reasons to contact the same person now make one To do. The other reason shows after \"Also:\". Do them all in one contact.",
+      "Work an agent handed back closes by itself once somebody answered the person.",
+      "A To do goes to the role that can do it. An Admin only gets what no other role may do.",
+      "You get an alert when an Admin says yes or no to a refund you asked for.",
+      "Admins: a bug report opens again if the fault comes back after the fix."
     ] },
   { release: "p2026-12-25-uploads", date: "2026-12-25", summary: "Pictures are sent while you carry on.",
     items: [

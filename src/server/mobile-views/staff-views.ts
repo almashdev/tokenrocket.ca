@@ -2,11 +2,12 @@
 // reads and returns the ViewDoc the app draws. Pure (no database, no server-only import), so node --test covers every one.
 // Text is the website page's own text. Every button names the same door action the page's Do form names; the database
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
-import { changePrice } from '../../features/proposal/words.ts';
+import { changePrice, refundLine } from '../../features/proposal/words.ts';
 import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import type { Visual } from '@almash/kit/learn';
 import { longDate, money } from '../../lib/money.ts';
+import { staffStartLine } from '../../lib/start-by.ts';
 import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
@@ -211,7 +212,7 @@ export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number 
 }
 
 // ---- Approvals -----------------------------------------------------------------------------------------------------------------
-export interface Approval { id: string; project_id: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null
+export interface Approval { id: string; project_id: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; credit?: boolean; owes_cents?: number; status: string; asked_by: string; mine: boolean; decided_by: string | null
   created_at: string; coin: string; chain: string; to_address: string; tx_hash: string | null; sent_by: string | null; sent_at: string | null }
 export function approvals(r: { rows: Approval[] }, role: string): ViewDoc {
   const money_ = ['admin', 'finance'].includes(role);
@@ -221,6 +222,7 @@ export function approvals(r: { rows: Approval[] }, role: string): ViewDoc {
       { t: 'h3', text: `${money(x.amount_cents, x.currency)} in ${x.coin}` },
       { t: 'badges', items: [{ text: `${x.status === 'approved' ? 'approved, to send' : x.status === 'done' ? 'sent' : x.status}${x.decided_by ? `, ${x.decided_by}` : ''}`, tone: x.status === 'waiting' || x.status === 'approved' ? 'bad' : x.status === 'done' ? 'ok' : undefined }] },
       kv([['Asked', when(x.created_at)], ['Project', x.number], ['Client', x.client_name], ['Send to', `${x.to_address} (${chainName(x.chain)})`], ['Reason', x.reason], ['Asked by', x.asked_by]]),
+      ...(refundLine(x) ? [{ t: 'note', tone: 'warn', text: refundLine(x)! } as Block] : []),
       go('Open the project', `/staff/projects/${x.project_id}`),
       ...(x.status === 'waiting' && role === 'admin' ? (x.mine ? [{ t: 'quiet', text: 'Another Admin decides' } as Block]
         : [btn(a('refund_decide', 'Approve', { id: x.id, approve: 'true' }, 'primary', 'Approve this refund?')), btn(a('refund_decide', 'Decline', { id: x.id, approve: 'false' }))])
@@ -477,7 +479,7 @@ export interface Project {
   messages: Array<{ id: string; author: string; staff_name: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
-  notices: Array<{ id?: string; code: string; at: string; audience: string; quiet?: boolean; can_email?: boolean }>; later_cents?: number; back_cents?: number; can_start?: boolean
+  notices: Array<{ id?: string; code: string; at: string; audience: string; quiet?: boolean; can_email?: boolean }>; later_cents?: number; back_cents?: number; credit_refs?: Record<string, number>; can_start?: boolean
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number
 }
 /** On unless switched off: then the client gets no email about the change. */
@@ -508,7 +510,7 @@ export function project(p: Project, role: string): ViewDoc {
         delivery && ms.status === 'open' && ['deposit_paid', 'live'].includes(p.status) ? form(`deliver-${ms.id}`, [txt('note', 'Note to the client')], a('milestone_deliver', 'Deliver', { id: ms.id })) : null])) : [{ t: 'quiet', text: 'No milestones yet.' } as Block]),
       delivery && !closed ? form('milestone', [txt('title', 'New milestone', { required: true }), { id: 'due_on', kind: 'date', label: 'Date' }, { id: 'needs_approval', kind: 'switch', label: 'Client approves it', value: false }], a('milestone_save', 'Add', { project_id: id })) : null]),
     section('Invoices and payments', [
-      p.back_cents ? { t: 'note', tone: 'warn', text: `The price went down after the client paid: ${m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment. It is approved like every refund.` } : null,
+      p.back_cents ? { t: 'note', tone: 'warn', text: `The price went down after the client paid: ${m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment and picks The lower price. It is approved like every refund.` } : null,
       p.invoices.length ? null : { t: 'quiet', text: 'No invoices yet.' },
       ...p.invoices.map((i): Block => card([{ t: 'h3', text: `${i.number} ${i.label}` }, { t: 'badges', items: [{ text: `${i.status}${i.chase_count ? `, ${i.chase_count} reminder(s)` : ''}`, tone: i.status === 'paid' ? 'ok' : 'warn' }] },
         kv([['Total', m(i.total_cents)], ['Paid', m(i.paid_cents)], ['Due', i.due_on]]),
@@ -520,7 +522,8 @@ export function project(p: Project, role: string): ViewDoc {
       ...p.payments.map((y): Block => card([{ t: 'h3', text: `${y.reference}: ${m(y.amount_cents)}` },
         kv([['When', when(y.created_at)], ['Kind', y.kind === 'manual' ? `by hand, ${y.recorded_by ?? ''}` : y.kind === 'refund' ? `refund sent, ${y.recorded_by ?? ''}` : y.recorded_by ? `linked by ${y.recorded_by}` : 'crypto'], ['Coin', `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`], ['Refunded', y.refunded_cents ? m(y.refunded_cents) : '']]),
         explorer(y.chain, y.tx_hash),
-        money_ && y.kind !== 'refund' && y.refunded_cents < y.amount_cents ? form(`refund-${y.id}`, [txt('amount', `Amount (${cur})`, { kind: 'number', required: true }), txt('to_address', `Client's ${chainName(y.chain)} address`, { required: true }), txt('reason', 'Why', { required: true })],
+        money_ && y.kind !== 'refund' && y.refunded_cents < y.amount_cents ? form(`refund-${y.id}`, [txt('amount', `Amount (${cur})`, { kind: 'number', required: true }), txt('to_address', `Client's ${chainName(y.chain)} address`, { required: true }),
+          ...(p.credit_refs?.[y.reference] ? [sel('credit', 'What the refund is for', [['', 'Pick one'], ['true', `The lower price, up to ${m(p.credit_refs[y.reference]!)}`], ['false', 'Something else']], '')] : []), txt('reason', 'Why', { required: true })],
           a('refund_ask', 'Ask for refund', { payment_id: y.id, asset_code: y.asset_code })) : null])),
       ...(p.quotes.length ? [list(p.quotes.map((x) => ({ id: x.id, title: `${x.invoice}: ${x.amount} ${x.symbol} on ${chainName(x.chain)}`, detail: `Received ${x.received} ${x.symbol}. Quoted ${when(x.created_at)}, held until ${when(x.expires_at)}`, badge: { text: `${x.status}${x.late ? ', late' : ''}`, tone: x.status === 'paid' ? 'ok' as Tone : ['underpaid', 'overpaid', 'seen'].includes(x.status) ? 'bad' as Tone : undefined } })), '')] : []),
       money_ ? { t: 'quiet', text: `Refunds up to ${m(p.refund_limit_cents)} are approved at once; above it an Admin who did not ask approves them. Then send the coin from our wallet and record the hash in Approvals. Nothing here sends funds.` } : null,
@@ -545,7 +548,7 @@ export function project(p: Project, role: string): ViewDoc {
 // ---- Proposal editor -----------------------------------------------------------------------------------------------------------
 export interface PriceItem { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null }
 export interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
-  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; quiet?: boolean | null; email_id?: string | null
+  sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; start_by?: string | null; launch_on?: string | null; quiet?: boolean | null; email_id?: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
 export interface Editor { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: PriceItem[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
@@ -553,7 +556,7 @@ export interface Editor { enquiry: { id: string; number: string; status: string;
 export const LINE_ROWS = 8, MS_ROWS = 6;
 export function proposal(e: Editor, id: string): ViewDoc {
   const live = e.proposals.find((p) => ['draft', 'sent', 'accepted'].includes(p.status)) ?? null;
-  const draft = live?.status === 'draft' ? live : null;
+  const draft = live?.status === 'draft' ? live : null, startLine = live ? staffStartLine(live) : null;
   const sent = live?.status === 'sent' ? live : null, edit = draft ?? sent;
   const cur = edit?.currency ?? (e.defaults.canadian ? 'cad' : 'usd');
   const priceOpts: Array<[string, string]> = [['', 'Written line'], ...e.prices.map((p): [string, string] => [p.id, `${p.name} (${p.kind}${p.usd_cents ? `, ${money(p.usd_cents, 'usd')}` : ''}${p.cad_cents ? `, ${money(p.cad_cents, 'cad')}` : ''})`]),
@@ -563,6 +566,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
     section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), leadLink(e.enquiry.lead_id)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
       { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
+      startLine ? { t: 'note', tone: 'warn', text: startLine } : null,
       live.quiet ? { t: 'note', tone: 'warn', text: 'The client was not emailed about this version. Their link shows it already.' } : null,
       live.quiet && live.email_id ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,

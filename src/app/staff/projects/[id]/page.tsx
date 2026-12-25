@@ -24,7 +24,7 @@ interface Pj {
   messages: Array<{ id: string; author: string; staff_name: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
-  notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; can_start: boolean
+  notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
@@ -87,7 +87,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Invoices and payments">
-      {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment. It is approved like every refund.</p>}
+      {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment and picks The lower price. It is approved like every refund.</p>}
       <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" id={i.number} href={`/staff/invoices/${i.id}`} className="underline whitespace-nowrap scroll-mt-20">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
         money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
@@ -105,6 +105,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
           money_ && y.kind !== "refund" && y.refunded_cents < y.amount_cents ? <Do key="r" name="refund_ask" back={back} params={{ payment_id: y.id, asset_code: y.asset_code }} className="flex flex-wrap gap-2 min-w-72">
             <input name="p.amount" aria-label="Refund amount" placeholder={`Amount (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
             <input name="p.to_address" aria-label={`The client's ${chainName(y.chain)} address`} placeholder={`Client's ${chainName(y.chain)} address`} className={`${INPUT} w-48`} />
+            {p.credit_refs[y.reference] ? <select name="p.credit" required defaultValue="" aria-label="What the refund is for" className={`${INPUT} w-64`}><option value="" className="bg-gray-900">What is it for?</option>
+              <option value="true" className="bg-gray-900">The lower price, up to {m(p.credit_refs[y.reference]!)}</option><option value="false" className="bg-gray-900">Something else</option></select> : null}
             <input name="p.reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-32`} /><button data-bm="ghost" className={BTN_QUIET}>Ask for refund</button></Do> : null]
       })} />}
       {p.quotes.length > 0 && <Table head={["Quoted", "Invoice", "Asked", "Received", "Status", "Held until"]} rows={p.quotes.map((x) => [when(x.created_at), x.invoice, `${x.amount} ${x.symbol} on ${chainName(x.chain)}`, `${x.received} ${x.symbol}`,

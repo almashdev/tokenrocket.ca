@@ -140,10 +140,14 @@ To change a proposal that is with the client:
 4. A line you do not touch keeps the price the client was shown, also when the price list changed.
 5. Saved without an email? The page says so. Press **Email it now** when you are ready.
 
+> Good to know: the day the work must start is the client's launch day less the weeks in the proposal. Fill in **Weeks in all**, so the day is right. The proposal page shows it. Close the to-do when you are writing with the client: that stops the alerts.
+
 | What happens | When |
 | --- | --- |
 | A to-do: a client asks for a fresh proposal | They pressed the button on a closed one. Send the new one and the to-do closes |
 | One reminder email to the client | Two days before the proposal closes (a setting) |
+| One reminder to the client that the start day is near, and one on the day | Three days before the work must start (a setting), if it is not signed |
+| A to-do and an alert for you to get the proposal signed | The same days. The alert comes back until you close the to-do or the client signs |
 | The proposal closes and the lead comes back to you with a to-do | On its last day, if nobody accepted |
 | **Reopen as a new draft** | Any time after it closed or was withdrawn |
 | The project is booked | The moment the client accepts |
@@ -206,7 +210,7 @@ To change a proposal that is with the client:
 2. Write the price before tax, any extra weeks and a note, then press **Send the price**. Write 0 for no charge, or a minus for a lower price, for example -300.
 3. To suggest a change yourself, write it under Propose a change and press **Send to the client**.
 4. The client accepts or declines it in their account. A higher price gets its own invoice.
-5. A lower price comes off by itself: first off the balance on delivery, then off open invoices. What the client already paid above the new price becomes one to-do for Finance, and it follows later changes up and down.
+5. A lower price comes off by itself: first off the balance on delivery, then off open invoices. Before the client signs, it is also in the statement of work they sign. What the client already paid above the new price becomes one to-do for Finance, and it follows later changes up and down.
 6. Switch **Tell the client by email** off to save a price without an email. What the client was sent lists it as not emailed, with **Email it now**.
 
 ## Money for Finance {#money}
@@ -217,8 +221,8 @@ To change a proposal that is with the client:
 3. A transfer that matched no invoice shows under Transfers that matched no invoice, with a to-do. Find the client, pick the invoice, type what it is worth and press **Link**. If it is not ours, write why and press **Ignore**.
 4. A payment the site could not see (an old address, a coin switched off): open the project, type the credit, pick the coin, paste the transaction hash and press **Record by hand**. Your role has a limit per payment.
 5. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
-6. To void an unpaid invoice, write why and press **Void**.
-7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first.
+6. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project.
+7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting.
 8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
 9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
 10. When every invoice is settled, press **Close the project**.
@@ -250,7 +254,7 @@ To change a proposal that is with the client:
 > blurb: One list of what needs doing and who is waiting.
 
 1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
-2. Press **Done** on a task when it is finished, or **Tomorrow** to move it.
+2. Press **Done** on a task when it is finished, or **Tomorrow** to move it. "Also:" on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.

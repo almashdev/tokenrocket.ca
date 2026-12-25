@@ -106,6 +106,7 @@ test('still to pay: every open amount with its button, a part payment, a lower p
   sql(`select app.invoice_add('${p.id}', 'other', 'Extra work', 20000)`);
   sql(`update app.invoice set due_on = current_date - 3 where project_id = '${p.id}' and kind = 'other'`);
   const deposit = `(select id from app.invoice where project_id = '${p.id}' and kind = 'deposit')`;
+  const endOlder = () => sql(`update app.crypto_quote set status = 'lapsed' where status <> 'open' and invoice_id = ${deposit}`);
 
   await clientIn(page, p.email, '/account');
   const owed = page.getByTestId('owed');
@@ -130,6 +131,8 @@ test('still to pay: every open amount with its button, a part payment, a lower p
   await shot(page, 'pay-amount-moved');
   await page.getByRole('button', { name: 'Get a fresh amount in USDC on Base' }).click();
   await expect(page.getByTestId('amount')).toHaveText(/^300(\.\d{1,2})? USDC$/);
+  // an older amount is still watched, so half of the new one would fit both and wait for Finance (58_owed.sql, 14_crypto.sql): its time ends here
+  endOlder();
   // half arrives: the rest in one press; then twice as much as asked
   await page.getByRole('button', { name: 'Send half (test)' }).click();
   await expect(page.getByRole('heading', { name: 'Your transfer is on its way' })).toBeVisible();
@@ -144,6 +147,7 @@ test('still to pay: every open amount with its button, a part payment, a lower p
   await shot(page, 'pay-underpaid');
   await page.getByRole('button', { name: 'Pay the rest in USDC on Base' }).click();
   await expect(page.getByTestId('amount')).toHaveText(/^1(49|50)(\.\d{1,2})? USDC$/);
+  endOlder();
   await page.getByRole('button', { name: 'Send double (test)' }).click();
   await page.getByRole('button', { name: 'Confirm it (test)' }).click();
   await expect(page.getByTestId('paid')).toBeVisible();
@@ -170,5 +174,15 @@ test('still to pay: every open amount with its button, a part payment, a lower p
   await checkPage(staff, `/staff/projects/${p.id}`);
   await expect(staff.getByTestId('credit-back')).toContainText('USD 100.00');
   await shot(staff, 'staff-project-price-down');
+  // the refund says what it is for, and it goes to the approvals
+  const refund = staff.locator('form', { has: staff.getByLabel('What the refund is for') }).first();
+  await refund.getByLabel('Refund amount').fill('100');
+  await refund.getByLabel(/^The client's .* address$/).fill('0x00000000000000000000000000000000000000c1');
+  await refund.getByLabel('What the refund is for').selectOption('true');
+  await refund.getByLabel('Why the refund').fill('Lower price');
+  await refund.getByRole('button', { name: 'Ask for refund' }).click();
+  await expect(staff.getByTestId('credit-back')).toHaveCount(0);
+  await expect.poll(() => sql(`select credit_cents from app.refund_ask where project_id = '${p.id}'`)).toBe('10000');
+  await checkPage(staff, '/staff/approvals');
   await staff.context().close();
 });

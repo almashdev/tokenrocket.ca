@@ -16,6 +16,7 @@
   "proposal_ready": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account"},
   "proposal_updated": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account"},
   "proposal_reminder": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account"},
+  "proposal_start_near": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account"},
   "proposal_expired": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account"},
   "proposal_withdrawn": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account"},
   "proposal_accepted": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},

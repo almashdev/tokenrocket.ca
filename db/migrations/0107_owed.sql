@@ -1,5 +1,5 @@
 -- What the client owes: one list of open amounts, a sent proposal that can change, a price that goes up or down after acceptance,
--- a change saved without an email, and no dead ends (almash REQ-112). See docs/changes/0103_owed.md
+-- a change saved without an email, and no dead ends (almash REQ-112). See docs/changes/0107_owed.md
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -16,6 +16,10 @@ alter table app.invoice add column credit_cents bigint not null default 0 check 
 alter table app.invoice drop constraint invoice_subtotal_cents_check, drop constraint invoice_total_cents_check;
 alter table app.invoice add constraint invoice_subtotal_cents_check check (subtotal_cents > 0 or (subtotal_cents = 0 and credit_cents > 0)),
   add constraint invoice_total_cents_check check (total_cents > 0 or (total_cents = 0 and credit_cents > 0));
+-- credit_cents: the part of a refund that gives back what a lower price left over. The rest is something else (goodwill, a cancelled project).
+-- A refund on an invoice that is still open counts whole: the client owes that money again.
+alter table app.refund_ask add column credit_cents bigint not null default 0 check (credit_cents between 0 and amount_cents);
+update app.refund_ask a set credit_cents = a.amount_cents from app.payment y join app.invoice i on i.number = y.reference where y.id = a.payment_id and i.status = 'open';
 -- a change may lower the price
 alter table app.scope_change drop constraint scope_change_amount_cents_check;
 -- quiet: staff saved the change without telling the client. It is not emailed, pushed or listed in the client's account.
@@ -175,11 +179,19 @@ create function app.with_tax(p_cents bigint, p_bp integer) returns bigint langua
 -- The agreed price with tax: the proposal, every change and extra invoice, less what lower prices took off.
 create function app.project_total_cents(pj app.project) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
   select (select total_cents from app.proposal where id = pj.proposal_id) - app.with_tax(pj.credit_cents, pj.tax_bp)
-    + (select coalesce(sum(case when kind in ('change', 'other') then total_cents else -app.with_tax(credit_cents, pj.tax_bp) end), 0) from app.invoice where project_id = pj.id and status <> 'void')::bigint $$;
--- What was paid above an invoice's lower price and that nobody asked back yet.
+    + (select coalesce(sum(case when kind in ('change', 'other') then total_cents else -app.with_tax(credit_cents, pj.tax_bp) end), 0) from app.invoice where project_id = pj.id and (status <> 'void' or kind = 'deposit'))::bigint $$;
+-- What a lower price left over on one invoice: all that was paid on it, less its price now, less what was asked back for that reason.
+-- Another refund is not part of it, so goodwill never uses up a lower price and is never billed again. One cent is tax rounding.
+create function app.invoice_over_cents(i app.invoice) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select case when i.status <> 'void' and x.over > 1 then x.over else 0 end from (select (select coalesce(sum(amount_cents), 0) from app.payment where reference = i.number and kind in ('crypto', 'manual')) - i.total_cents
+    - (select coalesce(sum(a.credit_cents), 0) from app.refund_ask a join app.payment y on y.id = a.payment_id where y.reference = i.number and a.status <> 'declined') as over) x $$;
+-- The same as it can still go back: never more than what is left of the money after every other refund.
 create function app.invoice_back_cents(i app.invoice) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
-  select case when i.status = 'void' then 0 else greatest(i.paid_cents - i.total_cents - coalesce((select sum(a.amount_cents) from app.refund_ask a join app.payment y on y.id = a.payment_id
-    where y.reference = i.number and a.status in ('waiting', 'approved')), 0), 0)::bigint end $$;
+  select greatest(least(app.invoice_over_cents(i), i.paid_cents - (select coalesce(sum(a.amount_cents), 0) from app.refund_ask a join app.payment y on y.id = a.payment_id
+    where y.reference = i.number and a.status in ('waiting', 'approved'))), 0)::bigint $$;
+-- Money and the price of one project move one at a time. Every function that does either takes this lock before any other.
+create function app.project_lock(p_project uuid) returns void language sql security definer set search_path = app, pg_temp as $$
+  select from app.project where id = p_project for no key update $$;
 
 -- The deposit is settled, or there is none: the project starts and its milestone dates count from today.
 create function app.project_begin(p_project uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
@@ -197,8 +209,8 @@ select pg_temp.patch_fn('app.invoice_sync(text)'::regprocedure, $x$    select * 
         from app.proposal_milestone pm where m.project_id = pj.id and pm.proposal_id = pj.proposal_id and pm.title = m.title and m.due_on is null;
     end if;$x$, $x$    if i.kind = 'deposit' then perform app.project_begin(i.project_id); end if;$x$);
 select pg_temp.patch_fn('app.invoice_sync(text)'::regprocedure, '; pj app.project;', ';');
--- a proposal with no deposit: signing is all that was missing
-select pg_temp.patch_fn('app.project_sow_signed()'::regprocedure, $x$    perform app.notify('sow_signed'$x$, $x$    if not exists (select 1 from app.invoice where project_id = pj.id and kind = 'deposit') then perform app.project_begin(pj.id); end if;
+-- a proposal with no deposit, or one a lower price took to zero: signing is all that was missing
+select pg_temp.patch_fn('app.project_sow_signed()'::regprocedure, $x$    perform app.notify('sow_signed'$x$, $x$    if not exists (select 1 from app.invoice where project_id = pj.id and kind = 'deposit' and total_cents > 0) then perform app.project_begin(pj.id); end if;
     perform app.notify('sow_signed'$x$);
 select pg_temp.patch_fn('app.project_set_status(jsonb)'::regprocedure, $x$  perform set_config('app.status_reason'$x$, $x$  if v_to = 'live' and pj.status = 'signed' then
     perform app.project_begin(pj.id);
@@ -237,44 +249,84 @@ begin
   perform app.todo_open('credit_back:' || pj.id, 'payment', v_title, 'finance', '/staff/projects/' || pj.id, 1, 'Ask the client for their address, then ask for the refund beside the payment. It is approved like every refund.');
   update app.todo set title = v_title where subject = 'credit_back:' || pj.id and done_at is null;
 end $$;
+-- What goes back for the lower price, asked for or not.
+create function app.project_credit_cents(p_project uuid) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(sum(app.invoice_back_cents(i) + (select coalesce(sum(a.credit_cents), 0) from app.refund_ask a join app.payment y on y.id = a.payment_id where y.reference = i.number and a.status in ('waiting', 'approved') and i.status = 'paid')), 0)::bigint
+    from app.invoice i where i.project_id = p_project $$;
 create function app.refund_ask_credit() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
+  -- declined: it comes off what the client still owes on the project first
+  if new.status = 'declined' then perform app.project_net(new.project_id); end if;
   perform app.project_credit_todo(new.project_id);
   return new;
 end $$;
 create trigger refund_ask_credit after insert or update of status on app.refund_ask for each row execute function app.refund_ask_credit();
 
--- A refund asked while a change is being accepted: one waits for the other, so the same money is not given back and netted too.
-create function app.refund_ask_lock() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+-- p gets credit: true gives back what the lower price left over, false is anything else. It must be said while something waits, and a
+-- page left open cannot ask back what a dearer change used up since.
+select pg_temp.patch_fn('app.refund_ask_add(jsonb)'::regprocedure, $x$begin
+  perform app.money_role();$x$, $x$  v_credit boolean := (nullif(p ->> 'credit', ''))::boolean; v_back bigint;
 begin
-  perform 1 from app.project where id = new.project_id for update;
-  return new;
-end $$;
-create trigger refund_ask_lock before insert on app.refund_ask for each row execute function app.refund_ask_lock();
+  perform app.money_role();
+  perform app.project_lock((select x.project_id from app.invoice x join app.payment z on z.reference = x.number where z.id = (p ->> 'payment_id')::uuid));$x$);
+select pg_temp.patch_fn('app.refund_ask_add(jsonb)'::regprocedure, $x$  insert into app.refund_ask (project_id, payment_id, amount_cents, reason, asked_by, status, decided_by, decided_at, asset_code, to_address)$x$, $x$  v_back := app.invoice_back_cents(i);
+  if v_credit is null and v_back > 0 then raise exception 'Say if this refund is for the lower price (% waits to go back) or for something else.', app.money_text(v_back, y.currency) using errcode = 'P0001'; end if;
+  if v_credit and v_cents > v_back then raise exception 'The price changed, or this was asked already: % goes back for the lower price now. Load the page again.', app.money_text(v_back, y.currency) using errcode = 'P0001'; end if;
+  insert into app.refund_ask (credit_cents, project_id, payment_id, amount_cents, reason, asked_by, status, decided_by, decided_at, asset_code, to_address)$x$);
+select pg_temp.patch_fn('app.refund_ask_add(jsonb)'::regprocedure, $x$values (i.project_id, y.id, v_cents,$x$, $x$values (case when v_credit or i.status = 'open' then v_cents else 0 end, i.project_id, y.id, v_cents,$x$);
+-- the person who decides sees what the refund is for, and what the client still owes on the project
+select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $x$'reason', a.reason,$x$, $x$'reason', a.reason, 'credit', a.credit_cents > 0 and exists (select 1 from app.invoice i where i.number = y.reference and i.credit_cents > 0),
+    'owes_cents', (select coalesce(sum(i.total_cents - i.paid_cents), 0) from app.invoice i where i.project_id = a.project_id and app.invoice_takes_money(i)),$x$);
 
--- An accepted change moves the price once. Lower: first off the balance that is not invoiced yet, then off open invoices, then off
--- paid ones, and what was paid above the new price goes back. Higher: first it uses up what still
--- has to go back, and only the rest is a new invoice.
+-- Takes a lower price off the project: first off the balance that is not invoiced yet, then off open invoices, then off paid ones, and
+-- what was paid above the new price goes back. Answers what could not be taken off.
+create function app.project_lower(p_project uuid, p_off bigint) returns bigint language plpgsql security definer set search_path = app, pg_temp as $$
+declare pj app.project; i app.invoice; v_left bigint := p_off; v_take bigint;
+begin
+  select * into pj from app.project where id = p_project;
+  v_take := least(v_left, app.project_later_cents(pj));
+  update app.project set credit_cents = credit_cents + v_take where id = pj.id;
+  v_left := v_left - v_take;
+  for i in select * from app.invoice where project_id = pj.id and status <> 'void' and subtotal_cents > 0 order by (status = 'open') desc, issued_at desc, number desc for update loop
+    exit when v_left = 0;
+    v_take := least(v_left, i.subtotal_cents);
+    perform app.invoice_lower(i.id, v_take);
+    v_left := v_left - v_take;
+  end loop;
+  return v_left;
+end $$;
+-- Nobody owes and is owed on one project: what a lower price left over on one invoice comes off another that is open.
+create function app.project_net(p_project uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare a app.invoice; b app.invoice; v_bp integer; v_take bigint;
+begin
+  select tax_bp into v_bp from app.project where id = p_project;
+  for b in select * from app.invoice i where project_id = p_project and app.invoice_takes_money(i) order by due_on, issued_at, number for update loop
+    for a in select * from app.invoice i where project_id = p_project and id <> b.id and app.invoice_over_cents(i) > 0 order by issued_at, number for update loop
+      select * into b from app.invoice where id = b.id;
+      exit when b.status <> 'open';
+      v_take := least(a.credit_cents, b.subtotal_cents, floor(app.invoice_over_cents(a) * 10000.0 / (10000 + v_bp))::bigint, ceil((b.total_cents - b.paid_cents) * 10000.0 / (10000 + v_bp))::bigint);
+      continue when v_take <= 0;
+      perform app.invoice_lower(a.id, -v_take);
+      perform app.invoice_lower(b.id, v_take);
+    end loop;
+  end loop;
+end $$;
+
+-- An accepted change moves the price once. Higher: first it uses up what still has to go back, and only the rest is a new invoice.
 create function app.scope_change_apply(p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 declare s app.scope_change; pj app.project; i app.invoice; v_left bigint; v_take bigint;
 begin
   select * into s from app.scope_change where id = p_id;
-  select * into pj from app.project where id = s.project_id for update;
+  perform app.project_lock(s.project_id);
+  select * into pj from app.project where id = s.project_id;
   v_left := abs(s.amount_cents);
   if s.amount_cents < 0 then
-    v_take := least(v_left, app.project_later_cents(pj));
-    update app.project set credit_cents = credit_cents + v_take where id = pj.id;
-    v_left := v_left - v_take;
-    for i in select * from app.invoice where project_id = pj.id and status <> 'void' and subtotal_cents > 0 order by (status = 'open') desc, issued_at desc, number desc for update loop
-      exit when v_left = 0;
-      v_take := least(v_left, i.subtotal_cents);
-      perform app.invoice_lower(i.id, v_take);
-      v_left := v_left - v_take;
-    end loop;
+    v_left := app.project_lower(pj.id, v_left);
     if v_left > 0 then raise exception 'This takes off more than the project costs. Write to us and we correct it.' using errcode = 'P0001'; end if;
+    perform app.project_net(pj.id);
   else
-    for i in select * from app.invoice where project_id = pj.id and status <> 'void' and paid_cents > total_cents order by issued_at, number for update loop
-      v_take := least(v_left, i.credit_cents, floor(app.invoice_back_cents(i) * 10000.0 / (10000 + pj.tax_bp))::bigint);
+    for i in select * from app.invoice x where project_id = pj.id and app.invoice_over_cents(x) > 0 order by issued_at, number for update loop
+      v_take := least(v_left, i.credit_cents, floor(app.invoice_over_cents(i) * 10000.0 / (10000 + pj.tax_bp))::bigint);
       if v_take > 0 then
         perform app.invoice_lower(i.id, -v_take);
         v_left := v_left - v_take;
@@ -288,10 +340,25 @@ begin
     select * into pj from app.project where id = pj.id;
     perform app.notify('project_price_changed', 'client', pj.client_id, pj.id, null, jsonb_build_object('change', left(s.body, 300), 'change_cents', s.amount_cents, 'price_cents', app.project_total_cents(pj),
       'due_cents', (select coalesce(sum(x.total_cents - x.paid_cents), 0) from app.invoice x where x.project_id = pj.id and app.invoice_takes_money(x)),
-      'back_cents', (select coalesce(sum(greatest(x.paid_cents - x.total_cents, 0)), 0) from app.invoice x where x.project_id = pj.id and x.status <> 'void'),
-      'later_cents', app.with_tax(app.project_later_cents(pj), pj.tax_bp)), false, 'price_changed|' || s.id);
+      'back_cents', app.project_credit_cents(pj.id), 'later_cents', app.with_tax(app.project_later_cents(pj), pj.tax_bp)), false, 'price_changed|' || s.id);
   end if;
 end $$;
+
+-- The statement of work holds what was agreed before it is signed: each accepted change with its price, the price after them and the
+-- deposit as it is asked. A price that moves while the page is open is not signed.
+alter function app.sow_fields(uuid) rename to sow_fields_sent;
+create function app.sow_fields(p_proposal uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  with pj as (select * from app.project where proposal_id = p_proposal),
+       ch as (select s.* from app.scope_change s join pj on pj.id = s.project_id where s.status = 'accepted' and s.amount_cents <> 0 and s.answered_at < coalesce(pj.signed_at, 'infinity')),
+       x as (select pr.currency, pr.tax_bp, pr.subtotal_cents + (select sum(amount_cents) from ch)::bigint sub,
+               coalesce((select i.subtotal_cents from app.invoice i join pj on pj.id = i.project_id where i.kind = 'deposit' and i.status <> 'void' limit 1), 0) dep from app.proposal pr where pr.id = p_proposal)
+  select app.sow_fields_sent(p_proposal) || case when not exists (select 1 from ch) then '{}'::jsonb else (select jsonb_build_object(
+    'lines', (app.sow_fields_sent(p_proposal) ->> 'lines') || (select string_agg(E'\n- Agreed change, ' || left(regexp_replace(ch.body, '\s+', ' ', 'g'), 200) || case when ch.amount_cents < 0 then ': minus ' else ': plus ' end || app.money_text(abs(ch.amount_cents), x.currency), '' order by ch.answered_at) from ch),
+    'subtotal', app.money_text(x.sub, x.currency), 'tax', case when x.tax_bp > 0 then app.money_text(app.with_tax(x.sub, x.tax_bp) - x.sub, x.currency) || ' HST' else 'None (outside Canada)' end,
+    'total', app.money_text(app.with_tax(x.sub, x.tax_bp), x.currency), 'deposit', app.money_text(app.with_tax(x.dep, x.tax_bp), x.currency),
+    'deposit_pct', case when x.sub > 0 then trim_scale(round(x.dep * 100.0 / x.sub, 1)) else 0 end::text) from x) end $$;
+select pg_temp.patch_fn('app.project_sow_signed()'::regprocedure, '    if pj.id is null then return new; end if;', $x$    if pj.id is null then return new; end if;
+    if pj.signed_at is null and new.fields ->> 'total' <> app.sow_fields(pj.proposal_id) ->> 'total' then raise exception 'The price changed while the page was open. Load the page again, read it and sign.' using errcode = 'P0001'; end if;$x$);
 
 -- p gets tell (false: no email). A price below zero lowers what the project costs.
 select pg_temp.patch_fn('app.change_quote(jsonb)'::regprocedure, $x$if v_cents is null or v_cents < 0 then raise exception 'Enter the price of the change before tax (0 for no charge).' using errcode = 'P0001'; end if;$x$,
@@ -315,12 +382,36 @@ select pg_temp.patch_fn('app.client_post(uuid,jsonb)'::regprocedure, $x$if s.amo
   $x$if s.amount_cents <> 0 then perform app.scope_change_apply(s.id); end if;$x$);
 select pg_temp.patch_fn('app.invoice_other(jsonb)'::regprocedure, '  return jsonb_build_object(', $x$  perform app.quiet_set(p);
   return jsonb_build_object($x$);
--- a balance that is voided gives its lower price back to the project, so the next balance has it again
+-- a lower price that sits on a voided invoice stays agreed: a balance gives it back to the project for the next balance, and from a
+-- change or an extra invoice it goes to the rest of the project. (A voided deposit is waived, with its lower price.)
 select pg_temp.patch_fn('app.invoice_void(jsonb)'::regprocedure, $x$where id = i.id;$x$, $x$where id = i.id;
-  if i.kind = 'balance' then update app.project set credit_cents = credit_cents + i.credit_cents where id = i.project_id; end if;$x$);
+  if i.kind = 'balance' then update app.project set credit_cents = credit_cents + i.credit_cents where id = i.project_id;
+  elsif i.kind <> 'deposit' and i.credit_cents > 0 then
+    if app.project_lower(i.project_id, i.credit_cents) > 0 then raise exception 'A lower price sits on this invoice and the rest of the project costs less than that. Agree the price with the client first.' using errcode = 'P0001'; end if;
+    perform app.project_net(i.project_id);
+    perform app.project_credit_todo(i.project_id);
+  end if;$x$);
+-- money comes in, is asked back or is called off: the project first, so a price change at the same moment waits for it
+do $$ declare r record; begin
+  for r in select * from (values ('invoice_void(jsonb)', $x$(select project_id from app.invoice where id = (p ->> 'id')::uuid)$x$), ('invoice_record_payment(jsonb)', $x$(select project_id from app.invoice where id = (p ->> 'invoice_id')::uuid)$x$),
+      ('crypto_transfer_link(jsonb)', $x$(select project_id from app.invoice where id = (p ->> 'invoice_id')::uuid)$x$), ('refund_sent(jsonb)', $x$(select project_id from app.refund_ask where id = (p ->> 'id')::uuid)$x$)) x(fn, project) loop
+    perform pg_temp.patch_fn(('app.' || r.fn)::regprocedure, '  perform app.money_role();', '  perform app.money_role();' || E'\n  perform app.project_lock(' || r.project || ');');
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.crypto_extra_settle(jsonb)'::regprocedure, '  select * into q from app.crypto_quote where id', $x$  perform app.project_lock((select project_id from app.invoice where id = nullif(p ->> 'invoice_id', '')::uuid));
+  select * into q from app.crypto_quote where id$x$);
+select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, '  select * into a from app.refund_ask where id', $x$  perform app.project_lock((select project_id from app.refund_ask where id = (p ->> 'id')::uuid));
+  select * into a from app.refund_ask where id$x$);
+select pg_temp.patch_fn('app.crypto_quote_make(text,jsonb)'::regprocedure, '  perform 1 from app.invoice where id = i.id for update;', '  perform app.project_lock(i.project_id);
+  perform 1 from app.invoice where id = i.id for update;');
+select pg_temp.patch_fn('app.crypto_settle(uuid,uuid)'::regprocedure, '  select * into q from app.crypto_quote where id = p_quote for update;', '  perform app.project_lock((select x.project_id from app.invoice x join app.crypto_quote z on z.invoice_id = x.id where z.id = p_quote));
+  select * into q from app.crypto_quote where id = p_quote for update;');
+select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)'::regprocedure, '        select * into q from app.crypto_quote where id = t.quote_id for update;', '        perform app.project_lock((select x.project_id from app.invoice x join app.crypto_quote z on z.invoice_id = x.id where z.id = t.quote_id));
+        select * into q from app.crypto_quote where id = t.quote_id for update;');
 select pg_temp.patch_fn('app.project_card(app.project)'::regprocedure, $x$(select total_cents from app.proposal where id = pj.proposal_id)
        + (select coalesce(sum(total_cents), 0) from app.invoice where project_id = pj.id and kind in ('change', 'other') and status <> 'void')$x$, 'app.project_total_cents(pj)');
 select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $x$    'refund_limit_cents',$x$, $x$    'later_cents', app.with_tax(app.project_later_cents(pj), pj.tax_bp), 'back_cents', (select coalesce(sum(app.invoice_back_cents(i)), 0) from app.invoice i where i.project_id = pj.id),
+    'credit_refs', (select coalesce(jsonb_object_agg(i.number, app.invoice_back_cents(i)), '{}') from app.invoice i where i.project_id = pj.id and app.invoice_back_cents(i) > 0),
     'can_start', pj.status = 'deposit_paid' or (pj.status = 'signed' and not exists (select 1 from app.invoice where project_id = pj.id and kind = 'deposit' and status = 'open')),
     'refund_limit_cents',$x$);
 -- an invoice a lower price took to zero has no payment, and nothing to split in the books
@@ -333,25 +424,22 @@ create function app.invoice_seen(p_invoice uuid) returns jsonb language sql stab
   select jsonb_build_object('amount', app.crypto_amount_text(sum(t.amount_units), a.code), 'chain', a.chain, 'confirmations', least(min(t.confirmations), a.confirmations), 'needed', a.confirmations)
   from app.crypto_quote q join app.crypto_transfer t on t.quote_id = q.id and t.status = 'seen' join app.crypto_asset a on a.code = q.asset_code
   where q.invoice_id = p_invoice group by q.id, a.code order by q.created_at desc limit 1 $$;
--- Every open amount of one client, or of one project of theirs: the oldest due day first. A deposit waits for the signature, so it
--- opens the proposal page and has no due day yet.
+-- Every open amount of one client, or of one project of theirs: the oldest due day first. A deposit is owed once the statement of work
+-- is signed; until then the page asks for the signature only.
 create function app.client_owed(p_client uuid, p_project uuid default null) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select coalesce(jsonb_agg(x.r order by x.due_on nulls last, x.issued_at), '[]') from (
-    select d.due_on, i.issued_at, jsonb_build_object('invoice_id', i.id, 'project_id', pj.id, 'number', i.number, 'label', i.label, 'project_name', pj.project_name, 'currency', i.currency,
-      'cents', i.total_cents - i.paid_cents, 'paid_cents', i.paid_cents, 'due_on', d.due_on, 'overdue', coalesce(d.due_on < (now() at time zone 'America/Toronto')::date, false),
-      'sign_token', case when pj.signed_at is null and i.kind = 'deposit' then pr.link_token end, 'seen', app.invoice_seen(i.id), 'offered', jsonb_array_length(app.crypto_offered()) > 0,
-      'asked', exists (select 1 from app.todo where subject = 'payment_help:' || i.id and done_at is null)) r
-    from app.invoice i join app.project pj on pj.id = i.project_id join app.proposal pr on pr.id = pj.proposal_id
-    cross join lateral (select case when pj.signed_at is null and i.kind = 'deposit' then null else i.due_on end due_on) d
-    where i.client_id = p_client and (p_project is null or i.project_id = p_project) and i.total_cents > i.paid_cents
-      and (app.invoice_takes_money(i) or (i.status = 'open' and i.kind = 'deposit' and pj.status = 'accepted'))) x $$;
+  select coalesce(jsonb_agg(jsonb_build_object('invoice_id', i.id, 'project_id', pj.id, 'number', i.number, 'label', i.label, 'project_name', pj.project_name, 'currency', i.currency,
+      'cents', i.total_cents - i.paid_cents, 'paid_cents', i.paid_cents, 'due_on', i.due_on, 'overdue', coalesce(i.due_on < (now() at time zone 'America/Toronto')::date, false),
+      'seen', app.invoice_seen(i.id), 'offered', jsonb_array_length(app.crypto_offered()) > 0,
+      'asked', exists (select 1 from app.todo where subject = 'payment_help:' || i.id and done_at is null)) order by i.due_on nulls last, i.issued_at), '[]')
+    from app.invoice i join app.project pj on pj.id = i.project_id
+    where i.client_id = p_client and (p_project is null or i.project_id = p_project) and i.total_cents > i.paid_cents and app.invoice_takes_money(i) $$;
 -- The money of one project for its client: agreed, paid, sent back, on its way back, still to be invoiced, and extra they sent.
 create function app.client_money(pj app.project) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object('total_cents', app.project_total_cents(pj), 'later_cents', app.with_tax(app.project_later_cents(pj), pj.tax_bp),
     'paid_cents', (select coalesce(sum(y.amount_cents), 0) from app.payment y join app.invoice i on i.number = y.reference where i.project_id = pj.id and y.kind in ('crypto', 'manual')),
     'refunded_cents', (select coalesce(sum(y.refunded_cents), 0) from app.payment y join app.invoice i on i.number = y.reference where i.project_id = pj.id and y.kind in ('crypto', 'manual')),
-    'back_cents', (select coalesce(sum(greatest(i.paid_cents - i.total_cents, 0, (select sum(a.amount_cents) from app.refund_ask a join app.payment y on y.id = a.payment_id where y.reference = i.number and a.status = 'approved'))), 0)
-      from app.invoice i where i.project_id = pj.id and i.status <> 'void'),
+    'back_cents', app.project_credit_cents(pj.id) + (select coalesce(sum(a.amount_cents), 0) from app.refund_ask a join app.payment y on y.id = a.payment_id join app.invoice i on i.number = y.reference
+      where i.project_id = pj.id and a.status = 'approved' and (a.credit_cents = 0 or i.status <> 'paid')),
     'extras', (select coalesce(jsonb_agg(app.crypto_amount_text(app.crypto_extra_units(q), q.asset_code) order by q.created_at), '[]') from app.crypto_quote q join app.invoice i on i.id = q.invoice_id
       where i.project_id = pj.id and q.status = 'overpaid' and app.crypto_extra_units(q) > 0)) $$;
 select pg_temp.patch_fn('app.client_home(uuid)'::regprocedure, $x$    'proposals', (select$x$, $x$    'owed', app.client_owed(p_client),
@@ -367,10 +455,16 @@ select pg_temp.patch_fn('app.client_delete_blocker(uuid)'::regprocedure, $x$from
 
 -- ---------------------------------------------------------------- the payment page
 -- A held amount is for what was due then. When the amount due moves (a payment by hand, a lower price) it is taken off the page; it is
--- still watched, so money already sent is found.
+-- still watched, so money already sent is found. When nothing is due any more it is cancelled, as the minute job
+-- does: its exact amount is still found, any other amount waits for Finance.
 create function app.invoice_quotes() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
-  update app.crypto_quote set status = 'replaced', closed_at = now() where invoice_id = new.id and status = 'open' and new.status <> 'void' and (new.status <> 'open' or due_cents <> new.total_cents - new.paid_cents);
+  if new.status = 'void' then return new; end if;
+  if new.status = 'paid' or new.paid_cents >= new.total_cents then
+    update app.crypto_quote set status = 'cancelled', closed_at = now() where invoice_id = new.id and status in ('open', 'replaced');
+  else
+    update app.crypto_quote set status = 'replaced', closed_at = now() where invoice_id = new.id and status = 'open' and due_cents <> new.total_cents - new.paid_cents;
+  end if;
   return new;
 end $$;
 create trigger invoice_quotes after update of total_cents, paid_cents, status on app.invoice for each row execute function app.invoice_quotes();
@@ -379,13 +473,6 @@ select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)'::regprocedure, $x$the
           update app.crypto_quote set status = 'seen' where id = q.id;
           update app.crypto_quote set status = 'replaced', closed_at = now() where invoice_id = q.invoice_id and status = 'open';
         end if;$x$);
--- an amount that fits no held amount exactly still finds its invoice when every amount watched on that address is for one invoice: a
--- client who took a fresh amount and sent too little is not left to Finance
-select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)'::regprocedure, $x$elsif (select count(*) from app.crypto_quote$x$, $x$elsif (select count(distinct invoice_id) from app.crypto_quote$x$);
-select pg_temp.patch_fn('app.crypto_transfers_save(jsonb)'::regprocedure, $x$and created_at <= v_at + interval '2 minutes' and watch_until >= v_at;
-            v_quote$x$, $x$and created_at <= v_at + interval '2 minutes' and watch_until >= v_at
-              order by status = 'replaced', created_at desc limit 1;
-            v_quote$x$);
 -- paid meanwhile, in another tab or by hand: the page opens and shows it as paid
 select pg_temp.patch_fn('app.crypto_pay_begin(jsonb)'::regprocedure, $x$  if i.status = 'paid' then raise exception 'This invoice is already paid. Thank you.' using errcode = 'P0001'; end if;
   if i.status <> 'open' then$x$, $x$  if i.status not in ('open', 'paid') then$x$);
@@ -408,10 +495,11 @@ select pg_temp.patch_fn('app.door_route(uuid,text,boolean,text,text,jsonb)'::reg
 do $$ declare f text; begin
   foreach f in array array['quiet_set(jsonb)', 'notice_can_email(app.notice)', 'notice_email(jsonb)', 'proposal_write(jsonb,boolean)', 'proposal_shown(uuid)', 'proposal_update(jsonb)', 'proposal_ask_again(text,text)',
     'project_later_cents(app.project)', 'with_tax(bigint,integer)', 'project_total_cents(app.project)', 'invoice_back_cents(app.invoice)', 'project_begin(uuid)', 'invoice_lower(uuid,bigint)', 'project_credit_todo(uuid)',
-    'refund_ask_credit()', 'refund_ask_lock()', 'scope_change_apply(uuid)', 'invoice_seen(uuid)', 'client_owed(uuid,uuid)', 'client_money(app.project)', 'invoice_quotes()'] loop
+    'invoice_over_cents(app.invoice)', 'project_lock(uuid)', 'project_credit_cents(uuid)', 'project_lower(uuid,bigint)', 'project_net(uuid)', 'sow_fields_sent(uuid)', 'sow_fields(uuid)',
+    'refund_ask_credit()', 'scope_change_apply(uuid)', 'invoice_seen(uuid)', 'client_owed(uuid,uuid)', 'client_money(app.project)', 'invoice_quotes()'] loop
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated, service_role';
   end loop;
 end $$;
 grant execute on function app.proposal_ask_again(text, text) to service_role;
 
-update app.schema_marker set version = 103, applied_at = now();
+update app.schema_marker set version = 107, applied_at = now();

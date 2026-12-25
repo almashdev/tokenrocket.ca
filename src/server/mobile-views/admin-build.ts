@@ -60,7 +60,7 @@ export function clientsDoc(rows: Client[], q: string | null): ViewDoc {
     const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
     if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
     const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
-      { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_current ? 'current' : 'older version'} ${c.terms_version}, ${when(c.terms_accepted_at)}` : 'not accepted yet'], ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
+      { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
     if (!c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
     blocks.push({ t: 'card', blocks: inner });
   }

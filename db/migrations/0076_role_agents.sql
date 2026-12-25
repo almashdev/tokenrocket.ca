@@ -1,6 +1,6 @@
 -- 0076 REQ-050: one agent for every staff role (Sales, Delivery, Finance, Admin). An agent is a staff account of its role. It works through
 -- app.door, has only its listed tools, previews every change, never moves money, and starts switched off.
--- Kit 0.53.0 sql/role-agents.sql.tmpl, then this business's part: the account, what waits for a role, and what the door lacks.
+-- Kit 0.56.0 sql/role-agents.sql.tmpl, then this business's part: the account, what waits for a role, and what the door lacks.
 -- What each agent may do and its brief: docs/agents. Test: db/tests/51_role_agents.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -256,7 +256,7 @@ begin
       v_err := coalesce(v_err, 'Preview it first: send the same call without confirm, read the answer, then confirm it.');
     end if;
     -- closing a payout To do marks the money as sent, so only a person closes one
-    if t.name like 'todo\_%' and exists (select 1 from app.todo x where x.source ~ '^(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
+    if t.name like 'todo\_%' and exists (select 1 from app.todo x where concat_ws(' ', to_jsonb(x) ->> 'source', to_jsonb(x) ->> 'kind', to_jsonb(x) ->> 'subject') ~ '(^|[ :_])(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
       v_err := coalesce(v_err, 'This To do is about money: closing it would record the money as sent. A person does that. Hand back.');
     end if;
     if p_confirm and exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'done') then v_err := coalesce(v_err, 'That is already done.'); end if;
@@ -271,7 +271,7 @@ begin
     end;
   end if;
   v_state := case when v_err is not null then 'refused' when not v_write then 'read' when p_confirm then 'done' else 'preview' end;
-  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
+  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') and v -> 'found' is distinct from 'false'::jsonb then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
   if v_err is not null then return jsonb_build_object('refused', true, 'message', v_err); end if;
   return case v_state when 'preview' then jsonb_build_object('preview', true, 'message', 'Nothing changed yet. This is what it would answer. To do it, send the same call with confirm true.', 'would_answer', v)
                       else jsonb_build_object('result', v) end;
@@ -456,8 +456,8 @@ end $$;
 -- ------------------------------------------------------------------------------------------------ TokenRocket: the agent's account
 create function app._agent_is(p_staff uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$ select exists (select 1 from app.agent_role where staff_id = p_staff) $$;
--- The kit knows a money To do by its source. Here every To do of the site has the source "system" and its subject says what it is.
-select pg_temp.patch_fn('app._agent_call(app.agent_role,app.agent_item,text,jsonb,boolean)'::regprocedure, 'x.source ~ ''^(payout|refund|deposit)''', '(x.kind in (''approval'', ''payment'') or x.subject ~ ''^(refund|crypto)'')');
+-- The kit knows a money To do by the words payout, refund and deposit. Here an approval and any other payment (a late or unmatched transfer) are money too.
+select pg_temp.patch_fn('app._agent_call(app.agent_role,app.agent_item,text,jsonb,boolean)'::regprocedure, '(^|[ :_])(payout|refund|deposit)', '(^|[ :_])(payout|refund|deposit|approval|payment|crypto)');
 -- clients read the first word of a staff name in the chat, their account and emails: it is the brand, not "Agent:"
 create or replace function app._agent_account(p_role text, p_label text) returns uuid
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -626,7 +626,7 @@ begin
              order by i.due_on, i.number limit least(app.lim(p), 50)) x));
   when 'project' then
     select * into pj from app.project where id = v_id;
-    if pj.id is null then return jsonb_build_object('project', null, 'message', 'That project was not found.'); end if;
+    if pj.id is null then return jsonb_build_object('found', false, 'project', null, 'message', 'That project was not found.'); end if;
     return jsonb_build_object('project', app.project_card(pj) || jsonb_build_object('enquiry_id', pj.enquiry_id, 'signed_at', pj.signed_at, 'started_at', pj.started_at, 'delivered_at', pj.delivered_at, 'client_id', pj.client_id),
       'client', (select jsonb_build_object('name', k.name, 'company', k.company, 'country', k.country, 'account_open', k.closed_at is null) from app.client k where k.id = pj.client_id),
       'summary', (select left(r.summary, 1200) from app.proposal r where r.id = pj.proposal_id),
@@ -641,7 +641,7 @@ begin
   when 'chat' then
     perform app.need_role('admin', 'sales');
     select * into c from app.chat_conversation where id::text = p ->> 'id' or 'LC-' || number = upper(btrim(p ->> 'id'));
-    if c.id is null then return jsonb_build_object('chat', null, 'message', 'That chat was not found.'); end if;
+    if c.id is null then return jsonb_build_object('found', false, 'chat', null, 'message', 'That chat was not found.'); end if;
     return jsonb_build_object('chat', jsonb_build_object('id', c.id, 'number', 'LC-' || c.number, 'status', c.status, 'name', c.name, 'left_an_email', c.email is not null, 'page', c.page, 'reason', c.human_reason, 'closed_reason', c.closed_reason,
         'visitor_online', coalesce(c.visitor_seen_at > now() - interval '45 seconds', false), 'held_by', case when c.assigned_to = p_staff then 'you' when c.assigned_to is not null then 'a colleague' end),
       'messages', (select coalesce(jsonb_agg(jsonb_build_object('from', case when m.sender = 'ai' then 'site assistant' when m.sender = 'staff' and app._agent_is(m.staff_id) then 'agent' else m.sender end, 'at', m.at, 'body', m.body,

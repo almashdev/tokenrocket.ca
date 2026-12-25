@@ -2,7 +2,7 @@
 
 - Four agents: Sales, Delivery, Finance and Admin. Each is a staff account of its role that works through `app.door`, with only the tools in `docs/agents/agents.json`. The Admin agent only prepares changes. Every agent is off until an Admin switches it on, and that needs a key and a passed academy.
 - What an agent can never do: send a proposal, price or invoice anything on its own, touch a payment, a refund, a wallet or a transaction, change a setting or an access. Wallet addresses, emails and phone numbers are left out of what it reads. A message with a banned word (a phone number, a wallet address, advice, a promise about a token) is refused by the database. It writes only to somebody the item or a read of this item names, and a To do about a refund or a payment is closed by a person.
-- Shared kit 0.53.0, on the site and in the phone app.
+- Shared kit 0.56.0, on the site and in the phone app.
 - `app._agent_work(role)`: what waits for each role now. `app._agent_own`: the reads and the two messages the door did not have (a chat answer that also reaches a visitor who left, and an email to an enquiry, twice at most and three days apart, code `enquiry_reply`).
 - An agent's account gets no alert and no email, is given no lead, project or To do, and is not counted on the KPIs, the team list or the academy board. A lead or a chat an agent holds stays open to every person of the role.
 - `POST /api/agent` for the runner; the Agents page at `/admin/agents` and `/staff/agents`, and in the app.

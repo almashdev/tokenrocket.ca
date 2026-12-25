@@ -302,11 +302,13 @@ button:active:not(:disabled) { transform: scale(0.98); }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }
 }
 /* with large text a column name stands above its value, so no word breaks in the middle */
-@container (max-width: 14em) { .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 14em) { .pt-box:not(.pt-6, .pt-8) .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
   .dark .rw__row td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
 }
-.rw__row { container-type: inline-size; font-size: 1rem; }
-.gd-tablewrap { container-type: inline-size; font-size: 1rem; }
+/* the same 14rem for the boxes whose own font size is larger */
+@container (max-width: 11.2em) { .pt-6 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
+@container (max-width: 9.33em) { .pt-8 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
+.rw__row, .gd-tablewrap { container-type: inline-size; }
 /* a guide table with too little room: each row a block, its first cell the title */
 @container (max-width: 16em) {
   .gd .gd-table, .gd .gd-table :is(tbody, tr, td) { display: block; } .gd .gd-table thead { display: none; }
@@ -349,9 +351,11 @@ main :is(p, li, dt, dd, h1, h2, h3, h4, figcaption) { overflow-wrap: anywhere; }
 @media (max-width: 39.99rem) {
   [data-testid="portal-top"] { gap: min(0.5rem, 2vw); height: min(3.5rem, 16vw); padding-inline: max(min(1rem, 4.5vw), env(safe-area-inset-left)) max(min(1rem, 4.5vw), env(safe-area-inset-right)); }
   [data-testid="portal-top"] > :first-child { font-size: min(1rem, 5vw); }
-  [data-testid="portal-top"] > :not(:first-child):is(a, button), [data-testid="portal-top"] > :not(:first-child) :is(a, button) { min-width: max(44px, min(2.75rem, 12vw)); max-width: max(44px, min(2.75rem, 12vw)); min-height: 44px; padding-inline: 0; }
+  [data-testid="portal-top"] :is(.gm-btn, .aksr-btn), [data-testid="portal-top"] > :is(a, button) { min-width: max(44px, min(2.75rem, 12vw)); max-width: max(44px, min(2.75rem, 12vw)); min-height: 44px; padding-inline: 0; }
   [data-testid="phone-bar"] > * { font-size: min(0.75rem, 3.6vw); }
 }
+/* the search window (kit search.css) keeps to the screen with large text; before, its close button and its words ran off it */
+.aksr__panel { grid-template-columns: minmax(0, 1fr); }
 #page label > span { overflow-wrap: anywhere; }
 #page .lr-toc ol { list-style: decimal; margin: 0; padding-left: 2.75rem; }
 #page .iv-btn-2 { white-space: normal; max-width: 100%; }

@@ -621,8 +621,8 @@ export function referrals(r: Ref, admin: boolean): ViewDoc {
 export interface Rep { weeks: Array<{ week: string; leads: number; won: number; proposals_sent: number; proposals_accepted: number; median_reply_min: number | null }>; sources: Array<{ source: string; leads: number; won: number }>; money: Array<{ month: string; currency: string; cents: number }> }
 export function reports(r: Rep): ViewDoc {
   return doc('Reports', '/staff/reports', [
-    section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `${w.leads} new leads, ${w.won} won, ${w.proposals_sent} proposals sent, ${w.proposals_accepted} accepted. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
-    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: s.source, trailing: `${s.leads} leads, ${s.won} won` })), 'No leads in the last 90 days.')]),
+    section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `New leads ${w.leads}, won ${w.won}. Proposals sent ${w.proposals_sent}, accepted ${w.proposals_accepted}. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
+    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: s.source, trailing: `${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}, ${s.won} won` })), 'No leads in the last 90 days.')]),
     r.money.length ? section('Money received by month (after refunds)', [list(r.money.map((m, i) => ({ id: String(i), title: m.month, detail: m.currency.toUpperCase(), trailing: money(m.cents, m.currency) })), '')]) : null
   ].filter(Boolean) as Block[]);
 }

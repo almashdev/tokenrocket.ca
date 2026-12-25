@@ -276,9 +276,9 @@ language sql immutable set search_path = pg_catalog, pg_temp as $$
   select coalesce(array_agg(distinct q.f), '{}') from (
     select 'n:' || trim_scale(n.n) as f from n
     union all select 'm:' || trim_scale(case when n.key ~ '_cents$' then n.n / 100 else n.n end) from n
-      where (p_facts or n.key !~ '(asked|requested|wished|claimed|expected|budget|(^|_)(their|customer|client|guest|renter|visitor|seller|caller|sender))') and (n.money and (p_facts or n.key ~ '(price|amount|total|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate|label|terms|shipping|tax)') or n.key ~ '_cents$' or n.alone and n.key ~ '(^|_)(price|amount|total|subtotal|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate)(_(cad|usd|day|night|week|month|hour|due|paid|total))*$' and n.key !~ 'tax_rate$')
+      where (p_facts or n.key !~ '(asked|requested|wished|claimed|expected|budget|(^|_)(their|customer|client|guest|visitor|seller|caller|sender))') and (n.money and (p_facts or n.key ~ '(price|amount|total|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate|label|terms|shipping|tax)') or n.key ~ '_cents$' or n.alone and n.key ~ '(^|_)(price|amount|total|subtotal|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate)(_(cad|usd|day|night|week|month|hour|due|paid|total))*$' and n.key !~ 'tax_rate$')
     union all select 'q:' || trim_scale(n.n) from n where n.alone and n.key ~ '(quantity|qty|pieces|units|count)$'
-    union all select 'p:' || trim_scale(case when n.key ~ '_bps$' then n.n / 100 when n.alone and n.n < 1 then n.n * 100 else n.n end) from n where n.pct and (p_facts or n.key !~ '(asked|requested|their|customer|client|guest|renter|visitor|seller|offer)') or n.alone and n.key ~ '(percent|pct|bps|tax_rate)$'
+    union all select 'p:' || trim_scale(case when n.key ~ '_bps$' then n.n / 100 when n.alone and n.n < 1 then n.n * 100 else n.n end) from n where n.pct and (p_facts or n.key !~ '(asked|requested|their|customer|client|guest|visitor|seller|offer)') or n.alone and n.key ~ '(percent|pct|bps|tax_rate)$'
     union all select 'w:' || w[1] || ' ' || w[2] from x, regexp_matches(replace(replace(x.value, '-', ' '), '_', ' '), '([a-z][a-z.]*) (\d+)\M', 'g') w
     union all select 'w:' || w[1] || ' ' || w[2] from x, regexp_matches(replace(replace(x.value, '-', ' '), '_', ' '), '\m(\d+) ([a-z]+)', 'g') w
     union all select 'w:' || w[1] || ' ' || w[2] from app._agent_leaves(v) l, regexp_matches(lower(l.value), '\m(\d{1,6}) ([a-z]+)', 'g') w where l.key ~ '(^|_)(address|line1|street)$' and length(l.value) <= 200
@@ -352,7 +352,7 @@ begin
       -- its own word: the word beside it, as the record writes the two
       continue when exists (select 1 from regexp_matches(replace(t, '-', ' '), '([a-z][a-z.]*)?[ #]*\m' || replace(m[2], '.', '\.') || '\M(?: ([a-z]+))?', 'g') w
          where w[1] !~ ('^' || k_not || '$') and 'w:' || w[1] || ' ' || n = any (v_ok) or w[2] !~ ('^' || k_not || '$') and ('w:' || n || ' ' || w[2] = any (v_ok) or 'q:' || n = any (v_ok))
-            or w[1] ~ '^(order|booking|invoice|request|job|number|no|rent\w*|commande|facture|numero)\.?$' and 'n:' || n = any (v_ok) or w[1] ~ '^(step|option|question|part|section|page)s?$' and n ~ '^\d$');
+            or w[1] ~ '^(order|booking|invoice|request|job|number|no|commande|facture|numero)\.?$' and 'n:' || n = any (v_ok) or w[1] ~ '^(step|option|question|part|section|page)s?$' and n ~ '^\d$');
     end if;
     return format('%s is not a number our records show in this run as ours. Copy the exact amount from the record, write a count with what it counts (3 nights), or take it out. A number a customer wrote is not ours.', m[2]);
   end loop;

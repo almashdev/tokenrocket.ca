@@ -1,0 +1,3 @@
+/* TokenRocket colours for the kit's Agents page (REQ-050): white on near black, red buttons. */
+.akag { --akag-ink: #fff; --akag-muted: #b8b8c0; --akag-surface: #0b0d12; --akag-field: #020408; --akag-line: #2b2d34; --akag-edge: #7c7e88; --akag-accent: #dc2626; --akag-on-accent: #fff; --akag-good: #4ade80; --akag-bad: #fca5a5; }
+.akag h2, .akag h3 { font-family: var(--font-space-grotesk), sans-serif; font-weight: 700; }

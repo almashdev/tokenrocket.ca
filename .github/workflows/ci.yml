@@ -57,6 +57,8 @@ jobs:
         run: npx almash-check-migrations
       - name: Notification registry (REQ-030)
         run: npx almash-check-notification-registry
+      - name: Agents in the database equal docs/agents (REQ-050)
+        run: npx almash-agents-sql --check
       # 4. unit tests, and the store app's config, icons and listing text (no install)
       - run: npm test
       - name: Store app check

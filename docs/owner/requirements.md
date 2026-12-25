@@ -433,3 +433,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0086_small_gaps.sql, src/app/staff/payments/page.tsx, src/app/account/(skeleton)/profile/page.tsx, apps/tokenrocket-native/src/nav.ts, src/app/api/draft/route.ts
 - Test: db/tests/14_crypto.sql, db/tests/15_ledger.sql, db/tests/17_security_audit.sql, db/tests/22_referrals_reviews.sql, db/tests/54_small_gaps.sql, src/server/mobile-views/staff-views.test.ts
 - Done when: each rule holds on the website and in the app.
+
+### REQ-043 An agent for every staff role (platform REQ-050)
+- Status: in progress
+- Proof: docs/agents/agents.json; db/migrations/0087_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx; kit 0.60.1
+- Test: db/tests/51_role_agents.sql; src/server/mobile-views/agents-view.test.ts; tests/e2e/staff.spec.ts (the page opens for every role)
+- Asked: Dec 24 2026 (via the coordinator, platform REQ-050)
+- Rule: one agent for Sales, Delivery, Finance and Admin, each with only the tools of its role. An agent never moves money, never writes a wallet address, never sends a proposal and never gives investment, legal or tax advice. Every agent starts off.
+- Done when: merged, deployed, each agent has its key and has passed its academy, and an Admin has switched it on.

@@ -4,7 +4,7 @@ Owner rule (2026-11-13): no Vercel and no Cloudflare Workers. TokenRocket runs o
 
 - **App:** Next.js `output: 'standalone'` (Node 22) in this business's own container (slug `tokenrocket`), behind Caddy. Cloudflare is DNS and proxy only.
 - **Database:** self-hosted Postgres on the same server. Numbered migrations in `db/migrations`, a schema marker, row-level security on every table. The app connects with `DATABASE_URL` as a role that is a member of `service_role`; that role can call only the functions pinned in `db/tests/02_security.sql`.
-- **Files:** private S3-compatible storage on the server (`STORAGE_*`), through the kit `storage` module.
+- **Files:** a private folder of the site on the server (`LOCAL_FILES_DIR`), outside its container and in the nightly backup, through the kit `storage` module.
 - **Scheduler:** the server calls `POST /api/tick` every minute with `Authorization: Bearer $TICK_SECRET` (a systemd timer or the hub tick). The tick runs the database jobs, renders and sends email, and pings IndexNow.
 - **Email:** Amazon SES for every email. Bounces and complaints arrive at `/api/webhooks/ses` (SNS, signature verified).
 - **Analytics:** the first-party beacon (`/api/t`) only. No third-party scripts on public pages.

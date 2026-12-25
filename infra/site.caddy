@@ -2,11 +2,15 @@
 # infra/site.caddy of its own (__SLUG__ and __DOMAIN__ filled in) and installs it as caddy/sites/<slug>.caddy.
 # A repository's own infra/site.caddy starts from a copy of this file.
 
+# TEMPORARY until tokenrocket.ca points at this server (GO_LIVE step 2 takes the three tls lines out): Let's Encrypt cannot
+# give a certificate before that, so the deploy's own check could never pass. Nobody reaches the site by this certificate.
 www.__DOMAIN__ {
+	tls internal
 	redir https://__DOMAIN__{uri} permanent
 }
 
 __DOMAIN__ {
+	tls internal
 	import almash_common
 	request_body {
 		max_size 20MB
@@ -20,6 +24,7 @@ __DOMAIN__ {
 
 # api-begin: the slim Supabase set, no Kong (D2). Left out for a business with no Auth, REST or Storage.
 api.__DOMAIN__ {
+	tls internal
 	import almash_common
 	header Strict-Transport-Security "max-age=31536000"
 	request_body {

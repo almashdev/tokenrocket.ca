@@ -1,4 +1,4 @@
-import { StaleBuildListener } from "@/lib/client-error/Recover"
+import { StaleBuildListener } from "@/lib/client-error/StaleBuildListener"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"

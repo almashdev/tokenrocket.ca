@@ -41,7 +41,7 @@ const lead = sql(`select id from app.lead where merged_into is null and owner_id
 if (!project || !owner || !lead || !holder) throw new Error('the demo data is missing: run the browser tests client-path and app-views first');
 const day = ['staff/tasks', 'staff/unanswered', 'staff/alerts', `staff/projects/${project}`, 'staff/guide', 'staff/academy'];
 const people: Record<string, { token: string | null; pages: string[] }> = {
-  visitor: { token: null, pages: ['services', 'contact', 'how-we-work', 'notes', 'tools', 'playbooks', 'crypto', 'search?q=launch', 'chat', 'account/sign-in', 'more'] },
+  visitor: { token: null, pages: ['services', 'services/token-launch-strategy', 'services/community-growth', 'how-we-work', 'faq', 'contact', 'about', 'guide', 'notes', 'tools', 'playbooks', 'crypto', 'search?q=launch', 'chat', 'account/sign-in', 'more'] },
   client: { token: await client(owner), pages: ['account', `account/projects/${project}`, `account/projects/${project}/reports`, 'account/updates', 'account/rewards', 'account/notifications', 'account/profile'] },
   investor: { token: await investor(holder), pages: ['investor', 'investor/documents', 'investor/updates'] },
   sales: { token: await staff('sales'), pages: ['staff/leads', `staff/leads/${lead}`, 'staff/enquiries', 'staff/chat', 'staff/visitors', 'staff/referrals', 'staff/my-page', ...day] },

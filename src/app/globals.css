@@ -311,8 +311,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 @container (max-width: 11.2em) { .pt-6 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
 @container (max-width: 9.33em) { .pt-8 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
 .rw__row, .gd-tablewrap { container-type: inline-size; }
-/* a guide table with too little room: each row a block, its first cell the title */
-@container (max-width: 16em) {
+/* a guide table on a phone or in a narrow frame: each row a block, its first cell the title (words stay whole, so a table would scroll sideways) */
+@container (max-width: 26em) {
   .gd .gd-table, .gd .gd-table :is(tbody, tr, td) { display: block; } .gd .gd-table thead { display: none; }
   .gd .gd-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border, #ddd); } .gd .gd-table td { border: 0; padding: 0.125rem 0; }
 }

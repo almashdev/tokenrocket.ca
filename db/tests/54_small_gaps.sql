@@ -27,3 +27,10 @@ select app.r2_jobs();
 select test.ok('once signed, the unpaid deposit is reminded', (select chase_count from app.invoice where id = :'dep') = 1 and exists (select 1 from app.notice where code = 'balance_overdue' and project_id = :'proj'));
 select app.r2_jobs();
 select test.eq('and not again the same day', (select chase_count from app.invoice where id = :'dep'), 1);
+
+-- 0094: the self-healing step that clears old limits runs, and a limit that still counts stays
+insert into app.rate_limit_hits (key, window_start, window_length, hits) values
+  ('sg:over', now() - interval '2 hours', '1 hour', 5), ('sg:counts', now() - interval '30 hours', '2 days', 5);
+select app.heal_run_action('purge_expired', '{}', jsonb_populate_record(null::app.heal_incident, '{"source":"tick","key":"sg","money":false}'), now());
+select test.eq('self-healing removes a limit whose time is over', (select count(*)::int from app.rate_limit_hits where key = 'sg:over'), 0);
+select test.eq('and keeps one that still counts', (select count(*)::int from app.rate_limit_hits where key = 'sg:counts'), 1);

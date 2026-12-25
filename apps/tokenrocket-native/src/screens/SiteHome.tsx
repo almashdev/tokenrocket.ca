@@ -3,6 +3,7 @@ import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDime
 import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
+import { useLayout } from '@almash/kit/native-app/Layout';
 import { views } from '../session';
 import { go } from '../nav';
 import { brand } from '../theme';
@@ -74,7 +75,7 @@ function Mark() {
 }
 
 export function SiteHome() {
-  const { height, width } = useWindowDimensions();
+  const { height, width } = useWindowDimensions(), { max } = useLayout();
   const [doc, setDoc] = useState<ViewDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -116,7 +117,7 @@ export function SiteHome() {
         <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={wait} onRefresh={async () => { setWait(true); await load(); setWait(false); }} tintColor={RED} />}>
           {sections.map((blocks, si) => (
-            <View key={si} onLayout={(e) => { tops.current[si] = e.nativeEvent.layout.y; }} style={{ minHeight: height, justifyContent: 'center', paddingHorizontal: space.l, paddingTop: si === 0 ? 96 : space.xxl, paddingBottom: space.xxl }}>
+            <View key={si} onLayout={(e) => { tops.current[si] = e.nativeEvent.layout.y; }} style={{ minHeight: height, width: '100%', maxWidth: max, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: space.l, paddingTop: si === 0 ? 96 : space.xxl, paddingBottom: space.xxl }}>
               {si === 0 ? <View style={{ gap: space.l }}><Mark />{blocks.map((b, i) => draw(b, i, si))}</View>
                 : <Rise on={seen >= si}><View style={{ gap: space.l }}>{blocks.map((b, i) => draw(b, i, si))}</View></Rise>}
               {si === 0 ? <View style={{ marginTop: space.xl }}><Cue onPress={() => to(1)} /></View> : null}

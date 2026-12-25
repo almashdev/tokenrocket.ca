@@ -2,19 +2,23 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Button, Card, H1, Note, P, Screen } from '../ui';
-import { due, unlocked } from '../lock';
+import { askOnce, due, onAnswer, unlocked, type Answer } from '../lock';
 
 // Staff views open only after Face ID, a fingerprint or the phone's passcode, every time the app comes back after a
 // minute away. A phone with no screen lock at all cannot open staff views: anyone holding it would be signed in as staff.
 
+async function question(): Promise<Answer> {
+  if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) return 'nolock';
+  const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock staff views', fallbackLabel: 'Use passcode' });
+  if (r.success) unlocked();
+  return r.success ? 'open' : 'failed';
+}
 export function StaffGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<'ask' | 'open' | 'nolock' | 'failed'>(due() ? 'ask' : 'open');
+  const [state, setState] = useState<'ask' | Answer>(due() ? 'ask' : 'open');
   const ask = useCallback(async () => {
-    if (!due()) return setState('open');
-    if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) return setState('nolock');
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock staff views', fallbackLabel: 'Use passcode' });
-    if (r.success) { unlocked(); setState('open'); } else setState('failed');
+    if (due()) await askOnce(question); else setState('open');
   }, []);
+  useEffect(() => onAnswer(setState), []);
   useEffect(() => { Promise.resolve().then(ask); }, [ask]);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => { if (a === 'active' && due()) { setState('ask'); ask(); } });

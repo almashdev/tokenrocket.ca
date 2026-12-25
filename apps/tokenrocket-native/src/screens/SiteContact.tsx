@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { Frame } from '@almash/kit/native-app/Layout';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
@@ -23,7 +24,7 @@ export function SiteContact({ path }: { path: string }) {
   if (!doc) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l, gap: space.m }}><Skeleton lines={6} /></View>;
   const items = [{ k: 'h', t: 'h1' as const }, ...doc.blocks.map((b, i) => ({ k: String(i), b }))];
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Frame style={{ backgroundColor: c.bg }}>
       <PullActionsList
         data={items}
         keyExtractor={(x) => x.k}
@@ -38,6 +39,6 @@ export function SiteContact({ path }: { path: string }) {
         header={err ? <View style={{ padding: space.l }}><Note kind="bad">You are offline. Showing the last answer.</Note></View> : null}
         contentContainerStyle={{ paddingBottom: space.xxl }}
       />
-    </View>
+    </Frame>
   );
 }

@@ -8,6 +8,13 @@ insert into app.chat_message (conversation_id, sender, body, meta) values (test.
 select test.ok('a system note is not a reply', (select replied_at is null from app.reply_event where ref = test.id('rw-conv')::text));
 insert into app.chat_message (conversation_id, sender, body) values (test.id('rw-conv'), 'staff', 'Yes, we do.');
 select test.eq('a staff reply closes it as a person', (select replied_by from app.reply_event where ref = test.id('rw-conv')::text), 'person');
+-- an automatic answer, then "Talk to a person" (0100)
+insert into app.chat_conversation (id, token, name, status) values (test.id('rw-ask'), 'rw-ask-token', 'Asking Visitor', 'ai');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('rw-ask'), 'visitor', 'What does a launch cost?', now() - interval '3 minutes'), (test.id('rw-ask'), 'ai', 'See our prices.', now() - interval '2 minutes');
+select test.eq('an automatic answer closes it', (select replied_by from app.reply_event where ref = test.id('rw-ask')::text), 'assistant');
+select test.eq('the visitor asks for a person', app.chat_handoff('rw-ask-token', 'asked') ->> 'ok', 'true');
+select test.ok('the chat waits again, from the moment of the tap', (select replied_at is null and received_at > now() - interval '1 minute' from app.reply_event where ref = test.id('rw-ask')::text));
+select test.ok('and it is on the list the role agents read once its time is over', exists (select 1 from app.reply_unanswered(now() + interval '11 minutes') where ref = test.id('rw-ask')::text));
 select test.eq('the matrix shows the chat row', (select x ->> 'label' from jsonb_array_elements(app.reply_channel_matrix()) x where x ->> 'channel' = 'chat'), 'Live chat');
 select test.eq('the matrix shows the project row', (select x ->> 'label' from jsonb_array_elements(app.reply_channel_matrix()) x where x ->> 'channel' = 'project'), 'Project messages');
 

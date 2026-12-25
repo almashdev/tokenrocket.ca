@@ -303,6 +303,27 @@ select pg_temp.item('sales', 'inbox', 'chat:' || :'chat2' || '@1', 'Chat id ' ||
 select pg_temp.no('in a chat no other record opens: ' || t, 'sales', :'it', t, a, 'proves nothing') from (values ('project', pg_temp.j('ga-j1')), ('lead', pg_temp.j('ga-l1')), ('find', '{"q":"guard"}'), ('leads', '{"limit":5}'), ('todo', pg_temp.j('ga-t2'))) x(t, a);
 select pg_temp.no('nor another chat', 'sales', :'it', 'chat', jsonb_build_object('id', :'chat'), 'another contact');
 select pg_temp.use('sales', :'it', 'chat', jsonb_build_object('id', :'chat2'));
+-- a live chat nobody has waits 2 minutes, one a colleague has waits 10, and a person can step in at any time
+create function pg_temp.asked(p_chat uuid, p interval) returns void language sql as $$ update app.reply_event set received_at = now() - p, replied_at = null where channel = 'chat' and ref = p_chat::text $$;
+update app.chat_conversation set status = 'waiting', assigned_to = null, staff_typing_at = null, email = null where id = :'chat2';
+select pg_temp.asked(:'chat2', '1 minute');
+select test.eq('a chat of one minute is still for a person', pg_temp.who('chat:' || :'chat2'), 'nobody');
+select pg_temp.asked(:'chat2', '3 minutes');
+select test.eq('after two minutes the agent gets it', pg_temp.who('chat:' || :'chat2'), 'sales');
+update app.chat_conversation set staff_typing_at = now() where id = :'chat2';
+select test.eq('not while a colleague types', pg_temp.who('chat:' || :'chat2'), 'nobody');
+select pg_temp.no('and an agent that has it already stays out', 'sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.'), 'colleague is answering');
+update app.chat_conversation set staff_typing_at = null, status = 'human', assigned_to = :'sal' where id = :'chat2';
+select test.eq('a chat a colleague has is not the agent''s after three minutes', pg_temp.who('chat:' || :'chat2'), 'nobody');
+select pg_temp.no('nor may the agent answer in it', 'sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.'), 'colleague is answering');
+select pg_temp.asked(:'chat2', '11 minutes');
+select test.eq('after ten minutes the agent helps the visitor', pg_temp.who('chat:' || :'chat2'), 'sales');
+select test.ok('as a new piece of work, so an agent that stood back gets it again', exists (select 1 from ra_work where ref like 'chat:' || :'chat2' || '@%-taken'));
+select test.eq('and its answer goes out', pg_temp.both('sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.')) #>> '{result,ok}', 'true');
+update app.agent_setting set swept_at = now() - interval '51 seconds';
+select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
+select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
+update app.chat_conversation set status = 'waiting', assigned_to = null where id = :'chat2';
 update app.reply_event set replied_at = now() where channel = 'chat' and ref = :'chat2' and replied_at is null;
 select pg_temp.no('a chat somebody answered gets no second answer', 'sales', :'it', 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Yes, we do.'), 'already answered|closed');
 update app.chat_conversation set status = 'human', assigned_to = :'sal' where id = :'chat2';

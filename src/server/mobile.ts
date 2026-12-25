@@ -1,5 +1,6 @@
 import 'server-only';
 import { after } from 'next/server';
+import { uploadKey } from '@almash/kit/uploads/server';
 import { DbError, rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
@@ -55,7 +56,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     if (vp) {
       const hit = find(vp[2] ?? '/');
       if (!hit) throw new ApiRefusal('not_found', 'That does not exist.', 404);
-      const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip, country: countryOf(req.headers) };
+      const ctx: Ctx = { params: hit.params, query: new URL(req.url).searchParams, body, ip, key: uploadKey(req.headers), country: countryOf(req.headers) };
       if (hit.def.auth === 'client') ctx.client = await client(req);
       if (hit.def.auth === 'investor') { const iv = await mobileInvestor(req); if (!iv) throw new ApiRefusal('auth', 'Sign in again.', 401); ctx.investor = iv; }
       if (hit.def.auth === 'staff' || hit.def.auth === 'admin') {
@@ -83,9 +84,9 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         const cid = bearer ? await clientOfToken(bearer[1]) : null;
         if (cid && (await rpc('client_me', { p_client: cid }))) roles.push('client');
         const st = await mobileStaff(req).catch(() => null);
-        if (st) roles.push(`staff`, st.role);
+        if (st) roles.push(`staff`, st.role);   // the id says whose files wait on the phone
         if (await mobileInvestor(req).catch(() => null)) roles.push('investor');
-        data = { roles }; break;
+        data = { roles, ...(st ? { staff: st.id } : {}) }; break;
       }
       case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.appUrl, help: `${env.appUrl}/contact`, privacy: `${env.appUrl}/privacy`, terms: `${env.appUrl}/terms` }; break;
       case 'POST /auth/link': {

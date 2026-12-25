@@ -23,8 +23,8 @@ import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
 import { findInDoc } from './find-in-doc';
-import { sendBugReport } from './staff-bug';
-import { savePagePhoto, type MyPage } from '../personal-page';
+import { bugPicture, sendBugReport } from './staff-bug';
+import { savePagePhoto, savePagePhotoOnce, type MyPage } from '../personal-page';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
 // act is one of the page's Do forms: the same door name, call (staff_do, or admin_do where the page says admin) and
@@ -104,7 +104,7 @@ staff('/staff/bug-reports', async (c) => {
   const s = c.query.get('status') ?? '';
   const st = ['new', 'triaged', 'fixed', 'wont_fix', 'open'].includes(s) ? s : 'open';
   return V.bugReports(await read(c, 'bug_reports', { status: st, mine: true }), st);
-}, { report: sendBugReport });
+}, { report: sendBugReport, picture: bugPicture });
 staff('/staff/bug-reports/:id', async (c) => {
   const b = await read<V.Bug | null>(c, 'bug_reports', { id: uuid(c) }).catch(() => null);
   return b ? V.bugReport(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0)) : refuse('not_found', 'That report was not found.', 404);
@@ -194,13 +194,13 @@ const site = (run: (c: Ctx) => Promise<ActResult>) => async (c: Ctx) => { const 
 staff('/staff/case-studies/:id', async (c) => V.caseStudy(await read(c, 'case_study', { id: uuid(c) })), {
   case_save: act('case_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { id: uuid(c), title: g('title'), challenge: g('challenge'), work: g('work'), quote: g('quote'), quote_by: g('quote_by'), figures: Object.keys(b).filter((k) => k.startsWith('fig:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)).filter((x) => UUID.test(x)).slice(0, 12) }; } }),
   case_send: async (c) => { const r = await act('case_send')(c); await kickEmail().catch(() => undefined); return r; }, case_take_back: act('case_take_back'), case_publish: site(act('case_publish', { call: 'admin_do' })), case_unpublish: site(act('case_unpublish', { call: 'admin_do' })) });
-const photoAct = (file: (c: Ctx) => unknown) => async (c: Ctx): Promise<ActResult> => { const r = await savePagePhoto(me(c).id, file(c)); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message, 422); };
+const photoAct = (save: (c: Ctx) => ReturnType<typeof savePagePhoto>) => async (c: Ctx): Promise<ActResult> => { const r = await save(c); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message, r.status ?? 422); };
 staff('/staff/my-page', async (c) => {
   const [my, who, s] = await Promise.all([read<MyPage>(c, 'my_page'), read<{ name: string }>(c, 'whoami'), siteData()]);
   return V.myPage(my, who, s.services, my.page?.photo_key ? await staffFileLink(me(c), `/staff/my-page/photo?v=${my.page.photo_key.replace(/^.*\//, '')}`) : null);
 }, {
   page_save: site(act('page_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { handle: g('handle'), name: g('name'), headline: g('headline'), bio: g('bio'), items: Object.keys(b).filter((k) => k.startsWith('svc:') && (b[k] === true || b[k] === 'true')).map((k) => k.slice(4)) }; } })),
-  page_publish: site(act('page_publish')), page_domain: site(act('page_domain')), photo: photoAct((c) => c.body.file), photo_remove: photoAct(() => null) });
+  page_publish: site(act('page_publish')), page_domain: site(act('page_domain')), photo: photoAct((c) => savePagePhotoOnce(me(c).id, c.body.file, c.key ?? null)), photo_remove: photoAct((c) => savePagePhoto(me(c).id, null)) });
 staff('/staff/reviews', async (c) => V.reviews(await read(c, 'reviews')), { review_ask: act('review_ask'), review_decide: act('review_decide', { call: 'admin_do' }) });
 staff('/staff/social', async (c) => {
   const m = c.query.get('month') ?? '';

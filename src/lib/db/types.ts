@@ -199,6 +199,9 @@ export interface RpcFunctions {
   tick_minute: [];
   track: ['p', 'p_rate_key', 'p_country'];
   unsubscribe: ['p_email'];
+  upload_claim: ['p_owner', 'p_place', 'p_key'];
+  upload_done: ['p_owner', 'p_place', 'p_key', 'p_answer'];
+  upload_release: ['p_owner', 'p_place', 'p_key', 'p_try'];
   visit_live_purge: [];
   visit_seen: ['p'];
 }

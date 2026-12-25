@@ -19,6 +19,8 @@ export interface Ctx {
   /** Set for investor views (the app's investor token, src/server/mobile-views/account-investor.ts). */
   investor?: MobileInvestor;
   ip: string;
+  /** The key the device made for a file or a save it sends in the background (kit uploads), or null. */
+  key?: string | null;
   /** Two-letter country from the edge, when known (the website's region block uses it). */
   country?: string | null;
 }

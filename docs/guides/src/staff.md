@@ -104,7 +104,7 @@ Won or lost | The client said yes or no.
 1. Open **Alerts**. An alert also counts as read once you open it, or the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody and come back when the visitor writes again. A To do counts until it is done. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
 3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts, and says how many are late. On an iPhone, hold the widget, press Edit Widget and pick one part of your list under Show, such as **Waiting replies** or **Tasks**. A long press on the app's icon opens your main pages.
-4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
+4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. In the phone app open **Bug reports**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -187,7 +187,7 @@ Won or lost | The client said yes or no.
 > blurb: For Sales: a page about you, and its enquiries are your leads.
 
 1. Open **My page**. Write your name, the address, a headline and a few lines about you, and tick the services you work on.
-2. Press **Save my page**, then add a JPG or PNG and press **Save the photo**.
+2. Press **Save my page**, then press **Choose a photo** and pick a JPG or PNG. It is saved as soon as it arrives, and you can go to another page meanwhile.
 3. Press **Publish my page**. It is on the site and under Meet the team on About. Share the address from **See my page**.
 4. An enquiry from the form on your page is your lead at once, and you get the alert and the email. If a visitor opens your page and sends another form within 30 days, that lead is yours too.
 5. **Take it off the site** hides it at once. Take it off before you change its address.

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { checkPage, closeNews, freshVisitor, noOverflow, signIn } from './helpers.ts';
 import { sql } from './portal-pages.ts';
@@ -32,11 +33,22 @@ test('a sales page: written, published, an enquiry is theirs, taken down', async
   await expect(page.getByText('Not published')).toBeVisible();
   await page404(page, `/p/${handle}`);
   // a text that says it is a picture is refused; a picture becomes a square JPG
-  await page.getByLabel(/^Your photo/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
-  await page.getByRole('button', { name: 'Save the photo' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'JPG or PNG' })).toBeVisible();
-  await page.getByLabel(/^Your photo/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
-  await page.getByRole('button', { name: 'Save the photo' }).click();
+  const send = (buffer: Buffer, key: string) => page.request.post('/api/staff/page-photo', { headers: { origin: new URL(page.url()).origin, 'idempotency-key': key }, multipart: { file: { name: 'me.png', mimeType: 'image/png', buffer } } });
+  const refused = await send(Buffer.from('not a picture'), randomUUID());
+  expect([refused.status(), (await refused.json()).message]).toEqual([422, 'Only a JPG or PNG photo can be used.']);
+  // the photo goes behind the person: they are on another page before it arrives, and it is there when they come back
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/api/staff/page-photo', async (r) => { await held; await r.continue(); });
+  await page.getByTestId('page-photo-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByRole('button', { name: 'Choose a photo' })).toBeDisabled();
+  await page.getByRole('banner').getByRole('link', { name: /^Alerts/ }).click();
+  await expect(page).toHaveURL(/\/staff\/alerts/);
+  await expect(page.getByTestId('upload-tray')).toContainText('Sending 1 photo');
+  go();
+  await expect(page.getByTestId('upload-tray')).toHaveCount(0);
+  await page.unroute('**/api/staff/page-photo');
+  await page.goto(back);
   await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible();
   await page404(page, `/p/${handle}/photo`);
   await page.getByRole('button', { name: 'Publish my page' }).click();

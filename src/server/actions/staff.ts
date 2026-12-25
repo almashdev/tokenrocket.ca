@@ -6,6 +6,7 @@ import { safeNext } from "@almash/kit/security"
 import { socialDecideInput } from "@almash/kit/social/model"
 import { agentDo } from "../agents"
 import { door, doorAction, requireStaff } from "../staff-session"
+import { greetingForm } from "@almash/kit/greetings/model"
 import { sendLeadEmail, type LeadEmailResult } from "@almash/kit/email"
 import { DbError } from "@/lib/db/repo"
 import { freshSite } from "@/lib/site"
@@ -58,4 +59,11 @@ export async function agentDesk(form: FormData): Promise<void> {
 export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const me = await door<{ name: string }>("staff_read", "whoami")
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "lead_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
+}
+
+/** Admin > Marketing email (REQ-045): the switch, or one holiday. The door checks the Admin and keeps the old value. */
+export async function greetingSave(form: FormData): Promise<void> {
+  const r = await doorAction("admin_do", "greeting_save", greetingForm(form))
+  revalidatePath("/admin/greetings")
+  redirect(r.ok ? "/admin/greetings?done=1" : `/admin/greetings?error=${encodeURIComponent(r.message)}`)
 }

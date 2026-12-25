@@ -78,6 +78,10 @@ export interface RpcFunctions {
   glance_phone_drop: ['p_who', 'p_token'];
   glance_phone_put: ['p'];
   glance_result: ['p'];
+  greeting_next: ['p_limit', 'p_now'];
+  greeting_open: ['p_now'];
+  greeting_queue: ['p_run', 'p_email', 'p_subject', 'p_html', 'p_text', 'p_unsubscribe', 'p_now'];
+  greeting_room: [];
   gsc_begin: [];
   gsc_connect: ['p_staff', 'p_email', 'p_token'];
   gsc_finish: ['p'];

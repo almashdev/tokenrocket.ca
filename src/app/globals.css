@@ -430,3 +430,10 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 @media (max-width: 64rem) { body:has(.ckbar) [data-ak-float] { display: none !important; } }
 /* What's new for investors: real bullets, and air under the line above the list */
 .dark .iv-wn { display: grid; gap: 1.25rem; margin-top: 0.75rem; } .dark .iv-wn ul { list-style: disc; padding-left: 1.1rem; margin-top: 0.35rem; display: grid; gap: 0.25rem; }
+
+/* the holiday greetings of the kit (REQ-045) in this brand's type and button */
+.hgr { font-size: 0.875rem; }
+.hgr h2 { font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 1.125rem; font-weight: 700; }
+.hgr small { color: rgb(255 255 255 / 0.65); }
+.hgr .btn { border-radius: 0.375rem; background: #dc2626; color: #fff; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 600; }
+.hgr .btn:hover { background: #b91c1c; }

@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-9",
+    "title": "Release 2.9: a greeting on every holiday",
+    "date": "2026-12-25",
+    "summary": "Each client who agreed to marketing email can get one greeting on a holiday.",
+    "points": [
+      "25 holidays with their words and days to the end of 2036. An Admin changes the words, moves a day or leaves a holiday out.",
+      "It is switched off until an Admin switches it on and the mailing address is filled in.",
+      "Greetings use at most half of the day's email limit."
+    ]
+  },
+  {
     "id": "r2-8",
     "title": "Release 2.8: a proposal nobody signed is chased",
     "date": "2026-12-25",

@@ -59,6 +59,15 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       text: [hello, '', `You asked us to save your enquiry${s(d.project_name) ? ` about ${s(d.project_name)}` : ''}. Your answers are waiting.`, `Continue my enquiry: ${url}`, `The link works for ${days} days. Nothing has been sent to our team yet.`, textFooter(c)].join('\n')
     };
   },
+  // REQ-045: a holiday. Words only, and no button on a day of remembrance. data: greetingWords of the kit, solemn
+  holiday_greeting(d, c) {
+    const title = s(d.subject);
+    return {
+      subject: subjectLine(title),
+      html: layout({ title, preview: s(d.message), ctx: c, body: para(esc(d.hello)) + para(esc(d.message)) + (d.solemn === true ? '' : button('Visit TokenRocket', c.appUrl)) + para('Your TokenRocket team') }),
+      text: [s(d.hello), '', s(d.message), '', ...(d.solemn === true ? [] : [`Visit TokenRocket: ${c.appUrl}`, '']), 'Your TokenRocket team', textFooter(c)].join('\n')
+    };
+  },
   staff_enquiry_new(d, c) {
     const url = `${c.appUrl}/staff/leads/${encodeURIComponent(s(d.lead_id))}`;
     const title = `New enquiry ${s(d.number)}`;
@@ -124,6 +133,7 @@ export const CATALOGUE = defineTemplates({
   chat_reply: { category: 'transactional', subject: 'A reply to your chat with TokenRocket' },
   enquiry_reply: { category: 'transactional', subject: 'About your enquiry' },
   enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
+  holiday_greeting: { category: 'marketing', subject: 'A holiday greeting' },
   staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },
   staff_site_alert: { category: 'staff', subject: 'Site alert' },

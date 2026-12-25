@@ -23,16 +23,20 @@ function senders(): Senders {
   return { ses: ses ? sesSender(ses) : undefined };
 }
 
+/** What the theme puts on every email: the company, its address and the desk. */
+export async function emailContext(): Promise<EmailContext & { complianceNote: string }> {
+  const s = await site();
+  return { appUrl: env.appUrl, legalName: setting(s, 'brand.legal_name'), mailingAddress: setting(s, 'brand.mailing_address'), deskEmail: setting(s, 'contact.desk_email'), complianceNote: setting(s, 'compliance.footer_note') };
+}
 export async function renderJobs(limit = 25): Promise<number> {
   const jobs = await rpc<Job[]>('email_jobs_pending', { p_limit: limit });
   if (!jobs.length) return 0;
-  const s = await site();
-  const base: EmailContext = { appUrl: env.appUrl, legalName: setting(s, 'brand.legal_name'), mailingAddress: setting(s, 'brand.mailing_address'), deskEmail: setting(s, 'contact.desk_email') };
+  const { complianceNote, ...base } = await emailContext();
   let n = 0;
   for (const j of jobs) {
     const marketing = j.category === 'marketing';
     const unsub = marketing && env.unsubscribeSecret ? unsubscribeUrl(env.appUrl, j.to_address, env.unsubscribeSecret) : undefined;
-    const r = renderEmail(j.code, j.data, { ...base, unsubscribeUrl: unsub, complianceNote: j.category === 'staff' ? undefined : setting(s, 'compliance.footer_note') });
+    const r = renderEmail(j.code, j.data, { ...base, unsubscribeUrl: unsub, complianceNote: j.category === 'staff' ? undefined : complianceNote });
     // a job whose category is not the one its template declares is never sent on a guess
     if (!r || (CATALOGUE as Record<string, { category: string }>)[j.code]?.category !== j.category) { await rpc('email_job_skip', { p_job: j.id }); continue; }
     await rpc('email_enqueue', { p_job: j.id, p_subject: r.subject, p_html: r.html, p_text: r.text, p_unsubscribe_url: unsub ?? null, p_reply_to: j.category === 'staff' ? null : base.deskEmail || null });

@@ -4,6 +4,7 @@
   "chat_reply": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the visitor left the page and has no account"},
   "enquiry_reply": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the visitor has no account"},
   "enquiry_continue": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link itself is in the email"},
+  "holiday_greeting": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a greeting is marketing: it goes by email only, to people who agreed to it"},
   "staff_enquiry_new": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/staff/unanswered"},
   "staff_enquiry_waiting": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/staff/unanswered"},
   "staff_site_alert": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},

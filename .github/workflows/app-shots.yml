@@ -1,26 +1,18 @@
 name: app-shots
-# The real app on the iPhone, iPad and iPhone Duo Simulator, with a picture of each screen in each shape (REQ-035). The work is
-# in almashdev/almash native-shots.yml, shared by every brand. Read only: the pictures stay in this run's artifacts. Until
-# tokenrocket.ca answers, the screens show what a phone shows with no connection to the site.
+# The widgets, the Lock Screen card, the Dynamic Island and the icon's menu of the real app on the iPhone Simulator, with the day
+# of made-up people (REQ-044, apps/tokenrocket-native/scripts/sim/widgets.mjs). The work is in almashdev/almash native-shots.yml,
+# shared by every brand. Read only: the pictures stay in this run's artifacts. The app's screens are in simulator-look.yml.
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['.github/workflows/app-shots.yml']
+    paths: ['.github/workflows/app-shots.yml', 'apps/tokenrocket-native/scripts/sim/widgets.mjs', 'apps/tokenrocket-native/src/widgets/**']
 permissions: { contents: read }
 jobs:
-  phones:
+  widgets:
     uses: almashdev/almash/.github/workflows/native-shots.yml@main
     with:
       app_dir: apps/tokenrocket-native
       scheme: tokenrocket
       runner: macos-26
-      devices: '["iphone","ipad"]'
-      screens: '[{"name":"home","path":""},{"name":"services","path":"services"},{"name":"contact","path":"contact"},{"name":"sign-in","path":"account/sign-in"}]'
-  duo:
-    uses: almashdev/almash/.github/workflows/native-shots.yml@main
-    with:
-      app_dir: apps/tokenrocket-native
-      scheme: tokenrocket
-      runner: xcode-27
-      devices: '["duo"]'
-      screens: '[{"name":"home","path":""},{"name":"services","path":"services"},{"name":"contact","path":"contact"},{"name":"sign-in","path":"account/sign-in"}]'
+      screens: '[]'
+      site: apps/tokenrocket-native/scripts/sim/widgets.mjs

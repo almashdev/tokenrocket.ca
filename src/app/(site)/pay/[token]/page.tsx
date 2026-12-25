@@ -60,7 +60,7 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
             <p className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 font-mono text-sm text-amber-100" data-testid="network-warning">{networkWarning(q)}</p>
             <div className="grid gap-5 sm:grid-cols-[auto_1fr] items-start">
               <div className="space-y-2"><QrPick key={q.address + q.amount_units} pay={uri ? qrSvg(uri) : null} address={qrSvg(q.address)} alt={`QR code for ${chainName(q.chain)}`} />
-                {uri && <a href={uri} data-testid="open-wallet" className="sm:hidden flex items-center justify-center min-h-11 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Open in my wallet</a>}</div>
+                {uri && q.status !== "seen" && <a href={uri} data-testid="open-wallet" className="sm:hidden flex items-center justify-center min-h-11 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Open in my wallet</a>}</div>
               <dl className="space-y-3 font-mono text-sm min-w-0">
                 <div><dt className="text-white/60">Amount</dt><dd className="flex items-center gap-2"><span className="text-lg text-white break-all" data-testid="amount">{q.amount} {q.symbol}</span><Copy value={q.amount} label="amount" /></dd></div>
                 <div><dt className="text-white/60">To this {chainName(q.chain)} address{q.derived ? " (yours alone for this invoice)" : ""}</dt><dd className="flex items-center gap-2"><span className="text-white break-all" data-testid="address">{q.address}</span><Copy value={q.address} label="address" /></dd></div>

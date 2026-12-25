@@ -80,7 +80,7 @@ view({ route: '/account/projects/:id/reports', auth: 'client', get: async (c) =>
 view({ route: '/account/updates', auth: 'client', get: async (c) => B.updatesDoc((await rpc<B.Home>('client_home', { p_client: me(c) })).updates) });
 view({ route: '/account/rewards', auth: 'client', get: async (c) => { const r = await rpc<B.Rewards>('client_referral', { p_client: me(c) }); return B.rewardsDoc(r, `${env.appUrl}/r/${r.code}`); } });
 view({ route: '/account/profile', auth: 'client',
-  acts: { profile: post('profile'), delete_begin: async (c) => { await deleteBegin(me(c), str(c.body.typed, 20)); return { message: 'We emailed you a link. Open it on this phone to delete the account.' }; } },
+  acts: { profile: post('profile'), sign_out_all: async (c) => { await rpc('client_session_end_all', { p_client: me(c) }); return { message: 'You are signed out on every device.' }; }, delete_begin: async (c) => { await deleteBegin(me(c), str(c.body.typed, 20)); return { message: 'We emailed you a link. Open it on this phone to delete the account.' }; } },
   get: async (c) => { const [m, d] = await Promise.all([client(c), deleteState(me(c))]); return B.profileDoc(m, d); } });
 // the emailed link: the token is the key (the client may have no session on this phone)
 view({ route: '/account/delete', auth: 'public', get: async () => B.deleteDoc(),

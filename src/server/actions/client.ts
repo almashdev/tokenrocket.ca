@@ -9,7 +9,7 @@ import { safeNext } from '@almash/kit/security';
 import { DbError, rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { kickEmail } from '../email-pipeline';
-import { currentClient, endClientSession, startClientSession } from '../client-session';
+import { currentClient, endAllClientSessions, endClientSession, startClientSession } from '../client-session';
 import { rateKey } from '../request';
 import { deleteBegin, deleteFinish } from '../mobile-views/account-delete';
 
@@ -47,6 +47,13 @@ export async function signInWithLink(f: FormData): Promise<void> {
 
 export async function signOut(): Promise<void> {
   await endClientSession();
+  redirect('/account/sign-in?out=1');
+}
+/** Sign out on every device, for a lost phone or a shared computer. */
+export async function signOutEverywhere(): Promise<void> {
+  const c = await currentClient();
+  if (!c) redirect('/account/sign-in');
+  try { await endAllClientSessions(c.id); } catch { redirect('/account/profile?error=That+did+not+work.+Try+again+in+a+moment.'); }
   redirect('/account/sign-in?out=1');
 }
 

@@ -7,7 +7,7 @@
       "title": "Signing in and Today",
       "scenes": [
         {
-          "caption": "You sign in through the Almash hub with your own account. Today shows the open pool, your leads, enquiries and to-dos."
+          "caption": "You sign in through the Almash hub with your own account. Today shows what needs you now, who waits for an answer, your to-dos and the numbers of your role."
         },
         {
           "caption": "Press Done when a to-do is finished, Tomorrow to move it."
@@ -21,7 +21,7 @@
           "caption": "Alerts lists what changed. Set your quiet hours there so only urgent alerts reach you when you are off."
         },
         {
-          "caption": "The Report a problem button sends a picture and what the browser saw."
+          "caption": "The Report a bug button sends a picture and what the browser saw."
         }
       ]
     },
@@ -73,23 +73,86 @@
           "visual": {
             "kind": "icons",
             "heading": "Today",
-            "alt": "The open pool, your leads, enquiries and to-dos",
+            "alt": "What needs you now, who waits for an answer, your to-dos and your numbers",
             "items": [
               {
                 "icon": "users",
-                "text": "The open pool"
+                "text": "What needs you now"
               },
               {
                 "icon": "user",
-                "text": "Your leads"
+                "text": "Who waits for an answer"
               },
               {
                 "icon": "doc",
-                "text": "Enquiries"
+                "text": "Your numbers"
               },
               {
                 "icon": "check",
                 "text": "To-dos"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "The menu and quick find",
+      "scenes": [
+        {
+          "caption": "The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom and Menu opens the rest."
+        },
+        {
+          "caption": "Press Ctrl and K, or Search, and type a page, a client, a project name or a number.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Quick find",
+            "alt": "Three steps: press Ctrl and K or Search, type a name or a number, open the result",
+            "steps": [
+              {
+                "icon": "search",
+                "label": "Ctrl and K, or Search"
+              },
+              {
+                "icon": "pen",
+                "label": "Type a name or a number"
+              },
+              {
+                "icon": "check",
+                "label": "Open the result"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Your day: Today, Tasks, Unanswered",
+      "scenes": [
+        {
+          "caption": "Needs you now at the top of Today lists what waits for your role. Start there."
+        },
+        {
+          "caption": "Tasks holds every to-do you may see. Add one with a date and how soon. An Admin can also give a task to a person or to a whole role."
+        },
+        {
+          "caption": "Unanswered lists leads with no first reply and client messages with no answer, the longest wait first.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Where to look",
+            "alt": "Today for what is urgent, Tasks for to-dos, Unanswered for people who wait",
+            "items": [
+              {
+                "icon": "calendar",
+                "text": "Today: what needs you now"
+              },
+              {
+                "icon": "check",
+                "text": "Tasks: every to-do"
+              },
+              {
+                "icon": "clock",
+                "text": "Unanswered: who is waiting"
               }
             ]
           }
@@ -134,7 +197,7 @@
       "prompt": "Where do you report a problem with the portal?",
       "options": [
         "By email to a client",
-        "With the Report a problem button",
+        "With the Report a bug button",
         "Nowhere"
       ],
       "answer": 1,

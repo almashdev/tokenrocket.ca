@@ -9,6 +9,9 @@ select test.eq('a live session names its client', app.client_session_client(:'si
 select test.eq('sign-out ends it', app.client_session_end(:'sid'), true);
 select test.eq('an ended session names nobody, wherever the token was copied', app.client_session_client(:'sid'), null::uuid);
 select test.eq('it ends once', app.client_session_end(:'sid'), null::boolean);
+select app.client_session_start(test.id('sec-client')) as sida \gset
+select app.client_session_start(test.id('sec-client')) as sidb \gset
+select test.ok('sign out everywhere ends every device at once', app.client_session_end_all(test.id('sec-client')) = 2 and app.client_session_client(:'sida') is null and app.client_session_client(:'sidb') is null);
 select app.client_session_start(test.id('sec-client')) as sid2 \gset
 update app.client set closed_at = now() where id = test.id('sec-client');
 select test.eq('closing the account ends its sessions at once', app.client_session_client(:'sid2'), null::uuid);

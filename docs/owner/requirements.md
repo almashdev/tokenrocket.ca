@@ -417,3 +417,19 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: src/features/site/costs.ts, src/features/site/services.ts, src/features/seo-pages/compare-index.ts, src/app/(site)/compare/page.tsx, src/features/portal/needs.ts
 - Test: src/site.test.ts, src/features/portal/needs.test.ts, src/features/playbooks/playbooks.test.ts, tests/e2e/public.spec.ts
 - Done when: the pages are live and the app shows the same words.
+
+### REQ-041 Guides, academy and deck follow every change
+- Status: done on the branch, deploy follows
+- Asked: Dec 25 2026: "make sure all these changes that you're making are reflecting each business's guide and academy and stuff like that. And investor decks."
+- Rule: a release that changes a page changes its guide chapter and lesson in the same release. New lessons go into sections that exist, so nobody repeats a section they passed.
+- Proof: docs/guides/src/staff.md, docs/guides/src/admin.md, docs/academy/sections, db/migrations/0085_learn_content.sql
+- Test: npm run learn:check
+- Done when: the guides and lessons name the pages and buttons that are in the menu today, and the investor deck lists the latest release.
+
+### REQ-042 The small gaps from the December tests are closed
+- Status: done on the branch, deploy follows
+- Asked: Dec 24 2026: "bring every single website and app to 100% completion ... every single button, click, everything working"
+- Rule: a referral reward leaves out tax and follows refunds; extra money on an over-paid invoice is credited or sent back with a record; an unpaid deposit is reminded once the statement of work is signed; crypto recorded by hand goes to the crypto account of the books; money months start at midnight in Toronto; a lead merge respects who holds the lead; Sales does not claim a closed lead; a client can sign out on every device; the app opens the client's own wallet; "save and finish later" is taken only from our own page.
+- Proof: db/migrations/0086_small_gaps.sql, src/app/staff/payments/page.tsx, src/app/account/(skeleton)/profile/page.tsx, apps/tokenrocket-native/src/nav.ts, src/app/api/draft/route.ts
+- Test: db/tests/14_crypto.sql, db/tests/15_ledger.sql, db/tests/17_security_audit.sql, db/tests/22_referrals_reviews.sql, db/tests/54_small_gaps.sql, src/server/mobile-views/staff-views.test.ts
+- Done when: each rule holds on the website and in the app.

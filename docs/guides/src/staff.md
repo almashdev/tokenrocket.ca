@@ -8,10 +8,10 @@ sort: 1
 > kind: start
 > blurb: Sign in and find your pages.
 
-You sign in through the Almash hub with your own account. The top row shows your name and role, **Alerts** and **Sign out**. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Find**.
+You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
-2. **Today** shows the open pool, your leads, open enquiries, unanswered enquiries and your to-dos.
+2. **Today** starts with **Needs you now**: what waits for your role. Below it are the people waiting for an answer, your to-dos and your numbers. Press a number to open its list.
 3. Press **Done** on a to-do when it is finished, or **Tomorrow** to move it.
 4. Read this guide, then pass your sections in the **Academy**.
 
@@ -20,18 +20,28 @@ You sign in through the Almash hub with your own account. The top row shows your
 | **Today** | Everyone | What needs you now |
 | **Leads** | Sales | People who asked about a project |
 | **Enquiries** | Everyone | Each project enquiry and its status |
+| **Lead origins** | Admin, Sales | Where leads came from, and two leads to merge |
+| **Live chat** | Admin, Sales | Conversations with visitors on the site |
 | **Visitors** | Sales | Who is on the site now, the live map and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
 | **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
 | **Live now** | Everyone | What is happening this minute |
 | **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
+| **Projects** | Everyone | Every project: milestones, messages, invoices |
+| **Data checks** | Everyone | Records with something missing |
 | **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
+| **Payments** | Admin, Finance | Invoices, crypto payments and transfers to match |
+| **Approvals** | Admin, Finance | Refunds waiting for a yes, and refunds to send |
+| **Accounting** | Admin, Finance | The books, GST/HST and the month close |
 | **Reviews** | Admin, Delivery, Sales | Ask for reviews and read them |
 | **Results reports** | Everyone reads, the delivery lead and Admin write | The weekly report each client gets |
 | **Case studies** | Admin, Delivery, Sales | Write one, send it to the client, publish it (Admin) |
 | **My page** | Admin, Sales | Your own page on the site; enquiries from it are yours |
 | **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
+| **Social** | Admin, Sales | The month's posts |
+| **Guide** and **Academy** | Everyone | How each page works, and your lessons |
+| **Notifications** | Everyone | Which emails and app alerts you get |
 | **Bug reports** | Everyone | Problems you reported and where they stand |
 | **Alerts** | Everyone | Your alerts and your quiet hours |
 | **Activity** | Everyone | What happened recently |
@@ -50,6 +60,28 @@ You sign in through the Almash hub with your own account. The top row shows your
 7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
+
+## Playbooks and planning tools {#playbooks-tools}
+> blurb: Free pages to send to a client who is still planning.
+
+The website has free playbooks and three planning tools. Anyone can open them without an account. Send the one that answers the question.
+
+| When the client asks about | Send |
+| --- | --- |
+| Launch steps, choosing a chain, tokenomics, vesting, audits | A playbook under **Plan** |
+| Discord, Telegram, keeping people after launch | A playbook under **Community** |
+| Airdrops, creators, quests, Zealy or Galxe, measuring results | A playbook under **Campaigns** |
+| Advertising rules, or how to choose an agency | A playbook under **Rules** |
+| Hiring in-house, a freelancer or an agency | The **Compare** page |
+| Being ready to launch | **Launch readiness check**: 15 questions, a score and the gaps to fix |
+| When to start each step | **Launch timeline planner**: the steps counted back from the date |
+| When tokens unlock | **Unlock schedule planner**: the supply month by month |
+
+1. Open **Playbooks**, **Compare** or **Free tools** in the website menu and copy the address into your email.
+2. In a tool, the address holds the answers. **Copy as text** gives you the plan in words.
+3. The client can press **Send this plan to TokenRocket**. The plan then shows on the lead under **Plan from our tools**. Press **Open it in the tool** to see it as they did.
+
+> Watch out: the tools plan work and supply. They never show a price, a value or a return. The playbooks are general information, not legal or investment advice: a client needs their own lawyer.
 
 ## Follow an enquiry {#enquiries}
 > blurb: Every project enquiry has a number and a status.
@@ -70,7 +102,7 @@ Won or lost | The client said yes or no.
 
 1. Open **Alerts**. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
-3. Something broken? Press **Report a problem** at the bottom right of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
+3. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -80,8 +112,9 @@ Won or lost | The client said yes or no.
 | --- | --- |
 | The email and phone show dots | You do not hold the lead. Press **Claim this lead**, or **Ask an Admin to show the number**. |
 | **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |
+| A lead in the list says Closed | It was won, lost or marked as spam. An Admin can open it again. |
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
-| A page shows an error | Reload the page once. If it stays, press **Report a problem** at the bottom right. |
+| A page shows an error | Reload the page once. If it stays, press **Report a bug** at the end of the page. |
 
 ## Write and send a proposal {#proposals}
 > blurb: For Sales: one proposal per enquiry, from the price list.
@@ -173,12 +206,12 @@ Won or lost | The client said yes or no.
 6. To void an unpaid invoice, write why and press **Void**.
 7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask.
 8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
-9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client.
+9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
 10. When every invoice is settled, press **Close the project**.
 
 | Reminder | When |
 | --- | --- |
-| Overdue invoice email to the client | After the due date, then every 7 days, 3 at most (settings) |
+| Overdue invoice or deposit email to the client | After the due date, then every 7 days, 3 at most (settings) |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |
 
@@ -197,7 +230,7 @@ Won or lost | The client said yes or no.
 
 1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
 2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
-3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**.
+3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
 ## Tasks, unanswered and messages {#desks}
 > blurb: One list of what needs doing and who is waiting.
@@ -214,7 +247,7 @@ Won or lost | The client said yes or no.
 > blurb: Partners who send projects, and reviews of delivered ones.
 
 1. Open **Referrals**. Press **Add partner** to give a partner a link code. Share it as tokenrocket.ca/r/CODE. Each lead the link brings is counted.
-2. When a referred client has paid, Finance or an Admin presses **Record reward**. The reward is the partner's rate times what the client has paid.
+2. When a referred client has paid, Finance or an Admin presses **Record reward**. The reward is the partner's rate times what the client has paid, without tax and without refunds. A later refund lowers a reward that is not sent yet.
 3. Send the reward by hand, then write how and when under the reward and press **Mark sent**. The partner gets an email.
 4. When a project is delivered, press **Ask for a review** on the project or on **Reviews**. The client gets a link.
 5. A low rating makes an urgent task. An Admin presses **Publish** or **Hide** on each review.

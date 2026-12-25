@@ -100,6 +100,66 @@
           }
         }
       ]
+    },
+    {
+      "title": "After delivery: case studies",
+      "scenes": [
+        {
+          "caption": "When a project is delivered, Sales, Delivery or an Admin opens Case studies and presses Start a case study. The figures come from the weekly reports the client already got."
+        },
+        {
+          "caption": "The client approves the exact text. Only then can an Admin publish it. Any change needs a new approval.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A case study",
+            "alt": "Four steps: write it, send it to the client, the client approves, an Admin publishes",
+            "steps": [
+              {
+                "icon": "pen",
+                "label": "Write it"
+              },
+              {
+                "icon": "mail",
+                "label": "Send to the client"
+              },
+              {
+                "icon": "check",
+                "label": "The client approves"
+              },
+              {
+                "icon": "globe",
+                "label": "An Admin publishes"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Won through a referral",
+      "scenes": [
+        {
+          "caption": "When a referred client has paid, the project shows on Referrals under Ready for a reward. Finance or an Admin presses Record reward."
+        },
+        {
+          "caption": "The transfer is made by hand, outside the site. Write how it was sent and press Mark sent.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Rewards",
+            "alt": "Do record a reward after the client paid; do not mark it sent before the transfer is made",
+            "pairs": [
+              {
+                "do": "Record it after the client paid",
+                "dont": "Record it when the lead comes in"
+              },
+              {
+                "do": "Mark sent after the transfer",
+                "dont": "Mark sent before the transfer"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [

@@ -34,3 +34,12 @@ insert into app.rate_limit_hits (key, window_start, window_length, hits) values
 select app.heal_run_action('purge_expired', '{}', jsonb_populate_record(null::app.heal_incident, '{"source":"tick","key":"sg","money":false}'), now());
 select test.eq('self-healing removes a limit whose time is over', (select count(*)::int from app.rate_limit_hits where key = 'sg:over'), 0);
 select test.eq('and keeps one that still counts', (select count(*)::int from app.rate_limit_hits where key = 'sg:counts'), 1);
+
+-- 0095: a To do only an Admin can act on shows to Admins and to the person it is given to
+insert into app.todo (id, title, source) values (test.id('sgt1'), 'Bug to read', 'bug:sg'), (test.id('sgt2'), 'For everyone', 'sg:any');
+insert into app.todo (id, title, source, assignee_id) values (test.id('sgt3'), 'Crash given to Sales', 'crash:sg', :'a');
+select app.door(:'a', 'aal2', 'staff_read', 'todos', '{}') as sg_mine \gset
+select app.door(:'adm', 'aal2', 'staff_read', 'todos', '{}') as sg_admin \gset
+select test.ok('Sales does not see the bug To do', :'sg_mine' not like '%Bug to read%');
+select test.ok('Sales sees a To do for everyone, and the one given to them', :'sg_mine' like '%For everyone%' and :'sg_mine' like '%Crash given to Sales%');
+select test.ok('an Admin sees all three', :'sg_admin' like '%Bug to read%' and :'sg_admin' like '%For everyone%' and :'sg_admin' like '%Crash given to Sales%');

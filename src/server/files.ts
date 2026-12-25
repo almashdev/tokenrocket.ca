@@ -1,15 +1,16 @@
 import 'server-only';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { s3Store, safeKey, type Store } from '@almash/kit/storage';
+import { safeKey, type Store } from '@almash/kit/storage';
 import { runPdfJobs, signedCopyHandler, type EsignDb } from '@almash/kit/esign';
 import { rpc } from '@/lib/db/repo';
 import type { RpcName } from '@/lib/db/types';
 import { env } from '@/lib/env';
 
-// Private documents (the signed statements of work). Production: the server's S3-compatible storage (STORAGE_*).
-// Without it outside production: a folder on disk. Files are never public: they are served by the app after a
-// permission check in the database (app.client_document, app.staff_document).
+// Private documents (the signed statements of work): a folder on disk. On the server it is LOCAL_FILES_DIR, a folder of this
+// site outside its container (every release keeps it, the nightly backup holds it), and production refuses to start keeping
+// files without it. Files are never public: they are served by the app after a permission check in the database
+// (app.client_document, app.staff_document).
 class DiskStore implements Store {
   constructor(private readonly root: string) {}
   async put(key: string, body: Uint8Array, contentType: string) {
@@ -20,16 +21,15 @@ class DiskStore implements Store {
   async get(key: string) {
     try { const p = join(this.root, safeKey(key)); return { body: new Uint8Array(await readFile(p)), contentType: (await readFile(`${p}.type`, 'utf8')).trim() }; } catch { return null; }
   }
-  async delete() { /* local files are throwaway */ }
+  async delete(key: string) { const p = join(this.root, safeKey(key)); await rm(p, { force: true }); await rm(`${p}.type`, { force: true }); }
 }
 
 let store: Store | null = null;
 export function files(): Store {
   if (store) return store;
-  const [endpoint, bucket, accessKeyId, secretAccessKey] = ['STORAGE_ENDPOINT', 'STORAGE_BUCKET', 'STORAGE_ACCESS_KEY_ID', 'STORAGE_SECRET_ACCESS_KEY'].map((k) => env.raw(k));
-  if (endpoint && bucket && accessKeyId && secretAccessKey) store = s3Store({ endpoint, bucket, accessKeyId, secretAccessKey, region: env.raw('STORAGE_REGION') });
-  else if (env.isProd) throw new Error('storage is not configured');
-  else store = new DiskStore(env.raw('LOCAL_FILES_DIR') ?? join(process.cwd(), '.data', 'files'));
+  const dir = env.raw('LOCAL_FILES_DIR');
+  if (!dir && env.isProd) throw new Error('storage is not configured');
+  store = new DiskStore(dir ?? join(process.cwd(), '.data', 'files'));
   return store;
 }
 

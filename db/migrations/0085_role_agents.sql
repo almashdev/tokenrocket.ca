@@ -1,6 +1,6 @@
 -- 0085 REQ-050: one agent for every staff role (Sales, Delivery, Finance, Admin). An agent is a staff account of its role. It works through
 -- app.door, has only its listed tools, previews every change, never moves money, and starts switched off.
--- Kit 0.56.0 sql/role-agents.sql.tmpl with stricter rules: every id a change names was opened by its own read, words an outsider reads and
+-- Kit 0.58.0 sql/role-agents.sql.tmpl with stricter rules: every id a change names was opened by its own read, words an outsider reads and
 -- links are checked, choices are kept to their list. Then this business's part: the account, what an agent may open and do for an item,
 -- what waits for a role, and what the door lacks.
 -- What each agent may do and its brief: docs/agents. Test: db/tests/51_role_agents.sql.

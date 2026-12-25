@@ -2,9 +2,9 @@
 
 - Four agents: Sales, Delivery, Finance and Admin. Each is a staff account of its role that works through `app.door`, with only the tools in `docs/agents/agents.json`. The Admin agent only prepares changes. Every agent is off until an Admin switches it on, and that needs a key and a passed academy.
 - What an agent can never do: send a proposal, price or invoice anything on its own, touch a payment, a refund, a wallet or a transaction, change a setting or an access. Wallet addresses, emails and phone numbers are left out of what it reads. A message with a banned word (a phone number, a wallet address, advice, a promise about a token) is refused by the database. It writes only to somebody the item or a read of this item names, and a To do about a refund or a payment is closed by a person.
-- Shared kit 0.56.0, on the site and in the phone app.
+- Shared kit 0.58.0, on the site and in the phone app.
 - `app._agent_work(role)`: what waits for each role now. `app._agent_own`: the reads and the two messages the door did not have (a chat answer that also reaches a visitor who left, and an email to an enquiry, twice at most and three days apart, code `enquiry_reply`).
-- Stricter rules than the kit template (a kit release takes them over later):
+- Stricter rules for the agents:
   - Every record a change names, at any depth, was opened by its own read in the same item. A list, a search and a read that found nothing open nothing. A choice outside its list is refused.
   - `app._agent_check` runs before every tool. In an answer to a customer only that customer's records open, and in the live chat only that chat. In a To do and the daily check a change is only about the records they name.
   - A message links only to our own site and names no other account. An amount is one our price list or that client's own records hold; a coin amount and a percentage of its own are refused. Milestone titles and proposal summaries pass the same check.

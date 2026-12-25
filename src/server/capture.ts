@@ -1,12 +1,11 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
 import { readPageRef } from '@almash/kit/personal-page/model';
-import { verifyTurnstile } from '@almash/kit/security';
-import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import { handleOf } from '@/lib/team';
 import { planOf } from '@/features/tools/plan';
-import { clientIp, countryOf, rateKey } from './request';
+import { isPerson, notAPerson } from './human';
+import { countryOf, rateKey } from './request';
 
 export interface CaptureResult { ok: boolean; code?: string; message?: string; missing?: string[]; number?: string; token?: string; duplicate?: boolean }
 const FIELDS = ['name', 'email', 'project_name', 'stage', 'budget_band', 'timeline', 'launch_date', 'chain', 'message', 'links', 'telegram', 'heard_from', 'form', 'service_slug', 'visitor', 'sid', 'path', 'referrer'] as const;
@@ -17,8 +16,7 @@ export async function captureEnquiry(body: unknown, headers: Headers): Promise<C
   const b = body as Record<string, unknown>;
   // honeypot: a field people never see
   if (typeof b.website === 'string' && b.website.trim()) return { ok: true, number: 'TR-0', duplicate: true };
-  const human = await verifyTurnstile({ secret: env.turnstileSecret, token: typeof b.turnstile === 'string' ? b.turnstile : null, ip: clientIp(headers), allowMissingSecret: !env.isProd });
-  if (!human) return { ok: false, code: 'bot', message: 'We could not confirm you are a person. Tick the check box above the button and send again.' };
+  if (!await isPerson(b.turnstile, headers)) return { ok: false, code: 'bot', message: notAPerson() };
   const p: Record<string, unknown> = {};
   for (const k of FIELDS) if (typeof b[k] === 'string') p[k] = k === 'path' || k === 'referrer' ? pageField(b[k]) : (b[k] as string).slice(0, 4000);
   if (Array.isArray(b.services)) p.services = b.services.filter((x): x is string => typeof x === 'string').slice(0, 12);

@@ -2,6 +2,10 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-25-widget-pick", date: "2026-12-25", summary: "Your widget shows the part of your work you pick.",
+    items: [
+      "On an iPhone hold the widget, press Edit Widget, and pick Waiting replies, Tasks, Money or Milestones, whichever your role has. A label in the corner counts what is late."
+    ] },
   { release: "p2026-12-25-widget", date: "2026-12-25", summary: "The phone app shows your day on the Home Screen.",
     items: [
       "Add the TokenRocket widget: it counts what waits for your role. A long press on the app's icon opens your main pages.",

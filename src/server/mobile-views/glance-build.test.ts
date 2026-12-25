@@ -39,9 +39,23 @@ test('every line of the staff list has its phrase, one or many, and opens a page
     const needs = needsFor('admin', { today: '2026-12-25', waiting: { leads: list({ late: false }), messages: list({ late: true }) }, tasks: list({ priority: 1, due: null }), late_milestones: n,
       money: { refunds_waiting: n, refunds_approved: n, transfers_to_match: n, open_invoices: n, overdue_invoices: n } });
     assert.equal(needs.length, 8);
-    for (const x of needs) assert.equal(clean(G.staffView([x], NOW)).board!.rows[0]!.title, `${n} ${x.label}`);
+    for (const x of needs) assert.equal(clean(G.staffView('admin', [x], NOW)).board!.rows[0]!.title, `${n} ${x.label}`);
   }
-  assert.equal(clean(G.staffView([], NOW)).board!.lead.value, 'All clear');
+  assert.equal(clean(G.staffView('sales', [], NOW)).board!.lead.value, 'All clear');
+});
+test('Edit Widget offers the boards of the role, and the chip counts what is late', () => {
+  const d = { today: '2026-12-25', waiting: { leads: [{ late: true }, { late: false }], messages: [{ late: true }] }, tasks: [{ priority: 1, due: '2026-12-24' }], late_milestones: 2,
+    money: { refunds_waiting: 1, refunds_approved: 0, transfers_to_match: 0, open_invoices: 3, overdue_invoices: 1 } };
+  const view = (role: string) => clean(G.staffView(role, needsFor(role, d), NOW)), names = (role: string) => view(role).more!.map((m) => m.name);
+  assert.deepEqual(names('admin'), ['Waiting replies', 'Tasks', 'Money', 'Milestones']);
+  assert.deepEqual(names('sales'), ['Waiting replies', 'Tasks', 'Milestones']); assert.deepEqual(names('finance'), ['Waiting replies', 'Tasks', 'Money']);
+  assert.deepEqual(view('admin').board!.chip, { text: '6 late', tone: 'bad' });
+  assert.deepEqual(view('admin').more!.map((m) => [m.board.lead.value, m.board.chip?.text]), [['3', '2 late'], ['1', '1 late'], ['2', '1 late'], ['2', '2 late']]);
+  assert.equal(clean(G.staffView('sales', [], NOW)).board!.chip, undefined);
+  const c = clean(G.clientView({ ...none, invoices: [{ number: 'TR-2-1', project_id: PJ, due_on: '2026-12-20', late: true }], next: { due_on: '2026-12-26', project_id: PJ, number: 'TR-2' } }, NOW));
+  assert.deepEqual(c.more!.map((m) => [m.name, m.board.lead.value, m.board.rows[0]!.title]), [['Invoices', '1', 'Pay invoice TR-2-1'], ['Next milestone', 'Tomorrow', 'Project TR-2']]);
+  assert.equal(c.board!.chip!.text, '1 late');
+  assert.deepEqual(clean(G.clientView({ ...none, projects: 0 }, NOW)).more, []);
 });
 test('a Lock Screen never shows more than its phrases', () => {
   const v = G.clientView(none, NOW);

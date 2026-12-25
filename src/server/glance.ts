@@ -31,7 +31,7 @@ async function person(req: Request): Promise<{ who: string; session?: string | n
     return { who: `staff:${st.id}`, view: async () => {
       const [waiting, tasks, live, money] = await Promise.all([read<Waiting>('unanswered'), read<{ rows: Array<{ priority: number; due?: string | null }> }>('todos', { limit: 200 }), read<{ milestones_late: number }>('live'),
         st.role === 'admin' || st.role === 'finance' ? read<Desk>('money') : null]);
-      return staffView(needsFor(st.role, { today: today(), waiting, tasks: tasks.rows, late_milestones: live.milestones_late, money }), Date.now());
+      return staffView(st.role, needsFor(st.role, { today: today(), waiting, tasks: tasks.rows, late_milestones: live.milestones_late, money }), Date.now());
     } };
   }
   const iv = await mobileInvestor(req);

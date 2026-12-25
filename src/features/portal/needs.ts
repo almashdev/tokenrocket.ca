@@ -1,12 +1,13 @@
 // What waits for a person, first thing (REQ-028): the one list Today and Admin home draw. Pure: the pages bring what the
 // door let the role read; a part that could not be read is simply missing.
-export interface Need { count: number; label: string; href: string; late?: boolean }
+export interface Need { count: number; label: string; href: string; late?: boolean; /** how many of them are late */ behind?: number }
 export interface Waiting { leads: Array<{ late: boolean }>; messages: Array<{ late: boolean }> }
 export interface Desk { refunds_waiting: number; refunds_approved: number; transfers_to_match: number; open_invoices: number; overdue_invoices: number }
 export interface NeedsIn {
   waiting?: Waiting | null; tasks?: Array<{ priority: number; due?: string | null }> | null; late_milestones?: number | null; money?: Desk | null; today: string
 }
 const many = (n: number, one: string, more: string) => (n === 1 ? one : more)
+const lates = (n: number) => ({ late: n > 0, behind: n })
 const only = (l: Array<Need | null>): Need[] => l.filter((n): n is Need => n !== null && n.count > 0)
 
 /** For the start page: what this role does something about, the people who wait first. */
@@ -14,14 +15,14 @@ export function needsFor(role: string, d: NeedsIn): Need[] {
   const due = (d.tasks ?? []).filter((t) => t.priority === 1 || (t.due && t.due <= d.today)), m = role === "admin" || role === "finance" ? d.money : null
   const leads = d.waiting?.leads ?? [], messages = d.waiting?.messages ?? []
   return only([
-    { count: messages.length, label: many(messages.length, "client message waits for an answer", "client messages wait for an answer"), href: "/staff/unanswered", late: messages.some((x) => x.late) },
-    { count: leads.length, label: many(leads.length, "lead waits for a first reply", "leads wait for a first reply"), href: "/staff/unanswered", late: leads.some((x) => x.late) },
-    { count: due.length, label: many(due.length, "task is urgent or due", "tasks are urgent or due"), href: "/staff/tasks", late: due.some((t) => t.due && t.due < d.today) },
+    { count: messages.length, label: many(messages.length, "client message waits for an answer", "client messages wait for an answer"), href: "/staff/unanswered", ...lates(messages.filter((x) => x.late).length) },
+    { count: leads.length, label: many(leads.length, "lead waits for a first reply", "leads wait for a first reply"), href: "/staff/unanswered", ...lates(leads.filter((x) => x.late).length) },
+    { count: due.length, label: many(due.length, "task is urgent or due", "tasks are urgent or due"), href: "/staff/tasks", ...lates(due.filter((t) => t.due && t.due < d.today).length) },
     role === "admin" ? { count: m?.refunds_waiting ?? 0, label: many(m?.refunds_waiting ?? 0, "refund to decide", "refunds to decide"), href: "/staff/approvals" } : null,
     m ? { count: m.refunds_approved, label: many(m.refunds_approved, "approved refund to send", "approved refunds to send"), href: "/staff/approvals" } : null,
     m ? { count: m.transfers_to_match, label: many(m.transfers_to_match, "transfer matches no invoice", "transfers match no invoice"), href: "/staff/payments" } : null,
-    m ? { count: m.overdue_invoices, label: many(m.overdue_invoices, "invoice is overdue", "invoices are overdue"), href: "/staff/payments", late: true } : null,
-    role !== "finance" ? { count: d.late_milestones ?? 0, label: many(d.late_milestones ?? 0, "milestone is past its date", "milestones are past their date"), href: "/staff/projects?status=late", late: true } : null
+    m ? { count: m.overdue_invoices, label: many(m.overdue_invoices, "invoice is overdue", "invoices are overdue"), href: "/staff/payments", ...lates(m.overdue_invoices) } : null,
+    role !== "finance" ? { count: d.late_milestones ?? 0, label: many(d.late_milestones ?? 0, "milestone is past its date", "milestones are past their date"), href: "/staff/projects?status=late", ...lates(d.late_milestones ?? 0) } : null
   ])
 }
 

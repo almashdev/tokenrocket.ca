@@ -54,5 +54,11 @@ select test.eq('a plan longer than the time left still gives the client two days
 update app.enquiry set launch_date = null where id = :'enq';
 select test.ok('no launch day: a sent proposal has no start day, an accepted one has three days', app.proposal_start_by(jsonb_populate_record(pr, jsonb_build_object('status', 'sent', 'id', gen_random_uuid()))) is null
   and app.proposal_start_by(jsonb_populate_record(pr, jsonb_build_object('id', gen_random_uuid()))) = (pr.accepted_at at time zone 'America/Toronto')::date + 3) from app.proposal pr where id = :'prop';
+insert into app.enquiry (number, lead_id, project_name, token_hash, launch_date) values ('TR-9158', :'lead', 'Quasar', md5('psw') || md5('psw2'), '2026-12-30') returning id as enq2 \gset
+insert into app.proposal (enquiry_id, client_id, created_by, status, weeks, deposit_pct, total_cents, subtotal_cents, token_sha256, link_token, sent_at, expires_at)
+  values (:'enq2', :'cl', :'s1', 'sent', 2, 50, 100000, 100000, repeat('8', 64), 'tokentokentokentokentoken08', '2026-12-01 15:00Z', :'noon'::timestamptz + interval '30 days') returning id as prop2 \gset
+select test.ok('its start day is before the rule', app.proposal_start_by(pr) < '2026-12-25') from app.proposal pr where id = :'prop2';
+select app.proposals_watch(:'noon'::timestamptz + interval '6 days');
+select test.ok('a proposal from before the rule is not chased', not exists (select 1 from app.watch_open where kind = 'proposal_start'));
 select test.ok('the 5 minute job runs it', (app.r2_jobs()) ? 'unsigned');
 select test.throws('the browser roles cannot call it', 'set local role anon; select app.proposals_watch()', '%permission denied%');

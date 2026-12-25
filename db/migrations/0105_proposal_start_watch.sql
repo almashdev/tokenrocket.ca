@@ -8,7 +8,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- ---------------------------------------------------------------- @almash/kit 0.75.0 sql/start-watch.sql.tmpl, the watch part
+-- ---------------------------------------------------------------- @almash/kit 0.80.0 sql/start-watch.sql.tmpl, the watch part
 -- (the server's role gets no table here: it reaches tables only through functions)
 create table app.watch_open (
   kind       text not null,
@@ -58,6 +58,9 @@ begin
       continue;   -- somebody took it
     else
       update app.todo set title = left(x ->> 'title', 300) where id = w.todo_id and title is distinct from left(x ->> 'title', 300);
+      if x ->> 'detail' is not null and exists (select 1 from pg_attribute where attrelid = 'app.todo'::regclass and attname = 'detail' and not attisdropped) then
+        execute 'update app.todo set detail = $2 where id = $1 and detail is distinct from $2' using w.todo_id, left(x ->> 'detail', 1000);
+      end if;
     end if;
     continue when coalesce((x ->> 'quiet')::boolean, false) or w.alerts >= coalesce((x ->> 'max')::integer, 12)
       or exists (select 1 from app.todo t where t.id = w.todo_id and t.snoozed_until > p_now)
@@ -109,7 +112,9 @@ begin
                   case when e.launch_date > (pr.sent_at at time zone 'America/Toronto')::date then e.launch_date end as launch_on, (select pj.id from app.project pj where pj.proposal_id = pr.id) as project_id
              from app.proposal pr join app.enquiry e on e.id = pr.enquiry_id cross join lateral (select app.proposal_start_by(pr) as start_by) b
             where pr.status in ('sent', 'accepted') and (pr.status = 'accepted' or pr.expires_at > p_now)
-              and b.start_by <= v_day + greatest(app.setting_int('proposals.start_warn_days', 3), 0) order by b.start_by limit 200 loop
+              and b.start_by <= v_day + greatest(app.setting_int('proposals.start_warn_days', 3), 0)
+              and b.start_by >= '2026-12-25'  -- a proposal from before this rule is not chased
+            order by b.start_by limit 200 loop
     v_late := x.start_by <= v_day;
     v_rows := v_rows || jsonb_build_object('key', x.id, 'code', case when v_late then 'proposal_unsigned_late' else 'proposal_unsigned' end,
       'title', 'Get the proposal signed: ' || x.number || ', the work must start by ' || to_char(x.start_by, 'FMMonth FMDD'),

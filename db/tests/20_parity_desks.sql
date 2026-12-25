@@ -10,6 +10,12 @@ select id as lead from app.lead where email = 'una46b@example.test' \gset
 select test.ok('Sales sees the lead nobody answered, marked late', (select (x ->> 'late')::boolean from jsonb_array_elements(app.door(:'sal', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads') x where x ->> 'id' = :'lead'));
 select test.eq('Delivery sees no leads on Unanswered', jsonb_array_length(app.door(:'del', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads'), 0);
 select app.door(:'sal', 'aal2', 'staff_do', 'lead_claim', jsonb_build_object('id', :'lead'));
+select test.mk_staff('pdsa2', 'sales') as sa2 \gset
+select test.ok('a colleague''s lead is not on Unanswered: Sales could not open it', not exists (select 1 from jsonb_array_elements(app.door(:'sa2', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads') x where x ->> 'id' = :'lead'));
+select test.ok('its owner and an Admin still see it', exists (select 1 from jsonb_array_elements(app.door(:'sal', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads') x where x ->> 'id' = :'lead') and exists (select 1 from jsonb_array_elements(app.door(:'adm', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads') x where x ->> 'id' = :'lead'));
+insert into app.enquiry (number, lead_id, project_name, token_hash) values ('TR-9461', :'lead', 'Waiting Project', md5('pd1') || md5('pd2'));
+create function pg_temp.enq_lead(p_staff uuid) returns text language sql as $$ select x ->> 'lead_id' from jsonb_array_elements(app.door(p_staff, 'aal2', 'staff_read', 'enquiries', '{}') -> 'rows') x where x ->> 'number' = 'TR-9461' $$;
+select test.ok('an enquiry names its lead only to who may open it', pg_temp.enq_lead(:'sa2') is null and pg_temp.enq_lead(:'sal') = :'lead' and pg_temp.enq_lead(:'adm') = :'lead');
 select app.door(:'sal', 'aal2', 'staff_do', 'lead_status', jsonb_build_object('id', :'lead', 'status', 'contacted'));
 select test.ok('a replied lead leaves Unanswered', not exists (select 1 from jsonb_array_elements(app.door(:'sal', 'aal2', 'staff_read', 'unanswered', '{}') -> 'leads') x where x ->> 'id' = :'lead'));
 

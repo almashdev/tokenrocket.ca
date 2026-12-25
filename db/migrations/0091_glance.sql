@@ -173,14 +173,29 @@ end $$;
 revoke all on function app.glance_over(text, text), app.glance_phone_put(jsonb), app.glance_card_put(jsonb), app.glance_phone_drop(text, text), app.glance_nudge(text), app.glance_due(integer), app.glance_result(jsonb) from public, anon, authenticated;
 grant execute on function app.glance_phone_put(jsonb), app.glance_card_put(jsonb), app.glance_phone_drop(text, text), app.glance_due(integer), app.glance_result(jsonb) to service_role;
 
--- signed in somewhere, by the same rule as app.client_session_client: not ended, not past its time, used in the last 14 days
-create function app._client_signed_in(p_client uuid) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
-  select exists (select 1 from app.client_session where client_id = p_client and ended_at is null and expires_at > now() and last_seen_at > now() - interval '14 days') $$;
-revoke all on function app._client_signed_in(uuid) from public, anon, authenticated;
+-- Each phone keeps the sign-in it reported itself with. Once that sign-in is over (signed out, also while the phone was
+-- offline, 14 days unused, past its time, account deleted), the phone belongs to nobody, whatever other devices the client has.
+alter table app.glance_phone add column client_session uuid;
+create function app.client_glance_phone(p jsonb, p_session uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare v jsonb := app.glance_phone_put(p);
+begin
+  update app.glance_phone set client_session = p_session where token = btrim(p ->> 'token');
+  return v;
+end $$;
+-- The minute job's list. A phone whose sign-in is over is due at once and belongs to nobody, so its card is taken away; without a card it is forgotten.
+create function app.client_glance_due(p_limit integer default 100) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  update app.glance_phone g set who = 'nobody:' || md5(g.token), start_token = null, client_session = null, checked_at = null
+   where g.who like 'client:%' and not exists (select 1 from app.client_session s where s.id = g.client_session and s.ended_at is null and s.expires_at > now() and s.last_seen_at > now() - interval '14 days');
+  delete from app.glance_phone where who like 'nobody:%' and activity_token is null;
+  return app.glance_due(p_limit);
+end $$;
+revoke all on function app.client_glance_phone(jsonb, uuid), app.client_glance_due(integer) from public, anon, authenticated;
+grant execute on function app.client_glance_phone(jsonb, uuid), app.client_glance_due(integer) to service_role;
 
--- The facts behind a client's widget and card: numbers, dates and ids, no words, no amounts. Null for a client who has no access or is signed in nowhere.
+-- The facts behind a client's widget and card: numbers, dates and ids, no words, no amounts. Null for a closed account.
 create function app.client_glance(p_client uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select case when exists (select 1 from app.client where id = p_client and closed_at is null) and app._client_signed_in(p_client) then jsonb_build_object(
+  select case when exists (select 1 from app.client where id = p_client and closed_at is null) then jsonb_build_object(
     -- a payment in progress: the rate is held until expires_at, or the transfer was seen and waits for the network.
     -- the oldest first: a second payment does not take the card of the first
     'paying', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'invoice', i.number, 'project_id', i.project_id, 'seen_at', t.seen_at, 'expires_at', q.expires_at) order by (q.status = 'seen') desc, q.created_at), '[]')
@@ -207,14 +222,5 @@ create function app.crypto_quote_glance() returns trigger language plpgsql secur
 begin perform app.glance_nudge('client:' || new.client_id); return null; end $$;
 revoke all on function app.crypto_quote_glance() from public, anon, authenticated;
 create trigger crypto_quote_glance after insert or update of status on app.crypto_quote for each row execute function app.crypto_quote_glance();
-
--- signed out everywhere, or the account deleted: no phone of that client is kept
-create function app.client_session_glance() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
-begin
-  if not app._client_signed_in(new.client_id) then delete from app.glance_phone where who = 'client:' || new.client_id; end if;
-  return null;
-end $$;
-revoke all on function app.client_session_glance() from public, anon, authenticated;
-create trigger client_session_glance after update of ended_at on app.client_session for each row when (new.ended_at is not null) execute function app.client_session_glance();
 
 update app.schema_marker set version = 91, applied_at = now();

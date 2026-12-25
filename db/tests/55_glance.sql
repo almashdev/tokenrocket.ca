@@ -19,12 +19,12 @@ select test.ok('no amount, name, title or coin is in what a phone is told', pg_t
 select test.ok('another client is told nothing of it', app.client_glance(test.id('gl-o'))::text !~ 'TR-9871');
 
 -- a phone, then a payment: the change makes the phone due at once
-select app.glance_phone_put(jsonb_build_object('who', 'client:' || test.id('gl-c'), 'token', 'glance-phone-token-000000001', 'platform', 'ios', 'app', '1.1.0', 'start', md5('gl')));
-select app.glance_due(100);
-select test.ok('a phone just looked at is not due', not exists (select 1 from jsonb_array_elements(app.glance_due(100)) x where x ->> 'token' = 'glance-phone-token-000000001'));
+select app.client_glance_phone(jsonb_build_object('who', 'client:' || test.id('gl-c'), 'token', 'glance-phone-token-000000001', 'platform', 'ios', 'app', '1.1.0', 'start', md5('gl')), :'s0');
+select app.client_glance_due(100);
+select test.ok('a phone just looked at is not due', not exists (select 1 from jsonb_array_elements(app.client_glance_due(100)) x where x ->> 'token' = 'glance-phone-token-000000001'));
 insert into app.crypto_quote (id, invoice_id, client_id, asset_code, wallet_id, address, currency, due_cents, rate, rate_source, amount_units, expires_at, watch_until)
   values (test.id('gl-q'), test.id('gl-inv'), test.id('gl-c'), 'usdc-base', test.id('gl-w'), '0x' || repeat('c', 40), 'usd', 1000, 1, 'fixed', 10000000, now() + interval '20 minutes', now() + interval '2 days');
-select test.ok('a held rate makes it due at once', exists (select 1 from jsonb_array_elements(app.glance_due(100)) x where x ->> 'token' = 'glance-phone-token-000000001'));
+select test.ok('a held rate makes it due at once', exists (select 1 from jsonb_array_elements(app.client_glance_due(100)) x where x ->> 'token' = 'glance-phone-token-000000001'));
 select test.eq('the held rate is the thing in progress', pg_temp.g() -> 'paying' -> 0 ->> 'id', test.id('gl-q')::text);
 select test.ok('and it was not seen on the network yet', pg_temp.g() -> 'paying' -> 0 ->> 'seen_at' is null);
 insert into app.crypto_transfer (chain, asset_code, tx_hash, to_address, amount_units, match, quote_id, at) select chain, code, '0x' || repeat('d', 64), '0x' || repeat('c', 40), 10000000, 'exact', test.id('gl-q'), now() from app.crypto_asset where code = 'usdc-base';
@@ -34,16 +34,21 @@ select test.eq('and its invoice no longer asks to be paid', pg_temp.g() -> 'invo
 update app.crypto_quote set status = 'paid', closed_at = now() where id = test.id('gl-q');
 select test.eq('credited: nothing is in progress', pg_temp.g() -> 'paying', '[]'::jsonb);
 
--- a sign-in nobody used for 14 days: the card and the widget stop, as the account does
-update app.client_session set last_seen_at = now() - interval '15 days' where client_id = test.id('gl-c');
-select test.ok('an idle sign-in is told nothing', pg_temp.g() is null);
-
--- signed out everywhere: the phone is forgotten; one of two sign-ins ended: it stays
+-- a phone whose own sign-in is over gets no card any more, whatever other devices the client has
 select app.client_session_start(test.id('gl-c')) as s1 \gset
-select app.client_session_start(test.id('gl-c')) as s2 \gset
-select app.client_session_end(:'s1');
-select test.eq('one sign-in left: the phone stays', (select count(*)::int from app.glance_phone where who = 'client:' || test.id('gl-c')), 1);
-select app.client_session_end_all(test.id('gl-c'));
-select test.eq('signed out everywhere: the phone is forgotten', (select count(*)::int from app.glance_phone where who = 'client:' || test.id('gl-c')), 0);
+create function pg_temp.phone() returns text language sql as $$ select split_part(who, ':', 1) || case when start_token is null then '' else ' can start' end from app.glance_phone where token = 'glance-phone-token-000000001' $$;
+select app.client_glance_due(100);
+select test.eq('signed in: the phone is the client''s', pg_temp.phone(), 'client can start');
+select app.glance_card_put(jsonb_build_object('who', 'client:' || test.id('gl-c'), 'token', 'glance-phone-token-000000001', 'key', 'payment:' || test.id('gl-q'), 'activity', 'act-1', 'live', md5('live')));
+select app.client_session_end(:'s0');
+select test.ok('signed out on this phone only: it is due at once, as nobody', exists (select 1 from jsonb_array_elements(app.client_glance_due(100)) x where x ->> 'token' = 'glance-phone-token-000000001' and x ->> 'who' like 'nobody:%' and x ->> 'activity' = md5('live')));
+select test.eq('and it can start no card', pg_temp.phone(), 'nobody');
+select app.glance_result(jsonb_build_array(jsonb_build_object('token', 'glance-phone-token-000000001', 'event', 'end', 'key', 'payment:' || test.id('gl-q'), 'outcome', 'sent')));
+select app.client_glance_due(100);
+select test.ok('its card taken away, the phone is forgotten', pg_temp.phone() is null);
+select app.client_glance_phone(jsonb_build_object('who', 'client:' || test.id('gl-c'), 'token', 'glance-phone-token-000000001', 'platform', 'ios', 'app', '1.1.0', 'start', md5('gl')), :'s1');
+update app.client_session set last_seen_at = now() - interval '15 days' where id = :'s1';
+select app.client_glance_due(100);
+select test.ok('14 days unused: forgotten too', pg_temp.phone() is null);
 update app.client set closed_at = now() where id = test.id('gl-c');
 select test.ok('a closed account is told nothing', pg_temp.g() is null);

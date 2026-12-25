@@ -101,6 +101,8 @@ function Main({ roles }: { roles: string[] }) {
 const onScreen = () => new Promise<void>((done) => {
   if (AppState.currentState === 'active') return done();
   const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); done(); } });
+  // it may have come to the front between the first look and the listener
+  if (AppState.currentState === 'active') { s.remove(); done(); }
 });
 
 function Root() {

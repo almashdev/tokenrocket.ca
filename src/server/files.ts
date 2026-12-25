@@ -1,5 +1,5 @@
 import 'server-only';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { safeKey, type Store } from '@almash/kit/storage';
 import { runPdfJobs, signedCopyHandler, type EsignDb } from '@almash/kit/esign';
@@ -21,10 +21,16 @@ class DiskStore implements Store {
   async get(key: string) {
     try { const p = join(this.root, safeKey(key)); return { body: new Uint8Array(await readFile(p)), contentType: (await readFile(`${p}.type`, 'utf8')).trim() }; } catch { return null; }
   }
+  /** Deletes what is in a folder and older than `ms`. */
+  async forgetOld(folder: string, ms: number) {
+    const dir = join(this.root, safeKey(folder));
+    for (const n of await readdir(dir).catch(() => [] as string[])) { const s = await stat(join(dir, n)).catch(() => null); if (s?.isFile() && Date.now() - s.mtimeMs > ms) await rm(join(dir, n), { force: true }); }
+  }
   async delete(key: string) { const p = join(this.root, safeKey(key)); await rm(p, { force: true }); await rm(`${p}.type`, { force: true }); }
 }
 
-let store: Store | null = null;
+let store: DiskStore | null = null;
+export const forgetOld = async (folder: string, ms: number): Promise<void> => { files(); await store?.forgetOld(folder, ms).catch(() => undefined); };
 export function files(): Store {
   if (store) return store;
   const dir = env.raw('LOCAL_FILES_DIR');

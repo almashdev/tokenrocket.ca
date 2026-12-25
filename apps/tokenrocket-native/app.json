@@ -3,7 +3,7 @@
     "name": "TokenRocket",
     "slug": "tokenrocket",
     "scheme": "tokenrocket",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "../tokenrocket/assets/icon-only.png",
     "userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "bundleIdentifier": "ca.tokenrocket.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": true,
       "associatedDomains": [
         "applinks:tokenrocket.ca"
@@ -65,7 +65,7 @@
     },
     "android": {
       "package": "ca.tokenrocket.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "../tokenrocket/assets/icon-foreground.png",
         "backgroundImage": "../tokenrocket/assets/icon-background.png"
@@ -302,6 +302,14 @@
           }
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TokenRocket reads a picture only when you choose one, for a problem report or your own page.",
+          "cameraPermission": "TokenRocket uses the camera only when you take a picture for a problem report or your own page.",
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       [
         "expo-local-authentication",
@@ -312,7 +320,7 @@
     ],
     "extra": {
       "apiBase": "https://tokenrocket.ca/api/m/v1",
-      "build": 1
+      "build": 2
     },
     "description": "Follow your TokenRocket project: proposals, milestones, invoices and messages.",
     "notification": {

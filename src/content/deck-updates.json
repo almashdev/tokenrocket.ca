@@ -1,5 +1,17 @@
 [
   {
+    "id": "r2-6",
+    "title": "Release 2.6: pictures sent while you work",
+    "date": "2026-12-25",
+    "summary": "Staff send several pictures at once from the phone app and carry on while they go.",
+    "points": [
+      "Bug reports in the phone app take up to 6 pictures at once. The report goes by itself when they have arrived.",
+      "The photo of a person's own page is saved in the background, on the website and in the app.",
+      "A picture sent twice after a lost connection is stored once.",
+      "The phone app needs a new store build (version 1.2.0): the photo picker is a new native part. The version on phones today keeps working."
+    ]
+  },
+  {
     "id": "r2-5",
     "title": "Release 2.5: a live map of visitors",
     "date": "2026-12-25",

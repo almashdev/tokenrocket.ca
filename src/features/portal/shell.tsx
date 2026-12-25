@@ -17,6 +17,7 @@ import { dailyFor, menuFor } from "./menu"
 import { NavState, PhoneBar, Sidebar } from "./nav"
 import { NAV_COOKIE, readOpen } from "./nav-state"
 import { BTN, BTN_QUIET } from "./ui"
+import { FileTray, SignOutForm } from "@/features/uploads/Uploads"
 import { AlertSound, MuteButton } from "@almash/kit/fx"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
 import { BugReportButton } from "@almash/kit/bug-report/button"
@@ -36,7 +37,7 @@ export async function PortalShell({ children, admin = false }: { children: React
   const brand = <Link href="/staff" className="inline-flex items-center min-h-11 font-sans font-bold text-white whitespace-nowrap">Token<span className="text-red-500">Rocket</span></Link>
   const person = (
     <div className="flex items-center justify-between gap-3 text-sm font-mono"><span className="min-w-0 break-words text-white/70">{me.name}<span className="block text-xs text-white/60">{me.role}{s.local ? ", local" : ""}</span></span>
-      <form method="post" action="/sso/logout"><button className="min-h-11 text-white/80 hover:text-white underline whitespace-nowrap">Sign out</button></form></div>)
+      <SignOutForm action="/sso/logout"><button className="min-h-11 text-white/80 hover:text-white underline whitespace-nowrap">Sign out</button></SignOutForm></div>)
   return (
     <NavState groups={menuFor(s.role)} saved={readOpen(jar.get(NAV_COOKIE)?.value)}>
       <div className="min-h-dvh lg:pl-60">
@@ -58,6 +59,7 @@ export async function PortalShell({ children, admin = false }: { children: React
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">
           <WhatsNew /><MuteButton /><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
         <Suspense fallback={null}><PageSeen seen={seeAlerts} unread={alerts.unread} /></Suspense>
+        <FileTray user={s.id} />
         <PhoneBar daily={dailyFor(s.role)} foot={person} />
         <Live topics={["leads", "todos", "alerts", "enquiries", "visitors", "activity", "projects", "proposals", "payments", "pages"]} />
       </div>

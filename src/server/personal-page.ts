@@ -7,6 +7,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { DOMAIN } from '@/lib/guest-host';
 import { freshSite } from '@/lib/site';
 import { files } from './files';
+import { once } from './uploads';
 
 // A person's own page (REQ-115): the public read, and the photo, one implementation for the website and the phone app.
 export type MyPage = PersonalPageMine & { domain_target: string };
@@ -23,7 +24,9 @@ export async function servePhoto(key: string | null | undefined, cache: string):
 }
 
 export const PHOTO_MAX = 5 * 1024 * 1024;
-type Saved = { ok: true } | { ok: false; message: string };
+type Saved = { ok: true } | { ok: false; message: string; status?: number };
+/** A photo sent in the background, with the key its device made: a retry after a lost answer changes nothing. */
+export const savePagePhotoOnce = (staff: string, file: unknown, key: string | null): Promise<Saved> => once(staff, 'page-photo', key, () => savePagePhoto(staff, file ?? undefined));
 /** The person's photo: a JPG or PNG by its bytes, made a 640 pixel square with nothing the camera wrote left in it. No file: the photo is removed. */
 export async function savePagePhoto(staff: string, file: unknown): Promise<Saved> {
   const door = <T>(call: string, name: string, p: Record<string, unknown> = {}) => rpc<T>('door', { p_staff: staff, p_aal: 'aal2', p_call: call, p_name: name, p });
@@ -50,5 +53,5 @@ export async function savePagePhoto(staff: string, file: unknown): Promise<Saved
     if (page.photo_key) await files().delete(page.photo_key).catch(() => undefined);
     freshSite();
     return { ok: true };
-  } catch (e) { return { ok: false, message: e instanceof DbError ? e.message : 'The photo could not be saved just now. Try again in a minute.' }; }
+  } catch (e) { return e instanceof DbError ? { ok: false, message: e.message } : { ok: false, status: 503, message: 'The photo could not be saved just now. Try again in a minute.' }; }
 }

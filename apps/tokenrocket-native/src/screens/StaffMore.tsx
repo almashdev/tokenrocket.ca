@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Field, H1, H2, Note, P, Reveal, Row, Screen, Skeleton } from '../ui';
 import { setToken, views } from '../session';
 import { go } from '../nav';
+import { dropFiles } from '../uploads';
 import { menuFor } from '../portals/staff-nav';
 import { sessionChanged } from '../staff-signin';
 import { StaffGate } from './StaffGate';
@@ -21,6 +22,7 @@ export function StaffMore() {
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   const signOut = async () => {
     setBusy(true);
+    await dropFiles();
     const r = await views.post('/auth/staff/sign-out');
     setBusy(false);
     if (!r.ok && r.code !== 'auth') return setMsg(r.error);

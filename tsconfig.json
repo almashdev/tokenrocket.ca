@@ -37,6 +37,7 @@
     "emails/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*.ts",
+    "apps/tokenrocket-native/scripts/sim/demo.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],

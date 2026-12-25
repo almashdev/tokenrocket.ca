@@ -72,7 +72,7 @@ const PLAIN: Record<string, Plain> = {
   "pages.on": { label: "Personal pages are on", help: "Off takes every personal page off the site at once." },
   "pages.items": { label: "Most services on a personal page", unit: "services", help: "A person with the full page has no limit." },
   "pages.blocked_words": { label: "Words a personal page may not use", help: "One per line." },
-  "pages.domain_target": { label: "Where a person's own domain points", help: "The server name for their DNS record. Leave it empty until the server is ready: own domains stay off." },
+  "pages.domain_target": { label: "Where a person's own domain points", help: "The server name for their DNS record. Leave it empty: the server's certificates must be set up for it first (docs/changes/0083), and own domains stay off until then." },
   "ledger.usd_cad": { label: "Canadian dollars for 1 US dollar", help: "For example 1.38. A payment in US dollars is not booked without it." },
   "ledger_on": { label: "Keep the books automatically", help: "Every payment and refund is booked as it happens." },
   "ledger_statement_on": { label: "Email the monthly statement", help: "To Finance and the Admins on the 1st." },

@@ -6,6 +6,7 @@
 - Enquiries: `app.page_lead` replaces the kit's `page_lead_new`. It checks the page and its limits, then calls `app.capture_enquiry`, so the email, countries, consent, emails and to-dos stay one rule. `capture_enquiry` gives the lead to the page's person, alerts and emails them, and starts no claim clock: such a lead never goes back to the pool by itself. A lead a colleague holds stays with the colleague.
 - The cookie `ak_page` (30 days, first party) holds the address of the page a visitor opened, so a later enquiry from any form reaches the same person. The privacy policy has a new version that names it.
 - No phone field anywhere, and no enquiry without an email.
+- An unanswered lead of someone who left goes back to the pool within a minute. An address that was live once stays with its person.
 - A suspended person's page is off at once; a page that is taken down answers 404.
 - Own domains (part of the full page) are off until `pages.domain_target` is filled in. Before that the server needs a DNS name that is not proxied and Caddy `on_demand_tls` with `ask` set to `/internal/tls-allowed`. This repository does not set those up.
 - Backward compatible: new tables, new functions and extra keys; the previous image runs on this schema.

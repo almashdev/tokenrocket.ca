@@ -45,7 +45,8 @@ export async function savePagePhoto(staff: string, file: unknown): Promise<Saved
       const put = await putChecked(files(), key, new Uint8Array(square), 'image/jpeg');
       if (!put.ok) return put;
     }
-    await door('staff_do', 'page_save', { handle: page.handle, name: page.name, headline: page.headline, bio: page.bio, items: page.items, photo_key: key });
+    try { await door('staff_do', 'page_photo', { photo_key: key }); }
+    catch (e) { if (key) await files().delete(key).catch(() => undefined); throw e; }
     if (page.photo_key) await files().delete(page.photo_key).catch(() => undefined);
     freshSite();
     return { ok: true };

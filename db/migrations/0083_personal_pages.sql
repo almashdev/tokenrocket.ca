@@ -98,6 +98,9 @@ create table app.personal_page (
   updated_at  timestamptz not null default now(),
   check ((custom_domain is null) = (domain_token is null))
 );
+-- An address that was ever live stays with its person: old visits and printed links never bring a colleague someone else's leads.
+create table app.page_handle (handle text primary key, subject uuid not null references app.staff (id) on delete cascade, at timestamptz not null default now());
+create index page_handle_subject on app.page_handle (subject);
 
 -- The stored photo a person may show: one the server put in their own folder, pages/<staff id>/.
 create function app.page_photo_ok(p_subject uuid, p_key text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$ select starts_with(p_key, 'pages/' || p_subject || '/') $$;
@@ -141,7 +144,7 @@ begin
   if not app.page_subject_ok(p_subject) then raise exception 'Personal pages are for Sales and administrators.' using errcode = '42501'; end if;
   if v_handle !~ '^[a-z0-9](-?[a-z0-9]){2,29}$' then raise exception 'Choose an address of 3 to 30 small letters, numbers and single dashes, like jordan-lee.' using errcode = 'P0001'; end if;
   if v_handle is distinct from g.handle then
-    if app.page_handle_reserved(v_handle) or exists (select 1 from app.personal_page where handle = v_handle) then raise exception 'That address is taken. Choose another.' using errcode = 'P0001'; end if;
+    if app.page_handle_reserved(v_handle) or exists (select 1 from app.personal_page where handle = v_handle) or exists (select 1 from app.page_handle where handle = v_handle and subject <> p_subject) then raise exception 'That address is taken. Choose another.' using errcode = 'P0001'; end if;
     if g.status = 'live' then raise exception 'Unpublish the page before you change its address: people use the old one.' using errcode = 'P0001'; end if;
     perform app.page_text(replace(v_handle, '-', ' '), 'Address', 60);
   end if;
@@ -160,6 +163,15 @@ exception
   when unique_violation then raise exception 'That address is taken. Choose another.' using errcode = 'P0001';
   when check_violation then raise exception 'Upload the photo again as a JPG or PNG.' using errcode = 'P0001';
 end $$;
+-- Only the photo: p ->> 'photo_key' is the stored file, null takes the photo away (which always works).
+create function app.page_photo(p_subject uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if not app.page_photo_ok(p_subject, p ->> 'photo_key') then raise exception 'Upload the photo again as a JPG or PNG.' using errcode = 'P0001'; end if;
+  update app.personal_page set photo_key = p ->> 'photo_key', updated_at = now() where subject = p_subject;
+  if not found then raise exception 'Save your page first.' using errcode = 'P0001'; end if;
+  perform app.live_bump(array['pages']);
+  return app.page_get(p_subject);
+end $$;
 create function app.page_publish(p_subject uuid, p_live boolean) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare g app.personal_page;
 begin
@@ -167,6 +179,7 @@ begin
   if g.id is null then raise exception 'Save your page first.' using errcode = 'P0001'; end if;
   if p_live and g.taken_down_at is not null then raise exception 'Your page was taken down: %', coalesce(g.taken_down_reason, 'write to us and we will look at it.') using errcode = 'P0001'; end if;
   if p_live and not app.page_subject_ok(p_subject) then raise exception 'Personal pages are for Sales and administrators.' using errcode = '42501'; end if;
+  if p_live then insert into app.page_handle (handle, subject) values (g.handle, p_subject) on conflict (handle) do nothing; end if;
   update app.personal_page set status = case when p_live then 'live' else 'draft' end, updated_at = now() where id = g.id;
   perform app.live_bump(array['pages']);
   return app.page_get(p_subject);
@@ -186,7 +199,7 @@ begin
 end $$;
 create function app.page_list() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object('rows', coalesce(jsonb_agg(jsonb_build_object('subject', q.subject, 'handle', q.handle, 'name', q.name, 'staff', s.name, 'live', app.page_is_live(q), 'taken_down', q.taken_down_at is not null, 'reason', q.taken_down_reason,
-      'domain', q.custom_domain, 'domain_live', app.page_domain_live(q), 'full', app.plan_of(q.subject) ->> 'key' = 'full', 'until', u.period_end, 'leads', (select count(*) from app.lead l where l.source = 'page:' || q.handle), 'updated_at', q.updated_at) order by q.created_at desc), '[]'::jsonb))
+      'domain', q.custom_domain, 'domain_live', app.page_domain_live(q), 'full', app.plan_of(q.subject) ->> 'key' = 'full', 'until', u.period_end, 'leads', (select count(*) from app.lead l where l.source in (select 'page:' || h.handle from app.page_handle h where h.subject = q.subject)), 'updated_at', q.updated_at) order by q.created_at desc), '[]'::jsonb))
     from app.personal_page q join app.staff s on s.id = q.subject left join app.plan_subscription u on u.subject = q.subject and u.status = 'active' $$;
 
 -- The live page of a handle, or of a host that is somebody's own domain. Null: answer 404.
@@ -218,6 +231,10 @@ begin
   update app.enquiry set assignee_id = p_owner, updated_at = now() where lead_id = p_lead and assignee_id is null;
   update app.todo set assignee_id = p_owner where subject = 'lead_reply:' || p_lead and done_at is null;
 end $$;
+-- The person left before the first answer: the lead goes to the pool, so nobody waits for someone who is gone.
+select pg_temp.patch_fn('app.tick_minute()'::regprocedure, $o$and claimed_at <= now() - make_interval(mins => app.setting_int('leads.claim_minutes', 60)) loop$o$,
+  $n$and (claimed_at <= now() - make_interval(mins => app.setting_int('leads.claim_minutes', 60))
+                 or not exists (select 1 from app.staff who where who.id = app.lead.owner_id and who.active)) loop$n$);
 -- p ->> 'page' is set by the server only: the page whose form was sent, or the page that sent this visitor (the cookie ak_page).
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, $o$  v_country text := upper($o$, $n$  v_page jsonb := app.page_ref(p ->> 'page');
   v_country text := upper($n$);
@@ -276,6 +293,7 @@ end $$;
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'admin_read:clients' then return app.admin_clients(p);$o$,
   $n$    when 'staff_read:my_page' then perform app.need_role('admin', 'sales'); return app.page_get(p_staff);
     when 'staff_do:page_save' then return app.page_save(p_staff, p);
+    when 'staff_do:page_photo' then perform app.need_role('admin', 'sales'); return app.page_photo(p_staff, p);
     when 'staff_do:page_publish' then return app.page_publish(p_staff, coalesce(p ->> 'live', '') = 'on');
     when 'staff_do:page_domain' then return app.page_domain_set(p_staff, p ->> 'domain');
     when 'admin_read:pages' then return app.page_list();
@@ -284,8 +302,9 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
     when 'admin_do:plan_grant_end' then return app.plan_grant_end(p_staff, p);
     when 'admin_read:clients' then return app.admin_clients(p);$n$);
 alter table app.personal_page enable row level security;
+alter table app.page_handle enable row level security;
 alter table app.plan_subscription enable row level security;
-revoke all on app.personal_page, app.plan_subscription from public, anon, authenticated, service_role;
+revoke all on app.personal_page, app.page_handle, app.plan_subscription from public, anon, authenticated, service_role;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, p.proname in ('page_public', 'page_host_allowed', 'page_lead', 'page_domains_due', 'page_domain_result') as open from pg_proc p where p.pronamespace = 'app'::regnamespace
            and (p.proname ~ '^page_' or p.proname in ('plan_config', 'plan_of', 'plan_allows', 'plan_limit', 'plan_need_admin', 'plan_grant', 'plan_grant_end')) loop

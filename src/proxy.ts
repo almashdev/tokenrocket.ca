@@ -3,7 +3,6 @@ import { applySecurity, createShield, crossSiteRefusal, crossSiteWriteRefused, D
 import { CHECK_EVERY_S, applyCheck, clearCookieHeader, cookieName, open, seal, setCookieHeader, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
 import { mustNotIndex } from '@almash/kit/seo';
-import { HANDLE_RE, pageRefCookie } from '@almash/kit/personal-page/model';
 import { env } from '@/lib/env';
 import { guestHost, guestRoute } from '@/lib/guest-host';
 import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
@@ -80,9 +79,6 @@ export async function proxy(req: NextRequest): Promise<Response> {
   res.headers.set('x-almash-schema', SCHEMA_MARKER);
   if (mustNotIndex(path, PRIVATE) || process.env.APP_ENV === 'staging') res.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (setCookie) res.headers.append('set-cookie', setCookie);
-  // whose page brought this visitor: a later form goes to the same person (src/server/capture.ts)
-  const person = req.method === 'GET' ? /^\/p\/([^/]+)$/.exec(path)?.[1] : undefined;
-  if (person && HANDLE_RE.test(person)) res.headers.append('set-cookie', pageRefCookie(person));
   return res;
 }
 

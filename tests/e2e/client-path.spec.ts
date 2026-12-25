@@ -149,7 +149,7 @@ test('weekly results: written, published, read, corrected; then a case study the
 });
 
 test('the Almash login opens the account of the proven address, and nobody else\'s', async ({ page }) => {
-  const key = `7${test.info().project.name.replace(/\D/g, '').slice(0, 4)}`, pj = project(key, 'live');
+  const key = `6${test.info().project.name.replace(/\D/g, '').slice(0, 4)}`, pj = project(key, 'live');
   const holder = (email: string) => fetch(`http://127.0.0.1:${CONTROL_PORT}/customer/${encodeURIComponent(email)}`, { method: 'POST' });
   await page.goto('/account/almash/callback?code=x&state=y');
   await expect(page.getByText('That sign-in took too long or was started in another browser.')).toBeVisible();

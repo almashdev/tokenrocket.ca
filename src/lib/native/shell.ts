@@ -8,5 +8,6 @@ const shell = nativeShell({ uaName: 'TokenRocketApp', appId: 'ca.tokenrocket.app
   excludePaths: ['/account/documents/*', '/account/invoices/*', '/account/projects/*/wallet', '/account/projects/*/calendar', '/investor/file/*', '/investor/documents/*', '/investor/send-link', '/investor/sign-out',
     '/staff/invoices/*', '/staff/documents/*', '/staff/payments/export', '/staff/accounting/export', '/staff/bug-reports/shot', '/admin/company-documents/file', '/admin/investors/version/*',
     // a referral link counts the visit on the website, and the website's own Search Console connect finishes there
-    '/r/*', '/admin/seo/connect', '/admin/seo/callback', '/robots.txt', '/indexnow.txt', '/healthz'] });
+    // and the Almash login ends in the browser that started it
+    '/r/*', '/account/almash/*', '/admin/seo/connect', '/admin/seo/callback', '/robots.txt', '/indexnow.txt', '/healthz'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

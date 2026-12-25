@@ -85,11 +85,25 @@ select test.ok('the Admin''s list says so', (select (x ->> 'full')::boolean and 
 select pg_temp.door(:'adm', 'admin_do', 'plan_grant_end', jsonb_build_object('subject', :'sal'));
 select test.ok('the Admin ends it', (app.page_public('{"handle":"sam-example"}') ->> 'badge')::boolean);
 
+-- the photo alone: it can always be changed or taken away, whatever the rest of the page holds
+update app.setting set value = 'false' where key = 'pages.on';
+select test.ok('the photo comes off while pages are switched off', pg_temp.door(:'sal', 'staff_do', 'page_photo', '{"photo_key":null}') #>> '{page,photo_key}' is null);
+update app.setting set value = 'true' where key = 'pages.on';
+select test.throws('never a photo from another folder', format($$select pg_temp.door(%L, 'staff_do', 'page_photo', '{"photo_key":"pages/%s/a.jpg"}')$$, :'sal', :'sal2'), '%Upload the photo again%');
+-- an address that was live stays with its person
+select pg_temp.door(:'sal', 'staff_do', 'page_publish', '{"live":"off"}');
+select pg_temp.door(:'sal', 'staff_do', 'page_save', pg_temp.pg('{"handle":"sam-new","items":["community-growth"]}'));
+select test.throws('a colleague never gets an address that was live', format($$select pg_temp.door(%L, 'staff_do', 'page_save', pg_temp.pg())$$, :'sal2'), '%address is taken%');
+select pg_temp.door(:'sal', 'staff_do', 'page_save', pg_temp.pg('{"items":["community-growth"]}'));
+select pg_temp.door(:'sal', 'staff_do', 'page_publish', '{"live":"on"}');
+
 -- off at once: suspended, another role, taken down, switched off
 update app.staff set active = false where id = :'sal';
 select test.ok('a suspended person''s page is off at once', app.page_public('{"handle":"sam-example"}') is null and app.site_public() -> 'team' = '[]' and app.page_lead(pg_temp.ask('pp7@example.test'), 'k-pp7', 'CA') ->> 'code' = 'gone');
 select app.capture_enquiry(pg_temp.ask('pp8@example.test'), 'k-pp8', 'CA') ->> 'lead_id' as old \gset
 select test.eq('and an old visit gives them no lead', (select source from app.lead where id = :'old' and owner_id is null), 'website');
+select app.tick_minute();
+select test.ok('an unanswered lead of someone who left goes back to the pool', (select owner_id is null from app.lead where id = :'later'));
 update app.staff set active = true, role = 'delivery' where id = :'sal';
 select test.ok('so is the page of a person who left Sales', app.page_public('{"handle":"sam-example"}') is null);
 update app.staff set role = 'sales' where id = :'sal';

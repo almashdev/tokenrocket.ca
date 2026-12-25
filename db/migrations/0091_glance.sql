@@ -1,4 +1,4 @@
--- 0091 widgets, the Lock Screen card and the Dynamic Island (almash REQ-120, REQ-044). From kit sql/glance.sql.tmpl (0.66.0); the server role
+-- 0091 widgets, the Lock Screen card and the Dynamic Island (almash REQ-120, REQ-044). From kit sql/glance.sql.tmpl (0.70.0); the server role
 -- gets no table right here, as on every other table. Then this business's own part: what a client's phone shows, a nudge when a
 -- payment changes, and a client whose last sign-in ended leaves no phone behind.
 
@@ -87,6 +87,8 @@ begin
     -- the app hands the start token over when Apple gives it, which is not at every open
     start_token = case when v_draws then coalesce(excluded.start_token, t.start_token) end
   returning * into g;
+  -- ten phones a person, the ones opened last: nobody can fill the tick with phones
+  delete from app.glance_phone where token in (select token from app.glance_phone where who = v_who and token <> v_token order by opened_at desc, token offset 9);
   if g.activity_at < now() - interval '8 hours' then perform app.glance_over(v_token, 'eight_hours'); g.key := null; end if;
   return jsonb_build_object('showing', g.key, 'seen', (select coalesce(jsonb_agg(c.key order by c.given_at), '[]'::jsonb) from app.glance_card c where c.token = v_token));
 end $$;

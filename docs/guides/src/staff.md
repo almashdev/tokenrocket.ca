@@ -114,6 +114,7 @@ Won or lost | The client said yes or no.
 | **Claim this lead** is refused | Someone claimed it first. Pick another lead from the pool. |
 | A lead in the list says Closed | It was won, lost or marked as spam. An Admin can open it again. |
 | A client asks what their token will be worth | Say we never predict prices, listings or returns, and talk about the work we deliver. |
+| A line says the site was just updated | Copy what you are typing, then press **Refresh**. |
 | A page shows an error | Reload the page once. If it stays, press **Report a bug** at the end of the page. |
 
 ## Write and send a proposal {#proposals}

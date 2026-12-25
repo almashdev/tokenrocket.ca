@@ -17,7 +17,7 @@ export function CtaBand({ title = "Ready to plan your launch?", text = "Tell us 
   return (
     <aside className="s-band" aria-label="Start a project">
       <div className="space-y-1"><p className="text-xl font-sans font-bold text-white">{title}</p><p className="text-sm text-white/70 font-mono leading-relaxed">{text}</p></div>
-      <CtaLink href={href} className="shrink-0">Start a Project</CtaLink>
+      <CtaLink href={href}>Start a Project</CtaLink>
     </aside>
   )
 }

@@ -9,7 +9,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "A client gets reminders for an unpaid deposit once the statement of work is signed.",
       "Leads: a won, lost or spam lead says Closed, and an Admin can open it again. Merging a lead a colleague holds needs them or an Admin.",
       "The guide has a chapter on playbooks and planning tools, and the academy has nine new lessons. Sections you passed stay passed.",
-      "Admin home lists what is still to set up."
+      "Admin home lists what is still to set up.",
+      "After an update a line with a Refresh button shows. The page no longer reloads while you work."
     ] },
   { release: "p2026-12-24", date: "2026-12-24", summary: "The menu is grouped, and Today shows what needs you first.",
     items: [

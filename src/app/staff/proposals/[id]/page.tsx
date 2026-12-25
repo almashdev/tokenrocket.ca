@@ -4,7 +4,7 @@ import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, wh
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { saveProposal, sendProposal } from "@/server/actions/projects"
-import { door } from "@/server/staff-session"
+import { doorRecord } from "@/server/staff-session"
 
 interface Item { id: string; service_slug: string | null; kind: string; name: string; detail: string | null; usd_cents: number | null; cad_cents: number | null; weeks: number | null }
 interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
@@ -12,7 +12,7 @@ interface Prop { id: string; status: string; version: number; currency: string; 
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
 interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: Item[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
-const read = cache((id: string) => door<Ed>("staff_read", "proposal_editor", { enquiry_id: id }))
+const read = cache((id: string) => doorRecord<Ed>("proposal_editor", "enquiry_id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const e = await read((await params).id).catch(() => null)
   return { title: e ? `Proposal for ${e.enquiry.project_name}` : "Proposal" }

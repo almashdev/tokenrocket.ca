@@ -162,13 +162,13 @@ staff('/staff/projects', async (c) => {
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
   return V.projects(await read(c, 'projects', { ...q, limit: 200 }), q);
 });
-staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }), me(c).role), {
+staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role), {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'),
   invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), project_message: act('project_message'), file: staffFile,
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });
 staff('/staff/data-checks', async (c) => V.dataChecks(await read(c, 'data_checks')), { data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind') });
-staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }), id); }, {
+staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404), id); }, {
   // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls
   save: act('proposal_save', { params: (c) => V.proposalParams(uuid(c), c.body) }),
   send: async (c) => {

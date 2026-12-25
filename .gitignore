@@ -36,3 +36,6 @@ playwright-report/
 /.data/
 /reports/
 packages/
+
+# the live map's files, copied from the kit at build
+/public/live-map/

@@ -22,7 +22,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Enquiries** | Everyone | Each project enquiry and its status |
 | **Lead origins** | Admin, Sales | Where leads came from, and two leads to merge |
 | **Live chat** | Admin, Sales | Conversations with visitors on the site |
-| **Visitors** | Sales | Who is on the site now, the live map and Lens (clicks, replays, heat maps, the Watch page) |
+| **Visitors** | Sales | The live map: who is on the site now, today and in the last 7 days, with leads and projects. Under it each visit, and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
 | **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
@@ -101,7 +101,7 @@ Won or lost | The client said yes or no.
 ## Alerts and quiet hours {#alerts}
 > blurb: Know what changed, rest when you are off.
 
-1. Open **Alerts**. **Mark all read** clears the list.
+1. Open **Alerts**. An alert also counts as read once you open it, or the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody and come back when the visitor writes again. A To do counts until it is done. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
 3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts, and says how many are late. On an iPhone, hold the widget, press Edit Widget and pick one part of your list under Show, such as **Waiting replies** or **Tasks**. A long press on the app's icon opens your main pages.
 4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. Your reports and where they stand are under **Bug reports**.
@@ -243,6 +243,7 @@ Won or lost | The client said yes or no.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
+6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
 

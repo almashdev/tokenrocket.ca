@@ -7,6 +7,7 @@ import { appExchange, appStart } from './almash-login';
 import { kickEmail } from './email-pipeline';
 import { clientOfToken, endClientToken, newClientToken } from './client-session';
 import { countryOf, rateKey } from './request';
+import { alertSeen } from './alert-seen';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
 import { glanceCard, glancePhone } from './glance';
@@ -65,7 +66,11 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       }
       const act = ctx.query.get('act');
       if (act && vp[1] === 'POST') { const fn = hit.def.acts?.[act]; if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400); data = await fn(ctx); }
-      else if (vp[1] === 'GET') data = tidyDoc(await hit.def.get(ctx), { dates: hit.def.auth !== 'public' && hit.def.auth !== 'client' });
+      else if (vp[1] === 'GET') {
+        // the page a staff member opened in the app reads the alerts that point at it, as on the website
+        if (ctx.staff) await alertSeen(ctx.staff.id, [], (vp[2] ?? '/') + new URL(req.url).search);
+        data = tidyDoc(await hit.def.get(ctx), { dates: hit.def.auth !== 'public' && hit.def.auth !== 'client' });
+      }
       else throw new ApiRefusal('bad_request', 'Unknown action.', 400);
     } else {
     const proj = /^(GET|POST) \/projects\/([0-9a-f-]{36})$/.exec(route);

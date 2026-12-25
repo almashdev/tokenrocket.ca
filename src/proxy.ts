@@ -82,4 +82,4 @@ export async function proxy(req: NextRequest): Promise<Response> {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|images/|icon.svg|apple-icon.png|icon-).*)'] };
+export const config = { matcher: ['/((?!_next/static|images/|live-map/|icon.svg|apple-icon.png|icon-).*)'] };

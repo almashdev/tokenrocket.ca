@@ -13,9 +13,9 @@ test('live chat: a visitor asks for a person, staff see it, take it and answer',
 
   const ctx = await browser.newContext();
   const staff = await ctx.newPage();
-  // the first visit after a release opens What's new over the page, sooner or later than the click below: close it when it shows
-  await staff.addLocatorHandler(staff.getByTestId('whats-new'), async () => { await staff.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await staff.getByTestId('whats-new-dismiss').click(); });
   await signIn(staff, 'sales');
+  // signIn closes What's new itself; the handler is for one that opens later, and comes after it so the two never both click the same button
+  await staff.addLocatorHandler(staff.getByTestId('whats-new'), async () => { await staff.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await staff.getByTestId('whats-new-dismiss').click(); });
   await staff.goto('/staff/chat');
   await staff.getByRole('button', { name: /Waiting for a person/ }).first().click();
   await staff.getByRole('button', { name: 'Take this chat' }).dispatchEvent('click'); // the thread re-renders as it polls, so the button never counts as stable

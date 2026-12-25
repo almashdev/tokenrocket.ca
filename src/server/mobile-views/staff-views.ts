@@ -368,7 +368,7 @@ export function moneyDesk(r: Money): ViewDoc {
   return doc('Money', '/staff/money', [
     ...tiles([['Invoices open', r.open_invoices, '/staff/payments'], ['Overdue', r.overdue_invoices, '/staff/payments'], ['Refunds to decide', r.refunds_waiting, '/staff/approvals'], ['Refunds to send', r.refunds_approved, '/staff/payments'], ['Transfers to match', r.transfers_to_match, '/staff/payments']]),
     section('Received', [list(r.received.map((x) => ({ id: x.currency, title: x.currency.toUpperCase(), detail: `This month ${money(x.month_cents ?? 0, x.currency)}`, trailing: `This year ${money(x.year_cents ?? 0, x.currency)}` })), 'No payment has come in yet.')]),
-    section('Owed, by age', [list(r.aging.map((x, i) => ({ id: String(i), title: `${x.currency.toUpperCase()}, ${x.bucket}`, detail: `${x.count} invoices`, trailing: money(x.cents, x.currency) })), 'Nothing is owed.')]),
+    section('Owed, by age', [list(r.aging.map((x, i) => ({ id: String(i), title: `${x.currency.toUpperCase()}, ${x.bucket}`, detail: x.count === 1 ? '1 invoice' : `${x.count} invoices`, trailing: money(x.cents, x.currency) })), 'Nothing is owed.')]),
     { t: 'quiet', text: `Books closed through ${r.last_close ?? 'no month yet'}. Open Accounting to close a month and match the ledger to the payments.` }, go('Open Accounting', '/staff/accounting')
   ]);
 }

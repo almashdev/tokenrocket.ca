@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { chromium } from '@playwright/test';
 
 process.env.KEEP_DB = '1';
-const { default: start, CONTROL_PORT } = await import('../../../../tests/e2e/stack.ts');
+const { default: start, CONTROL_PORT, STAFF_ID } = await import('../../../../tests/e2e/stack.ts');
 await start();
 const API = `http://127.0.0.1:${process.env.WEB_PORT ?? '3105'}/api/m/v1`;
 const sql = (q: string) => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
@@ -58,8 +58,10 @@ const people: Record<string, { token: string | null; pages: string[] }> = {
 };
 await browser.close();
 let now = 'visitor';
-createServer((req, res) => {
+createServer(async (req, res) => {
   const u = new URL(req.url ?? '/', 'http://x'), who = u.searchParams.get('who');
+  // the hub is asked again during a long tour: it answers with the role of the person on the screen
+  if (who && who in STAFF_ID) await fetch(`http://127.0.0.1:${CONTROL_PORT}/role/${who}`, { method: 'POST' });
   const out = u.pathname === '/__people' ? Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.pages])) : u.pathname !== '/__person' || (who && !people[who]) ? null : { token: people[now = who ?? now]!.token };
   res.writeHead(out ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(3403, '127.0.0.1', () => console.log('ready'));

@@ -12,7 +12,7 @@ export const VOCAB: Vocab = {
     client: 'Your projects', staff: 'Today', investor: 'Investor room',
     confirming: 'Confirming', payment: 'Payment {ref}', confirmingNow: 'Payment confirming', network: '{ref}, on the network',
     held: 'Rate held', send: 'Send your payment', until: 'Rate held for invoice {ref}', ended: 'Rate ended',
-    pay: 'Pay {ref}', due: 'Due', late: 'Late', answer: 'Approve the work', project: 'Project {ref}', sign: 'Sign to start', proposal: 'Read your proposal', open: 'Open until',
+    pay: 'Pay invoice {ref}', due: 'Due', late: 'Late', answer: 'Approve the work', project: 'Project {ref}', sign: 'Sign to start', proposal: 'Read your proposal', open: 'Open until',
     waits: 'thing waits for you', wait: 'things wait for you', next: 'Next milestone', clear: 'All clear', nothing: 'Nothing waits for you',
     start: 'Start', begin: 'Tell us about your project', docs: 'Documents and updates', ready: 'Open', count: '{n} {item}', lateCount: '{n} late',
     replies: 'Waiting replies', tasks: 'Tasks', money: 'Money', milestones: 'Milestones', invoices: 'Invoices', dates: 'Next milestone'

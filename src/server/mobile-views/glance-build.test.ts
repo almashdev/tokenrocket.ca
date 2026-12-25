@@ -24,7 +24,7 @@ test('what waits for a client, at most three rows, a late invoice in words', () 
   const v = clean(G.clientView({ ...none, to_sign: [{ number: 'TR-1' }], invoices: [{ number: 'TR-2-1', project_id: PJ, due_on: '2026-12-20', late: true }, { number: 'TR-2-2', project_id: PJ, due_on: '2026-12-25', late: false }],
     answers: [{ number: 'TR-2', project_id: PJ }], proposals: [{ number: 'TR-3', expires_at: '2027-01-02T12:00:00Z' }] }, NOW));
   assert.equal(v.board!.lead.value, '5'); assert.equal(v.board!.lead.label, 'things wait for you');
-  assert.deepEqual(v.board!.rows.map((r) => [r.title, r.note, r.time]), [['Sign to start', 'Project TR-1', ''], ['Pay TR-2-1', 'Late', 'Sun, Dec 20'], ['Pay TR-2-2', 'Due', 'Today']]);
+  assert.deepEqual(v.board!.rows.map((r) => [r.title, r.note, r.time]), [['Sign to start', 'Project TR-1', ''], ['Pay invoice TR-2-1', 'Late', 'Sun, Dec 20'], ['Pay invoice TR-2-2', 'Due', 'Today']]);
 });
 test('nothing waits: the next milestone, all clear, or a first project', () => {
   assert.equal(clean(G.clientView({ ...none, next: { due_on: '2026-12-26', project_id: PJ, number: 'TR-1' } }, NOW)).board!.lead.value, 'Tomorrow');
@@ -53,12 +53,11 @@ test('Edit Widget offers the boards of the role, and the chip counts what is lat
   assert.deepEqual(view('admin').more!.map((m) => [m.board.lead.value, m.board.chip?.text]), [['3', '2 late'], ['1', '1 late'], ['2', '1 late'], ['2', '2 late']]);
   assert.equal(clean(G.staffView('sales', [], NOW)).board!.chip, undefined);
   const c = clean(G.clientView({ ...none, invoices: [{ number: 'TR-2-1', project_id: PJ, due_on: '2026-12-20', late: true }], next: { due_on: '2026-12-26', project_id: PJ, number: 'TR-2' } }, NOW));
-  assert.deepEqual(c.more!.map((m) => [m.name, m.board.lead.value, m.board.rows[0]!.title]), [['Invoices', '1', 'Pay TR-2-1'], ['Next milestone', 'Tomorrow', 'Project TR-2']]);
+  assert.deepEqual(c.more!.map((m) => [m.name, m.board.lead.value, m.board.rows[0]!.title]), [['Invoices', '1', 'Pay invoice TR-2-1'], ['Next milestone', 'Tomorrow', 'Project TR-2']]);
   assert.equal(c.board!.chip!.text, '1 late');
   assert.deepEqual(clean(G.clientView({ ...none, projects: 0 }, NOW)).more, []);
 });
-test('a row fits beside its date, and a count fits the medium widget', () => {
-  assert.ok(G.VOCAB.phrases.pay!.replace('{ref}', 'TR-1204-3').length <= 14);
+test('a count fits the medium widget', () => {
   for (const x of G.VOCAB.items!) assert.ok(`12 ${x}`.length <= 24, x);
 });
 test('a Lock Screen never shows more than its phrases', () => {

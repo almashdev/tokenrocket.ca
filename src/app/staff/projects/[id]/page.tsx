@@ -5,7 +5,7 @@ import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
-import { door, requireStaff } from "@/server/staff-session"
+import { doorRecord, requireStaff } from "@/server/staff-session"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
 
 interface Pj {
@@ -26,7 +26,7 @@ interface Pj {
   notices: Array<{ code: string; at: string; audience: string }>
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
-const read = cache((id: string) => door<Pj>("staff_read", "project", { id }))
+const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const p = await read((await params).id).catch(() => null)
   return { title: p ? `${p.number} ${p.project_name}` : "Project" }

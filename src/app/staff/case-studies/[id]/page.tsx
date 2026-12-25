@@ -5,14 +5,14 @@ import { figureText, sourceText } from "@/features/account/reports"
 import { Badge, BTN, BTN_QUIET, Card, Do, Notice, Table } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { publishCase } from "@/server/actions/case-studies"
-import { door } from "@/server/staff-session"
+import { doorRecord } from "@/server/staff-session"
 
 export const metadata = { title: "Case study" }
 
 // One case study: its text and figures while it is ours to change, the approved text after that.
 export default async function StaffCaseStudy({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
-  const c = await door<StaffCase>("staff_read", "case_study", { id })
+  const c = await doorRecord<StaffCase>("case_study", "id", id)
   const back = `/staff/case-studies/${id}`, edit = !["sent", "published"].includes(c.status), st = CASE_STATUS[c.status]
   return (<>
     <p className="text-sm font-mono text-white/50"><Link href="/staff/case-studies" className="underline">Case studies</Link> / <Link href={`/staff/projects/${c.project_id}`} className="underline">{c.number}</Link></p>

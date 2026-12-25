@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { CHECK_EVERY_S, HUB_GRACE_S, cookieName, open, type StaffSession } from '@almash/kit/sso';
 import { clearSharedReads } from '@almash/kit/db';
 import { SLUG } from '@/lib/schema-marker';
@@ -41,6 +41,12 @@ export async function door<T = Record<string, unknown>>(call: 'staff_read' | 'st
   const r = await rpc<T>('door', { p_staff: s.id, p_aal: s.aal, p_call: call, p_name: name, p: params });
   if (call.endsWith('_do')) clearSharedReads();   // what a save changed is read again by the next visitor
   return r;
+}
+/** One record of a page. A link to a record that is gone, or was mistyped, is a page that does not exist: not a crash of ours. */
+export async function doorRecord<T>(name: string, key: string, id: string): Promise<T> {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
+  const r = await door<T | null>('staff_read', name, { [key]: id }).catch((e: unknown) => { if (e instanceof DbError && e.message.endsWith('was not found.')) return null; throw e; });
+  return r ?? notFound();
 }
 export async function doorAction(call: 'staff_do' | 'admin_do', name: string, params: Record<string, unknown>): Promise<{ ok: true } | { ok: false; message: string }> {
   try { await door(call, name, params); return { ok: true }; }

@@ -6,3 +6,5 @@ b586c0621b52383240b7e381998ded99943e81e0:packages/kit/src/payments/adapter.test.
 b586c0621b52383240b7e381998ded99943e81e0:packages/kit/src/payments/adapter.test.ts:generic-api-key:87
 b586c0621b52383240b7e381998ded99943e81e0:packages/kit/src/payments/adapter.test.ts:stripe-access-token:77
 b586c0621b52383240b7e381998ded99943e81e0:packages/kit/src/payments/adapter.test.ts:stripe-access-token:89
+# A made-up value in the test that proves such a value is removed (checked by hand, 2026-12-25).
+0982a2f5d6851d4d3bbd4d1ec39ed08028172599:db/tests/51_role_agents.sql:generic-api-key:298

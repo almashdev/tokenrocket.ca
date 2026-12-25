@@ -6,7 +6,7 @@ import { ReportForm } from "@/features/reports/ReportForm"
 import type { FigureRow } from "@/features/reports/rows"
 import { torontoToday } from "@/lib/dates"
 import { longDate } from "@/lib/money"
-import { door } from "@/server/staff-session"
+import { doorRecord } from "@/server/staff-session"
 
 export const metadata = { title: "Project results reports" }
 
@@ -16,7 +16,7 @@ const rowsOf = (r: Report): FigureRow[] => r.figures.map((f) => ({ id: f.id, lab
 // One project's weekly results reports: write this week's, publish it, and correct an old one with a note the client sees.
 export default async function ProjectReportsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
-  const d = await door<StaffReports>("staff_read", "project_reports", { project_id: id })
+  const d = await doorRecord<StaffReports>("project_reports", "project_id", id)
   const back = `/staff/projects/${id}/reports`, published = d.reports.filter((r) => r.status === "published"), drafts = d.reports.filter((r) => r.status === "draft")
   const last = d.reports[0], open = ["deposit_paid", "live", "delivered"].includes(d.project.status)
   const carried: FigureRow[] = (last?.figures ?? []).map((f) => ({ label: f.label, value: "", unit: f.unit, source: f.source_url ?? f.source_note ?? "", carried: true }))

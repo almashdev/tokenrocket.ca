@@ -1,11 +1,11 @@
 # TokenRocket go-live
 
-What is left between this code and an open site (Dec 24, 2026, schema 0076). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` still has to join the Almash Cloudflare account.
+What is left between this code and an open site (Dec 24, 2026, schema 0084). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` still has to join the Almash Cloudflare account.
 
 ## Order
 
 1. Owner: the domain (OWNER_STEPS 1).
-2. Claude: DNS records, SSL Full (strict), Turnstile widget and keys, the SES identity with DKIM, SPF, DMARC and its bounce topic, email aliases for the desks, all named in `.env.example`.
+2. Claude: take the three temporary `tls internal` lines out of `infra/site.caddy` (Cloudflare's Full (strict) refuses that certificate), DNS records, SSL Full (strict), Turnstile widget and keys, the SES identity with DKIM, SPF, DMARC and its bounce topic, email aliases for the desks, all named in `.env.example`.
 3. Claude: run the deploy (GitHub Actions, `ci`, Run workflow, deploy). It stops by itself when the checks fail or the database is older than the code (`/api/health` compares both).
 4. Claude: check live: `/healthz`, `/api/health`, an enquiry and its email, a staff sign-in through the hub (site and app), a proposal to a paid deposit with a small real transfer on each network that has a wallet, the minute tick (Admin > Site health).
 5. Owner: OWNER_STEPS 2 to 5, then open the site.

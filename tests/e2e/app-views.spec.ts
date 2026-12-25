@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
@@ -174,6 +175,23 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   const report = await upload('/staff/bug-reports', 'report', { happened: 'The task list was empty after I opened it from an alert.', expected: 'My tasks.', severity: 'annoying', screen: 'Tasks' }, ['picture_1', 'screen.png', 'image/png', png], sales);
   expect(report.body.ok, report.body.error).toBe(true);
   expect(sql(`select jsonb_array_length(to_jsonb(screenshots)) from app.bug_report order by created_at desc limit 1`)).toBe('1');
+  // this version sends the pictures ahead, each with a key, and the report names them (REQ-112)
+  const send = async (token: string | null, act: string, key: string, body: FormData | string) => {
+    const r = await fetch(`${base()}/api/m/v1/v/staff/bug-reports?act=${act}`, { method: 'POST', body, headers: { 'x-tr-build': '2', 'idempotency-key': key, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}) } });
+    return { status: r.status, body: await r.json() as Out['body'] };
+  };
+  const picture = (token: string | null, key: string, bytes: Uint8Array = png) => { const f = new FormData(); f.set('file', new File([bytes as BlobPart], 'a.png', { type: 'image/png' })); return send(token, 'picture', key, f); };
+  const keys = [randomUUID(), randomUUID(), randomUUID()], names: string[] = [];
+  for (const k of keys) { const r = await picture(sales, k); expect(r.body.ok, r.body.error).toBe(true); names.push(String(r.body.data!.picture)); }
+  expect((await picture(sales, keys[0]!)).body.data, 'sent again: the first answer').toEqual({ picture: names[0] });
+  expect((await picture(null, randomUUID())).status, 'nobody is signed in').toBe(401);
+  expect((await picture(sales, randomUUID(), new TextEncoder().encode('<svg onload=alert(1)>'))).status, 'not a picture').toBe(422);
+  const words = { happened: 'Three pictures of the page that stayed empty this morning.', severity: 'annoying' }, once = randomUUID();
+  const other = await send(admin, 'report', randomUUID(), JSON.stringify({ ...words, pictures: names }));
+  expect([other.body.ok, other.body.error], "a colleague cannot use somebody else's pictures").toEqual([false, 'A picture is no longer here. Take it off, choose it again and send the report.']);
+  for (const again of [1, 2]) { const r = await send(sales, 'report', once, JSON.stringify({ ...words, pictures: names })); expect(r.body.ok, `${again}: ${r.body.error}`).toBe(true); }
+  expect(sql(`select count(*) || ' ' || max(jsonb_array_length(to_jsonb(screenshots))) from app.bug_report where happened = '${words.happened}'`), 'two sends are one report with its three pictures').toBe('1 3');
+  expect(((await api('GET', '/session', sales)).body.data as { staff?: string }).staff).toBe(sql(`select reporter_id from app.bug_report where happened = '${words.happened}'`));
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
   const doc = { title: 'Phone upload', kind: sql(`select kind from app.company_document limit 1`) || 'other', notes: '', note: '' };
   expect((await upload('/admin/company-documents', 'company_document_upload', doc, ['file', 'a.pdf', 'application/pdf', Buffer.from('not a pdf')], admin)).body.ok).toBe(false);

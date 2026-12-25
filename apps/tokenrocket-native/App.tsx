@@ -12,6 +12,8 @@ import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, 
 import { refreshAlerts, taps } from './src/push';
 import { glance } from './src/glance';
 import { QUICK } from './src/quick';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
+import { PHONE, signedIn, uploads } from './src/uploads';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
@@ -130,7 +132,7 @@ function Root() {
   }, [who]);
   useEffect(() => { Promise.resolve().then(open); api.meta().then((m) => { if (!m.ok && m.code === 'update_app') setState('update'); }); }, [open]);
   // signing in, signing out or deleting the account (client, investor or staff) refreshes the portals at once
-  useEffect(() => { const a = onAccountChange(who), s = onStaffChange(who); return () => { a(); s(); }; }, [who]);
+  useEffect(() => { const a = onAccountChange(who), s = onStaffChange(() => { void who(); void signedIn(); }); return () => { a(); s(); }; }, [who]);
   // away for more than a minute: ask for Face ID or fingerprint again when it is on (the staff pages ask by themselves)
   useEffect(() => {
     const s = AppState.addEventListener('change', async (a) => {
@@ -147,6 +149,7 @@ function Root() {
   return (
     <View style={{ flex: 1 }}>
       <Main roles={roles} />
+      <UploadTray box={uploads} user={PHONE} open={go} bottom={56} />
       {away ? <View accessibilityViewIsModal style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}><Safe><Screen><H1>TokenRocket is locked</H1><Button title="Unlock" onPress={async () => { if (await unlock()) setAway(false); }} /></Screen></Safe></View> : null}
     </View>
   );

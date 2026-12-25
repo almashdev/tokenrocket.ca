@@ -11,6 +11,10 @@ import { upload } from './files';
 import { startHandoff } from './handoff';
 import { split } from './path';
 import { safeDoc, withControls, type More } from './safe-doc';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads } from '@almash/kit/uploads';
+import { pictureForms } from './picture-forms';
+import { MOST_PICTURES, PAGE_PHOTO, reportGroup, sendReport, uploads, useSaved } from './uploads';
 import { Button, Field, P, Unreached, space } from './ui';
 
 // The one screen every website page and portal screen renders through (REQ-094): the kit's ViewScreen, wired to TokenRocket's
@@ -29,21 +33,30 @@ function SearchBar({ term, onSearch }: { term: string; onSearch: (t: string) => 
   );
 }
 
+/** The pictures of the bug report being written. */
+function Pictures() {
+  useUploads(uploads);
+  return <MultiPhoto box={uploads} group={reportGroup()} sender="picture" max={MOST_PICTURES} maxMb={5} camera={false} label="Pictures (optional)" hint={`Up to ${MOST_PICTURES}. They are sent while you write.`} chooseLabel="Choose pictures" />;
+}
+
 /** `top` is drawn under the title and scrolls with the page (the Admin charts). */
 export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<string, string>; top?: ReactNode }) {
   const [term, setTerm] = useState(() => new URLSearchParams(split(path).query).get('q') ?? '');
-  const params = useMemo(() => ({ ...extra, q: term }), [extra, term]);
+  const [saved, setSaved] = useState(0);   // a picture or a report arrived: the page is read again, what was typed stays
+  useSaved(() => setSaved((n) => n + 1));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const params = useMemo(() => ({ ...extra, q: term }), [extra, term, saved]);
   // the first load failed: the page is replaced by one clear message; trying again loads it afresh
   const [first, setFirst] = useState<{ ok: boolean; failed: string | null }>({ ok: false, failed: null });
   const hasTop = !!top;
   const checked = useMemo(() => {
-    const ready = (d: unknown): ViewDoc => { const x = withControls(safeDoc(d), path); return hasTop ? { ...x, blocks: [{ t: 'custom', key: 'top' }, ...x.blocks] } : x; };
+    const ready = (d: unknown): ViewDoc => { const x = withControls(pictureForms(safeDoc(d)), path); return hasTop ? { ...x, blocks: [{ t: 'custom', key: 'top' }, ...x.blocks] } : x; };
     return { ...views, get: async <T,>(p: string) => {
       const r = await views.get<T>(p);
       setFirst((s) => (s.ok ? s : { ok: r.ok || !!r.doc, failed: r.ok || r.doc ? null : r.error }));
       return r.ok ? { ...r, data: ready(r.data) as T } : r.doc ? { ...r, doc: ready(r.doc) } : r;
     }, post: async <T,>(p: string, body: unknown) => {
-      const r = await views.post<T>(p, body);
+      const r = p.startsWith('/v/staff/bug-reports?') && p.includes('act=report') ? await sendReport(p, body) as Awaited<ReturnType<typeof views.post<T>>> : await views.post<T>(p, body);
       // an action can sign the person in (signing the proposal does, as on the website); it never replaces who is signed in
       const token = r.ok ? (r.data as { token?: unknown } | null)?.token : null;
       if (typeof token === 'string' && !(await getToken())) { await setToken(token); sessionChanged(); }
@@ -54,6 +67,8 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
   }, [path, hasTop]);
   const custom: CustomBlocks = {
     top: () => top,
+    pictures: () => <Pictures />,
+    photo: () => <MultiPhoto box={uploads} group={PAGE_PHOTO} sender="pagePhoto" alone max={1} maxMb={5} camera={false} label="Your photo" hint="It is saved as soon as it arrives. You can carry on." chooseLabel="Choose a photo" />,
     search: () => <SearchBar term={term} onSearch={setTerm} />,
     more: (props, ctx) => (
       <View style={{ gap: space.s, paddingTop: space.l }}>

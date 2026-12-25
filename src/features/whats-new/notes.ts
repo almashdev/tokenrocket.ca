@@ -2,6 +2,12 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-25-uploads", date: "2026-12-25", summary: "Pictures are sent while you carry on.",
+    items: [
+      "Phone app, Bug reports: choose up to 6 pictures at once and write while they are sent. The report goes when they have arrived.",
+      "My page: the photo is saved by itself once you choose it. You can go to another page meanwhile.",
+      "A picture that did not go says why at the bottom of the screen, with Retry and Remove."
+    ] },
   { release: "p2026-12-25-map", date: "2026-12-25", summary: "A live map of visitors, and alerts that go away once opened.",
     items: [
       "Admin and Sales: Visitors opens on a real map. It shows who is on the site now, today and in the last 7 days, with leads and projects.",

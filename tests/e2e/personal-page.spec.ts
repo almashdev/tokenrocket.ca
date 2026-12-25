@@ -32,10 +32,10 @@ test('a sales page: written, published, an enquiry is theirs, taken down', async
   await expect(page.getByText('Not published')).toBeVisible();
   await page404(page, `/p/${handle}`);
   // a text that says it is a picture is refused; a picture becomes a square JPG
-  await page.getByLabel(/^JPG or PNG/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await page.getByLabel(/^Your photo/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
   await page.getByRole('button', { name: 'Save the photo' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'JPG or PNG' })).toBeVisible();
-  await page.getByLabel(/^JPG or PNG/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await page.getByLabel(/^Your photo/).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
   await page.getByRole('button', { name: 'Save the photo' }).click();
   await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible();
   await page404(page, `/p/${handle}/photo`);

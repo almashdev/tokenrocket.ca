@@ -76,7 +76,7 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const sw = (f: Form['fields'][number]) => f.kind === 'switch' ? (
     <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44 }}>
       <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{f.label}</Text>
-      <Switch value={!!v[f.id]} onValueChange={(x) => set(f.id, x)} accessibilityLabel={f.label} />
+      <Switch style={{ alignSelf: 'center' }} value={!!v[f.id]} onValueChange={(x) => set(f.id, x)} accessibilityLabel={f.label} />
     </View>) : null;
   const before = form.fields.filter((f) => !f.id.startsWith('svc:') && f.id !== 'consent' && !['telegram', 'heard_from', 'message'].includes(f.id));
   const after = form.fields.filter((f) => ['telegram', 'heard_from', 'message'].includes(f.id));

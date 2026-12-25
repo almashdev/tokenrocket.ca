@@ -46,7 +46,7 @@ export function Settings(_: { path?: string }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>
               {(Object.keys(CHANNEL) as Array<keyof typeof CHANNEL>).map((ch) => (
                 <View key={ch} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                  <Switch value={t[ch] || t.locked} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} ${ch === 'email' ? 'by email' : 'in the app'}`} />
+                  <Switch style={{ alignSelf: 'center' }} value={t[ch] || t.locked} disabled={t.locked} onValueChange={() => flip(t.topic, ch)} accessibilityLabel={`${t.label} ${ch === 'email' ? 'by email' : 'in the app'}`} />
                   <Text style={{ color: c.text2 }}>{CHANNEL[ch]}</Text>
                 </View>
               ))}
@@ -75,7 +75,7 @@ export function Settings(_: { path?: string }) {
         <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts().then(() => setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }), () => setMsg({ kind: 'bad', text: 'That did not work. Try again.' })); }} />
         <View style={row}>
           <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
-          <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg({ kind: 'bad', text: 'Set up Face ID or a fingerprint in the phone settings first, then try again.' }); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
+          <Switch style={{ alignSelf: 'center' }} value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg({ kind: 'bad', text: 'Set up Face ID or a fingerprint in the phone settings first, then try again.' }); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
         </View>
       </Card></Reveal>
       <Reveal i={3}><Card>

@@ -40,7 +40,8 @@ const feed = createServer((req, res) => {
 });
 await new Promise<void>((r) => feed.listen(0, '127.0.0.1', () => r()));
 const FEED = `http://127.0.0.1:${(feed.address() as { port: number }).port}`;
-const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
+// KEEP_ALIVE_TIMEOUT: a browser check holds this script longer than the server's 5 idle seconds, and the next request then met a closed connection
+const server = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT, KEEP_ALIVE_TIMEOUT: '120000', HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   DATABASE_URL: appDb.toString(), HUB_INTERNAL_URL: hubServer.url, HUB_PUBLIC_URL: hubServer.url, SESSION_SECRET: SECRET, INTERNAL_KEY_ID: 'ci', INTERNAL_KEY_SECRET: 'ci-secret',
   HUB_KEY_ID: 'biz', HUB_KEY_SECRET: 'biz-secret', TICK_SECRET: 'tick-secret-123', EMAIL_MODE: 'fake', DATA_MODE: 'fake', CAREERS_FEED_URL: FEED, RATE_SALT: 'smoke', LOCAL_FILES_DIR: `${process.env.TMPDIR ?? '/tmp'}/tokenrocket-smoke-files` } });
 let log = ''; server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });

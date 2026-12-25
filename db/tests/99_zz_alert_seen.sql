@@ -1,4 +1,4 @@
--- 0089: two people of the team, one opens a waiting chat or a project, the numbers of both drop and it still waits for an answer;
+-- 0097: two people of the team, one opens a waiting chat or a project, the numbers of both drop and it still waits for an answer;
 -- an alert opened on one device is read on the other, for that person only.
 select test.suite('alert seen');
 select test.mk_staff('seenada', 'sales') as ada \gset

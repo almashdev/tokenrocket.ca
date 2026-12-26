@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { freshVisitor } from './helpers.ts';
+import { freshVisitor, signIn } from './helpers.ts';
 
 test.beforeEach(freshVisitor);
 
@@ -40,6 +40,14 @@ test('links that are wrong, used or old explain themselves', async ({ page }) =>
     const res = await page.goto(path);
     expect(res!.status(), path).toBeLessThan(500);
     await expect(page.locator('h1').first(), path).toBeVisible();
+  }
+});
+
+test('the same word twice in an address never breaks a list', async ({ page }) => {
+  await signIn(page, 'admin');
+  for (const path of ['/staff/activity', '/admin/audit', '/admin/emails', '/admin/clients', '/admin/settings']) {
+    await page.goto(`${path}?q=avery&q=sales&section=a&section=b`);
+    await expect(page.getByRole('searchbox').first(), path).toHaveValue(/avery/);
   }
 });
 

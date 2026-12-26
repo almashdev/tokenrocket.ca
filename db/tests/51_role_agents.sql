@@ -339,7 +339,7 @@ select pg_temp.no('the plan changes only for a colleague', 'delivery', :'it', 'm
 select pg_temp.no('no review is asked in an answer', 'delivery', :'it', 'review_ask', pg_temp.j('ga-j1', '{}', 'project_id'), 'another day');
 insert into app.project_message (project_id, author, body) values (test.id('ga-j1'), 'client', 'And now?');
 select pg_temp.no('an amount of another client is refused', 'delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Your invoice shows 500.00 USD due."}', 'project_id'), 'not a number our records show');
-select test.ok('the amount on their own invoice is allowed', (pg_temp.use('delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B has 980.00 USD due on 2026-12-30."}', 'project_id')) ->> 'preview')::boolean);
+select test.ok('the amount on their own invoice is allowed', (pg_temp.use('delivery', :'it', 'project_message', pg_temp.j('ga-j1', jsonb_build_object('body', 'Invoice TR-9721-B has 980.00 USD due on ' || (select due_on from app.invoice where id = test.id('ga-inv')) || '.'), 'project_id')) ->> 'preview')::boolean);
 select pg_temp.item('finance', 'routine', 'daily:ga1', 'x: TR-9721 (project ' || test.id('ga-j1') || '), TR-9723') as it \gset
 select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j1')); select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j2'));
 select pg_temp.no('no reminder while the client waits for our answer', 'finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id'), 'waits for an answer');

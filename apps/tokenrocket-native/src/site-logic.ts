@@ -1,6 +1,5 @@
 // Pure logic for the public site screens (REQ-094): no React Native import, so node --test runs it.
 import type { Block, Field } from '@almash/kit/native-app/view';
-import type { ChatUi } from '@almash/kit/chat/use-chat-ui';
 
 /** The home document is a run of sections; each starts with a `badges` block (its tag). Section 0 is the hero, the last holds the form. */
 export function splitSections(blocks: Block[]): { sections: Block[][]; form: Extract<Block, { t: 'form' }> | null } {
@@ -71,17 +70,3 @@ const WORDS: Record<string, string> = { name: 'your name', email: 'your email ad
 export function stillNeeded(fields: Field[], v: Record<string, unknown>): string[] {
   return fields.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => WORDS[f.id] ?? f.label.toLowerCase());
 }
-
-// ---- live chat (the website's widget, same calls) ---------------------------------------------------------------------------
-export type Msg = { id: number; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; staff?: string | null; ui?: ChatUi | null };
-export type Poll = { ok: boolean; error?: string; status?: string; staff_typing?: boolean; has_contact?: boolean; agent?: string | null; token?: string; messages?: Msg[]; choices?: string[]; greeting?: string | null; liked?: string[]; passed?: string[] };
-export interface ChatState { token: string | null; msgs: Msg[]; last: number; status: string; agent: string | null; typing: boolean; hasContact: boolean }
-export const chatStart: ChatState = { token: null, msgs: [], last: 0, status: 'ai', agent: null, typing: false, hasContact: false };
-/** Folds one answer into the chat: new messages only, a lost conversation (not_found) starts over. */
-export function mergePoll(s: ChatState, p: Poll): ChatState {
-  if (!p.ok) return p.error === 'not_found' ? { ...chatStart } : s;
-  const fresh = (p.messages ?? []).filter((m) => m.id > s.last);
-  return { ...s, status: p.status ?? s.status, agent: p.agent ?? null, typing: Boolean(p.staff_typing), hasContact: p.has_contact ?? s.hasContact,
-    last: fresh.length ? Math.max(...fresh.map((m) => m.id)) : s.last, msgs: fresh.length ? [...s.msgs.filter((m) => m.id > 0), ...fresh] : s.msgs };
-}
-export const chatToken = (s: unknown): s is string => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);

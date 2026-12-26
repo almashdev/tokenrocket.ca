@@ -690,4 +690,4 @@ do $$ declare f regprocedure; t text; begin
 end $$;
 grant execute on function app.sign_page(text, boolean), app.sign_page_file(text), app.sign_sign(text, jsonb), app.sign_doc_untold(uuid[]), app.sign_copies_take(integer), app.sign_copy_filed(uuid, text, text), app.sign_copy_failed(uuid, text),
   app.sign_notices_take(integer), app.sign_notices_sent(bigint[]), app.sign_docs_chain_watch(), app.sign_files_due(), app.sign_files_gone(uuid[]), app.sign_tell(text, text, text, text, text, text, jsonb) to service_role;
-update app.schema_marker set version = 0118, applied_at = now();
+update app.schema_marker set version = 118, applied_at = now();

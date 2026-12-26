@@ -1,5 +1,18 @@
 [
   {
+    "id": "r2-13",
+    "title": "Release 2.13: documents to sign",
+    "date": "2026-12-26",
+    "summary": "Staff send any PDF to be signed online, and everyone gets the signed copy with its certificate.",
+    "points": [
+      "Every role has Documents to sign: upload a PDF, check the places to fill in and send it to up to 10 people. Each person signs by a private link, on a phone or a computer.",
+      "The page shows who opened it and who signed. A reminder goes out once a day at most.",
+      "When everyone has signed, each person gets the signed PDF by email. Its last page says who signed, when and how.",
+      "What you must do afterwards becomes a to-do at that moment.",
+      "A signed document stays. For new terms, make a new one from it."
+    ]
+  },
+  {
     "id": "r2-12",
     "title": "Release 2.12: the app with no signal, and by voice",
     "date": "2026-12-26",
@@ -35,7 +48,7 @@
   },
   {
     "id": "r2-9",
-    "title": "Release 2.9: clear amounts and proposals that can change",
+    "title": "Release 2.9: clear amounts, proposals that can change and holiday greetings",
     "date": "2026-12-25",
     "summary": "Clients see every open amount in one list, and a proposal can change without starting again.",
     "points": [
@@ -43,7 +56,8 @@
       "A proposal that is with a client can be changed on the same link. An old version can no longer be signed by mistake.",
       "When a project gets smaller, what the client paid too much is prepared as a refund that a person approves.",
       "A payment amount that ran out is renewed in one press.",
-      "A closed proposal has a button that asks for a fresh one."
+      "A closed proposal has a button that asks for a fresh one.",
+      "25 holidays with their words and days to the end of 2036. An Admin changes the words, moves a day or leaves a holiday out."
     ]
   },
   {

@@ -30,4 +30,4 @@ revoke all on function app.list_sorts(text), app.list_sort_save(text, text, text
 grant execute on function app.list_sorts(text), app.list_sort_save(text, text, text) to service_role;
 -- the server's role gets no table here: it reaches tables only through functions
 revoke all on app.list_sort from service_role;
-update app.schema_marker set version = 0117, applied_at = now();
+update app.schema_marker set version = 117, applied_at = now();

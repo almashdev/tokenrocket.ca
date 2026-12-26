@@ -21,6 +21,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
+| **Marketing email** | The greeting each client gets on a holiday: its words, its day and the switch |
 | **Notes** | The notes on the site: take one down or put it back |
 | **Redirects** | Old addresses sent to new ones |
 | **Alert rules** | Which events alert which staff |
@@ -106,6 +107,18 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 6. The Admin agent only prepares changes. A person makes them.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
+
+## Holiday greetings {#greetings}
+> blurb: One email to each client on a holiday.
+
+On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is off until you switch it on.
+
+1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
+2. Open **Marketing email** and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
+3. Press **Edit** beside a holiday to change its subject, its message or its day (7 days either way), or to leave that holiday out. **Audit** keeps the old and the new words.
+4. After the day, the line says how many people got it.
+
+> Good to know: nobody gets a greeting while an invoice is due or a refund is waiting, and nobody who unsubscribed. Greetings use at most half of the day's email limit in **Settings**. Who does not fit in that day is not greeted late.
 
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.

@@ -437,3 +437,10 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 
 /* the kit's documents to sign on the dark site (REQ-112) */
 :root { --sd-accent: #dc2626; --sd-on: #ffffff; --sd-link: #f87171; --sd-ink: #ffffff; --sd-muted: #b9bdc7; --sd-line: #2b313e; --sd-strong: #7d8493; --sd-card: #0a0d16; --sd-input: #0a0d16; --sd-soft: #181d29; --sd-bad: #fca5a5; --sd-warn: #f59e0b; --sd-focus: #f87171; --sd-top: 80px; }
+
+/* the holiday greetings of the kit (REQ-045) in this brand's type and button */
+.hgr { font-size: 0.875rem; }
+.hgr h2 { font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 1.125rem; font-weight: 700; }
+.hgr small { color: rgb(255 255 255 / 0.65); }
+.hgr .btn { border-radius: 0.375rem; background: #dc2626; color: #fff; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 600; }
+.hgr .btn:hover { background: #b91c1c; }

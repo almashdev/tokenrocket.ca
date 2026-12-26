@@ -34,6 +34,12 @@ test('personal pages: take down asks a reason, the full page is given or ended, 
   assert.ok(!/paid|upgrade|price/i.test(JSON.stringify(d))); noDash(d);
   assert.equal(B.pagesDoc({ rows: [x] }, 'nobody').blocks.length, 2);
 });
+test('marketing email: the switch and each holiday save through one door name; a missing address is said first (REQ-045)', () => {
+  const row = { code: 'new_year', name: "New Year's Day", greeting: 'Happy New Year', message: 'Thank you for being part of our year.', solemn: false, enabled: true, next_on: '2027-01-01', last: null };
+  const d = B.greetingsDoc({ settings: { enabled: false, discount_bps: 500, max_discount_cents: 5000, valid_days: 14, points: 100 }, rows: [row], blocked: 'address' }, null);
+  assert.equal(d.blocks[0]!.t, 'note'); assert.deepEqual(acts(d), ['greeting_save', 'greeting_save']);
+  assert.ok(!/points|% off/.test(JSON.stringify(d)), 'words only'); noDash(d);
+});
 test('settings: scalar is one line, list is a long field, email rules listed', () => {
   const d = B.settingsDoc([{ key: 'a', value: 'x', grp: 'seo', label: 'A', is_public: true }, { key: 'b', value: [1], grp: 'seo', label: 'B', is_public: false }], [{ template: 'staff_x', label: null, default: 'digest', mine: null, locked: false }], null);
   const f = forms(d).map((b) => (b as Extract<Block, { t: 'form' }>).fields[0]!.kind);

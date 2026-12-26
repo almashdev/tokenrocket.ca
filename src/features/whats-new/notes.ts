@@ -27,6 +27,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "Write what your desk does next: it becomes a to-do once the last person has signed.",
       "A statement of work is still signed with its proposal."
     ] },
+  { release: "p2026-12-26-greetings", date: "2026-12-26", summary: "A greeting by email to each client on a holiday.",
+    items: [
+      "Admins: open Marketing email to read the words for each of 25 holidays, change them or leave a holiday out.",
+      "It is off. Fill in the mailing address in Settings, then switch it on. Only clients who agreed to marketing email get it."
+    ] },
   { release: "p2026-12-25-owed", date: "2026-12-25", summary: "Change a sent proposal, and lower a price.",
     items: [
       "Sales: change a proposal that is with the client and press Save the new version. The link stays, and the old total can no longer be accepted.",

@@ -9,6 +9,7 @@ import type { RpcName } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
+import { greetingsJob } from './greetings';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
@@ -37,6 +38,8 @@ export const JOBS: Job[] = [
   { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
+  // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email
+  { name: 'greetings', every: 1, run: greetingsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
   { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },

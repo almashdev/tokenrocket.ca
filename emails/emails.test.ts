@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
 import { investorHtml } from '../src/emails/theme.ts';
 import { investorEmail } from '@almash/kit/src/investor/email.ts';
+import { greetingWords } from '@almash/kit/src/greetings/model.ts';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
@@ -13,12 +14,12 @@ const OTHER_BRANDS = /carma|almash|zillions|cleanguys|piggybank|ejar|adrunners|b
 test('the catalogue and the templates list the same codes', () => {
   assert.deepEqual(catalogue.emails.map((e) => e.code).sort(), [...EMAIL_CODES].sort());
 });
-test('every template names its category, and the category picks the provider', () => {
+test('every template names its category, and every email leaves through Amazon SES', () => {
   assert.deepEqual(Object.keys(CATALOGUE).sort(), [...EMAIL_CODES].sort());
   for (const e of catalogue.emails) {
     const t = (CATALOGUE as Record<string, { category: string; provider: string }>)[e.code]!;
     assert.equal(t.category, e.category, e.code);
-    assert.equal(t.provider, e.category === 'marketing' ? 'resend' : 'ses', e.code);
+    assert.equal(t.provider, 'ses', e.code);
   }
 });
 for (const e of catalogue.emails) {
@@ -44,6 +45,14 @@ test('visitor input is escaped and cannot add a header', () => {
 test('marketing mail carries the unsubscribe link, transactional does not', () => {
   assert.ok(renderEmail('enquiry_received', { number: 'TR-1' }, { ...ctx, unsubscribeUrl: 'https://tokenrocket.example.test/u' })!.html.includes('Unsubscribe'));
   assert.ok(!renderEmail('enquiry_received', { number: 'TR-1' }, ctx)!.html.includes('Unsubscribe'));
+});
+test('a holiday greeting carries the address and the unsubscribe link, and no button on a day of remembrance (REQ-045)', () => {
+  const row = { name: '<b>Ada</b> Example', greeting: 'Lest we forget', message: 'today we remember.', solemn: true, points: 0, offer: {} };
+  const c = { ...ctx, unsubscribeUrl: 'https://tokenrocket.example.test/u' };
+  const r = renderEmail('holiday_greeting', { ...greetingWords(row), solemn: true }, c)!;
+  assert.equal(r.subject, 'Lest we forget');
+  assert.ok(r.html.includes('1 Test Street') && r.html.includes('/u"') && r.text.includes('Unsubscribe: https://tokenrocket.example.test/u') && !r.html.includes('<b>Ada'));
+  assert.ok(!r.html.includes('Visit TokenRocket') && renderEmail('holiday_greeting', greetingWords({ ...row, solemn: false }) as unknown as Record<string, unknown>, c)!.html.includes('Visit TokenRocket'));
 });
 test('a very long project name keeps the point of the subject', () => {
   const long = 'A project with an extremely long name that a visitor typed without thinking about subjects at all';

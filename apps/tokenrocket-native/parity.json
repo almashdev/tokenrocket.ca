@@ -24,6 +24,7 @@
   "/admin/company-documents/[id]": "AdminView",
   "/admin/deck": "AdminView",
   "/admin/emails": "AdminView",
+  "/admin/greetings": "AdminView",
   "/admin/health": "AdminCharted",
   "/admin/investors": "AdminView",
   "/admin/kpis": "AdminCharted",

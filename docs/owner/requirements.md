@@ -450,6 +450,14 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Test: db/tests/50_push_owner.sql, db/tests/55_glance.sql, src/server/mobile-views/glance-build.test.ts, apps/tokenrocket-native/src/quick.test.ts, npx almash-notification-map
 - Done when: it runs on the Simulator as a client and as staff, is live on the server, and on a real iPhone the card starts while the app is closed (needs the Apple push key in Firebase).
 
+### REQ-045 A greeting on every holiday (platform REQ-132)
+- Status: in progress
+- Asked: Dec 25 2026: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
+- Rule: on the day of each holiday every client who agreed to marketing email gets one greeting, once a person and holiday, never late. TokenRocket has no discount codes at checkout and no points, so the greeting has words only. It starts switched off: an Admin switches it on under Marketing email. Nothing goes without the mailing address and an unsubscribe link, to someone who owes a payment or waits for a refund, or to staff. Greetings use at most half of the day's email limit, so receipts and sign-in links still leave.
+- Proof: db/migrations/0119_holiday_greetings.sql, src/server/jobs/greetings.ts, src/app/admin/greetings, @almash/kit/greetings
+- Test: db/tests/58_holiday_greetings.sql, emails/emails.test.ts, src/server/mobile-views/admin-build.test.ts
+- Done when: it is live, the mailing address is filled in, an Admin has switched it on, and the first holiday after that shows its people under Marketing email.
+
 ### REQ-046 The CarmaCars improvements of Dec 25: live map, one top bar, bug pictures (platform REQ-112)
 - Status: in progress
 - Asked: Dec 24 2026: "do all of the ideas that I've previously noted, implement them all right now." and the platform's REQ-112 (every improvement reaches every business)

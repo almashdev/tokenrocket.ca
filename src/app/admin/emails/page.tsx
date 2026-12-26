@@ -13,6 +13,6 @@ export default async function Emails({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Emails</h1>
     <FindIn action="/admin/emails" q={q} label="Address, email or status" />
     <Card title="Outbox"><p className="text-sm font-mono text-white/60">{r.suppressed} suppressed addresses (bounces, complaints, unsubscribes).</p>
-      {rows.length ? <Table head={["Queued", "Email", "To", "Status", "Sender", "Tries", "Problem"]} rows={rows.map((o) => [when(o.created_at), <span key="s">{o.code}<span className="block text-white/50">{o.subject}</span></span>, o.to, <Badge key="b" tone={o.status === "sent" ? "ok" : o.status === "failed" ? "hot" : "muted"}>{o.status}</Badge>, o.provider, o.attempts, o.last_error])} /> : <Empty>{q ? "No email matches." : "No email has been queued yet."}</Empty>}</Card>
+      {rows.length ? <Table list={{ find: false }} head={["Queued", "Email", "To", "Status", "Sender", "Tries", "Problem"]} rows={rows.map((o) => [when(o.created_at), <span key="s">{o.code}<span className="block text-white/50">{o.subject}</span></span>, o.to, <Badge key="b" tone={o.status === "sent" ? "ok" : o.status === "failed" ? "hot" : "muted"}>{o.status}</Badge>, o.provider, o.attempts, o.last_error])} /> : <Empty>{q ? "No email matches." : "No email has been queued yet."}</Empty>}</Card>
   </>)
 }

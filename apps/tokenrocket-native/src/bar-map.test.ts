@@ -17,7 +17,7 @@ test('every tab and every page has its buttons chosen', () => {
 });
 test('a page behind a private link or a sign-in is never offered to share, and no screen has a Call button', () => {
   const has = (p: string) => { const l = layBar(planFor(BAR_MAP, { path: p }), () => true, false); return [...l.main, ...l.more]; };
-  for (const p of pages.filter((x) => /^\/(account|investor|staff|admin|my-request|proposal|pay|review|approve|unsubscribe|sign-in)(\/|$)/.test(x))) assert.ok(!has(p).includes('share'), p);
+  for (const p of pages.filter((x) => /^\/(account|investor|staff|admin|my-request|proposal|pay|review|approve|unsubscribe|sign-in|sign)(\/|$)/.test(x))) assert.ok(!has(p).includes('share'), p);
   assert.ok(has('/services/token-launch-strategy').includes('share') && has('/reviews').includes('share'));
   assert.ok(!JSON.stringify(BAR_MAP).includes('call'));
 });

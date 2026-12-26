@@ -5,6 +5,7 @@
 import { changePrice, refundLine } from '../../features/proposal/words.ts';
 import type { Act, Block, Field, Item, PullAct, Repeat, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
+import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import type { Visual } from '@almash/kit/learn';
 import { longDate, money } from '../../lib/money.ts';
 import { staffStartLine } from '../../lib/start-by.ts';
@@ -550,6 +551,25 @@ export function project(p: Project, role: string): ViewDoc {
     section('What the client was sent', [list(p.notices.map((n, i) => ({ id: String(i), title: `${n.code.replace(/_/g, ' ')}${n.quiet ? ' (not emailed)' : ''}`, detail: `${when(n.at)}, to ${n.audience}` })), 'Nothing sent yet.'),
       ...p.notices.filter((n) => n.can_email && n.id).map((n): Block => btn(a('notice_email', `Email it now: ${n.code.replace(/_/g, ' ')}, ${when(n.at)}`, { id: n.id! })))])
   ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, ...(p.lead_id ? [{ id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] : [])] });
+}
+
+// ---- Documents to sign: a PDF is prepared on the website; the app follows it, reminds, withdraws and opens the signed copy -----
+const TZ = 'America/Toronto', DOC_TONE: Record<string, Tone> = { signed: 'ok', expired: 'bad', sent: 'warn', opened: 'warn', part: 'warn' };
+export const toSign = (rows: DocRow[]): ViewDoc => doc('Documents to sign', '/staff/to-sign', [
+  { t: 'quiet', text: 'Upload a PDF and mark its places on the website. Here you follow it until everyone has signed.' },
+  list(rows.map((d) => ({ id: d.id, title: d.title, detail: `${d.number}, ${d.signers.map((x) => x.name).join(', ')}. ${stateLine(d, TZ)}`, trailing: STATE_WORD[d.state], to: `/staff/to-sign/${d.id}` })), 'No documents yet.')]);
+export function docToSign(d: DocView): ViewDoc {
+  const live = ['sent', 'opened', 'part', 'expired'].includes(d.state);
+  return doc(d.title, `/staff/to-sign/${d.id}`, [
+    { t: 'badges', items: [{ text: STATE_WORD[d.state], tone: DOC_TONE[d.state] }] },
+    kv([['Number', d.number], ['Where it stands', stateLine(d, TZ)], ['Made by', d.by], ['Why withdrawn', d.withdrawn_why]]),
+    ...(d.state === 'draft' ? [{ t: 'quiet', text: 'Mark the places and send it on the website.' } as Block] : []),
+    ...(d.state === 'signed' ? [btn(a('file', 'Download the signed PDF', { kind: 'sign_doc', id: d.id, name: `${d.number} signed` }, 'primary'))] : []),
+    section('Who signs', d.signers.map((x) => card([{ t: 'h3', text: x.name }, { t: 'quiet', text: `${x.email}, ${x.signed_at ? `signed ${when(x.signed_at)}` : x.ended ? 'the link has ended' : x.opened_at ? `opened ${when(x.opened_at)}` : d.sent_at ? 'not opened yet' : 'not sent yet'}` },
+      live && x.can_remind ? btn(a('remind', 'Send a reminder', { signer: x.id })) : null]))),
+    ...(live ? [section('Withdraw it', [{ t: 'quiet', text: 'Its links stop working. A document that everyone signed stays.' },
+      form('withdraw', [txt('note', d.any_signed ? 'Why (those who signed read it)' : 'Why (optional)', { required: d.any_signed })], a('withdraw', 'Withdraw', {}, 'danger', 'Withdraw this document?'))])] : [])
+  ], { pull: [{ id: 'to-sign', label: 'Documents to sign', to: '/staff/to-sign' }] });
 }
 
 // ---- Proposal editor -----------------------------------------------------------------------------------------------------------

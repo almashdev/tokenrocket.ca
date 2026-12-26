@@ -21,7 +21,7 @@ export default async function Wallets({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Wallets</h1>
     <Notice q={q} />
-    <p role="note" className="rounded-md border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-mono text-amber-100">Paste public receiving addresses only. Never a private key, a seed or recovery phrase, or a key file: nobody at TokenRocket ever needs one here, and the site refuses them. Copy each address from the wallet itself and check the first and last characters.</p>
+    <p role="note" className="rounded-md border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-mono text-amber-100">Paste public receiving addresses only, never a private key, a recovery phrase or a key file: the site refuses them. Copy the address from the wallet and check its first and last characters.</p>
     <Card title="Receiving wallets in use">{active.length ? <Table head={["Network", "Label", "Address", "Since", ""]} rows={active.map((x) => [chainName(x.chain), x.label ?? "",
       <span key="a" className="break-all">{x.xpub ? `${x.xpub.slice(0, 14)}...${x.xpub.slice(-6)} (a new address per invoice, ${x.next_index} used)` : x.address ? <CopyText value={x.address} label="address" /> : ""}</span>, `${when(x.created_at)}${x.created_by ? `, ${x.created_by}` : ""}`,
       <Do key="r" admin name="wallet_retire" back="/admin/wallets" params={{ id: x.id }}><button data-bm="ghost" className={BTN_QUIET}>Stop using</button></Do>])} /> : <Empty>No wallet yet, so no coin is offered to clients. Add one below.</Empty>}</Card>

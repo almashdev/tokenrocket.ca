@@ -131,6 +131,14 @@ test('projects and one project', () => {
   assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
 });
+test('documents to sign: the list opens each one; a live one offers a reminder and a withdrawal, a signed one its PDF', () => {
+  const signer = { id: 'g1', n: 0, name: 'Robin Example', email: 'robin@example.test', party: 'other', party_id: null, signed_at: null, opened_at: null, link_until: null, ended: false, can_remind: true };
+  const d = { id: ID, number: 'DOC-1001', title: 'Partner terms', state: 'sent', by: 'Pat', sent_at: AT, any_signed: false, withdrawn_why: null, signers: [signer] } as unknown as Parameters<typeof V.docToSign>[0];
+  const l = V.toSign([d]); shape(l, '/staff/to-sign'); assert.ok(JSON.stringify(l).includes(`/staff/to-sign/${ID}`) && text(l).includes('Robin Example'));
+  shape(V.docToSign(d), `/staff/to-sign/${ID}`); assert.deepEqual(acts(V.docToSign(d)), ['remind', 'withdraw']);
+  assert.ok(JSON.stringify(V.docToSign({ ...d, any_signed: true })).includes('"required":true'));
+  assert.deepEqual(acts(V.docToSign({ ...d, state: 'signed' })), ['file']); assert.deepEqual(acts(V.docToSign({ ...d, state: 'draft' })), []);
+});
 test('proposal editor', () => {
   const e: V.Editor = { enquiry: { id: ID, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
   const d = V.proposal(e, ID); shape(d, '/staff/proposals/' + ID); assert.deepEqual(acts(d), ['save']);

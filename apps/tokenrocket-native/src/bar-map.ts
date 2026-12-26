@@ -17,7 +17,7 @@ export const BAR_MAP: BarMap = {
   ...Object.fromEntries(['about', 'cancellation-policy', 'careers', 'case-studies', 'compare', 'cost', 'crypto', 'crypto-list', 'faq', 'guide', 'how-we-work', 'in', 'notes', 'p', 'playbooks', 'privacy', 'reviews', 'services', 'terms', 'tools']
     .map((p) => [`/${p}/*`, OPEN])),
   '/': OPEN, '/contact': { main: ['chat'], more: ['search', 'account', 'start'] }, '/chat': { main: ['account'], more: ['start'] }, '/search': { main: ['chat'], more: ['account', 'start'] }, '/more': OPEN,
-  '/account/*': PRIVATE, '/investor/*': { main: [], more: ['start'] }, '/my-request/*': PRIVATE, '/proposal/*': PRIVATE, '/pay/*': PRIVATE, '/review/*': PRIVATE, '/approve/*': PRIVATE, '/unsubscribe': PRIVATE, '/sign-in/*': PRIVATE,
+  '/account/*': PRIVATE, '/investor/*': { main: [], more: ['start'] }, '/my-request/*': PRIVATE, '/proposal/*': PRIVATE, '/pay/*': PRIVATE, '/review/*': PRIVATE, '/approve/*': PRIVATE, '/sign/*': PRIVATE, '/unsubscribe': PRIVATE, '/sign-in/*': PRIVATE,
   '/staff/*': STAFF, '/admin/*': STAFF
 };
 /** Where the buttons that open a page go, for this person. A page never offers itself. */

@@ -15,6 +15,12 @@ test("a role is shown only what it can act on", () => {
   assert.ok(!needsFor("finance", all).some((n) => /decide|milestone/.test(n.label)))
   assert.deepEqual(needsFor("delivery", { today: "2026-12-10" }), [])
 })
+test("late projects are counted as the list Late counts them, and stand in for the milestones", () => {
+  const late = (n: number) => needsFor("delivery", { today: "2026-12-10", late_milestones: 3, late_projects: n }).map((x) => `${x.count} ${x.label} ${x.href}`)
+  assert.deepEqual(late(2), ["2 projects are late /staff/projects?status=late"])
+  assert.deepEqual(late(0), [])
+  assert.deepEqual(needsFor("finance", { today: "2026-12-10", late_projects: 2 }), [])
+})
 test("Admin home lists only what waits for a decision", () => {
   assert.deepEqual(decisionsFor({ money, reviews: { received: 2 }, bugs: { new: 0 }, drafts: null }).map((n) => n.label), ["refund to decide", "reviews to publish or hide"])
 })

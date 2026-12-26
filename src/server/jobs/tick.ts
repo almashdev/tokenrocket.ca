@@ -9,12 +9,14 @@ import type { RpcName } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
+import { greetingsJob } from './greetings';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
 import { dropBugPictures } from '../files';
 import { runNotes } from '../notes';
+import { signDocs } from '../sign-docs';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
@@ -36,6 +38,8 @@ export const JOBS: Job[] = [
   { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
+  // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email
+  { name: 'greetings', every: 1, run: greetingsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
   { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },
@@ -62,6 +66,10 @@ export const JOBS: Job[] = [
   // of signed statements; the daily digest per role (the database keeps it to once a day)
   { name: 'projects', every: 5, run: r2Jobs },
   { name: 'signed_copies', every: 1, run: signedCopies },
+  // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   { name: 'staff_digests', every: 15, run: staffDigests },
@@ -86,7 +94,7 @@ export async function sendAdminDigests(): Promise<number> {
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {
   // self-healing (0043): each result is reported, a job a fix asked for runs again once, then the engine runs
   const heal = { report: (r: TickResult[]) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }), heal: () => rpc('job_heal') };
-  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now);
+  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now, undefined, 'tokenrocket');
   // a failure raises one site alert per job (emailed to the desk); the next success clears it
   for (const r of results) await rpc('job_report', { p_name: r.name, p_ok: r.ok, p_error: r.error ?? null }).catch(() => {});
   return results;

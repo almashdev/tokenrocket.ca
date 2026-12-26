@@ -1,14 +1,15 @@
 [
   {
     "id": "r2-13",
-    "title": "Release 2.13: forms that keep up with you",
+    "title": "Release 2.13: documents to sign",
     "date": "2026-12-26",
-    "summary": "Pages and forms are calmer to work with on a phone, on the website and in the app.",
+    "summary": "Staff send any PDF to be signed online, and everyone gets the signed copy with its certificate.",
     "points": [
-      "A page stays where you are after a save, and a form that is refused keeps every word.",
-      "In the phone app a proposal starts with one line and one milestone, and the next one opens with a press.",
-      "The chat button steps aside while a visitor fills in a form on a phone.",
-      "The prize game never opens over a proposal, a payment or a form."
+      "Every role has Documents to sign: upload a PDF, check the places to fill in and send it to up to 10 people. Each person signs by a private link, on a phone or a computer.",
+      "The page shows who opened it and who signed. A reminder goes out once a day at most.",
+      "When everyone has signed, each person gets the signed PDF by email. Its last page says who signed, when and how.",
+      "What you must do afterwards becomes a to-do at that moment.",
+      "A signed document stays. For new terms, make a new one from it."
     ]
   },
   {
@@ -47,7 +48,7 @@
   },
   {
     "id": "r2-9",
-    "title": "Release 2.9: clear amounts and proposals that can change",
+    "title": "Release 2.9: clear amounts, proposals that can change and holiday greetings",
     "date": "2026-12-25",
     "summary": "Clients see every open amount in one list, and a proposal can change without starting again.",
     "points": [
@@ -55,7 +56,8 @@
       "A proposal that is with a client can be changed on the same link. An old version can no longer be signed by mistake.",
       "When a project gets smaller, what the client paid too much is prepared as a refund that a person approves.",
       "A payment amount that ran out is renewed in one press.",
-      "A closed proposal has a button that asks for a fresh one."
+      "A closed proposal has a button that asks for a fresh one.",
+      "25 holidays with their words and days to the end of 2036. An Admin changes the words, moves a day or leaves a holiday out."
     ]
   },
   {
@@ -66,7 +68,8 @@
     "points": [
       "The client gets a reminder with the day, and one more on the day.",
       "Sales get a To do and an alert that comes back until somebody takes it or the client signs.",
-      "The client's proposal page, the staff page and the app say the day."
+      "The client's proposal page, the staff page and the app say the day.",
+      "Staff find, filter and sort every list, with the order remembered for each person, and Today counts the late projects (0117)."
     ]
   },
   {

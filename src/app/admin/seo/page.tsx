@@ -31,7 +31,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
       : <form method="post" action="/admin/seo/connect"><button data-bm="primary" className={BTN}>Connect Search Console</button></form>}>
       {connected
         ? <p className="text-sm font-mono text-white/70"><Badge tone={g.status === "connected" ? "ok" : "hot"}>{g.status === "connected" ? "connected" : "needs reconnecting"}</Badge> {g.account_email}{g.property ? `, property ${g.property}` : ""}. {g.last_sync_at ? `Last sync ${when(g.last_sync_at)}` : "The first sync runs within the hour."} {g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ""}{env.dataMode === "fake" ? " These are test fixtures, not real figures." : ""}</p>
-        : <p className="text-sm font-mono text-white/70">Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
+        : <p className="text-sm font-mono text-white/70">Not connected. Use the Google account that owns this domain in Search Console. The site then reads the searches and checks the indexed pages once a day.{env.googleKeys || env.dataMode === "fake" ? "" : " The Google app keys are not on the server yet (owner steps)."}</p>}
       {g.last_error && <p role="alert" className="text-sm font-mono text-amber-300">{g.last_error}</p>}
     </Card>
     <div className={TILE_PAIRS}>
@@ -41,7 +41,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
       <Tile label={`Indexed, of ${share.inspected} checked (${d.wanted} pages wanted)`} value={share.inspected ? b.indexed : "n/a"} />
     </div>
     <Card title="Index coverage">
-      {share.inspected ? <Table head={["Indexed", "Crawled, not indexed", "Discovered, not indexed", "Unknown to Google", "Other"]} rows={[[b.indexed, b.crawled, b.discovered, b.unknown, b.other]]} /> : <Empty>No page has been checked yet. Checks start with the first sync, a few pages a day.</Empty>}
+      {share.inspected ? <Table head={["Indexed", "Crawled, not indexed", "Discovered, not indexed", "Unknown to Google", "Other"]} rows={[[b.indexed, b.crawled, b.discovered, b.unknown, b.other]]} /> : <Empty>No page is checked yet. Checks start with the first sync.</Empty>}
       {d.not_indexed.length > 0 && <Table head={["Not indexed yet", "What Google says", "Checked"]} rows={d.not_indexed.map((x) => [x.path, x.state, when(x.inspected_at)])} />}
     </Card>
     <Card title="Pages worth writing again">

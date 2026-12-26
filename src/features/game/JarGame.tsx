@@ -18,7 +18,7 @@ const THEME: GameThemeValue = {
 const COLOURS = ['#dc2626', '#f5f5f5', '#f59e0b', '#7f1d1d']
 const SEEN = 'tr_jar_seen'
 // never over a page where somebody decides, pays or writes to us, and never while a form is being filled in
-const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe|p)(\/|$)/
+const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe|p|sign)(\/|$)/
 const writing = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea')].some((e) => e === document.activeElement || e.value.trim() !== '')
 const mayOpen = () => !KEEP_OFF.test(window.location.pathname) && !writing()
 type Play = { token: string; prize: string; valid_days: number }

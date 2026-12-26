@@ -7,7 +7,7 @@ select test.ok('a page on a switched-off chain does not exist', app.seo_page('tr
 select test.ok('an unknown service or chain does not exist', app.seo_page('tr1', 'nope', 'solana') is null and app.seo_page('tr1', 'token-launch-strategy', 'nope') is null and app.seo_page('tr9', 'token-launch-strategy', 'solana') is null);
 select test.eq('the sitemap has no programmatic page', app.seo_sitemap(), '[]'::jsonb);
 
--- switched on: the page exists and is offered to search at once (0114); what is missing is listed
+-- switched on: the page exists and is offered to search at once (0115); what is missing is listed
 select app.door(:admin, 'aal2', 'admin_do', 'seo_chain_save', '{"slug":"solana","delivers":"on"}');
 create temp table t_p as select app.seo_page('tr1', 'token-launch-strategy', 'solana') d;
 select test.ok('the page exists and is offered', (select d #>> '{score,indexable}' = 'true' and d ->> 'path' = '/services/token-launch-strategy/solana' from t_p));

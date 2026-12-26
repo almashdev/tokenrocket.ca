@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-12",
+    "title": "Release 2.12: the app with no signal, and by voice",
+    "date": "2026-12-26",
+    "summary": "The phone app opens a client's projects with no signal and takes long answers by voice.",
+    "points": [
+      "Pages and projects opened before open again with no signal, with the time they were loaded. Money, documents, messages and private links stay off the phone.",
+      "\"Speak instead of typing\" under a long box and \"Fill by voice\" on a long form, for clients and the team.",
+      "A tick says that a save is done."
+    ]
+  },
+  {
     "id": "r2-11",
     "title": "December 26, 2026: sales follow-up and undo for agents",
     "date": "2026-12-26",

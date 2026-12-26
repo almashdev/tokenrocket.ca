@@ -1,4 +1,4 @@
--- 0114: every page a person can open is offered to search (platform REQ-134; owner, Dec 26: "offering every single page").
+-- 0115: every page a person can open is offered to search (platform REQ-134; owner, Dec 26: "offering every single page").
 -- A page is no longer held back for a missing price, old figures or too few facts: what is missing is left out of the page, and Admin >
 -- Search pages lists it. A chain that is switched off still has no page, and a synonym still redirects. "indexable" stays in the answers,
 -- always true, for the release before this one.
@@ -31,4 +31,4 @@ delete from app.setting where key in ('seo.quality_gate', 'seo.min_facts', 'seo.
 update app.setting set value = '"full"' where key = 'seo.search_scope'; -- shown on Admin > SEO: every page is offered
 select app.seo_refresh();
 
-update app.schema_marker set version = 114, applied_at = now();
+update app.schema_marker set version = 115, applied_at = now();

@@ -60,6 +60,16 @@
               "35F9.1"
             ]
           }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAudioData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
         ]
       }
     },
@@ -75,7 +85,6 @@
         "android.permission.POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES",
@@ -273,6 +282,13 @@
     },
     "plugins": [
       [
+        "expo-audio",
+        {
+          "microphonePermission": "TokenRocket uses the microphone when you press Speak, to turn your words into text.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "@almash/kit/native-app/glance-plugin",
         {
           "name": "TokenRocket",
@@ -306,8 +322,7 @@
         "expo-image-picker",
         {
           "photosPermission": "TokenRocket reads a picture only when you choose one, for a problem report or your own page.",
-          "cameraPermission": "TokenRocket uses the camera only when you take a picture for a problem report or your own page.",
-          "microphonePermission": false
+          "cameraPermission": "TokenRocket uses the camera only when you take a picture for a problem report or your own page."
         }
       ],
       "@almash/kit/native-app/bar-plugin",

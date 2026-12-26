@@ -2,8 +2,8 @@
 // Opens the main screens of every role in the real app on one Simulator, and keeps a picture of each and a video of the tour.
 // Called by .github/workflows/simulator-look.yml, with the demo stack of demo.ts already up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,admin]
-// duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped, a fold was
-// refused or a picture is missing.
+// duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped or reported an
+// error, a fold was refused or a picture is missing.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,6 +37,8 @@ async function picture(name) {
   try {
     if (kind === 'duo') duo('screenshot', file); else sim('io', id, 'screenshot', file);
     pictures.push(name); if (!running()) { fault(`the app was not running at ${name}`); sim('launch', id, BUNDLE); await sleep(8000); }
+    // a page that did not open is a picture like any other: the app says so itself
+    for (const e of await (await fetch(`${demo}/__errors`)).json()) fault(`the app reported at ${name}: ${e}`);
   } catch (e) { fault(`no picture of ${name}: ${String(e.stderr || e.message).trim().slice(0, 300)}`); }
 }
 /** A video of the screen that `simctl` sees: on the iPhone Duo that is the inner one, so it is only made while it is open. */

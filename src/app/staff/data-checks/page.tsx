@@ -3,6 +3,8 @@ import { readIssues } from "@almash/kit/data-checks"
 import { Badge, Card, Empty, Notice, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { AnswerForms, RemindForm, type CheckSubject } from "@/features/portal/DataChecks"
+import { listData } from "@almash/kit/list"
+import { ListRows, ListTools } from "@almash/kit/list/tools"
 import { door } from "@/server/staff-session"
 
 export const metadata = { title: "Data checks" }
@@ -11,7 +13,7 @@ interface Row { id: string; number?: string; name: string; company?: string | nu
 const BACK = "/staff/data-checks"
 
 function Rows({ rows, subject }: { rows: Row[]; subject: CheckSubject }) {
-  return (<ul className="space-y-5">{rows.map((r) => {
+  const drawn = rows.map((r) => {
     const href = subject === "project" ? `/staff/projects/${r.id}` : r.project_id ? `/staff/projects/${r.project_id}` : null
     const title = subject === "project" ? `${r.number} ${r.name}` : [r.name, r.company].filter(Boolean).join(", ")
     return (<li key={r.id} className="space-y-2">
@@ -21,7 +23,8 @@ function Rows({ rows, subject }: { rows: Row[]; subject: CheckSubject }) {
         {i.severity !== "blocking" ? <div className="flex flex-wrap items-end gap-3"><AnswerForms issue={i} subjectId={r.id} back={BACK} /></div> : null}</li>))}</ul>
       <RemindForm subject={subject} id={r.id} back={BACK} />
     </li>)
-  })}</ul>)
+  })
+  return <ListTools data={listData(drawn, [], { id: `checks-${subject}` })}><ul className="space-y-5"><ListRows /></ul></ListTools>
 }
 
 // Records with something missing or not matching (REQ-029): a statement of work not signed, tax charged for the wrong

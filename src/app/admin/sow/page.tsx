@@ -12,7 +12,8 @@ export default async function Sow({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Statement of work</h1>
     <Notice q={q} />
     <Card title={`Current wording, version ${a.version ?? 1}`}>
-      <p className="text-sm font-mono text-white/60">Fields: number, provider, client_name, client_company, project_name, date, summary, lines, milestones, subtotal, tax, total, deposit, deposit_pct, balance_days, cancel_pct. Lines starting with # are the title, ## a heading, - a list item. Have counsel review any change.</p>
+      <p className="text-sm font-mono text-white/60">Start a line with # for the title, ## for a heading, - for a list item. Have counsel review any change.</p>
+      <details className="text-sm font-mono text-white/60"><summary className="cursor-pointer underline min-h-11 flex items-center">Fields you can use</summary>number, provider, client_name, client_company, project_name, date, summary, lines, milestones, subtotal, tax, total, deposit, deposit_pct, balance_days, cancel_pct</details>
       <Do admin name="sow_publish" back="/admin/sow" className="space-y-2">
         <label className="block text-sm font-mono text-white/70">Title<input name="p.title" defaultValue={a.title ?? "Statement of work"} className={INPUT} /></label>
         <label className="block text-sm font-mono text-white/70">Text<textarea name="p.body" rows={24} defaultValue={a.body ?? ""} className={`${INPUT} py-2`} /></label>

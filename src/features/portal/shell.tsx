@@ -1,3 +1,5 @@
+import { SortPrefs } from "@almash/kit/list/tools"
+import { sortsOf } from "@/server/list-sorts"
 import { settle } from "@/lib/settle"
 import { StaffGuide } from "@/features/guide-me/Help"
 import { Suspense } from "react"
@@ -31,8 +33,8 @@ export async function PortalShell({ children, admin = false }: { children: React
   const path = (await headers()).get("x-pathname") ?? "/staff"
   if (!gateAllows(path, LEARN) && (await learn.gate(s.id).catch(() => null))?.blocked) redirect(LEARN.academy)
   // the alert count beside the menu never takes the portal down (release 46 port: per-section fallbacks)
-  const [me, alerts, jar] = await Promise.all([door<{ name: string; role: string }>("staff_read", "whoami"),
-    settle(door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 }), { unread: 0, site: [] }, "menu alerts"), cookies()])
+  const [me, alerts, jar, sorts] = await Promise.all([door<{ name: string; role: string }>("staff_read", "whoami"),
+    settle(door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 }), { unread: 0, site: [] }, "menu alerts"), cookies(), sortsOf(s.id)])
   const count = alerts.unread + alerts.site.length
   const brand = <Link href="/staff" className="inline-flex items-center min-h-11 font-sans font-bold text-white whitespace-nowrap">Token<span className="text-red-500">Rocket</span></Link>
   const person = (
@@ -53,7 +55,7 @@ export async function PortalShell({ children, admin = false }: { children: React
             <AlertSound count={count} />
           </div>
         </header>
-        <main id="page" tabIndex={-1} className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6 outline-none">{children}</main>
+        <main id="page" tabIndex={-1} className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6 outline-none"><SortPrefs saved={sorts}>{children}</SortPrefs></main>
         <VoiceEnhancer buttonClass={BTN_QUIET} />
         {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">

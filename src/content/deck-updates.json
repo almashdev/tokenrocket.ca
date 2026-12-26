@@ -7,7 +7,8 @@
     "points": [
       "The client gets a reminder with the day, and one more on the day.",
       "Sales get a To do and an alert that comes back until somebody takes it or the client signs.",
-      "The client's proposal page, the staff page and the app say the day."
+      "The client's proposal page, the staff page and the app say the day.",
+      "Staff find, filter and sort every list, with the order remembered for each person, and Today counts the late projects (0114)."
     ]
   },
   {

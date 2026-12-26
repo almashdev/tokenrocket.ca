@@ -4,7 +4,7 @@ export interface Need { count: number; label: string; /** the same in a few word
 export interface Waiting { leads: Array<{ late: boolean }>; messages: Array<{ late: boolean }> }
 export interface Desk { refunds_waiting: number; refunds_approved: number; transfers_to_match: number; open_invoices: number; overdue_invoices: number }
 export interface NeedsIn {
-  waiting?: Waiting | null; tasks?: Array<{ priority: number; due?: string | null }> | null; late_milestones?: number | null; money?: Desk | null; today: string
+  waiting?: Waiting | null; tasks?: Array<{ priority: number; due?: string | null }> | null; late_milestones?: number | null; /** the projects of the list Late */ late_projects?: number | null; money?: Desk | null; today: string
 }
 const many = (n: number, one: string, more: string) => (n === 1 ? one : more)
 const lates = (n: number) => ({ late: n > 0, behind: n })
@@ -22,6 +22,7 @@ export function needsFor(role: string, d: NeedsIn): Need[] {
     m ? { count: m.refunds_approved, label: many(m.refunds_approved, "approved refund to send", "approved refunds to send"), brief: many(m.refunds_approved, "refund to send", "refunds to send"), href: "/staff/approvals" } : null,
     m ? { count: m.transfers_to_match, label: many(m.transfers_to_match, "transfer matches no invoice", "transfers match no invoice"), brief: many(m.transfers_to_match, "transfer to match", "transfers to match"), href: "/staff/payments" } : null,
     m ? { count: m.overdue_invoices, label: many(m.overdue_invoices, "invoice is overdue", "invoices are overdue"), brief: many(m.overdue_invoices, "overdue invoice", "overdue invoices"), href: "/staff/payments", ...lates(m.overdue_invoices) } : null,
+    role !== "finance" && d.late_projects != null ? { count: d.late_projects, label: many(d.late_projects, "project is late", "projects are late"), href: "/staff/projects?status=late", ...lates(d.late_projects) } :
     role !== "finance" ? { count: d.late_milestones ?? 0, label: many(d.late_milestones ?? 0, "milestone is past its date", "milestones are past their date"), brief: many(d.late_milestones ?? 0, "late milestone", "late milestones"), href: "/staff/projects?status=late", ...lates(d.late_milestones ?? 0) } : null
   ])
 }

@@ -251,6 +251,19 @@ Won or lost | The client said yes or no.
 
 > Good to know: the reply targets are settings an Admin can change.
 
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the sort that stays yours.
+
+A list with 8 rows or more has tools above it.
+
+1. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. Press **Show all** to clear the filters. They stay on this device until you do.
+5. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+
+> Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Use the search of the page, or the search at the top, to find those.
+
 ## Agents {#agents}
 > blurb: Ask an agent, and what it may never do.
 

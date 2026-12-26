@@ -47,6 +47,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <Notice q={q} />
     <ProjectDataChecks issues={p.data_checks} projectId={p.id} clientId={p.client_id} who={`${p.number}, ${p.client.name}`} />
     <div className="grid gap-6 lg:grid-cols-2">
+      {/* density-allow: one project on one page, and each part shows only at its own stage */}
       <Card title="Client">
         <Facts rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email ? <CopyText key="e" value={p.client.email} label="email" /> : null], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
           ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />

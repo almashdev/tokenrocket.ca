@@ -6,6 +6,9 @@ import { isValidElement, type ReactNode } from "react"
 import { act } from "@/server/actions/staff"
 import { BTN, BTN_QUIET, INPUT } from "./look"
 import { SaidOnce } from "@almash/kit/ui/said"
+import { listData, type ListOptions } from "@almash/kit/list"
+import { ListRows, ListTools } from "@almash/kit/list/tools"
+import "@almash/kit/list/list.css"
 
 // Portal building blocks: one button style, one table style, one form shape for every staff and admin screen.
 export { BTN, BTN_QUIET, INPUT }
@@ -29,13 +32,15 @@ const ONE_LINE = /^(TR-[\w-]+|\d{4}-\d\d-\d\d|[A-Z]{3} [\d,.]+|[\d,.$%]+)$/
 const oneLine = (c: ReactNode): boolean => { const t = isValidElement<{ children?: ReactNode }>(c) ? c.props.children : c; return typeof t === "string" && ONE_LINE.test(t) }
 const DAY_TIME = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}:\d\d) ([ap]\.m\.)$/
 const cell = (c: string | number): string => String(c).replace(DAY_TIME, "$1\u00a0$2, $3\u00a0$4")
-/** Rows and columns; on a phone each row is a card (globals.css, .pt). An empty cell is left out of the card. */
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+/** Rows and columns; on a phone each row is a card (globals.css, .pt). An empty cell is left out of the card.
+ *  From 8 rows on it can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not. */
+export function Table({ head, rows, list }: { head: string[]; rows: ReactNode[][]; list?: ListOptions }) {
+  const drawn = rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)
   return (
-    <div className={`pt-box ${head.length >= 7 ? "pt-8" : head.length >= 6 ? "pt-6" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
+    <ListTools data={listData(drawn, head, list)}><div className={`pt-box ${head.length >= 7 ? "pt-8" : head.length >= 6 ? "pt-6" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
       <thead role="rowgroup"><tr role="row">{head.map((h, i) => <th key={i} role="columnheader" scope="col" className="text-left font-semibold text-white/60 px-3 first:pl-0 py-2 whitespace-nowrap">{h}</th>)}</tr></thead>
-      <tbody role="rowgroup">{rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)}</tbody>
-    </table></div>)
+      <tbody role="rowgroup"><ListRows /></tbody>
+    </table></div></ListTools>)
 }
 /** Names and values, one line each; a line with no value is left out. */
 export const Facts = ({ rows }: { rows: Array<[string, ReactNode]> }) => (

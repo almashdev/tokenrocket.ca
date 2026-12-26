@@ -138,6 +138,8 @@ export interface RpcFunctions {
   lens_read: ['p_by', 'p_aal', 'p_name', 'p'];
   lens_staff_ok: ['p_by', 'p_aal'];
   lens_state: [];
+  list_sort_save: ['p_person', 'p_list', 'p_sort'];
+  list_sorts: ['p_person'];
   live_map: ['p'];
   live_map_data: [];
   live_map_pins: ['p_from', 'id', 'kind', 'at', 'level', 'visitor', 'title', 'href', 'source', 'lat', 'lng', 'city', 'region', 'country'];

@@ -17,11 +17,12 @@ interface Live { projects_live: number; milestones_late: number; urgent_todos: n
 // leaves a note and never a broken page.
 export default async function TodayPage({ searchParams }: { searchParams: Q }) {
   const me = await requireStaff(), role = me.role, desk = role === "admin" || role === "finance"
-  const [t, wait, todos, live, money] = await Promise.all([settled(door<Today>("staff_read", "today"), "today"), settled(door<{ leads: Wait[]; messages: Wait[] }>("staff_read", "unanswered"), "unanswered"),
-    settled(door<{ rows: Todo[] }>("staff_read", "todos", { limit: 200 }), "tasks"), settled(door<Live>("staff_read", "live"), "live"), desk ? settled(door<Desk>("staff_read", "money"), "money") : null])
+  const [t, wait, todos, live, money, behind] = await Promise.all([settled(door<Today>("staff_read", "today"), "today"), settled(door<{ leads: Wait[]; messages: Wait[] }>("staff_read", "unanswered"), "unanswered"),
+    settled(door<{ rows: Todo[] }>("staff_read", "todos", { limit: 200 }), "tasks"), settled(door<Live>("staff_read", "live"), "live"), desk ? settled(door<Desk>("staff_read", "money"), "money") : null,
+    role === "finance" ? null : settled(door<{ rows: unknown[] }>("staff_read", "projects", { status: "late", limit: 200 }), "late projects")])
   const today = torontoToday(), tasks = todos.value?.rows ?? []
-  const needs = needsFor(role, { today, waiting: wait.value, tasks, late_milestones: live.value?.milestones_late, money: money?.value })
-  const failed = [t, wait, todos, live, money].some((x) => x && !x.ok)
+  const needs = needsFor(role, { today, waiting: wait.value, tasks, late_projects: behind?.value?.rows.length, money: money?.value })
+  const failed = [t, wait, todos, live, money, behind].some((x) => x && !x.ok)
   const waiting = wait.value ? [...wait.value.leads, ...wait.value.messages].sort((a, b) => Date.parse(a.waiting_since) - Date.parse(b.waiting_since)) : []
   const late = (d: Todo) => Boolean(d.due && d.due < today), soon = [...tasks].sort((a, b) => a.priority - b.priority || (a.due ?? "9").localeCompare(b.due ?? "9")).slice(0, 10)
   const [nextLabel, nextHref] = nextFor(role), n = t.value, l = live.value, m = money?.value
@@ -32,10 +33,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
     {n?.alerts.site.map((a) => <Failed key={a.id}><strong>{a.title}.</strong> {a.detail} {a.url && <Link href={a.url} className="underline">Open</Link>}</Failed>)}
     <Card title="Needs you now"><Needs rows={needs} none={<>Nothing waits for you. A good next step: <Link href={nextHref} className="underline text-white">{nextLabel}</Link>.</>} /></Card>
     {waiting.length > 0 && <Card title="Waiting for an answer" action={waiting.length > 5 ? <Link href="/staff/unanswered" className="text-sm font-mono underline text-white/80">See all {waiting.length}</Link> : null}>
-      <Table head={["Waiting", "What", "Who", "Owner"]} rows={waiting.slice(0, 5).map((x) => [<Badge key="w" tone={x.late ? "hot" : "muted"}>{waitWords(x.waiting_min)}</Badge>,
+      <Table list={{ tools: false }} head={["Waiting", "What", "Who", "Owner"]} rows={waiting.slice(0, 5).map((x) => [<Badge key="w" tone={x.late ? "hot" : "muted"}>{waitWords(x.waiting_min)}</Badge>,
         <span key="t"><Badge>{x.kind === "lead" ? "Lead" : "Message"}</Badge> <Link href={x.url} className="underline text-white">{x.title}</Link></span>, x.who ?? "", x.owner ?? "Open pool"])} /></Card>}
     <Card title="To do" action={<Link href="/staff/tasks" className="text-sm font-mono underline text-white/80">{tasks.length > 10 ? `See all ${tasks.length}` : "Add a task"}</Link>}>
-      {soon.length ? <Table head={["Task", "Due", "Opened", ""]} rows={soon.map((d) => [
+      {soon.length ? <Table list={{ tools: false }} head={["Task", "Due", "Opened", ""]} rows={soon.map((d) => [
         <span key="t">{d.priority === 1 && <Badge tone="hot">urgent</Badge>} {d.url ? <Link href={d.url} className="underline text-white">{d.title}</Link> : d.title}{d.detail && <span className="block text-white/60">{d.detail}</span>}</span>,
         d.due ? <span key="u">{d.due} {late(d) && <Badge tone="hot">late</Badge>}</span> : "", when(d.created_at),
         <div key="a" className="flex gap-2"><Do name="todo_close" back="/staff" params={{ id: d.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>No open tasks.</Empty>}

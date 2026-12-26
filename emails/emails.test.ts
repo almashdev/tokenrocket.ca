@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { joinDue } from '@almash/kit/email';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
 import { investorHtml } from '../src/emails/theme.ts';
 import { investorEmail } from '@almash/kit/src/investor/email.ts';
@@ -68,4 +69,10 @@ test('an unknown code renders nothing', () => { assert.equal(renderEmail('nope',
 test('a long hash or address wraps inside the email on a phone (REQ-068 styling audit)', () => {
   const r = renderEmail('crypto_seen', { invoice: 'INV-1', coin: 'USDC', chain: 'ethereum', received: '1', confirmations: 12, tx_hash: `0x${'a'.repeat(64)}`, project_id: '00000000-0000-4000-8000-000000000010' }, ctx)!;
   assert.ok(r.html.includes('overflow-wrap:anywhere'));
+});
+test('emails that are due together arrive as one, with one header and footer; papers and money go alone (REQ-136)', () => {
+  const due = (code: string) => { const e = catalogue.emails.find((x) => x.code === code)!; return { to: 'sam@example.test', attempts: 0, category: e.category, ...renderEmail(code, e.sample, ctx)! }; };
+  const sent = joinDue(['enquiry_received', 'enquiry_reply', 'document_to_sign'].map(due));
+  assert.deepEqual(sent.map((x) => x.of.length), [2, 1]);
+  assert.equal(sent[0]!.row.html.split('Token<span').length, 2); assert.equal(sent[0]!.row.html.split('</h1>').length, 3);
 });

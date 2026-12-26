@@ -57,8 +57,11 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 3. Reply first by email. TokenRocket sends no texts and does not use the shared phone line.
 4. Write what was said or agreed and press **Add note**.
 5. Set the status and next step under Update status and press **Save status**.
-6. If you cannot work it, press **Release to the pool**.
-7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+6. **Why now** on the lead says what makes the person likely to act today.
+7. If you cannot work it, press **Release to the pool**.
+8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+
+> Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 

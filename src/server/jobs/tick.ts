@@ -32,6 +32,7 @@ const pageDomains = () => { const dns = new Resolver({ timeout: 3000, tries: 1 }
 
 export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
+  { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   { name: 'email_send', every: 1, run: () => sendDue() },

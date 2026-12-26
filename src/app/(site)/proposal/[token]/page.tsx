@@ -3,6 +3,9 @@ import Link from "next/link"
 import { CONSENT_TEXT, prepareContent } from "@almash/kit/esign"
 import { InnerPage } from "@/features/site/inner-shell"
 import { AcceptSign } from "@/features/proposal/AcceptSign"
+import { AskAgain } from "@/features/proposal/AskAgain"
+import { depositLeft, shutWords } from "@/features/proposal/words"
+import { seenLine, type Seen } from "@/features/pay/owed"
 import { PayButton } from "@/features/pay/PayButton"
 import { rpc } from "@/lib/db/repo"
 import { isLinkToken, linkTokenHash } from "@/lib/link-token"
@@ -14,9 +17,10 @@ export const metadata: Metadata = { title: "Your proposal | TokenRocket", robots
 
 interface Line { name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }
 interface View {
-  number: string; project_name: string; status: string; live: boolean; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
+  number: string; project_name: string; status: string; live: boolean; version: number; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   expires_at: string | null; start_by?: string | null; launch_on?: string | null; lines: Line[]; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
-  project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; currency: string } | null; document_id: string | null } | null
+  project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; paid_cents: number; seen: Seen | null; currency: string } | null; document_id: string | null } | null
+  newer: string | null; asked: boolean
 }
 const box = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-4"
 const h2 = "text-xl font-sans font-bold text-white"
@@ -34,6 +38,7 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
   const sow = agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null
   const accepted = v.status === "accepted", signed = !!v.project?.signed, dep = v.project?.deposit ?? null
   const step = v.project?.status === "cancelled" || (!accepted && !v.live) ? "closed" : !signed ? "sign" : dep && dep.status === "open" ? "pay" : "done"
+  const shut = step === "closed" ? shutWords(v) : null
   const signBy = step === "sign" ? signByLine(v) : null
   return (
     <InnerPage title={`Proposal for ${v.project_name}`} kicker={`Reference ${v.number}`} crumbs={[["Home", "/"], ["Proposal"]]}>
@@ -41,11 +46,12 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
         {[["1. Accept and sign", step === "sign"], ["2. Pay the deposit", step === "pay"], ["3. Work starts", step === "done"]].map(([label, on]) => (
           <li key={String(label)} className={`rounded-md border px-3 py-2 ${on ? "border-red-600 text-white bg-red-600/10" : "border-white/10 text-white/60"}`} aria-current={on ? "step" : undefined}>{label}</li>))}
       </ol>
-      {step === "closed" && <p role="status" className="rounded-md border border-white/15 bg-white/5 p-4 font-mono text-white/80">
-        {v.project?.status === "cancelled" ? "This project was cancelled." : v.status === "withdrawn" ? "This proposal was withdrawn." : "This proposal is no longer open."} Reply to the proposal email and we send you a fresh one.</p>}
+      {shut && <section className={box} data-testid="shut"><p role="status" className="font-mono text-white/80">{shut.text}</p>
+        {shut.ask && <AskAgain token={token} />}
+        {shut.to && <Link href={shut.to.href} className="inline-flex items-center min-h-11 px-6 rounded-md bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">{shut.to.label}</Link>}</section>}
 
       {step !== "closed" && <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3" data-testid="glance">
-        {([["Total", money(v.total_cents, v.currency)], ["Deposit to start", v.sow?.deposit ?? `${v.deposit_pct} percent`], ["Length", v.weeks ? `${v.weeks} weeks` : "See the milestones"], accepted ? ["Reference", v.number] : ["Open until", longDate(v.expires_at)]] as Array<[string, string]>)
+        {([["Total", v.sow?.total ?? money(v.total_cents, v.currency)], ["Deposit to start", v.sow?.deposit ?? `${v.deposit_pct} percent`], ["Length", v.weeks ? `${v.weeks} weeks` : "See the milestones"], accepted ? ["Reference", v.number] : ["Open until", longDate(v.expires_at)]] as Array<[string, string]>)
           .map(([k, x]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><dt className="font-mono text-xs text-white/60">{k}</dt><dd className="font-sans font-bold text-white">{x}</dd></div>)}
       </dl>}
       {signBy && <p role="status" data-testid="sign-by" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-4 font-mono text-sm text-white">{signBy}</p>}
@@ -63,7 +69,8 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
             <tr className="font-bold"><td className="py-2" colSpan={2}>Total</td><td className="py-2 text-right whitespace-nowrap">{money(v.total_cents, v.currency)}</td></tr>
           </tfoot>
         </table></div>
-        <p className="text-sm font-mono text-white/70">Deposit to start: {v.deposit_pct} percent of the project price{v.tax_cents > 0 ? ", with its HST" : ""}. The rest is invoiced on delivery.{v.expires_at && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ""}</p>
+        <p className="text-sm font-mono text-white/70">Deposit to start: {v.deposit_pct} percent of the project price{v.tax_cents > 0 ? ", with its HST" : ""}. The rest is invoiced on delivery.{v.expires_at && step === "sign" && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ""}</p>
+        {accepted && v.sow && v.sow.total !== money(v.total_cents, v.currency) && <p className="text-sm font-mono text-white">With the changes you accepted the total is {v.sow.total}. The statement of work below lists them.</p>}
         {v.milestones.length > 0 && <><h3 className="text-lg font-sans font-bold text-white">Milestones</h3>
           <ul className="list-disc pl-6 font-mono text-white/80 space-y-1">{v.milestones.map((m, i) => <li key={i}>Week {m.week}: {m.title}</li>)}</ul></>}
       </section>
@@ -74,14 +81,15 @@ export default async function ProposalPage({ params, }: { params: Promise<{ toke
           {sow.blocks.map((b, i) => b.t === "title" ? <p key={i} className="text-lg font-sans font-bold text-white">{b.text}</p> : b.t === "h" ? <p key={i} className="pt-2 font-sans font-bold text-white">{b.text}</p>
             : b.t === "li" ? <p key={i} className="pl-4">&bull; {b.text}</p> : <p key={i}>{b.text}</p>)}
         </div>
-        {step === "sign" && <div id="sign" className="scroll-mt-24"><AcceptSign token={token} signer={v.client.name} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} /></div>}
+        {step === "sign" && <div id="sign" className="scroll-mt-24"><AcceptSign token={token} signer={v.client.name} version={v.version} contentSha256={sow.contentSha256} consentText={CONSENT_TEXT} signOnly={accepted} /></div>}
         {signed && <p role="status" className="text-sm font-mono text-emerald-300">Signed. {v.project?.document_id ? "Your certified copy is in your account under Documents." : "Your certified copy is being made and appears in your account in a minute."}</p>}
       </section>}
 
       {step === "pay" && dep && <section id="pay" className={box} aria-labelledby="deposit">
-        <h2 id="deposit" className={h2}>Pay the deposit: {money(dep.total_cents, dep.currency)}</h2>
-        <p className="text-sm font-mono text-white/70">Pay in crypto, straight to our wallet. You pick the coin and network on the next page and see the exact amount and address.</p>
-        <PayButton invoiceId={dep.id} token={token} label={`Pay ${money(dep.total_cents, dep.currency)} in crypto`} />
+        <h2 id="deposit" className={h2}>Pay the deposit: {money(depositLeft(dep), dep.currency)}</h2>
+        {dep.paid_cents > 0 && <p className="text-sm font-mono text-white/80" data-testid="part-paid">{money(dep.paid_cents, dep.currency)} of {money(dep.total_cents, dep.currency)} is paid. This is the rest.</p>}
+        {dep.seen ? <p role="status" className="font-mono text-emerald-200" data-testid="on-its-way">{seenLine(dep.seen)}</p> : <><p className="text-sm font-mono text-white/70">Pay in crypto, straight to our wallet. You pick the coin and network on the next page and see the exact amount and address.</p>
+        <PayButton invoiceId={dep.id} token={token} label={`Pay ${money(depositLeft(dep), dep.currency)} in crypto`} /></>}
         <p className="text-xs font-mono text-white/60">Work starts once the deposit is confirmed on the network.</p>
       </section>}
 

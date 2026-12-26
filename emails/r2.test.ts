@@ -26,3 +26,13 @@ test('no email speaks of cards or texts', () => {
     assert.ok(!/\bcard\b|text message|texted/i.test(r.text), code);
   }
 });
+test('a changed price says what changed, the new price and what is left; a changed proposal keeps its link', () => {
+  const p = R2_TEMPLATES.project_price_changed!;
+  const down = p({ name: 'Ada', project_name: 'Orbit', project_id: 'p', currency: 'usd', change: 'Drop the AMA', change_cents: -15000, price_cents: 85000, due_cents: 0, back_cents: 5000, later_cents: 0 }, ctx).text;
+  assert.ok(down.includes('"Drop the AMA"') && down.includes('Change: USD 150.00 less, before tax') && down.includes('Price now: USD 850.00') && down.includes('Going back to you: USD 50.00') && down.includes('a person approves it') && !down.includes('Still to pay now'));
+  const due = p({ project_id: 'p', currency: 'usd', change: 'x', change_cents: -100, price_cents: 85000, due_cents: 7000, back_cents: 0, later_cents: 0 }, ctx).text;
+  assert.ok(due.includes('Still to pay now: USD 70.00') && due.includes('See it and pay'));
+  const u = R2_TEMPLATES.proposal_updated!({ token: 'tok', currency: 'cad', was_currency: 'usd', was_cents: 100, total_cents: 200, message: 'Hello there.' }, ctx).text;
+  assert.ok(u.includes('/proposal/tok') && u.includes('Hello there.') && u.includes('Total before: USD 1.00') && u.includes('Total now: CAD 2.00'));
+  assert.ok(R2_TEMPLATES.scope_change_quoted!({ amount_cents: -100, currency: 'usd' }, ctx).text.includes('Then the price goes down'));
+});

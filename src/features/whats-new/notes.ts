@@ -4,7 +4,7 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 export const STAFF_NOTES: ReleaseNote[] = [
   { release: "p2026-12-25-top-bar", date: "2026-12-25", summary: "One bar at the top of every page in the phone app.",
     items: [
-      "Phone app: Alerts is at the top of every page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
+      "Phone app: Alerts is at the top of every staff page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
       "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
       "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
     ] },

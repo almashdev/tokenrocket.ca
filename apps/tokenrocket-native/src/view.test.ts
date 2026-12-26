@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { matches } from './routes.ts';
 import { linkState, safePath, split } from './path.ts';
-import { UPDATE, safeDoc, withoutSelf } from './safe-doc.ts';
+import { UPDATE, isPage, safeDoc, withoutSelf } from './safe-doc.ts';
 import { timedFetch } from './net.ts';
 
 test('route patterns match like the server', () => {
@@ -36,4 +36,9 @@ test('the actions of a page never lead to the page itself', () => {
 test('a server that never answers ends as a failure, not a wait for ever', async () => {
   const never = ((_: string, i: RequestInit) => new Promise((_ok, no) => i.signal!.addEventListener('abort', () => no(new Error('aborted'))))) as unknown as typeof fetch;
   await assert.rejects(timedFetch('https://x.example.test', { method: 'GET', headers: {} }, never, 5));
+});
+
+test('only a page document is checked: the live map gets its figures as the site sent them', () => {
+  assert.ok(isPage('/v/staff/visitors?q=a'));
+  assert.ok(!isPage('/live-map') && !isPage('/live-map?now=1'));
 });

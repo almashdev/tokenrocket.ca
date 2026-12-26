@@ -57,7 +57,13 @@ export async function sendBugReport(c: Ctx): Promise<ActResult> {
       screenshots.push({ path, mime: shot.mime, bytes: shot.bytes.length, kind: shot.kind });
     }
     try { await mobileDoor(st, 'staff_do', 'bug_report', { ...r.report, screenshots }); }
-    catch (e) { for (const x of screenshots) await files().delete(x.path).catch(() => undefined); if (e instanceof DbError) return { ok: false as const, message: e.message }; throw e; }
+    catch (e) {
+      // only a refusal of the report (the two codes of bug_report_create) takes the pictures away: after a lost answer the report
+      // may be saved, and then it names them
+      if (!(e instanceof DbError) || !['54000', '22023'].includes(e.code ?? '')) throw e;
+      for (const x of screenshots) await files().delete(x.path).catch(() => undefined);
+      return { ok: false as const, message: e.message };
+    }
     for (const n of names) await files().delete(`${waiting(st.id)}/${n}`).catch(() => undefined);
     return { ok: true as const };
   }));

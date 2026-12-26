@@ -24,6 +24,8 @@ function safe(blocks: unknown[]): Block[] {
   }
   return out;
 }
+/** Only an answer under /v/ is a page document; anything else goes through as it came. */
+export const isPage = (p: string) => p.startsWith('/v/');
 export function safeDoc(d: unknown): ViewDoc {
   if (!isObj(d) || !Array.isArray(d.blocks)) return { title: '', blocks: [UPDATE] };
   return { ...d, title: typeof d.title === 'string' ? d.title : '', blocks: safe(d.blocks) } as ViewDoc;

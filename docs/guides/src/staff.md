@@ -8,7 +8,7 @@ sort: 1
 > kind: start
 > blurb: Sign in and find your pages.
 
-You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**. In the phone app the top of every page has the way back, **Alerts** and three dots with Tasks, Guide and **Report a bug**.
+You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**. In the phone app the top of every staff page has **Alerts** and three dots with Tasks, Guide and **Report a bug**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
 2. **Today** starts with **Needs you now**: what waits for your role. Below it are the people waiting for an answer, your to-dos and your numbers. Press a number to open its list.

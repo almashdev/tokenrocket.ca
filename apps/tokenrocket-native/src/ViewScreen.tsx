@@ -8,7 +8,7 @@ import { go } from './nav';
 import { glance } from './glance';
 import { upload } from './files';
 import { startHandoff } from './handoff';
-import { safeDoc, withoutSelf } from './safe-doc';
+import { isPage, safeDoc, withoutSelf } from './safe-doc';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { useUploads } from '@almash/kit/uploads';
 import { pictureForms } from './picture-forms';
@@ -37,6 +37,7 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
   const checked = useMemo(() => {
     const ready = (d: unknown): ViewDoc => { const x = withoutSelf(pictureForms(safeDoc(d)), path); return hasTop ? { ...x, blocks: [{ t: 'custom', key: 'top' }, ...x.blocks] } : x; };
     return { ...views, get: async <T,>(p: string) => {
+      if (!isPage(p)) return views.get<T>(p);   // the live map asks for its own figures: they are no page
       const r = await views.get<T>(p);
       setFirst((s) => (s.ok ? s : { ok: r.ok || !!r.doc, failed: r.ok || r.doc ? null : r.error }));
       return r.ok ? { ...r, data: ready(r.data) as T } : r.doc ? { ...r, doc: ready(r.doc) } : r;

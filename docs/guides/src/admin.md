@@ -94,7 +94,7 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 ## Reply channels {#reply-channels}
 > blurb: Each way customers write to us, and who waits too long.
 
-**Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the customer, and the row is good again.
+**Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Sales or Delivery, with an alert that comes back until somebody answers. Answer the customer, and the row is good again.
 
 ## Agents {#agents}
 > blurb: Switch a staff agent on or off, and read what it did.

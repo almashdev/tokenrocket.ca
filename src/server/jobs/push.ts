@@ -21,9 +21,10 @@ function sender(): ((d: FcmDue) => Promise<FcmOutcome>) | null {
 function stopWhenRefused(): void { const why = phoneAlertsRefused(); if (why) throw new Error(why); }
 
 export async function pushJob(): Promise<{ sent: number; dead: number; waiting?: boolean }> {
-  const send = sender();
+  const send = sender(), due = await rpc<Due[]>('push_due', { p_limit: 50 });
+  // a phone waits for an alert nobody can send: the job fails, so the Admins hear of it (no phone waiting: nothing to say)
+  if (!send && due.length) throw new Error('PhoneAlertsNotSetUp');
   if (!send) return { sent: 0, dead: 0, waiting: true };
-  const due = await rpc<Due[]>('push_due', { p_limit: 50 });
   if (!due.length) { stopWhenRefused(); return { sent: 0, dead: 0 }; }
   const closed = new Set<string>(), ok: string[] = [], dead: string[] = [];
   for (const d of due) {

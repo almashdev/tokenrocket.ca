@@ -12,6 +12,7 @@ import { chainFeedJob } from './chain-feed';
 import { greetingsJob } from './greetings';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
+import { payPageJob } from './pay-page';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
 import { dropBugPictures } from '../files';
@@ -72,6 +73,8 @@ export const JOBS: Job[] = [
   { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
+  // the page where a client pays: nothing added, no protection gone (0121)
+  { name: 'pay_page', every: 60, run: payPageJob },
   { name: 'staff_digests', every: 15, run: staffDigests },
   { name: 'page_domains', every: 5, run: pageDomains },
   { name: 'notes', every: 60, run: () => runNotes() },

@@ -273,7 +273,7 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 
 1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
 2. Press **Done** on a task when it is finished, or **Tomorrow** to move it. "Also:" on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
-3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
+3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red. A chat or a client message with no answer after 10 minutes also opens a To do. Its alert comes back while the person waits: a live chat every hour, a project every 4 hours, 9 am to 8 pm. Answer, and it closes by itself.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
 6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The map checks every few seconds who is on the site, also in the phone app. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.

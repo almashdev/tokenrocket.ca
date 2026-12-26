@@ -16,6 +16,7 @@ interface Due {
   ses_cap: number; fallback_cap: number; quiet_from: number; quiet_until: number; offset_minutes: number; transactional_fallback: boolean;
 }
 
+const NO_SERVICE = 'Amazon SES is switched off, not set up, or its limit for today is used.';
 export const fakeMail = new FakeSender();
 function senders(): Senders {
   if (env.emailMode === 'fake') return { ses: fakeMail };
@@ -58,7 +59,8 @@ export async function sendDue(now = Date.now()): Promise<{ sent: number; outcome
   const outcomes = await runOutbox(due.rows, due.from, senders(), { now, suppressed: new Set(due.hard), unsubscribed: new Set(due.unsub),
     sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
     quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
-  const write = outcomes.filter((o) => o.status !== 'held');
+  // mail no service can take keeps the reason, so self-healing sees it and tells the Admins (0121)
+  const write = outcomes.flatMap((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));
   if (write.length) await rpc('outbox_result', { p: write });
   return { sent: outcomes.filter((o) => o.status === 'sent').length, outcomes: write.length };
 }

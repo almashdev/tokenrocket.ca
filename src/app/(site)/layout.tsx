@@ -26,7 +26,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <KeepPlace />
       <Beacon />
       <Lens />
-      <ChatWidget brand="TokenRocket" />
+      <ChatWidget brand="TokenRocket" emailOnly />
       <CookieNotice />
       <JarGame />
     </>

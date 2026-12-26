@@ -8,7 +8,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "Speak instead of typing now stands inside the text box, so it never covers Send, Save or Publish.",
       "Phone app, Sales: a proposal starts with one line and one milestone. Press Add a line or Add a milestone for the next one.",
       "Phone app, Delivery: the weekly report shows the figures in use. Press Add a figure for the next one.",
-      "Phone app: a message leaves its box once it is sent."
+      "Phone app: a message leaves its box once it is sent.",
+      "Sales, Delivery: a chat or a project message with no answer opens one to-do and reminds you until somebody answers. It closes by itself."
       ] },
   { release: "p2026-12-26-lists", date: "2026-12-26", summary: "Find, filter and sort every list.",
     items: [

@@ -57,10 +57,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <label className="sr-only" htmlFor={`why-${p.id}`}>Reason (optional)</label><input id={`why-${p.id}`} name="p.reason" maxLength={300} placeholder="Reason (optional)" className={INPUT} /><button data-bm="primary" className={BTN}>{`Show the phone to ${p.name}`}</button></Do>)}
     </Card>}
     <Card title="Update status">
-      <Do name="lead_status" back={back} params={{ id }} className="flex flex-col sm:flex-row gap-2">
+      {!l.mine && me?.role !== "admin" ? <p className="text-sm font-mono text-white/70">{canClaim(me?.role ?? "", l.status) && !l.owner_id ? "Claim this lead to change its status." : "The person who holds this lead or an Admin changes its status."}</p> : <Do name="lead_status" back={back} params={{ id }} className="flex flex-col sm:flex-row gap-2">
         <label className="sr-only" htmlFor="status">Status</label><select id="status" name="p.status" className={INPUT} defaultValue="contacted">{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select>
         <label className="sr-only" htmlFor="reason">Reason</label><input id="reason" name="p.reason" placeholder="Reason (needed for lost)" className={INPUT} maxLength={300} /><button data-bm="primary" className={BTN}>Save status</button>
-      </Do></Card>
+      </Do>}</Card>
     <Card title="Notes">
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
       {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap"><Linked>{n.body}</Linked></span></li>)}</ul> : <Empty>No notes yet.</Empty>}

@@ -86,8 +86,9 @@ test('chat inbox and a thread', () => {
   assert.deepEqual(acts(t), ['take', 'close', 'send']);
 });
 test('enquiries', () => {
-  const d = V.enquiries({ rows: [{ id: ID, number: 'E-1', status: 'new', project_name: 'Moon', stage: null, budget_band: null, chain: null, services: [], created_at: AT, lead_id: ID, assignee_name: null }] });
+  const d = V.enquiries({ rows: [{ id: ID, number: 'E-1', status: 'new', project_name: 'Moon', stage: null, budget_band: null, chain: null, services: [], created_at: AT, lead_id: ID, assignee_name: null, may: true }] });
   shape(d, '/staff/enquiries'); assert.deepEqual(acts(d), ['enquiry_status']);
+  assert.deepEqual(acts(V.enquiries({ rows: [{ id: ID, number: 'E-1', status: 'new', project_name: 'Moon', stage: null, budget_band: null, chain: null, services: [], created_at: AT, lead_id: null, assignee_name: null, may: false }] })), []);
   assert.ok(text(V.enquiries({ rows: [] })).includes('No enquiries yet.'));
 });
 test('guide', () => { const d = V.guide([{ portal: 'staff', title: 'Staff guide', blurb: '', sections: [{ slug: 's', kind: 'how', title: 'Start', blurb: '', html: '<p>Hello there.</p>' }] }]); shape(d, '/staff/guide'); assert.ok(text(d).includes('Hello there.')); });
@@ -131,6 +132,12 @@ test('projects and one project', () => {
   const files = flat(withDoc.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
   assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
+  // a button is there only when pressing it can work
+  const change = { id: 'c', asked_by: 'client', body: 'More', status: 'asked', amount_cents: null, weeks: null, answer: null, created_at: AT }, ms = { id: 'm', title: 'Plan', due_on: null, status: 'open', needs_approval: false, note: null, client_note: null, sent_at: null, done_at: null };
+  const at = (o: object, role: string) => acts(V.project({ ...p, ...o } as unknown as V.Project, role));
+  assert.ok(at({ changes: [change] }, 'sales').includes('change_quote')); assert.ok(!at({ changes: [change], status: 'closed' }, 'sales').includes('change_quote'));
+  assert.ok(!at({ milestones: [ms] }, 'delivery').includes('project_status')); assert.ok(!at({ status: 'delivered' }, 'finance').includes('project_status'));
+  assert.ok(at({ status: 'delivered', invoices: [] }, 'finance').includes('project_status'));
 });
 test('documents to sign: the list opens each one; a live one offers a reminder and a withdrawal, a signed one its PDF', () => {
   const signer = { id: 'g1', n: 0, name: 'Robin Example', email: 'robin@example.test', party: 'other', party_id: null, signed_at: null, opened_at: null, link_until: null, ended: false, can_remind: true };
@@ -141,7 +148,7 @@ test('documents to sign: the list opens each one; a live one offers a reminder a
   assert.deepEqual(acts(V.docToSign({ ...d, state: 'signed' })), ['file']); assert.deepEqual(acts(V.docToSign({ ...d, state: 'draft' })), []);
 });
 test('proposal editor', () => {
-  const e: V.Editor = { enquiry: { id: ID, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
+  const e: V.Editor = { enquiry: { id: ID, may: true, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
   const d = V.proposal(e, ID); shape(d, '/staff/proposals/' + ID); assert.deepEqual(acts(d), ['save']);
   // one line and one milestone stand open; the app opens the next with a press, and every field of a row is in it
   const f = flat(d.blocks).find((b) => b.t === 'form' && b.id === 'proposal');
@@ -151,14 +158,17 @@ test('proposal editor', () => {
   const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
     lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
   const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update']);
+  const no = { ...e, enquiry: { ...e.enquiry, may: false } }, r = V.proposal({ ...no, proposals: [prop] }, ID); shape(r, '/staff/proposals/' + ID); assert.deepEqual(acts(r), []); assert.ok(JSON.stringify(r).includes('Old pack'));
+  assert.deepEqual(acts(V.proposal(no, ID)), []);
   assert.ok(JSON.stringify(s).includes('Old pack (no longer in the list)') && JSON.stringify(s).includes('Tell the client by email') && JSON.stringify(s).includes('not emailed'));
   assert.equal(V.proposalParams(ID, { tell: false, message: 'Hi' }).tell, false); assert.equal('tell' in V.proposalParams(ID, {}), false);
   assert.deepEqual(V.proposalParams(ID, { summary: 'S', line_name_0: 'Audit', line_amount_0: '100', ms_title_0: 'Kickoff', canadian: true, currency: 'usd' }),
     { enquiry_id: ID, summary: 'S', weeks: '', deposit_pct: '', canadian: true, currency: 'usd', lines: [{ item_id: '', name: 'Audit', amount: '100', qty: '1', detail: '' }], milestones: [{ title: 'Kickoff', week: '0' }] });
 });
 test('referrals, reports, reviews, social', () => {
-  const r = V.referrals({ money: true, default_client_bp: 500, partners: [{ id: 'p', code: 'ABC', kind: 'partner', name: 'Pat', email: null, reward_bp: 500, active: true, sent: 1, won: 0, owed_cents: 0, paid_cents: 0 }], ready: [], rewards: [] }, true);
+  const r = V.referrals({ money: true, default_client_bp: 500, partners: [{ id: 'p', code: 'ABC', kind: 'partner', name: 'Pat', email: null, reward_bp: 500, active: true, sent: 1, won: 0, owed_cents: 0, paid_cents: 0 }], ready: [], rewards: [] }, 'admin');
   shape(r, '/staff/referrals'); assert.deepEqual(acts(r), ['referral_partner_add', 'referral_partner_set']);
+  const f = V.referrals({ money: true, default_client_bp: 0, partners: [], ready: [], rewards: [] }, 'finance'); shape(f, '/staff/referrals'); assert.deepEqual(acts(f), []);
   shape(V.reports({ weeks: [], sources: [], money: [] }), '/staff/reports');
   const rv = V.reviews({ admin: true, average: null, counts: {}, rows: [{ id: 'x', project: 'Moon', number: 'TR-1', client: 'Ex', status: 'received', rating: 5, body: 'Great', show_name: false, asked_at: AT, received_at: AT }], ready: [] });
   assert.deepEqual(acts(rv), ['review_decide', 'review_decide']);

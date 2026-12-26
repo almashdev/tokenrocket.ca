@@ -143,7 +143,7 @@ select app.door(:'adm', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('pa
 select test.throws('nobody approves their own refund', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', '{"id":"%s","approve":true}')$$, :'adm',
   (select id from app.refund_ask where asked_by = :'adm')), '%another Admin%');
 select test.eq('another Admin approves', (app.door(:'adm2', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', :'ask', 'approve', true)) ->> 'ok'), 'true');
-select test.throws('the hash must be a Tron transaction', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"0x12"}')$$, :'fin', :'ask'), '%Tron transaction hash%');
+select test.throws('the hash must be a Tron transaction', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_sent', '{"id":"%s","tx_hash":"0x12"}')$$, :'fin', :'ask'), '%hash of Tron%');
 select app.door(:'fin', 'aal2', 'staff_do', 'refund_sent', jsonb_build_object('id', :'ask', 'tx_hash', repeat('cd', 32), 'units', '1428.57'));
 select test.ok('a refund sent tells the client with the hash and closes the ask', exists (select 1 from app.notice where code = 'refund_issued' and vars ->> 'tx_hash' = repeat('cd', 32))
   and (select status from app.refund_ask where id = :'ask') = 'done' and (select refunded_cents from app.payment where id = :'pay') = 200000);

@@ -106,7 +106,7 @@ select app.door(:'fin', 'aal2', 'staff_do', 'crypto_transfer_link', jsonb_build_
 select test.ok('linked: credited to the invoice, the to-do is done', (select paid_cents from app.invoice where id = :'inv3') = 25000 and (select match from app.crypto_transfer where id = :'tnone') = 'linked'
   and not exists (select 1 from app.todo where subject = 'crypto_transfer:' || :'tnone' and done_at is null));
 select test.throws('a transfer is linked once', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_transfer_link', '{"transfer_id":"%s","invoice_id":"%s","amount":"1"}')$$, :'fin', :'tnone', :'inv3'), '%already handled%');
-select test.throws('a hash of the wrong network is refused', format($$select app.door(%L, 'aal2', 'staff_do', 'invoice_record_payment', '{"invoice_id":"%s","asset_code":"btc-bitcoin","tx_hash":"0x12","amount":"10"}')$$, :'fin', :'inv3'), '%Bitcoin transaction hash%');
+select test.throws('a hash of the wrong network is refused', format($$select app.door(%L, 'aal2', 'staff_do', 'invoice_record_payment', '{"invoice_id":"%s","asset_code":"btc-bitcoin","tx_hash":"0x12","amount":"10"}')$$, :'fin', :'inv3'), '%hash of Bitcoin%');
 select app.door(:'fin', 'aal2', 'staff_do', 'invoice_record_payment', jsonb_build_object('invoice_id', :'inv3', 'asset_code', 'btc-bitcoin', 'tx_hash', upper(repeat('e1', 32)), 'amount', '50', 'units', '0.0005'));
 select test.ok('recorded by hand: paid, hash kept lower case, coin amount in units', (select status from app.invoice where id = :'inv3') = 'paid'
   and exists (select 1 from app.payment where kind = 'manual' and tx_hash = repeat('e1', 32) and amount_units = 50000));

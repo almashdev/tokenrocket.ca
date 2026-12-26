@@ -3,6 +3,7 @@ import { HALF_HOURS, clock } from '@almash/kit/alerts';
 import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
 import { learnError } from '@almash/kit/learn';
 import { staffAction } from '@almash/kit/chat';
+import { sendLeadEmail } from '@almash/kit/email';
 import { figureRows } from '@/features/reports/rows';
 import { DbError } from '@/lib/db/repo';
 import { torontoToday } from '@/lib/dates';
@@ -12,6 +13,7 @@ import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
 import { staffDbFor } from '../chat';
 import { kickEmail } from '../email-pipeline';
+import { investorDeps } from '../investor';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult, ViewDoc } from '@almash/kit/native-app/view';
 import { mobileDoor } from './staff-auth';
@@ -153,7 +155,12 @@ staff('/staff/leads/:id', async (c) => {
 }, {
   ...leadActs, lead_release: act('lead_release'), lead_hold: act('lead_hold', { ints: ['minutes'] }), lead_phone_ask: act('lead_phone_ask'),
   lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
-  lead_status: act('lead_status'), lead_note: act('lead_note')
+  lead_status: act('lead_status'), lead_note: act('lead_note'),
+  lead_email: async (c) => {   // the website's Email box (LeadEmailBox): made in our look on the server, then the same door call
+    const by = await read<{ name: string }>(c, 'whoami');
+    const r = await sendLeadEmail({ brand: investorDeps().brand, id: uuid(c), subject: String(c.body.subject ?? ''), body: String(c.body.body ?? ''), from: by.name, send: (p) => mobileDoor(me(c), 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbError ? e.message : null) });
+    return r.ok ? { message: r.message } : refuse('refused', r.message, 422);
+  }
 });
 staff('/staff/live', async (c) => V.live(await read(c, 'live')));
 staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
@@ -165,8 +172,8 @@ staff('/staff/projects', async (c) => {
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
   return V.projects(await read(c, 'projects', { ...q, limit: 200 }), q);
 });
-staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role), {
-  project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'),
+staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role, c.query.get('milestone')), {
+  project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'), milestone_change: act('milestone_change'),
   invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile,
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });

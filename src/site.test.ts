@@ -128,7 +128,7 @@ test('legal, careers, notes, guide, search', () => {
   const pe = [{ id: 'desk', byline: 'TokenRocket, from the proposals desk' }];
   const n = notesDoc(posts, pe, ''); sound(n, 'notes'); assert.equal(n.search, true);
   assert.equal((notesDoc(posts, pe, 'zzz').blocks[0] as Extract<Block, { t: 'list' }>).items.length, 0);
-  assert.ok((notesDoc([], pe, '').blocks[0] as Extract<Block, { t: 'list' }>).empty);
+  assert.equal((notesDoc([], pe, '').blocks[1] as Extract<Block, { t: 'card' }>).blocks[0]!.t, 'h3');
   sound(noteDoc(posts[0]!, pe), 'note');
   const g = { title: 'Client guide', blurb: 'Steps.', sections: [{ slug: 'start', kind: 'start', title: 'Start here', blurb: 'First.', html: '<h2>Hi</h2><p>Text</p>' }] };
   sound(guideDoc(g, ''), 'guide'); assert.equal(guideDoc(g, 'start').title, 'Start here');

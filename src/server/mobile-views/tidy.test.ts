@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dateWords, joins, tidyDoc } from './tidy.ts';
+import { dateWords } from '../../lib/dates.ts';
+import { joins, tidyDoc } from './tidy.ts';
 
 test('stored dates in words, addresses and hashes untouched', () => {
   assert.equal(dateWords('Due 2026-12-24. Reminders 1'), 'Due December 24, 2026. Reminders 1');

@@ -29,6 +29,7 @@ async function indexNow(): Promise<void> {
   const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
     body: JSON.stringify({ host, key: q.key, keyLocation: `${env.appUrl}/indexnow.txt`, urlList: q.paths.map((p) => env.appUrl + (p === '/' ? '/' : p)) }) });
   await rpc('indexnow_done', { p_paths: q.paths, p_status: r.status });
+  if (!r.ok) throw new Error(`IndexNow ${r.status}`);   // the pages wait for the next try, and the job says so
 }
 
 /** The DNS records of the own domains of personal pages (REQ-115): most minutes there is none to look at. */

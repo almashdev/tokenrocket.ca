@@ -15,7 +15,7 @@ export const seenLine = (s: Seen): string => `We see your transfer of ${s.amount
 export const owedRows = (list: readonly Owed[], named = false): OwedRow[] => list.map((o) => ({
   key: o.invoice_id, title: `${o.number} ${o.label}`, cents: o.cents, currency: o.currency, dueOn: o.due_on, overdue: o.overdue,
   note: [named ? o.project_name : '', o.paid_cents > 0 ? `${money(o.paid_cents, o.currency)} of it is paid.` : '',
-    o.asked ? 'You told us about a transfer. Finance looks for it and writes to you: do not send it again.' : ''].filter(Boolean).join(' · ') || undefined,
+    o.asked ? 'You told us about a transfer. Finance looks for it and writes to you: do not send it again.' : ''].filter(Boolean).join(' · ').replace('. · ', '. ') || undefined,
   href: null,
   how: o.seen ? seenLine(o.seen) : o.offered ? null : 'Crypto payments are being set up. Write to us on your project page and we send you the details.'
 }))

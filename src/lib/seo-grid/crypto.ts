@@ -47,7 +47,7 @@ export const REASONS: readonly Reason[] = [
 ];
 const F = (slug: string, title: string, short: string, w: string, what: string, help: string): Feature => ({ slug, title, short, with: w, what, help });
 export const FEATURES: readonly Feature[] = [
-  F('written-proposal', 'A written proposal you sign online', 'Proposal', 'a written proposal you sign online', 'After a discovery call you receive a written proposal with the scope, the fee and the dates. You accept it, sign it online and pay from the same page.', 'You see every line of the plan before any work starts, and the signed proposal is the record of what was agreed.'),
+  F('written-proposal', 'A written proposal you sign online', 'Proposal', 'a written proposal you sign online', 'After a few questions by email you receive a written proposal with the scope, the fee and the dates. You accept it, sign it online and pay from the same page.', 'You see every line of the plan before any work starts, and the signed proposal is the record of what was agreed.'),
   F('client-account', 'A client account to follow the work', 'Account', 'a client account to follow the work', 'Each client has an account where the project, its milestones and its updates are kept, with email alerts when something changes.', 'The team can open one page to see what has run, what is next and what needs an answer, instead of searching old emails.'),
   F('pay-in-crypto', 'Payment in crypto, never by card', 'Crypto pay', 'payment in crypto', 'TokenRocket is paid in crypto to its own wallet addresses, which are published and shown on the payment page. There is no card processor.', 'A project that holds crypto pays in crypto, and the payment page shows the address and the amount before anything is sent.'),
   F('no-promises', 'No promises about price or listings', 'No promises', 'a no-promises rule', 'We never promise a token price, a listing or a return, and we do not give investment advice. Every brief and every post follows that rule.', 'The plan stays about work the team can check, such as posts, channels and sign-ups, and never about what a market will do.')
@@ -234,7 +234,7 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
   if (place) {
     const pop = place.population !== null && place.population > 0 ? place.population.toLocaleString('en-CA') : null;
     blocks.push({ id: 'place', heading: `Teams in ${place.say}`, paragraphs: [
-      pick(key, 'online', [`TokenRocket works online, so a team behind ${N} in ${place.label} works with us the same way as a team anywhere: a discovery call, a written plan, and reports in your client account.`, `A team behind ${N} in ${place.label} needs no office visit. The work runs online, in your channels, with plans and reports in your account.`, `We work with teams in ${place.label} remotely: calls, a proposal you sign online and milestones you approve in your account.`]),
+      pick(key, 'online', [`TokenRocket works online, so a team behind ${N} in ${place.label} works with us the same way as a team anywhere: our questions by email, a written plan, and reports in your client account.`, `A team behind ${N} in ${place.label} needs no office visit. The work runs online, in your channels, with plans and reports in your account.`, `We work with teams in ${place.label} remotely: questions by email, a proposal you sign online and milestones you approve in your account.`]),
       ...(pop ? [pick(key, 'pop', [`${cap(place.say)} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.say} with a population of ${pop}.`, `Population of ${place.say}: ${pop} (GeoNames).`])] : []),
       ...(placeCensus(place.slug, place.name, key) ? [placeCensus(place.slug, place.name, key)!.paragraph] : []),
       placeRules(place.iso, place.say, key).paragraph] });
@@ -245,7 +245,7 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
     `Our work is planning, marketing and community for project teams. Selling tokens, investment advice and statements about prices, listings or returns, for ${N} or any token, are not part of it.`])] });
   blocks.push({ id: 'next', heading: 'Next step', paragraphs: [pick(key, 'next', [
     `Tell us about the project in the form below: its stage, the launch date if there is one, and a budget range. We reply by email to every enquiry.`,
-    `The form below takes a few minutes. Give us the project, its stage and a budget range, and we reply by email to set up a discovery call.`,
+    `The form below takes a few minutes. Give us the project, its stage and a budget range, and we reply by email with our questions.`,
     `To start, send the short form below with your project, stage and budget range. We answer every enquiry by email.`])] });
   const faq: Qa[] = [];
   if (r) faq.push({ q: `What does ${low(r.title)} include for ${N}?`, a: `${cap(list(r.steps))}.`, own: true });

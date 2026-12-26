@@ -253,9 +253,11 @@ export function contactDoc(s: SiteData, o: { draft: Record<string, unknown> | nu
 export interface NotePost { slug: string; title: string; description: string; bodyMd: string; personaId: string; publishedAt: string | null }
 export interface Persona { id: string; byline: string }
 const byline = (personas: readonly Persona[], p: NotePost) => personas.find((x) => x.id === p.personaId)?.byline ?? 'The TokenRocket team';
+const NOTES_LEAD = 'Short posts on how a project with us runs: the steps, the rules and the small details. For longer guides, read the playbooks.';
 export function notesDoc(posts: NotePost[], personas: readonly Persona[], q: string): ViewDoc {
   const t = q.trim().toLowerCase(), shown = t ? posts.filter((p) => `${p.title} ${p.description}`.toLowerCase().includes(t)) : posts;
-  return doc('Notes from TokenRocket', '/notes', [{ t: 'list', empty: t ? 'No note matches that search.' : 'No notes yet. New notes appear here as they are published.', items: shown.map((p) => ({ id: p.slug, title: p.title, detail: `${byline(personas, p)}${p.publishedAt ? ` · ${longDate(p.publishedAt)}` : ''}\n${p.description}`, to: `/notes/${p.slug}` })) }], { search: true });
+  if (!posts.length) return doc('Notes from TokenRocket', '/notes', [{ t: 'p', text: NOTES_LEAD }, { t: 'card', blocks: [{ t: 'h3', text: 'No notes yet' }, { t: 'quiet', text: 'The first ones will appear here when they are published. The playbooks and the client guide are ready now.' }, { t: 'button', label: 'Playbooks', to: '/playbooks' }, { t: 'button', label: 'Client guide', to: '/guide', kind: 'quiet' }] }]);
+  return doc('Notes from TokenRocket', '/notes', [...(t ? [] : [{ t: 'p', text: NOTES_LEAD } as Block]), { t: 'list', empty: 'No note matches that search.', items: shown.map((p) => ({ id: p.slug, title: p.title, detail: `${byline(personas, p)}${p.publishedAt ? ` · ${longDate(p.publishedAt)}` : ''}\n${p.description}`, to: `/notes/${p.slug}` })) }], { search: true });
 }
 export function noteDoc(p: NotePost, personas: readonly Persona[]): ViewDoc {
   return doc(p.title, `/notes/${p.slug}`, [{ t: 'quiet', text: `${byline(personas, p)}${p.publishedAt ? ` · ${longDate(p.publishedAt)}` : ''}` }, ...mdBlocks(p.bodyMd, { dropH1: true })]);

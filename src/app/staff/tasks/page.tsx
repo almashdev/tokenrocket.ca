@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tabs, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
+import { longDate } from "@/lib/dates"
 
 export const metadata = { title: "Tasks" }
 
@@ -31,7 +32,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Aw
     <Card title={`Open (${r.open.length})`}>
       {r.open.length ? <Table head={["Task", "Due", "For", "Opened", ""]} rows={r.open.map((t) => [
         <span key="t">{t.priority === 1 && <Badge tone="hot">urgent</Badge>} {t.snoozed && <Badge>snoozed</Badge>} {t.url ? <Link href={t.url} className="underline text-white">{t.title}</Link> : t.title}{t.detail && <span className="block text-white/50">{t.detail}</span>}</span>,
-        t.due ?? "", t.assignee ?? (t.role ? `Role: ${t.role}` : "Everyone"), when(t.created_at),
+        t.due ? longDate(t.due) : "", t.assignee ?? (t.role ? `Role: ${t.role}` : "Everyone"), when(t.created_at),
         <div key="a" className="flex gap-2"><Do name="todo_close" back={here} params={{ id: t.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back={here} params={{ id: t.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>Nothing to do right now. Add a task above, or see <Link href="/staff/unanswered" className="underline text-white">who is waiting for an answer</Link>.</Empty>}
     </Card>
     <Card title="Done in the last 30 days">{r.done.length ? <Table head={["Task", "Done"]} rows={r.done.map((t) => [t.url ? <Link key="t" href={t.url} className="underline">{t.title}</Link> : t.title, when(t.done_at)])} /> : <Empty>Nothing finished yet.</Empty>}</Card>

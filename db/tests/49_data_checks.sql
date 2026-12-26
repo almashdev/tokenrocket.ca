@@ -16,6 +16,7 @@ select app.door(:'s1', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('
 select app.proposal_accept(encode(sha256('dc-proposal-49'::bytea), 'hex'), '{"terms":true}');
 select id as proj from app.project where proposal_id = :'prop' \gset
 select id as cl from app.client where email = 'dana-dc@example.test' \gset
+update app.client set company = null where id = :'cl';   -- a client who took the name out of their profile (the lead's own name is carried over since 0128)
 
 select test.eq('every check in the registry has its function', (select count(*) from app.data_check_unwired()), 0::bigint);
 select test.eq('the client misses the company', (select string_agg(i ->> 'key', ',' order by i ->> 'key') from jsonb_array_elements(app.data_issues_of('client', :'cl')) i), 'client_company');

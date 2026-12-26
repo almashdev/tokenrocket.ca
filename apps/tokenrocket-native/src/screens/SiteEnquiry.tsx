@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
@@ -10,7 +10,7 @@ import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import { useUnsentForm } from '@almash/kit/leads/app';
 import { unsent } from '../unsent';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
-import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
+import { Button, Card, Field, Note, P, space, success, Toggle, type, useTheme } from '../ui';
 
 // The enquiry form, native: the website's fields, the same missing-field words, "Save and finish later", and the same server write
 // (POST /v/contact?act=send). The website's bot check needs a web page, so the phone does the app's own one while the person types
@@ -82,7 +82,7 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const sw = (f: Form['fields'][number]) => f.kind === 'switch' ? (
     <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44 }}>
       <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{f.label}</Text>
-      <Switch style={{ alignSelf: 'center' }} value={!!v[f.id]} onValueChange={(x) => set(f.id, x)} accessibilityLabel={f.label} />
+      <Toggle value={!!v[f.id]} onChange={(x) => set(f.id, x)} label={f.label} />
     </View>) : null;
   const before = form.fields.filter((f) => !f.id.startsWith('svc:') && f.id !== 'consent' && !['telegram', 'heard_from', 'message'].includes(f.id));
   const after = form.fields.filter((f) => ['telegram', 'heard_from', 'message'].includes(f.id));

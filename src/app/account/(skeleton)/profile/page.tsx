@@ -1,4 +1,5 @@
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Said } from "@/features/account/ui"
+import { COUNTRY_CHOICES } from "@/lib/countries"
 import { longWhen } from "@/lib/dates"
 import { deleteAsk, signOutEverywhere } from "@/server/actions/client"
 import { deleteState } from "@/server/mobile-views/account-delete"
@@ -13,7 +14,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
     <section className={BOX} aria-labelledby="who"><h2 id="who" className={H2}>Your details</h2>
       <p className="font-mono text-sm text-white/80">{c.name}, {c.email}. To change the name or email on a signed statement of work, write to us on your project page.</p>
       <Act kind="profile" back="/account/profile" className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 font-mono text-sm text-white/80"><span>Country (two letters, for example CA or US)</span><input name="country" defaultValue={c.country ?? ""} maxLength={2} pattern="[A-Za-z]{2}" className={INPUT} /></label>
+        <label className="space-y-1 font-mono text-sm text-white/80"><span>Country</span><select name="country" defaultValue={c.country ?? ""} autoComplete="country" className={INPUT}><option value="">Choose a country</option>{COUNTRY_CHOICES.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
         <label className="space-y-1 font-mono text-sm text-white/80"><span>Company</span><input name="company" defaultValue={c.company ?? ""} className={INPUT} /></label>
         <label className="space-y-1 font-mono text-sm text-white/80"><span>Second contact name</span><input name="second_name" defaultValue={c.second_name ?? ""} className={INPUT} /></label>
         <label className="space-y-1 font-mono text-sm text-white/80"><span>Second contact email</span><input name="second_email" type="email" defaultValue={c.second_email ?? ""} className={INPUT} /></label>

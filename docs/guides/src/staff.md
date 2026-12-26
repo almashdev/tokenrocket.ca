@@ -163,9 +163,11 @@ To change a proposal that is with the client:
 1. Open **Projects**. **Now** shows every project in progress; open one by its number.
 2. An Admin assigns the delivery lead. The lead plans the milestones: add each with its date. Tick **Client approves it** when the client must sign it off.
 3. When the deposit is paid, press **Start the work**. The client is told.
-4. To hand over a milestone, write a note and press **Deliver**. One that needs approval waits for the client; the rest are done at once.
-5. When every milestone is done, press **Mark delivered**. The balance invoice goes to the client by itself.
-6. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
+4. To hand over a milestone, write a note with the link to the work and press **Deliver**. One that needs approval waits for the client; the rest are done at once.
+5. A date moves? Press **Change or remove** beside the milestone, pick the new date and write why. The client gets a message with both dates and the reason. The same place takes a milestone out of the plan.
+6. Sent the wrong link? Press **Take it back** while it waits for the client, then deliver it again.
+7. When every milestone is done, press **Mark delivered**. The balance invoice goes to the client by itself.
+8. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
 
 | Status | What it means |
 | --- | --- |

@@ -98,6 +98,10 @@ select test.ok('a top-up within the tolerance pays it in full', (select status f
 select id as tnone from app.crypto_transfer where match = 'none' \gset
 select test.throws('Sales cannot link a transfer', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_transfer_link', '{"transfer_id":"%s","invoice_id":"%s","amount":"100"}')$$, :'sal', :'tnone', :'inv3'), '%Finance or an Admin%');
 select test.throws('a link is never above what is due', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_transfer_link', '{"transfer_id":"%s","invoice_id":"%s","amount":"301"}')$$, :'fin', :'tnone', :'inv3'), '%still due%');
+select test.throws('a coin worth a dollar is not linked as worth 250', $$select app.crypto_worth_check('usdc-base', 1000000, 'usd', 25000, true)$$, '%worth about%');
+select test.lives('a stablecoin at its own worth is fine', $$select app.crypto_worth_check('usdc-base', 250000000, 'usd', 25000, true)$$);
+select test.throws('with no price to compare, an Admin links it', $$select app.crypto_worth_check('sol-solana', 1000, 'cad', 400000, true)$$, '%An Admin links this one%');
+select test.lives('a payment written down by hand passes without a price', $$select app.crypto_worth_check('sol-solana', 1000, 'cad', 400000, false)$$);
 select app.door(:'fin', 'aal2', 'staff_do', 'crypto_transfer_link', jsonb_build_object('transfer_id', :'tnone', 'invoice_id', :'inv3', 'amount', '250'));
 select test.ok('linked: credited to the invoice, the to-do is done', (select paid_cents from app.invoice where id = :'inv3') = 25000 and (select match from app.crypto_transfer where id = :'tnone') = 'linked'
   and not exists (select 1 from app.todo where subject = 'crypto_transfer:' || :'tnone' and done_at is null));

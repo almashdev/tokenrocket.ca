@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Badge, BTN_QUIET, Card, Empty, INPUT, Table, Tabs, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
+import { longDate } from "@/lib/dates"
 import { money } from "@/lib/money"
 import { door } from "@/server/staff-session"
 
@@ -30,7 +31,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     <Card>{r.rows.length ? <Table list={{ find: false, filters: ["Lead"] }} head={["Number", "Project", "Client", "Status", "Next", "Lead", "Total", "Due", "Booked"]} rows={r.rows.map((p) => [
       <Link key="n" href={`/staff/projects/${p.id}`} className="underline text-white" data-guide="project-open">{p.number}</Link>, p.project_name, p.client_name,
       <span key="s" className="space-x-1"><Badge tone={p.status === "live" ? "ok" : p.status === "cancelled" ? "muted" : "warm"}>{p.status.replace("_", " ")}</Badge>{p.overdue && <Badge tone="hot">overdue</Badge>}{p.asks > 0 && <Badge tone="hot">change asked</Badge>}{p.waiting_client > 0 && <Badge>client to answer</Badge>}</span>,
-      p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${p.next_milestone.due_on}` : ""}` : "", p.delivery_name ?? p.sales_name ?? "", money(p.total_cents, p.currency), p.open_cents > 0 ? money(p.open_cents, p.currency) : "", when(p.created_at)])} />
+      p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${longDate(p.next_milestone.due_on)}` : ""}` : "", p.delivery_name ?? p.sales_name ?? "", money(p.total_cents, p.currency), p.open_cents > 0 ? money(p.open_cents, p.currency) : "", when(p.created_at)])} />
       : <Empty>{status === "late" ? "No milestone is past its date." : sp.q ? "No project matches. Try fewer letters, or another tab." : "No projects here. A project appears the moment a client accepts a proposal."}</Empty>}</Card>
   </>)
 }

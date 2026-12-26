@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import type { Need } from "./needs"
-import { shortWhen } from "@/lib/dates"
+import { longDate, shortDate, shortWhen } from "@/lib/dates"
 import { isValidElement, type ReactNode } from "react"
 import { act } from "@/server/actions/staff"
 import { BTN, BTN_QUIET, INPUT } from "./look"
@@ -23,7 +23,7 @@ export const TILE_GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem
 /** Tiles with longer words or amounts: two a row on a phone. */
 export const TILE_PAIRS = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3"
 export const Tile = ({ label, value, href }: { label: string; value: ReactNode; href?: string }) => {
-  const body = <><div className="text-2xl sm:text-3xl font-sans font-extrabold text-white tabular-nums">{value}</div><div className="text-xs font-mono text-white/60 mt-1 break-words">{label}</div></>
+  const body = <><div className={`${typeof value === "string" && !/\d/.test(value) ? "text-lg" : "text-2xl"} sm:text-3xl font-sans font-extrabold text-white tabular-nums`}>{value}</div><div className="text-xs font-mono text-white/60 mt-1 break-words">{label}</div></>
   return href ? <Link href={href} className="block rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4 hover:border-red-600/40">{body}</Link> : <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">{body}</div>
 }
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm font-mono text-white/60 py-4">{children}</p>
@@ -34,10 +34,12 @@ const DAY_TIME = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}:\d\d) ([ap]\.m\.)$/
 const cell = (c: string | number): string => String(c).replace(DAY_TIME, "$1\u00a0$2, $3\u00a0$4")
 /** Rows and columns; on a phone each row is a card (globals.css, .pt). An empty cell is left out of the card.
  *  From 8 rows on it can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not. */
+/** A stored date ("2027-01-02") is never shown as it is stored. */
+const dated = (c: ReactNode, words: (d: string) => string): ReactNode => (typeof c === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c) ? words(c) : c)
 export function Table({ head, rows, list }: { head: string[]; rows: ReactNode[][]; list?: ListOptions }) {
-  const drawn = rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)
+  const drawn = rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((x) => dated(x, shortDate)).map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)
   return (
-    <ListTools data={listData(drawn, head, list)}><div className={`pt-box ${head.length >= 7 ? "pt-8" : head.length >= 6 ? "pt-6" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
+    <ListTools data={listData(drawn, head, list)}><div className={`pt-box ${head.length >= 7 ? "pt-many" : head.length >= 6 ? "pt-some" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
       <thead role="rowgroup"><tr role="row">{head.map((h, i) => <th key={i} role="columnheader" scope="col" className="text-left font-semibold text-white/60 px-3 first:pl-0 py-2 whitespace-nowrap">{h}</th>)}</tr></thead>
       <tbody role="rowgroup"><ListRows /></tbody>
     </table></div></ListTools>)
@@ -45,7 +47,7 @@ export function Table({ head, rows, list }: { head: string[]; rows: ReactNode[][
 /** Names and values, one line each; a line with no value is left out. */
 export const Facts = ({ rows }: { rows: Array<[string, ReactNode]> }) => (
   <div className="pt-box"><dl className="facts grid grid-cols-[minmax(6rem,34%)_minmax(0,1fr)] sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm font-mono">{rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => (
-    <div key={k} className="contents"><dt className="text-white/60">{k}</dt><dd className="text-white/85 break-words min-w-0">{v}</dd></div>))}</dl></div>)
+    <div key={k} className="contents"><dt className="text-white/60">{k}</dt><dd className="text-white/85 break-words min-w-0">{dated(v, longDate)}</dd></div>))}</dl></div>)
 /** A row of links that change what the page lists. The choice is in the address, so it survives a reload and can be sent on. */
 export const Tabs = ({ label, items }: { label: string; items: Array<{ label: string; href: string; on: boolean }> }) => (
   <nav aria-label={label} className="flex flex-wrap gap-2">{items.map((t) => <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}

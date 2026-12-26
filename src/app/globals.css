@@ -434,3 +434,6 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 .lt { --lt-bg: rgb(255 255 255 / 0.05); --lt-line: rgb(255 255 255 / 0.25); --lt-round: 0.375rem; }
 .lt__bar { font-family: var(--font-mono, monospace); }
 .lt__bar option { background: #111827; color: #fff; }
+
+/* the kit's documents to sign on the dark site (REQ-112) */
+:root { --sd-accent: #dc2626; --sd-on: #ffffff; --sd-link: #f87171; --sd-ink: #ffffff; --sd-muted: #b9bdc7; --sd-line: #2b313e; --sd-strong: #7d8493; --sd-card: #0a0d16; --sd-input: #0a0d16; --sd-soft: #181d29; --sd-bad: #fca5a5; --sd-warn: #f59e0b; --sd-focus: #f87171; --sd-top: 80px; }

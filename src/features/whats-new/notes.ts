@@ -20,6 +20,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
       "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
     ] },
+  { release: "p2026-12-26-sign-docs", date: "2026-12-26", summary: "Send any PDF to be signed, and get it back with its certificate.",
+    items: [
+      "Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a client, a lead or a referral partner. The page finds the places to fill in and to sign.",
+      "Each person gets an email with a private link and signs on a phone or a computer. Send a reminder from its page, once a day at most. When all have signed, everyone gets the signed PDF with its certificate.",
+      "Write what your desk does next: it becomes a to-do once the last person has signed.",
+      "A statement of work is still signed with its proposal."
+    ] },
   { release: "p2026-12-25-owed", date: "2026-12-25", summary: "Change a sent proposal, and lower a price.",
     items: [
       "Sales: change a proposal that is with the client and press Save the new version. The link stays, and the old total can no longer be accepted.",

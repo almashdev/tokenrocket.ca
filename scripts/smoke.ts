@@ -7,6 +7,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { codeAt, newSecret } from '@almash/kit/src/auth/totp.ts';
+import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { hashPassword } from '../src/server/local-admin.ts';
 import { unsubscribeUrl } from '../src/server/unsubscribe-token.ts';
 
@@ -246,6 +247,34 @@ try {
     check('Finance sees the payment with its transaction', pay.status === 200 && (await pay.text()).includes('0xabababababab'));
     const wl = await get('/admin/wallets', { headers: { cookie: bgCookie ?? '' } });
     check('the Admin wallets page lists the wallet', wl.status === 200 && (await wl.text()).includes('0x52908400098527886E0F7030069857D2E4169EE7'));
+  }
+
+  // documents to sign (REQ-112): a PDF goes up and out, is signed by its private link, and comes back with its certificate
+  {
+    const staff = { cookie: bgCookie ?? '' }, same = { origin: BASE, 'sec-fetch-site': 'same-origin' }, pdf = Buffer.from(await samplePdf()), to = 'wes@example.test', title = 'Partner terms smoke';
+    const form = () => { const f = new FormData(); f.set('file', new Blob([pdf], { type: 'application/pdf' }), 'terms.pdf'); f.set('title', title); f.set('signers', JSON.stringify([{ name: 'Wes Writer', email: to, party_kind: 'other' }])); return f; };
+    const up = (h: Record<string, string>) => get('/api/staff/sign-doc', { method: 'POST', headers: { ...same, ...h }, body: form() });
+    const tick = (job: string) => get(`/api/tick?job=${job}`, { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } });
+    const made = await (await up(staff)).json() as { id: string }, at = `/api/staff/sign-doc/${made.id}`, state = () => sql(`select status from app.sign_doc where id = '${made.id}'`);
+    const mine = async (b: object) => (await get(at, { method: 'POST', headers: { ...same, ...staff, 'content-type': 'application/json' }, body: JSON.stringify(b) })).json() as Promise<{ updated_at?: string; lost?: string[] }>;
+    const saved = await mine({ what: 'save', fields: [{ id: 'a', kind: 'signature', who: 'signer', n: 0, page: 1, x: 0.1, y: 0.8, w: 0.3, h: 0.05 }] }), sent = await mine({ what: 'send', updated_at: saved.updated_at });
+    check('documents to sign: a PDF is uploaded, saved and sent', state() === 'sent' && sent.lost?.length === 0, JSON.stringify([made, saved, sent]).slice(0, 300));
+    check('documents to sign: nobody uploads or reads it without a sign-in', (await up({})).status === 401 && (await get(at)).status === 401);
+    const link = /\/sign\/[0-9a-f]{64}/.exec(sql(`select html from app.notification_outbox where to_address = '${to}'`))?.[0] ?? '';
+    await tick('email_send');
+    check('documents to sign: the email went out, and no queue keeps the link', sql(`select status || length(concat(html, body_text)) from app.notification_outbox where to_address = '${to}'`) === 'sent0' && sql(`select count(*) from app.email_job where code like 'document%'`) === '0', sql(`select status from app.notification_outbox where to_address = '${to}'`));
+    const opened = await get(link), page = await opened.text();
+    check('documents to sign: the link opens the page, closed to search engines', opened.status === 200 && page.includes(title) && (opened.headers.get('x-robots-tag') ?? '').includes('noindex') && (await get(`/api${link}`)).headers.get('content-type') === 'application/pdf', String(opened.status));
+    check('documents to sign: a wrong link shows nothing', (await (await get(`/sign/${'0'.repeat(64)}`)).text()).includes('This link does not work') && (await get('/sign/abc')).status === 404);
+    const answer = { method: 'typed', signed_name: 'Wes Writer', consent: true, file_sha256: sql(`select sent_sha256 from app.sign_doc where id = '${made.id}'`), values: {} };
+    const say = (b: object, h: Record<string, string> = same) => get(`/api${link}`, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) });
+    check('documents to sign: a signature from another website, or without a yes, is refused', (await say(answer, { origin: 'https://evil.example.test', 'sec-fetch-site': 'cross-site' })).status === 403 && (await say({ ...answer, consent: false })).status >= 400 && state() === 'sent');
+    const done = await say(answer); await tick('sign_copies');
+    // the answer's own follow-up may still be making it
+    for (let i = 0; i < 40 && sql(`select count(*) from app.notification_outbox where subject like 'Signed: DOC-%, ${title}'`) !== '2'; i++) await new Promise((r) => setTimeout(r, 250));
+    const copy = await get(`${at}?what=signed`, { headers: staff }), codes = sql(`select string_agg(code, ',' order by code) from app.notification_outbox where subject like 'Signed: DOC-%, ${title}'`);
+    check('documents to sign: signed, and the signed copy reaches both', done.status === 200 && state() === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && codes === 'document_signed,staff_document_signed', `${done.status} ${codes}`);
+    for (const p of ['/staff/to-sign', `/staff/to-sign/${made.id}`]) { const r = await get(p, { headers: staff }); check(`staff page ${p.replace(made.id, ':id')} shows it`, r.status === 200 && (await r.text()).includes(title), String(r.status)); }
   }
 
   // programmatic pages (R2): nothing exists until a chain is on; the gate needs fresh data and our price

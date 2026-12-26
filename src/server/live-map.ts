@@ -23,7 +23,7 @@ export async function liveMapForApp(req: Request): Promise<unknown> {
 }
 
 /** Pages one person opens by a private link: never on the map. */
-const SKIP = /^\/(my-request|unsubscribe|proposal|pay|review|approve|r)(\/|$)/i;
+const SKIP = /^\/(my-request|unsubscribe|proposal|pay|review|approve|r|sign)(\/|$)/i;
 /** What a cleaned batch (or a heartbeat) says about the visit. The browser's own visitor id is the key, the one an enquiry
  *  carries too, so a lead finds its visit. Someone signed in as staff is not a visitor. */
 export async function visitFrom(headers: Headers, b: Pick<Beacon, 'sid' | 'vid' | 'ref' | 'utm' | 'end'> & { events?: Beacon['events']; path?: string }): Promise<void> {

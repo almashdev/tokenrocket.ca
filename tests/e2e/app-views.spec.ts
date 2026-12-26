@@ -250,6 +250,8 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   const approve = `/approve/${sql(`select link_token from app.case_study where project_id = '${project}'`)}`;
   sql(`select app.case_answer(token_sha256, app.case_view(token_sha256) || '{"do":"approve","show_name":false}', 'walk') from app.case_study where project_id = '${project}'`);
   const least = sql(`select value from app.setting where key = 'reviews.minimum_to_show'`);
+  sql(`with d as (insert into app.sign_doc (title, desk, file_key, file_sha256, bytes, pages, status, sent_key, sent_sha256, sent_at) select 'Terms for the walk', 'sales', k, h, 900, 1, 'sent', k, h, now() from (select 'sign/2026/01/' || gen_random_uuid() || '.pdf' k, repeat('a', 64) h) x returning id)
+    insert into app.sign_doc_signer (doc_id, place, name, email) select id, 0, 'Gail Guest', 'gail@example.test' from d`);
   sql(`update app.setting set value = '1' where key = 'reviews.minimum_to_show'; insert into app.review (project_id, client_id, status, rating, body, received_at, token_sha256) select id, client_id, 'published', 5, 'They kept every date.', now(), repeat('9', 64) from app.project where id = '${project}'`);
   await submit(story, 'case_publish', {}, admin);
 

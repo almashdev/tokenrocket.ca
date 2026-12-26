@@ -88,3 +88,4 @@ select app.client_delete_finish(repeat('5', 64)) is not null and app.client_dele
 select test.eq('a removed account: the unsigned one is withdrawn, the signed one stays', (select string_agg(status, ',' order by status) from app.sign_doc where id in (:'d3', :'d5')), 'signed,withdrawn');
 select test.eq('and who signed is still on the signed one', (select signer_name || ' ' || signer_email from app.sign_doc_signature where doc_id = :'d3'), 'Sid Signer owes99@example.test');
 select test.eq('the chain of signatures is whole', app.sign_docs_chain_check(), null::bigint);
+select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);

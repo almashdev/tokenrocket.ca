@@ -31,8 +31,9 @@ create function app.sign_people(p_role text) returns table (kind text, id uuid, 
     where p_role in ('admin', 'sales') and l.status <> 'spam' and l.merged_into is null and coalesce(btrim(l.name), '') <> '' and coalesce(btrim(l.email), '') <> '' and app.lead_seen(l.owner_id)
       and not exists (select 1 from app.client c where lower(c.email) = lower(l.email) and c.closed_at is null) order by lower(l.email), l.created_at desc, l.id) x $$;
 create function app.sign_doc_setting(p_key text) returns integer language sql stable security definer set search_path = app, pg_temp as $$ select app.setting_int('documents.' || p_key) $$;
+-- every desk reads the activity list, so it says what happened and not who signed
 create function app.sign_doc_said(p_id uuid, p_number text, p_what text, p_staff uuid) returns void language sql security definer set search_path = app, pg_temp as $$
-  select app.note_activity('document', p_number || ': ' || p_what, '/staff/to-sign/' || p_id, p_staff::text, 'document', p_id::text) $$;
+  select app.note_activity('document', p_number || ': ' || regexp_replace(p_what, '^(signed|opened) by .*$', '\1'), '/staff/to-sign/' || p_id, p_staff::text, 'document', p_id::text) $$;
 create function app.sign_doc_todo(p_id uuid, p_title text, p_desk text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   perform app.todo_open('sign_doc:' || p_id || ':' || left(md5(p_title), 8), 'sign_doc', p_title, p_desk, '/staff/to-sign/' || p_id, 2);

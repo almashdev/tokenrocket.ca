@@ -165,6 +165,10 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   await submit('/admin/investors', 'investor_save', { name: 'Ivo Example', email: 'ivo@example.test' }, admin);
   await submit('/admin/investors', 'investor_save_document', { title: 'Deck', link_url: 'https://tokenrocket.ca/about' }, admin);
   const sales = await staffToken(page, 'sales');
+  // the live map asks for itself every few seconds: Sales get an answer, nobody else, and a signed-out phone is told to sign in
+  expect(Object.keys((await api('GET', '/live-map?now=1', sales)).body.data!)).toEqual(expect.arrayContaining(['at', 'live_now', 'mark', 'now']));
+  expect((await api('GET', '/live-map', sales)).body.data).toHaveProperty('pins');
+  for (const [who, code] of [[null, 'auth'], [await staffToken(page, 'delivery'), 'not_found']] as const) expect((await api('GET', '/live-map?now=1', who)).body).toMatchObject({ ok: false, code });
   await submit(`/staff/leads/${sql(`select lead_id from app.enquiry where id = '${enq}'`)}`, 'lead_claim', {}, sales);
   await submit(`/staff/proposals/${enq}`, 'save', { summary: 'Launch the Aurora community.', line_name_0: 'Launch strategy', line_amount_0: '8000', ms_title_0: 'Strategy', ms_week_0: '1' }, sales);
   await submit(`/staff/proposals/${enq}`, 'send', {}, sales);

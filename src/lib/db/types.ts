@@ -12,6 +12,8 @@ export interface RpcFunctions {
   ai_served_add: ['p'];
   ai_spend: ['p_now'];
   alert_seen: ['p_staff', 'p_ids', 'p_path'];
+  bug_pictures_gone: ['p'];
+  bug_pictures_old: [];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
   case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
   case_public: ['p_slug'];
@@ -144,6 +146,7 @@ export interface RpcFunctions {
   lens_state: [];
   live_map: ['p'];
   live_map_data: [];
+  live_map_now: [];
   live_map_pins: ['p_from', 'id', 'kind', 'at', 'level', 'visitor', 'title', 'href', 'source', 'lat', 'lng', 'city', 'region', 'country'];
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];

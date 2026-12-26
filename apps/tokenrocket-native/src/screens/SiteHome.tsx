@@ -3,6 +3,7 @@ import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDime
 import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
+import { useBarTitle } from '@almash/kit/native-app/bar';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import { views } from '../session';
 import { go } from '../nav';
@@ -76,6 +77,7 @@ function Mark() {
 
 export function SiteHome() {
   const { height, width } = useWindowDimensions(), { max } = useLayout();
+  useBarTitle('TokenRocket');
   const [doc, setDoc] = useState<ViewDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(0);

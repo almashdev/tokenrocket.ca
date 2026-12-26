@@ -449,3 +449,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0090_push_when_due.sql, db/migrations/0091_glance.sql, src/server/glance.ts, src/server/mobile-views/glance-build.ts, apps/tokenrocket-native/src/glance.ts, apps/tokenrocket-native/src/widgets, docs/notifications/map.json
 - Test: db/tests/50_push_owner.sql, db/tests/55_glance.sql, src/server/mobile-views/glance-build.test.ts, apps/tokenrocket-native/src/quick.test.ts, npx almash-notification-map
 - Done when: it runs on the Simulator as a client and as staff, is live on the server, and on a real iPhone the card starts while the app is closed (needs the Apple push key in Firebase).
+
+### REQ-046 The CarmaCars improvements of Dec 25: live map, one top bar, bug pictures (platform REQ-112)
+- Status: in progress
+- Asked: Dec 24 2026: "do all of the ideas that I've previously noted, implement them all right now." and the platform's REQ-112 (every improvement reaches every business)
+- Rule: the live map asks every few seconds only who is on the site; every page of the app has one bar from one table, without a Call button; bug pictures go in the background, a refused report takes its pictures away, and pictures no report names go after 8 days.
+- Proof: db/migrations/0110_live_map_now.sql, src/server/live-map.ts, apps/tokenrocket-native/src/bar-map.ts, src/app/api/bug-report/route.ts, src/server/files.ts
+- Test: db/tests/53_live_map.sql, db/tests/56_uploads.sql, tests/e2e/staff.spec.ts, tests/e2e/app-views.spec.ts, apps/tokenrocket-native/src/bar-map.test.ts
+- Done when: it is live on the server and the bar was looked at on the iPhone, iPad and iPhone Duo Simulator.

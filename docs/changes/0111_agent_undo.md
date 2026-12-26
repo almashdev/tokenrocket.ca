@@ -1,4 +1,4 @@
-# 0110: what every agent changed, with undo (almash REQ-112)
+# 0111: what every agent changed, with undo (almash REQ-112)
 
 An Admin sees each thing an agent did, in plain words, and can put it back.
 

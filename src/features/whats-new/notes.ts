@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-closed", date: "2026-12-26", summary: "Closed work leaves nothing open, and you see only the buttons and to-dos you can use.",
+    items: [
+      "Everyone: a page shows a button only to the person who can press it. Delivery and Finance read enquiries, proposals and partners; the person in Sales who holds one, or an Admin, changes it.",
+      "Sales: Today and Tasks leave out the to-dos of a colleague's lead.",
+      "Sales, Admin: a lead marked lost or spam closes its proposal. A client who comes back asks for a fresh one, and you get an urgent to-do.",
+      "Delivery, Admin: when a project closes or is cancelled, the changes that still waited are withdrawn and their to-dos close.",
+      "Phone app: the live chat shows the services as cards, like the website."
+    ] },
   { release: "p2026-12-26-one-rule", date: "2026-12-26", summary: "Move a milestone, email a lead from the app, and pick dates from a calendar.",
     items: [
       "Delivery, Admin: open a project and press Change or remove beside a milestone. Say why, and the client gets the new date at once. Sent the wrong link? Press Take it back.",

@@ -58,6 +58,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
   const p = await read(id)
   const back = `/staff/projects/${id}`
   const money_ = MONEY_ROLES.includes(me.role), delivery = ["admin", "delivery"].includes(me.role), closed = ["closed", "cancelled"].includes(p.status)
+  const openMs = p.milestones.some((x) => x.status !== "done"), openInv = p.invoices.some((x) => x.status === "open")
   const m = (c: number | null) => money(c ?? 0, p.currency)
   return (<>
     <p className="text-sm font-mono text-white/50"><Link href="/staff/projects" className="underline">Projects</Link> / <CopyText value={p.number} label="project number" /></p>
@@ -77,9 +78,11 @@ export default async function StaffProject({ params, searchParams }: { params: P
           <button data-bm="ghost" className={BTN_QUIET}>Assign</button></Do>}
         {!closed && <div className="flex flex-wrap gap-2">
           {delivery && p.can_start && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="primary" className={BTN} data-guide="project-start">Start the work</button></Do>}
-          {delivery && p.status === "live" && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button data-bm="primary" className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
+          {delivery && p.status === "live" && openMs && <p className="text-sm font-mono text-white/70">Finish or remove the open milestones, then mark the project delivered here.</p>}
+          {delivery && p.status === "live" && !openMs && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button data-bm="primary" className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
           {delivery && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="ghost" className={BTN_QUIET}>Back to live</button></Do>}
-          {money_ && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button data-bm="primary" className={BTN}>Close the project</button></Do>}
+          {money_ && p.status === "delivered" && openInv && <p className="text-sm font-mono text-white/70">An invoice is still open. Once it is paid or voided you can close the project here.</p>}
+          {money_ && p.status === "delivered" && !openInv && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button data-bm="primary" className={BTN}>Close the project</button></Do>}
           {(p.status === "delivered" || p.status === "closed") && me.role !== "finance" && <Do name="review_ask" back={back} params={{ project_id: id }}><button data-bm="ghost" className={BTN_QUIET}>Ask for a review</button></Do>}
         </div>}
         {me.role === "admin" && !closed && p.status !== "delivered" && <Do name="project_status" back={back} params={{ id, status: "cancelled" }} className="flex flex-wrap gap-2 items-end">
@@ -135,7 +138,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <Card title="Changes to the scope">
       {p.changes.length ? p.changes.map((s) => <div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 text-sm font-mono">
         <p className="text-white whitespace-pre-line"><Linked>{s.body}</Linked></p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ""}</p>
-        {["asked", "quoted"].includes(s.status) && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
+        {["asked", "quoted"].includes(s.status) && !closed && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" defaultValue={s.amount_cents !== null ? String(s.amount_cents / 100) : ""} className={`${INPUT} w-32`} /></label>
           <label className="text-white/70">Extra weeks<input name="p.weeks" inputMode="numeric" defaultValue={s.weeks ? String(s.weeks) : ""} className={`${INPUT} w-24`} /></label>
           <label className="text-white/70 flex-1 min-w-48">Note to the client<input name="p.answer" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>{s.status === "quoted" ? "Price again" : "Send the price"}</button></Do>}

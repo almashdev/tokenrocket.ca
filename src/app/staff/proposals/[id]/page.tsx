@@ -11,20 +11,21 @@ interface Item { id: string; service_slug: string | null; kind: string; name: st
 interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; start_by?: string | null; launch_on?: string | null; quiet: boolean | null; email_id: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
-interface Ed { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
+interface Ed { enquiry: { id: string; may: boolean; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: Item[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
 const read = cache((id: string) => doorRecord<Ed>("proposal_editor", "enquiry_id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const e = await read((await params).id).catch(() => null)
   return { title: e ? `Proposal for ${e.enquiry.project_name}` : "Proposal" }
 }
+const WRITES = "The person in Sales who holds the enquiry, or an Admin, writes and changes its proposal."
 const ROWS = 8, STEPS = 6
 
 // One proposal per enquiry (Sales or an Admin): lines from the price list or written for the project, milestones,
 // the deposit. Save as a draft, then send: the client accepts, signs and pays on one page.
 export default async function ProposalEditor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
-  const e = await read(id)
+  const e = await read(id), may = e.enquiry.may
   const live = e.proposals.find((p) => ["draft", "sent", "accepted"].includes(p.status)) ?? null
   const draft = live?.status === "draft" ? live : null
   const sent = live?.status === "sent" ? live : null, edit = draft ?? sent
@@ -42,12 +43,17 @@ export default async function ProposalEditor({ params, searchParams }: { params:
       <p className="text-sm font-mono text-white/80">Total {money(live.total_cents, live.currency)}{live.tax_cents > 0 ? " with HST" : ""}. Sent {when(live.sent_at)}{live.status === "sent" ? `, open until ${when(live.expires_at)}` : ""}{live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ""}</p>
       {startLine && <p className="text-sm font-mono text-amber-300" data-testid="start-by">{startLine}</p>}
       {live.quiet && <div className="space-y-2 rounded-md border border-amber-400/40 bg-amber-400/10 p-3" data-testid="not-emailed"><p className="text-sm font-mono text-amber-100">The client was not emailed about this version. Their link shows it already.</p>
-        {live.email_id && <Do name="notice_email" back={back} params={{ id: live.email_id }}><button data-bm="ghost" className={BTN_QUIET}>Email it now</button></Do>}</div>}
+        {live.email_id && may && <Do name="notice_email" back={back} params={{ id: live.email_id }}><button data-bm="ghost" className={BTN_QUIET}>Email it now</button></Do>}</div>}
       {live.project_id && <Link href={`/staff/projects/${live.project_id}`} data-bm="primary" className={BTN}>Open the project</Link>}
-      {live.status === "sent" && <Do name="proposal_withdraw" back={back} params={{ id: live.id }} className="flex flex-wrap gap-2 items-end">
+      {live.status === "sent" && may && <Do name="proposal_withdraw" back={back} params={{ id: live.id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-60">Why (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Withdraw the proposal</button></Do>}
     </Card>}
-    {(!live || edit) && <Card title={draft ? `Draft v${draft.version}` : sent ? "Change the proposal" : "Write the proposal"}>
+    {!may && (live ? <Card title="What it holds">
+      {live.summary && <p className="text-sm font-mono text-white/80 whitespace-pre-line">{live.summary}</p>}
+      <Facts rows={[...live.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ""}`, money(l.amount_cents, live.currency)]), ["Total", money(live.total_cents, live.currency)], ...live.milestones.map((m): [string, string] => [`Week ${m.week}`, m.title])]} />
+      <p className="text-sm font-mono text-white/60">{WRITES}</p></Card>
+      : <p className="text-sm font-mono text-white/60">No proposal is open. {WRITES}</p>)}
+    {may && (!live || edit) && <Card title={draft ? `Draft v${draft.version}` : sent ? "Change the proposal" : "Write the proposal"}>
       {sent && <p className="text-sm font-mono text-white/80">Change and save: the same link shows the new version at once and the old total can no longer be accepted. Other lines keep their price. Open for {e.defaults.valid_days} more days.</p>}
       <form action={sent ? updateProposal : saveProposal} className="space-y-4">
         <input type="hidden" name="enquiry_id" value={id} />
@@ -90,7 +96,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
     </Card>}
     {e.proposals.filter((p) => ["expired", "withdrawn"].includes(p.status)).length > 0 && <Card title="Earlier proposals">
       <Table head={["Version", "Status", "Total", "Sent", ""]} rows={e.proposals.filter((p) => ["expired", "withdrawn"].includes(p.status)).map((p) => [`v${p.version}`, p.status, money(p.total_cents, p.currency), when(p.sent_at),
-        !live ? <Do key="r" name="proposal_reopen" back={back} params={{ id: p.id }}><button data-bm="ghost" className={BTN_QUIET}>Reopen as a new draft</button></Do> : null])} /></Card>}
+        !live && may ? <Do key="r" name="proposal_reopen" back={back} params={{ id: p.id }}><button data-bm="ghost" className={BTN_QUIET}>Reopen as a new draft</button></Do> : null])} /></Card>}
     {!e.proposals.length && !draft && <Empty>Nothing sent yet for this enquiry.</Empty>}
   </>)
 }

@@ -1,5 +1,17 @@
 [
   {
+    "id": "r2-18",
+    "title": "Release 2.18: closed work leaves nothing open",
+    "date": "2026-12-26",
+    "summary": "When work ends, everything that hung from it ends too.",
+    "points": [
+      "A client who stops a project has no question or payment left open in their account.",
+      "A client who said no gets no reminder, and can ask for a fresh proposal with one press.",
+      "Each person on the team sees only the buttons and tasks they can use.",
+      "The live chat in the phone app shows the services as cards."
+    ]
+  },
+  {
     "id": "r2-17",
     "title": "Release 2.17: plans can move, and the app does what the website does",
     "date": "2026-12-26",

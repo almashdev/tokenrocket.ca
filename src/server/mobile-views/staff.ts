@@ -200,8 +200,7 @@ staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.propos
   proposal_withdraw: act('proposal_withdraw'), proposal_reopen: act('proposal_reopen')
 });
 staff('/staff/referrals', async (c) => {
-  const [r, w] = await Promise.all([read<V.Ref>(c, 'referrals'), read<{ role: string }>(c, 'whoami')]);
-  return V.referrals(r, w.role === 'admin');
+  return V.referrals(await read<V.Ref>(c, 'referrals'), me(c).role);
 }, { referral_partner_add: act('referral_partner_add', { params: (c) => { const { reward_pct, ...p } = doorParams(c.body); return reward_pct === undefined ? p : { ...p, reward_bp: Math.round(Number(reward_pct) * 100) }; } }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
 staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
 staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));

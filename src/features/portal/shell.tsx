@@ -20,6 +20,7 @@ import { BTN, BTN_QUIET } from "./ui"
 import { FileTray, ReportBug, SignOutForm } from "@/features/uploads/Uploads"
 import { AlertSound, MuteButton } from "@almash/kit/fx"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
+import { KeepPlace } from "@almash/kit/ui/keep-place"
 import { VoiceEnhancer } from "@almash/kit/dictation/enhancer"
 import "@almash/kit/bug-report/bug-report.css"
 
@@ -53,6 +54,7 @@ export async function PortalShell({ children, admin = false }: { children: React
           </div>
         </header>
         <main id="page" tabIndex={-1} className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-6 outline-none">{children}</main>
+        <KeepPlace />
         <VoiceEnhancer buttonClass={BTN_QUIET} />
         {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">

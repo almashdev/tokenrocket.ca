@@ -16,6 +16,9 @@ const THEME: GameThemeValue = {
 }
 const COLOURS = ['#dc2626', '#f5f5f5', '#f59e0b', '#7f1d1d']
 const SEEN = 'tr_jar_seen'
+// never over a page where somebody decides, pays or writes to us
+const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe)(\/|$)/
+export const gameMayOpen = (path: string) => !KEEP_OFF.test(path)
 type Play = { token: string; prize: string; valid_days: number }
 
 async function call(body: Record<string, unknown>) {
@@ -32,16 +35,18 @@ export function JarGame() {
 
   useEffect(() => {
     let off = false
-    const t = window.setTimeout(async () => {
+    const t = window.setInterval(async () => {
+      if (!gameMayOpen(window.location.pathname)) return
+      window.clearInterval(t)
       try {
         if (window.localStorage.getItem(SEEN)) return
         const visitor = window.localStorage.getItem('tr_vid')
         if (!visitor) return
         const r = await call({ action: 'start', visitor })
-        if (!off && r.ok && r.token && r.prize) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
+        if (!off && r.ok && r.token && r.prize && gameMayOpen(window.location.pathname)) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
       } catch { /* the game is optional */ }
     }, 12000)
-    return () => { off = true; window.clearTimeout(t) }
+    return () => { off = true; window.clearInterval(t) }
   }, [])
 
   if (!play) return null

@@ -162,12 +162,13 @@ export const cryptoH1 = (c: Coin, m: { reason: Reason | null; feature: Feature |
   if (!m.reason) return `Crypto marketing and launch help for ${c.name} (${c.symbol})${tail}`;
   return `${m.reason.title} for ${c.name} projects${m.feature ? `, with ${m.feature.with}` : ''}${tail}`;
 };
+/** The search description, 70 to 160 characters. The first form that fits, so the coin, the reason, the feature and the place are never cut off. */
 export function cryptoDescription(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
-  const tail = place ? ` for teams in ${place.say}` : '';
-  const t = !m.reason ? `How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`
-    : `${m.reason.title} for ${c.name} (${c.symbol}) projects${tail}: ${m.reason.steps.slice(0, 2).join(' and ')}${m.feature ? `, ${m.feature.with}` : ''}.`;
-  const s = t.length > 158 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}.` : t;
-  return s.length >= 70 ? s : `${s} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
+  const tail = place ? ` for teams in ${place.say}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
+  const forms = !r ? [`How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`, `Marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}.`]
+    : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} for ${n} projects${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} for ${c.name}${place ? ` in ${place.say}` : ''}${f ? `: ${f.short}` : ''}.`];
+  const t = forms.find((x) => x.length <= 158) ?? `${forms.at(-1)!.slice(0, 157).replace(/\s+\S*$/, '')}.`;
+  return t.length >= 70 ? t : `${t} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
 }
 
 // ---- what the open list itself says about a coin (REQ-023): real, computed, different for each coin ----------------------

@@ -33,7 +33,7 @@ test('the coin list is large, clean, and counts are arithmetic', () => {
   for (const c of allCoins()) assert.deepEqual(promises(`${c.name} ${c.symbol}`), []);
 });
 test('every page of the sample: words enough, no unfilled slot, no promise, no filler, unique titles of 20 to 60 characters', () => {
-  const titles = new Map<string, string>(); let n = 0;
+  const titles = new Map<string, string>(), descriptions = new Map<string, string>(); let n = 0;
   for (const slug of SAMPLE) {
     const c = coinBySlug(slug)!;
     for (const r of [null, ...REASONS.filter((_, i) => i % 3 === 0)]) for (const f of r ? [null, ...FEATURES] : [null]) for (const pl of PLACES) {
@@ -46,6 +46,7 @@ test('every page of the sample: words enough, no unfilled slot, no promise, no f
       const title = cryptoTitle(c, { reason: r, feature: f }, place), d = cryptoDescription(c, { reason: r, feature: f }, place);
       assert.ok(title.length >= 20 && title.length <= 60, `${title} (${title.length})`); assert.ok(d.length >= 70 && d.length <= 160, `${d.length} ${key}`);
       assert.ok(!titles.has(title) || titles.get(title) === key, `${title} twice: ${key} and ${titles.get(title)}`); titles.set(title, key); n++;
+      assert.ok(!descriptions.has(d) || descriptions.get(d) === key, `${d} twice: ${key} and ${descriptions.get(d)}`); descriptions.set(d, key);
     }
   }
   assert.ok(n > 1000);

@@ -277,7 +277,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 6 05:51
 - Owner: "Token Rocket and Piggy Bank should have a lot of pages because they work literally anywhere. And there's a lot of different types of cryptocurrency, so it can get indexed. Like another multiplier could be all of the different types of cryptocurrency. And then another multiplier could be all the reasons why you might want, our service. So for Token Rocket, it's crypto marketing. And for Piggy Bank, it's non-KYC'd charge cards or debit cards or credit cards, whatever you want to call it. And then another multiplier is one of our features maybe, or information about us or something like that. I'm sure you can figure it out, but that has to have the most indexed pages out of all of them because those ones rely the most on just organic traffic."
 - Owner (Dec 6 05:57): "Before you build all of the SEO pages, give me a layout of the different multipliers for each of them, like each of the businesses, and I will approve or deny the multipliers so that this doesn't go out of hand, because I think going into the tens of trillions would be problematic. Trillions is kind of questionable, but billions and hundreds of billions should be fine." Approved option B (about 400B each, sitemap a few million) through the coordinator, Dec 6 06:42.
-- Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Sitemaps list only the pages with no place. The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
+- Rule: coins (kit crypto-coins) x 28 reasons x 4 features x places. Every page is in a sitemap file (platform REQ-134, Dec 26). The kit's rules for human-written text apply. Crypto only, no Airwallex cards.
 - Done when: the grid is live, measured page counts are reported, and the total is above Zillions and BuyBack.
 
 ### REQ-024 No business has more than 5 billion SEO pages (platform REQ-084)
@@ -449,6 +449,14 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0090_push_when_due.sql, db/migrations/0091_glance.sql, src/server/glance.ts, src/server/mobile-views/glance-build.ts, apps/tokenrocket-native/src/glance.ts, apps/tokenrocket-native/src/widgets, docs/notifications/map.json
 - Test: db/tests/50_push_owner.sql, db/tests/55_glance.sql, src/server/mobile-views/glance-build.test.ts, apps/tokenrocket-native/src/quick.test.ts, npx almash-notification-map
 - Done when: it runs on the Simulator as a client and as staff, is live on the server, and on a real iPhone the card starts while the app is closed (needs the Apple push key in Firebase).
+
+### REQ-045 A greeting on every holiday (platform REQ-132)
+- Status: in progress
+- Asked: Dec 25 2026: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
+- Rule: on the day of each holiday every client who agreed to marketing email gets one greeting, once a person and holiday, never late. TokenRocket has no discount codes at checkout and no points, so the greeting has words only. It starts switched off: an Admin switches it on under Marketing email. Nothing goes without the mailing address and an unsubscribe link, to someone who owes a payment or waits for a refund, or to staff. Greetings use at most half of the day's email limit, so receipts and sign-in links still leave.
+- Proof: db/migrations/0119_holiday_greetings.sql, src/server/jobs/greetings.ts, src/app/admin/greetings, @almash/kit/greetings
+- Test: db/tests/58_holiday_greetings.sql, emails/emails.test.ts, src/server/mobile-views/admin-build.test.ts
+- Done when: it is live, the mailing address is filled in, an Admin has switched it on, and the first holiday after that shows its people under Marketing email.
 
 ### REQ-046 The CarmaCars improvements of Dec 25: live map, one top bar, bug pictures (platform REQ-112)
 - Status: in progress

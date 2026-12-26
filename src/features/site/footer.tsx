@@ -21,7 +21,7 @@ export function Footer({ telegram, note, legalName, services, work }: { telegram
                 {g.title === "Company" && telegram && <li><a href={telegram} target="_blank" rel="noopener noreferrer" className="block py-1.5 text-white/70 hover:text-red-400">Telegram</a></li>}</ul></div>))}
         </nav>
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row sm:items-center gap-x-8 gap-y-4">
-          <Image src="/images/logo-tr-320.png" alt="TokenRocket" width={320} height={186} className="h-9 w-auto self-start sm:self-center brightness-0 invert" />
+          <Image src="/images/logo-tr-320.webp" alt="TokenRocket" width={320} height={186} className="h-9 w-auto self-start sm:self-center brightness-0 invert" />
           <div className="space-y-1">{note && <p className="text-xs text-white/60 font-mono leading-relaxed max-w-4xl">{note}</p>}
             <p className="text-xs text-white/60 font-mono">&copy; {new Date().getFullYear()} {legalName || "TokenRocket"}. All rights reserved.</p></div>
         </div>

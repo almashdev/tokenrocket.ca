@@ -2,11 +2,30 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-find-choice", date: "2026-12-26", summary: "Type to find a choice in every long drop-down list.",
+    items: [
+      "Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer."
+    ] },
   { release: "p2026-12-26-price-check", date: "2026-12-26", summary: "A large price cut is checked before it goes out.",
     items: [
       "Sales and Delivery: more than 30 percent off a project, all lower prices together, needs an Admin.",
       "Sales: so does cutting a price the client already got, on a change or a sent proposal, by more than that.",
       "Admins: change the percent in Settings, under Proposals and billing."
+      ] },
+  { release: "p2026-12-26-stay", date: "2026-12-26", summary: "A page stays where you are, and forms keep your words.",
+    items: [
+      "Press Save low on a page and the page stays there. A form that is refused keeps what you typed.",
+      "Speak instead of typing now stands inside the text box, so it never covers Send, Save or Publish.",
+      "Phone app, Sales: a proposal starts with one line and one milestone. Press Add a line or Add a milestone for the next one.",
+      "Phone app, Delivery: the weekly report shows the figures in use. Press Add a figure for the next one.",
+      "Phone app: a message leaves its box once it is sent.",
+      "Sales, Delivery: a chat or a project message with no answer opens one to-do and reminds you until somebody answers. It closes by itself."
+      ] },
+  { release: "p2026-12-26-lists", date: "2026-12-26", summary: "Find, filter and sort every list.",
+    items: [
+      "A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.",
+      "A long list opens with 50 rows. Press the line at the foot for the rest.",
+      "Sales, Delivery and Admin: Today counts the late projects. Press the number to open them."
     ] },
   { release: "p2026-12-26-follow-up", date: "2026-12-26", summary: "See why a lead is hot now, and undo what an agent changed.",
     items: [
@@ -19,6 +38,18 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "Phone app: Alerts is at the top of every staff page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
       "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
       "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
+    ] },
+  { release: "p2026-12-26-sign-docs", date: "2026-12-26", summary: "Send any PDF to be signed, and get it back with its certificate.",
+    items: [
+      "Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a client, a lead or a referral partner. The page finds the places to fill in and to sign.",
+      "Each person gets an email with a private link and signs on a phone or a computer. Send a reminder from its page, once a day at most. When all have signed, everyone gets the signed PDF with its certificate.",
+      "Write what your desk does next: it becomes a to-do once the last person has signed.",
+      "A statement of work is still signed with its proposal."
+    ] },
+  { release: "p2026-12-26-greetings", date: "2026-12-26", summary: "A greeting by email to each client on a holiday.",
+    items: [
+      "Admins: open Marketing email to read the words for each of 25 holidays, change them or leave a holiday out.",
+      "It is off. Fill in the mailing address in Settings, then switch it on. Only clients who agreed to marketing email get it."
     ] },
   { release: "p2026-12-25-owed", date: "2026-12-25", summary: "Change a sent proposal, and lower a price.",
     items: [
@@ -69,6 +100,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
   { release: "p2026-12-25-agents", date: "2026-12-25", summary: "Each staff role has an agent you can ask for work.",
     items: [
       "Agents: ask the agent of your role to do something and see what came of it. No agent is on until an Admin switches it on, and an agent never moves money or sends a proposal."
+    ] },
+  { release: "p2026-12-26", date: "2026-12-26", summary: "The phone app takes your words by voice.",
+    items: [
+      "In the phone app, press Speak instead of typing under a long box, or Fill by voice on a long form, and read the words before you save. It comes with the next app update.",
+      "Clients can open their projects with no signal, once they opened them before. Money, documents and messages stay off the phone, and staff pages need a signal."
     ] },
   { release: "p2026-12-25", date: "2026-12-25", summary: "Extra money has a place, and the guide and the academy cover the new pages.",
     items: [

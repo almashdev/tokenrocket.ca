@@ -21,6 +21,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
+| **Marketing email** | The greeting each client gets on a holiday: its words, its day and the switch |
 | **Notes** | The notes on the site: take one down or put it back |
 | **Redirects** | Old addresses sent to new ones |
 | **Alert rules** | Which events alert which staff |
@@ -52,14 +53,14 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}
-> blurb: Nothing is indexed until real data exists.
+> blurb: Every page is offered to Google. This screen shows what a page still misses.
 
-1. Open **Search pages**. The Quality gate box says how many pages are indexable and why the others are not.
+1. Open **Search pages**. The Pages table says which pages are complete and what the others still miss.
 2. Under Chains, switch on a chain we deliver on.
 3. Enter our price for each service and press **Save price**.
 4. Chain figures come from the chain data feed. To correct one, enter it with its source and press **Save figure**.
 
-> Important: a page is indexed only when its chain is switched on, its figures are under 48 hours old, our price is entered and it has enough facts of its own. Never enter a figure without a source.
+> Important: a page exists once its chain is switched on, and Google may show it at once. Enter our price first, so nobody lands on a page without one. Never enter a figure without a source.
 
 ## Results stats {#stats}
 1. Open **Results stats**. Each number has a source line.
@@ -93,7 +94,7 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 ## Reply channels {#reply-channels}
 > blurb: Each way customers write to us, and who waits too long.
 
-**Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the customer, and the row is good again.
+**Reply channels** lists each way customers write to us (the live chat and the messages on a project). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Sales or Delivery, with an alert that comes back until somebody answers. Answer the customer, and the row is good again.
 
 ## Agents {#agents}
 > blurb: Switch a staff agent on or off, and read what it did.
@@ -106,6 +107,18 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 6. The Admin agent only prepares changes. A person makes them.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
+
+## Holiday greetings {#greetings}
+> blurb: One email to each client on a holiday.
+
+On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is off until you switch it on.
+
+1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
+2. Open **Marketing email** and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
+3. Press **Edit** beside a holiday to change its subject, its message or its day (7 days either way), or to leave that holiday out. **Audit** keeps the old and the new words.
+4. After the day, the line says how many people got it.
+
+> Good to know: nobody gets a greeting while an invoice is due or a refund is waiting, and nobody who unsubscribed. Greetings use at most half of the day's email limit in **Settings**. Who does not fit in that day is not greeted late.
 
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
@@ -122,8 +135,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 | Problem | What to do |
 | --- | --- |
-| No search pages are indexable | Expected on a new database. Switch on a chain, enter prices and check the feed is fresh. |
-| A chain's pages went noindex | Its figures are older than 48 hours. Check the chain data feed on **Search pages**. |
+| No service on chain pages | Expected on a new database. Enter prices, then switch on a chain on **Search pages**. |
+| A chain's figures are marked stale | They are older than 48 hours. Check the chain data feed on **Search pages**. |
 | A results number vanished from the home page | It has no source. Add one on **Results stats**. |
 | Emails queued keeps growing | Check the email settings and **Site health**. |
 | The schema numbers differ on **Site health** | The site and the database are on different releases. Tell the developer. |

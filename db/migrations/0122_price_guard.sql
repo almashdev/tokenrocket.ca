@@ -1,4 +1,4 @@
--- 0120 A price that goes down is checked before the client sees it (REQ-112).
+-- 0122 A price that goes down is checked before the client sees it (REQ-112).
 -- Fault: Sales or Delivery could type 5000 for 50 as the price of a change, and the client got a project at almost nothing.
 --   All lower prices of a project together above discount_max_pct of its price need an Admin.
 -- Test: db/tests/99_zzz_price_guard.sql.
@@ -54,4 +54,4 @@ $o$,
   end if;
 $n$);
 
-update app.schema_marker set version = 120, applied_at = now();
+update app.schema_marker set version = 122, applied_at = now();

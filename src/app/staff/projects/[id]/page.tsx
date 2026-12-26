@@ -50,6 +50,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <Notice q={q} />
     <ProjectDataChecks issues={p.data_checks} projectId={p.id} clientId={p.client_id} who={`${p.number}, ${p.client.name}`} />
     <div className="grid gap-6 lg:grid-cols-2">
+      {/* density-allow: one project on one page, and each part shows only at its own stage */}
       <Card title="Client">
         <Facts rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email ? <CopyText key="e" value={p.client.email} label="email" /> : null], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
           ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />
@@ -87,7 +88,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Invoices and payments">
-      {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment and picks The lower price. It is approved like every refund.</p>}
+      {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks for their address, then for the refund beside the payment: pick The lower price.</p>}
       <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" id={i.number} href={`/staff/invoices/${i.id}`} className="underline whitespace-nowrap scroll-mt-20">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
         money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">

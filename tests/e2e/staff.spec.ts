@@ -206,6 +206,9 @@ test('Admin: add and remove a redirect; a chain is refused in plain words', asyn
   await page.getByRole('textbox', { name: 'Goes to' }).fill(from);
   await page.getByRole('button', { name: 'Save redirect' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'itself redirected' })).toBeVisible();
+  // a refusal keeps what was typed (almash REQ-135)
+  await expect(page.getByRole('textbox', { name: 'Old address' })).toHaveValue('/older-still');
+  await expect(page.getByRole('textbox', { name: 'Goes to' })).toHaveValue(from);
   await page.getByRole('button', { name: `Remove the redirect from ${from}` }).click();
   await expect(page.getByRole('cell', { name: from, exact: true })).toHaveCount(0);
 });

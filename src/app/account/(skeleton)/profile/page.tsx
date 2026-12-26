@@ -25,7 +25,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       <form action={signOutEverywhere}><button data-bm="ghost" className={BTN_QUIET}>Sign out on every device</button></form>
     </section>
     <section className={BOX} aria-labelledby="del"><h2 id="del" className={H2}>Delete my account</h2>
-      <p className="font-mono text-sm text-white/80">We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.</p>
+      <p className="font-mono text-sm text-white/80">We delete your account with your email address, phone, contacts, sign-in and choices. The law requires us to keep invoices, payments and signed statements of work. This cannot be undone.</p>
       {d.blocker ? <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">{d.blocker}</p> : <>
         {d.sent_at && <p role="status" className="font-mono text-sm text-emerald-200">We emailed a link to {d.email} on {longWhen(d.sent_at)}. Open it to delete the account. It works once, for {d.minutes} minutes.</p>}
         <form action={deleteAsk} className="space-y-2">

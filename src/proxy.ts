@@ -9,8 +9,8 @@ import { SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
 
 // Every request passes here first: framework paths we do not use, writes from other sites, crawlers on portal pages,
 // the staff session's five minute hub check, then the nonce CSP and the other security headers on the way out.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'approve', 'r'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
-const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|approve|r|account)(\/|$)/];
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'proposal', 'pay', 'review', 'approve', 'r', 'sign'], queryViewPattern: /^\/(services|cost|contact|careers)(\/|$)/ });
+const PRIVATE = [/^\/(my-request|unsubscribe|proposal|pay|review|approve|r|sign|account)(\/|$)/];
 const COOKIE = cookieName(SLUG);
 const LOCAL_FN = 'break_glass';
 
@@ -68,7 +68,10 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const headers = new Headers(req.headers);
   const https = url.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
   const csp = new Headers();
-  applySecurity(csp, { nonce, turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: https });
+  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
+  // The list is in it too: a new document opens from there without a page load, with the rules the list came with.
+  const wasm = /^\/(sign|staff\/to-sign|vendor\/pdfjs)(\/|$)/.test(path);
+  applySecurity(csp, { nonce, wasm, turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: https });
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp.get('Content-Security-Policy')!);
   headers.set('x-pathname', path);

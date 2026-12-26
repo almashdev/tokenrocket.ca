@@ -16,6 +16,7 @@ export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): Bra
   ];
   return {
     brand: 'TokenRocket',
+    emailOnly: true,   // no phone line
     about: 'the assistant in the live chat of tokenrocket.ca, a Web3 marketing agency that runs token launch strategy, community growth, creator distribution and campaigns for crypto projects.',
     facts: () => `Services:\n${services}\nPricing: set per project from the scope, the timeline and the budget range in the enquiry. Do not state a price or a fee.\nEnquiry: the form on the Start a project page, or a message to a person in this chat.\nWe do not promise token prices, exchange listings, trading volume or returns, and nothing here is financial, investment or legal advice.\nPayments are in crypto to TokenRocket's own wallets, from a link in the proposal. A person handles any payment question.`,
     allowed: () => ({ cents: [], percents: [] }),

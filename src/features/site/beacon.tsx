@@ -57,7 +57,7 @@ export function Beacon() {
     const onHide = () => { if (document.visibilityState === "hidden") flush(); else beat() }
     const onHere = (e: PageTransitionEvent) => { if (e.persisted) beat() }
     const onLeave = () => flush(true)
-    const onError = (e: ErrorEvent) => { try { void fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ path: window.location.pathname, message: String(e.message).slice(0, 300) }) }) } catch { /* nothing */ } }
+    const onError = (e: ErrorEvent) => { try { void fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ path: window.location.pathname, message: String(e.message).slice(0, 300), stack: String((e.error as Error | null)?.stack ?? "").slice(0, 2000) }) }) } catch { /* nothing */ } }
     const timer = window.setInterval(() => flush(), 15000), beats = window.setInterval(beat, BEAT_MS)
     window.addEventListener("almash:track", onTrack); document.addEventListener("click", onClick); document.addEventListener("visibilitychange", onHide)
     window.addEventListener("pagehide", onLeave); window.addEventListener("pageshow", onHere); window.addEventListener("error", onError)

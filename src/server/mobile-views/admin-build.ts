@@ -1,6 +1,7 @@
 // Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
 // the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
+import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { money } from '../../lib/money.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
@@ -34,7 +35,7 @@ export { when, money, chainName, pct };
 export const PAGES: Record<string, Array<[string, string, string]>> = {
   overview: [['/admin/settings', 'Settings', 'Everything an Admin may change without a deploy'], ['/admin/investors', 'Investors', 'Documents library and the people let into the investor portal'], ['/admin/academy', 'Academy setup', 'Pass mark, gate, lessons and quizzes'], ['/admin/deck', 'Investor deck', 'The slides and updates'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   money: [['/admin/wallets', 'Wallets', 'Where clients pay, and which coins are offered'], ['/admin/prices', 'Prices', 'Packages and add-ons that proposals are written from']],
-  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
+  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/greetings', 'Marketing email', 'The greeting each client gets on a holiday'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   team: [['/admin/team', 'Team', 'People and roles'], ['/admin/pages', 'Personal pages', 'The public page of each person: take one down or give it the full page'], ['/admin/agents', 'Agents', 'One agent for every staff role: what each did, and its switch'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
@@ -142,6 +143,20 @@ export function redirectsDoc(r: { rows: Array<{ from: string; to: string; code: 
   if (!rows.length) blocks.push(list([], q ? 'No redirect matches that search.' : 'No redirects yet.'));
   for (const x of rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: x.from }, { t: 'kv', rows: [['Goes to', x.to], ['Kind', x.code === 301 ? 'Permanent' : 'Temporary'], ['Added', when(x.created_at)]] }, { t: 'button', label: 'Remove', kind: 'quiet', act: act('redirect_delete', 'Remove', { kind: 'danger', params: { from: x.from }, confirm: `Remove the redirect from ${x.from}?` }) }] });
   return { title: 'Redirects', blocks, search: true, path: '/admin/redirects' };
+}
+
+// ---------------------------------------------------------------- marketing email (REQ-045)
+export function greetingsDoc(d: GreetingList & { blocked: string | null }, q: string | null): ViewDoc {
+  const rows = d.rows.filter((r) => has(q, r.name, r.greeting));
+  const blocks: Block[] = [
+    ...(d.blocked ? [note(d.blocked === 'address' ? 'No greeting goes out until the mailing address is filled in, under Settings.' : 'No greeting goes out while email is switched off in Settings.', 'warn')] : []),
+    { t: 'h2', text: 'Holiday greetings' }, { t: 'quiet', text: 'Words only, no gift.' },
+    form('greetings', [flag('enabled', 'Send a greeting on each holiday', d.settings.enabled)], act('greeting_save', 'Save'))];
+  if (!rows.length) blocks.push(list([], 'No holiday matches that search.'));
+  for (const r of rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: r.name }, { t: 'kv', rows: [['Next', r.next_on ? greetingDay(r.next_on) : 'No date'], ['Last', r.last ? `${r.last.queued} of ${r.last.people} people` : 'Not sent yet']] },
+    form(`greeting-${r.code}`, [txt('greeting', 'Greeting (the subject)', r.greeting, { required: true }), long('message', 'Message', r.message, { required: true }),
+      ...(r.next_on ? [{ id: 'next_on', kind: 'date', label: 'Next day (7 days either way)', value: r.next_on, required: true } as Field] : []), flag('enabled', 'Send this greeting', r.enabled)], act('greeting_save', 'Save', { params: { code: r.code } }))] });
+  return { title: 'Marketing email', blocks, search: true, path: '/admin/greetings' };
 }
 
 // ---------------------------------------------------------------- wallets

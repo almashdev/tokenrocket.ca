@@ -10,7 +10,7 @@ import { USE_CASES, useBySlug } from "@/lib/seo-grid/dims"
 import { modPath, parseCompare, parseMods } from "@/lib/seo-grid/grid"
 import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
 import { retiredServiceSlug } from "@/lib/seo-grid/retired"
-import { inServiceGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { inServiceGrid, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { comparePlace, compareText, unsafe, type Compared } from "@/lib/seo-grid/text"
 import { servicesSection } from "@/features/site/services"
 import { site } from "@/lib/site"
@@ -18,7 +18,7 @@ import { linkSection, textSection } from "./viz"
 import type { SeoPage } from "./types"
 
 // Comparison pages (REQ-071): /compare/<kind>/... with an optional use case and place. Every figure on one is the figure of the
-// base pages it compares, with their sources; a comparison is indexable only when both sides pass the gate.
+// base pages it compares, with their sources. A pair in the other order is no page of its own (404).
 async function side(family: "tr1", service: string, chain: string): Promise<SeoPage | null> { const d = await seoPage(family, service, chain); return d && !("redirect" in d) ? d : null }
 async function build(slug: string[]) {
   const c = parseCompare(slug); if (!c) return null
@@ -32,14 +32,13 @@ async function build(slug: string[]) {
   const ctx = { stage: null, use, place }
   const text: Compared = compareText(c.kind, a, b, ctx)
   const path = `${c.base}${modPath(m)}`
-  const indexable = a.score.indexable && (!b || b.score.indexable) && (!place || isCore(place.slug))
   const safe = text.blocks.map((x) => ({ ...x, paragraphs: x.paragraphs.filter((p) => unsafe([{ ...x, paragraphs: [p] }], []).length === 0) }))
-  return { c, m, a, b, place, use, text, path, indexable, safe }
+  return { c, m, a, b, place, use, text, path, safe }
 }
 export async function compareMetadata(slug: string[]): Promise<Metadata> {
   const x = await build(slug)
   if (!x) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
-  return meta({ title: x.text.title, description: x.text.description, path: x.path, noindex: !x.indexable })
+  return meta({ title: x.text.title, description: x.text.description, path: x.path, rawTitle: true })
 }
 export async function CompareView({ slug }: { slug: string[] }) {
   const x = await build(slug); if (!x) { redirectIfRetired(`/compare/${slug.join("/")}`, retiredServiceSlug); notFound() }

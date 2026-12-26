@@ -1,7 +1,7 @@
 import { abs, breadcrumbs, graph, jsonLdScript, organization, pageMeta, website, type MetaInput, type Node, type SiteSeo, type Trail } from '@almash/kit/seo';
 
 const ORIGIN = (process.env.APP_URL ?? 'https://tokenrocket.ca').replace(/\/$/, '');
-export const SITE: SiteSeo = { origin: ORIGIN, name: 'TokenRocket', titleSuffix: ' | TokenRocket', locale: 'en-CA', defaultImage: '/og?title=Web3%20Growth%20Agency', logo: '/images/logo-tr-205.png' };
+export const SITE: SiteSeo = { origin: ORIGIN, name: 'TokenRocket', titleSuffix: ' | TokenRocket', locale: 'en-CA', defaultImage: '/og?title=Web3%20Growth%20Agency', logo: '/images/logo-tr-205.webp' };
 export const ORG_DESCRIPTION = 'Web3 marketing agency for token launch planning, community growth and crypto marketing.';
 
 export function meta(o: MetaInput) {
@@ -17,4 +17,4 @@ export function serviceNode(o: { name: string; path: string; description: string
   const url = abs(SITE, o.path);
   return { '@type': 'Service', '@id': `${url}#service`, name: o.name, url, description: o.description, serviceType: o.name, provider: { '@id': `${ORIGIN}/#organization` }, areaServed: 'Worldwide' };
 }
-export const PRIVATE_PATHS = ['/staff', '/admin', '/investor', '/sign-in', '/sso', '/app', '/api/', '/internal/', '/my-request', '/unsubscribe', '/account', '/proposal', '/pay', '/review/', '/approve', '/r/'];
+export const PRIVATE_PATHS = ['/staff', '/admin', '/investor', '/sign-in', '/sso', '/app', '/api/', '/internal/', '/my-request', '/unsubscribe', '/account', '/proposal', '/pay', '/review/', '/approve', '/r/', '/sign/'];

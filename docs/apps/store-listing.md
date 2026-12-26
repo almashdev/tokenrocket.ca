@@ -49,6 +49,7 @@ Collects data: **Yes**. Shares data: **No** (companies that work for us, such as
 | Other in-app messages | Yes | App functionality |
 | Photos | Yes | App functionality (staff problem reports) |
 | Files and docs | Yes | App functionality (staff uploads) |
+| Voice or sound recordings | Yes | App functionality (a clip becomes words and is not kept) |
 | Device or other IDs | Yes | App functionality (alerts) |
 
 ## Age rating and audience

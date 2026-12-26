@@ -32,7 +32,7 @@ export function parseCompare(segs: readonly string[]): Compare | null {
   if (k === 'launchpad-vs-own-launch') { const r = [y, ...rest].filter((v): v is string => !!v); return x && SLUG.test(x) ? { kind: k, a: x, b: null, service: LAUNCH_SERVICE, chain: x, base: `/compare/${k}/${x}`, rest: r } : null; }
   return null;
 }
-/** Every comparison base the indexable base pages support: both sides must be indexable pages themselves. */
+/** Every comparison base the base pages support: both sides must be pages themselves. */
 export function compareBases(pages: ReadonlyArray<{ service: string; chain: string }>): string[] {
   const has = new Set(pages.map((p) => `${p.service}/${p.chain}`)); const services = [...new Set(pages.map((p) => p.service))].sort(); const chains = [...new Set(pages.map((p) => p.chain))].sort();
   const out: string[] = [];
@@ -46,28 +46,7 @@ export function compareBases(pages: ReadonlyArray<{ service: string; chain: stri
   return out;
 }
 
-// ---- sitemap addresses and the addressable count ----------------------------------------------------------------
-export const FILE_SIZE = 50_000;
-const combos = (stages: boolean) => { const out: Mods[] = []; for (const s of stages ? [null, ...STAGES.map((x) => x.slug)] : [null]) for (const u of [null, ...USE_CASES.map((x) => x.slug)]) out.push({ stage: s, use: u, place: null }); return out; };
-const COMBOS = { stage: combos(true), plain: combos(false) };
-/** How many indexed addresses one base page has: its variants with no place, then every variant in every core place. */
-export const perBase = (corePlaces: number, stages: boolean): number => { const c = (stages ? COMBOS.stage : COMBOS.plain).length; return (c - 1) + c * corePlaces; };
-/** The k-th indexed variant of a base: the path to append to it. */
-export function variantAt(k: number, places: readonly string[], stages: boolean): string {
-  const c = stages ? COMBOS.stage : COMBOS.plain;
-  if (k < c.length - 1) return modPath(c[k + 1]!);
-  const j = k - (c.length - 1);
-  return modPath({ ...c[j % c.length]!, place: places[Math.floor(j / c.length)]! });
-}
-export interface Family { name: string; bases: string[]; stages: boolean }
-export const familyTotal = (f: Family, corePlaces: number): number => f.bases.length * perBase(corePlaces, f.stages);
-export const familyFiles = (f: Family, corePlaces: number): number => Math.ceil(familyTotal(f, corePlaces) / FILE_SIZE);
-export function familyUrl(f: Family, i: number, places: readonly string[]): string {
-  const per = perBase(places.length, f.stages);
-  return `${f.bases[Math.floor(i / per)]}${variantAt(i % per, places, f.stages)}`;
-}
-/** Everything the grammar can serve (indexed or not): bases x variants x every place. */
-export function addressable(o: { tr: number; compare: number; places: number }): number {
-  const st = COMBOS.stage.length, pl = COMBOS.plain.length;
-  return o.tr * st * (1 + o.places) + o.compare * pl * (1 + o.places);
-}
+// ---- the variants of one base page ------------------------------------------------------------------------------------
+const combos = (stages: boolean): string[] => (stages ? [null, ...STAGES.map((x) => x.slug)] : [null]).flatMap((stage) => [null, ...USE_CASES.map((x) => x.slug)].map((use) => modPath({ stage, use, place: null })));
+/** What follows a base page, with no place: '' first, then every stage and use case. Service and cost pages have both, comparisons a use case only. */
+export const STAGE_VARIANTS: readonly string[] = combos(true), USE_VARIANTS: readonly string[] = combos(false);

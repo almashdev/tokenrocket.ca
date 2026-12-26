@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { loadCoins, type Coin } from '@almash/kit/crypto-coins';
+import { placeTitle } from '@almash/kit/src/seo/place-titles.ts';
 import { list } from '../../features/seo-pages/format.ts';
 import { pick, promises, type Block, type Qa } from '../../features/seo-pages/text.ts';
 import type { PlaceCtx } from './places.ts';
@@ -58,7 +59,7 @@ export const featureBySlug = (s: string | null | undefined): Feature | null => F
 export type { Coin };
 const NATIVE_OK = new Set(['bitcoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'bitcoin-cash', 'stellar', 'monero', 'cosmos', 'near', 'algorand', 'hedera-hashgraph', 'internet-computer', 'aptos', 'sui', 'the-open-network', 'kaspa', 'zcash', 'solana', 'ethereum', 'binancecoin', 'avalanche-2', 'matic-network']);
 const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'crypto-coins');
-let cache: { rows: Coin[]; by: Map<string, Coin>; indexable: Coin[]; ok: Set<string>; letters: Map<string, Coin[]>; bySymbol: Map<string, Coin[]>; byWord: Map<string, Coin[]>; perNetwork: Map<string, number> } | null = null;
+let cache: { rows: Coin[]; by: Map<string, Coin>; twins: Map<string, string>; names: Map<string, number>; letters: Map<string, Coin[]>; bySymbol: Map<string, Coin[]>; byWord: Map<string, Coin[]>; perNetwork: Map<string, number> } | null = null;
 /** The coins with a network of their own (every NATIVE_OK coin except POL, which is a token on several). */
 export const ownNetwork = (c: Coin): boolean => NATIVE_OK.has(c.slug) && c.slug !== 'matic-network';
 const OWN_NAME = new Set(['ethereum|Ethereum', 'binancecoin|BNB Chain', 'avalanche-2|Avalanche C-Chain']);
@@ -67,18 +68,26 @@ export const cleanName = (c: Coin): boolean => promises(`${c.name} ${c.symbol}`)
 const firstWord = (name: string): string => name.toLowerCase().split(/[\s-]+/)[0]!;
 function index() {
   if (cache) return cache;
-  const rows = loadCoins(dir()).all().filter(cleanName), seen = new Set<string>(), indexable: Coin[] = [];
-  for (const c of rows) { const key = `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`; if ((c.networks.length > 0 || NATIVE_OK.has(c.slug)) && !seen.has(key)) { seen.add(key); indexable.push(c); } }
-  const letters = new Map<string, Coin[]>(); for (const c of indexable) { const l = letterOf(c.slug); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); }
+  const listed = loadCoins(dir()).all().filter(cleanName), kept = new Map<string, Coin>(), twins = new Map<string, string>();
+  // the list names a few coins twice (one name and one symbol, a bridged copy): one page each, the entry with its own network or the most networks
+  const strong = (c: Coin) => (NATIVE_OK.has(c.slug) ? 1000 : 0) + c.networks.length, twinKey = (c: Coin) => `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`;
+  for (const c of listed) { const o = kept.get(twinKey(c)); if (!o || strong(c) > strong(o)) kept.set(twinKey(c), c); }
+  const rows = listed.filter((c) => kept.get(twinKey(c)) === c); for (const c of listed) { const o = kept.get(twinKey(c))!; if (o !== c) twins.set(c.slug, o.slug); }
+  const letters = new Map<string, Coin[]>(), names = new Map<string, number>(); for (const c of rows) { const l = letterOf(c.slug), n = c.name.toLowerCase(); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); names.set(n, (names.get(n) ?? 0) + 1); }
   const bySymbol = new Map<string, Coin[]>(), byWord = new Map<string, Coin[]>(), perNetwork = new Map<string, number>();
   const add = (m: Map<string, Coin[]>, k: string, c: Coin) => { (m.get(k) ?? m.set(k, []).get(k)!).push(c); };
   for (const c of rows) { add(bySymbol, c.symbol.toLowerCase(), c); add(byWord, firstWord(c.name), c); for (const n of c.networks) perNetwork.set(n, (perNetwork.get(n) ?? 0) + 1); }
-  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), indexable, ok: new Set(indexable.map((c) => c.slug)), letters, bySymbol, byWord, perNetwork });
+  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), twins, names, letters, bySymbol, byWord, perNetwork });
 }
 export const letterOf = (slug: string): string => (/^[a-z]/.test(slug) ? slug[0]! : '0');
 export const LETTERS = [...'abcdefghijklmnopqrstuvwxyz', '0'];
 export const coinBySlug = (s: string): Coin | null => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 60 ? index().by.get(s) ?? null : null);
-export const indexableCoins = (): readonly Coin[] => index().indexable;
+/** The slug a coin the list names twice is served under, or null when this is the served one. */
+export const coinTwin = (slug: string): string | null => index().twins.get(slug) ?? null;
+/** Every coin that has pages, in the order of the list. */
+export const allCoins = (): readonly Coin[] => index().rows;
+/** The same coins, those with a network of their own first, then those on the most networks: the order of the sitemap files. */
+export const coinsByReach = (): Coin[] => [...index().rows].sort((a, b) => Number(ownNetwork(b)) - Number(ownNetwork(a)) || b.networks.length - a.networks.length || (a.slug < b.slug ? -1 : 1));
 export const coinsByLetter = (l: string): readonly Coin[] => index().letters.get(l) ?? [];
 /** One letter's coins folded by their first two letters. */
 export function groupCoins(l: string): Array<{ name: string; coins: Coin[] }> {
@@ -99,10 +108,9 @@ export function letterFacts(l: string): string {
 export function findCoins(q: string, n = 60): Coin[] {
   const t = q.trim().toLowerCase(); if (!t) return [];
   const rank = (c: Coin) => { const name = c.name.toLowerCase(), s = c.symbol.toLowerCase(); return name === t ? 0 : s === t ? 1 : name.startsWith(t) ? 2 : name.includes(t) || s.includes(t) ? 3 : 9; };
-  return index().indexable.map((c) => [rank(c), c] as const).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, n).map(([, c]) => c);
+  return index().rows.map((c) => [rank(c), c] as const).filter(([r]) => r < 9).sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, n).map(([, c]) => c);
 }
 export const coinCount = (): number => index().rows.length;
-export const coinIndexable = (slug: string): boolean => index().ok.has(slug);
 
 /** Our own service pages that exist for a network (only these networks have a page; others are named but not linked). */
 export const NETWORK_CHAIN: Readonly<Record<string, string>> = { Ethereum: 'ethereum', 'BNB Chain': 'bnb-chain', Arbitrum: 'arbitrum', Polygon: 'polygon', 'Avalanche C-Chain': 'avalanche', Base: 'base' };
@@ -118,51 +126,51 @@ export function parseCrypto(rest: readonly string[]): CMods | null {
 }
 export const cryptoPath = (coin: string, m: CMods): string => `/crypto/${coin}${m.reason ? `/${m.reason}` : ''}${m.feature ? `/${m.feature}` : ''}${m.place ? `/in/${m.place}` : ''}`;
 
-// ---- counts and sitemap addresses ------------------------------------------------------------------------------------
-/** Pages of one coin with no place: its hub, every reason, every reason with every feature. */
-export const PER_COIN = 1 + REASONS.length * (1 + FEATURES.length);
-export const FILE_SIZE = 50_000;
+// ---- counts ------------------------------------------------------------------------------------------------------------
+/** Every page of one coin with no place, as the choices it makes: its hub, every reason, every reason with every feature. */
+const CHOICES: ReadonlyArray<Pick<CMods, 'reason' | 'feature'>> = [{ reason: null, feature: null }, ...REASONS.flatMap((r) => [null, ...FEATURES].map((f) => ({ reason: r.slug, feature: f?.slug ?? null })))];
+export const PER_COIN = CHOICES.length;
+/** The j-th page of a coin, in a place or in none. */
+export const coinPageAt = (coin: string, j: number, place: string | null = null): string => cryptoPath(coin, { ...CHOICES[j]!, place });
 /** Everything the grammar serves: every coin, every variant, with no place and in every place. */
 export const cryptoAddressable = (coins: number, places: number): number => coins * PER_COIN * (1 + places);
-export const sitemapTotal = (): number => index().indexable.length * PER_COIN;
-export const sitemapFiles = (): number => Math.ceil(sitemapTotal() / FILE_SIZE);
-/** The k-th address of the sitemap: coins in list order, each with its PER_COIN variants (no place). */
-export function sitemapAt(k: number): string {
-  const c = index().indexable[Math.floor(k / PER_COIN)]!, j = k % PER_COIN;
-  if (j === 0) return `/crypto/${c.slug}`;
-  const r = Math.floor((j - 1) / (1 + FEATURES.length)), f = (j - 1) % (1 + FEATURES.length);
-  return cryptoPath(c.slug, { reason: REASONS[r]!.slug, feature: f === 0 ? null : FEATURES[f - 1]!.slug, place: null });
-}
 
 // ---- titles ----------------------------------------------------------------------------------------------------------
 const titled = (t: string) => t.split(' ').map((w) => (/^(a|an|and|for|in|of|the|to)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
-const within = (t: string) => t.length >= 20 && t.length <= 46;
-const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}`);
-/** The first candidate that fits 20 to 46 characters; the last one is cut to fit. The place stays before the feature and the reason are dropped. */
-function fit(cands: string[], head?: string, tail?: string): string {
-  for (const t of cands) if (within(t)) return t;
-  if (head !== undefined && tail !== undefined && tail.length < 30) return `${cut(head, 46 - tail.length).trimEnd()}${tail}`.padEnd(20, '.');
-  return cut(cands[cands.length - 1]!, 46).padEnd(20, '.');
+/** What a title may call a coin, the fullest first. Two coins of one name carry their symbol; a symbol stands alone only when one coin has
+ *  it; a very long name keeps its first words and its symbol, unless another coin would read the same. */
+const short = (c: Coin): string => `${c.name.slice(0, 15).replace(/\s+\S*$/, '')} (${c.symbol})`;
+let shorts: Map<string, number> | null = null;
+function coinNames(c: Coin): string[] {
+  const x = index(), full = x.names.get(c.name.toLowerCase())! > 1 ? `${c.name} (${c.symbol})` : c.name;
+  const alone = x.bySymbol.get(c.symbol.toLowerCase())!.length === 1 && !x.names.has(c.symbol.toLowerCase());
+  shorts ??= index().rows.reduce((m, o) => m.set(short(o), (m.get(short(o)) ?? 0) + 1), new Map<string, number>());
+  return [full, ...(alone ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 && shorts.get(short(c)) === 1 ? [short(c)] : [])];
 }
+/** A reason said in as few letters as still tell it from every other reason: "Impersonator", "Shortlist". */
+const tightReason = (r: Reason): string => {
+  const words = r.short.split(' '), only = (at: (w: string[]) => string) => at(words).length > 5 && REASONS.filter((o) => at(o.short.split(' ')) === at(words)).length === 1;
+  return titled(words.length > 2 ? words.slice(0, 2).join(' ') : only((w) => w[0]!) ? words[0]! : only((w) => w.at(-1)!) ? words.at(-1)! : r.short);
+};
+/** The search title of a coin page, 20 to 60 characters, its own for each address: the coin, the reason, the feature and the place. */
 export function cryptoTitle(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
-  const N = c.name, S = c.symbol, P = place ? ` in ${place.name}` : '';
-  if (!m.reason) return fit([`${N} Crypto Marketing and Launch${P}`, `${N} Marketing and Launch Help${P}`, `${N} Crypto Marketing${P}`, `${S} Crypto Marketing${P}`], `${N} Marketing`, P);
-  const r = titled(m.reason.short);
-  if (!m.feature) return fit([`${N} ${r} Services${P}`, `${N} ${r}${P}`, `${S} ${r}${P}`], `${S} ${r}`, P);
-  const f = titled(m.feature.short);
-  return fit([`${N} ${r}: ${f}${P}`, `${S} ${r}: ${f}${P}`], `${S} ${r}`, `: ${f}${P}`);
+  const r = m.reason && titled(m.reason.short), f = m.feature && titled(m.feature.short), names = coinNames(c);
+  const say = (n: string): string[] => !r ? [`${n} Crypto Marketing and Launch`, `${n} Crypto Marketing`] : f ? [`${n} ${r}: ${f}`] : [`${n} ${r} Services`, `${n} ${r}`];
+  const tight = names.map((n) => (!m.reason ? `${n} Marketing` : `${n} ${tightReason(m.reason)}${f ? `: ${f}` : ''}`));
+  return placeTitle([...names.flatMap(say), ...tight], place?.names ?? null, ' | TokenRocket');
 }
 export const cryptoH1 = (c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string => {
   const tail = place ? ` in ${place.label}` : '';
   if (!m.reason) return `Crypto marketing and launch help for ${c.name} (${c.symbol})${tail}`;
   return `${m.reason.title} for ${c.name} projects${m.feature ? `, with ${m.feature.with}` : ''}${tail}`;
 };
+/** The search description, 70 to 160 characters. The first form that fits, so the coin, the reason, the feature and the place are never cut off. */
 export function cryptoDescription(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
-  const tail = place ? ` for teams in ${place.say}` : '';
-  const t = !m.reason ? `How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`
-    : `${m.reason.title} for ${c.name} (${c.symbol}) projects${tail}: ${m.reason.steps.slice(0, 2).join(' and ')}${m.feature ? `, ${m.feature.with}` : ''}.`;
-  const s = t.length > 158 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}.` : t;
-  return s.length >= 70 ? s : `${s} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
+  const at = place && (place.kind === 'country' ? place.say : place.names[0]!), tail = at ? ` for teams in ${at}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
+  const forms = !r ? [`How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`, `Marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}.`]
+    : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} for ${n} projects${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} for ${c.name}${at ? ` in ${at}` : ''}${f ? `: ${f.short}` : ''}.`];
+  const t = forms.find((x) => x.length <= 158) ?? `${forms.at(-1)!.slice(0, 157).replace(/\s+\S*$/, '')}.`;
+  return t.length >= 70 ? t : `${t} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
 }
 
 // ---- what the open list itself says about a coin (REQ-023): real, computed, different for each coin ----------------------

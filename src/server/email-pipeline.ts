@@ -16,6 +16,7 @@ interface Due {
   ses_cap: number; fallback_cap: number; quiet_from: number; quiet_until: number; offset_minutes: number; transactional_fallback: boolean;
 }
 
+const NO_SERVICE = 'Amazon SES is switched off, not set up, or its limit for today is used.';
 export const fakeMail = new FakeSender();
 function senders(): Senders {
   if (env.emailMode === 'fake') return { ses: fakeMail };
@@ -23,16 +24,27 @@ function senders(): Senders {
   return { ses: ses ? sesSender(ses) : undefined };
 }
 
+/** What the theme puts on every email: the company, its address and the desk. */
+export async function emailContext(): Promise<EmailContext & { complianceNote: string }> {
+  const s = await site();
+  return { appUrl: env.appUrl, legalName: setting(s, 'brand.legal_name'), mailingAddress: setting(s, 'brand.mailing_address'), deskEmail: setting(s, 'contact.desk_email'), complianceNote: setting(s, 'compliance.footer_note') };
+}
+/** One of the emails of a document to sign, written and queued in one step: the link opens the document, so it never waits in a
+ *  job row and the outbox forgets it once it is sent (app.sign_tell). False when the address bounced or complained. */
+export async function queueDocumentEmail(code: string, to: string, data: Record<string, unknown>, dedupe: string, doc: { id?: string; number?: string; title?: string }): Promise<boolean> {
+  const { complianceNote, ...base } = await emailContext(), r = renderEmail(code, data, { ...base, complianceNote: code.startsWith('staff_') ? undefined : complianceNote });
+  return r ? rpc<boolean>('sign_tell', { p_code: code, p_to: to, p_subject: r.subject, p_html: r.html, p_text: r.text, p_dedupe: dedupe, p_doc: doc }) : false;
+}
+
 export async function renderJobs(limit = 25): Promise<number> {
   const jobs = await rpc<Job[]>('email_jobs_pending', { p_limit: limit });
   if (!jobs.length) return 0;
-  const s = await site();
-  const base: EmailContext = { appUrl: env.appUrl, legalName: setting(s, 'brand.legal_name'), mailingAddress: setting(s, 'brand.mailing_address'), deskEmail: setting(s, 'contact.desk_email') };
+  const { complianceNote, ...base } = await emailContext();
   let n = 0;
   for (const j of jobs) {
     const marketing = j.category === 'marketing';
     const unsub = marketing && env.unsubscribeSecret ? unsubscribeUrl(env.appUrl, j.to_address, env.unsubscribeSecret) : undefined;
-    const r = renderEmail(j.code, j.data, { ...base, unsubscribeUrl: unsub, complianceNote: j.category === 'staff' ? undefined : setting(s, 'compliance.footer_note') });
+    const r = renderEmail(j.code, j.data, { ...base, unsubscribeUrl: unsub, complianceNote: j.category === 'staff' ? undefined : complianceNote });
     // a job whose category is not the one its template declares is never sent on a guess
     if (!r || (CATALOGUE as Record<string, { category: string }>)[j.code]?.category !== j.category) { await rpc('email_job_skip', { p_job: j.id }); continue; }
     await rpc('email_enqueue', { p_job: j.id, p_subject: r.subject, p_html: r.html, p_text: r.text, p_unsubscribe_url: unsub ?? null, p_reply_to: j.category === 'staff' ? null : base.deskEmail || null });
@@ -47,7 +59,8 @@ export async function sendDue(now = Date.now()): Promise<{ sent: number; outcome
   const outcomes = await runOutbox(due.rows, due.from, senders(), { now, suppressed: new Set(due.hard), unsubscribed: new Set(due.unsub),
     sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
     quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
-  const write = outcomes.filter((o) => o.status !== 'held');
+  // mail no service can take keeps the reason, so self-healing sees it and tells the Admins (0121)
+  const write = outcomes.flatMap<Record<string, unknown>>((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));
   if (write.length) await rpc('outbox_result', { p: write });
   return { sent: outcomes.filter((o) => o.status === 'sent').length, outcomes: write.length };
 }

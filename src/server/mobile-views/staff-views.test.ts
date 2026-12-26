@@ -131,9 +131,22 @@ test('projects and one project', () => {
   assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
 });
+test('documents to sign: the list opens each one; a live one offers a reminder and a withdrawal, a signed one its PDF', () => {
+  const signer = { id: 'g1', n: 0, name: 'Robin Example', email: 'robin@example.test', party: 'other', party_id: null, signed_at: null, opened_at: null, link_until: null, ended: false, can_remind: true };
+  const d = { id: ID, number: 'DOC-1001', title: 'Partner terms', state: 'sent', by: 'Pat', sent_at: AT, any_signed: false, withdrawn_why: null, signers: [signer] } as unknown as Parameters<typeof V.docToSign>[0];
+  const l = V.toSign([d]); shape(l, '/staff/to-sign'); assert.ok(JSON.stringify(l).includes(`/staff/to-sign/${ID}`) && text(l).includes('Robin Example'));
+  shape(V.docToSign(d), `/staff/to-sign/${ID}`); assert.deepEqual(acts(V.docToSign(d)), ['remind', 'withdraw']);
+  assert.ok(JSON.stringify(V.docToSign({ ...d, any_signed: true })).includes('"required":true'));
+  assert.deepEqual(acts(V.docToSign({ ...d, state: 'signed' })), ['file']); assert.deepEqual(acts(V.docToSign({ ...d, state: 'draft' })), []);
+});
 test('proposal editor', () => {
   const e: V.Editor = { enquiry: { id: ID, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
   const d = V.proposal(e, ID); shape(d, '/staff/proposals/' + ID); assert.deepEqual(acts(d), ['save']);
+  // one line and one milestone stand open; the app opens the next with a press, and every field of a row is in it
+  const f = flat(d.blocks).find((b) => b.t === 'form' && b.id === 'proposal');
+  assert.ok(f?.t === 'form' && f.repeat?.[0] && f.repeat[1]);
+  assert.deepEqual([f.repeat[0].open, f.repeat[0].rows.length, f.repeat[0].rows[1]], [1, 8, ['line_name_1', 'line_amount_1', 'line_qty_1']]);
+  assert.deepEqual([f.repeat[1].open, f.repeat[1].rows[5]], [1, ['ms_title_5', 'ms_week_5']]);
   const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
     lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
   const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update']);

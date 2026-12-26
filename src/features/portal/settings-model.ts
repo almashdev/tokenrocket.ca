@@ -7,6 +7,7 @@ export const SECTIONS: Section[] = [
   { id: "form", title: "Enquiry form", about: "What the form asks, the notes under it and the countries it refuses.", groups: ["form", "compliance"] },
   { id: "leads", title: "Leads and replies", about: "Reply targets and what makes a lead warm or hot.", groups: ["leads"] },
   { id: "billing", title: "Proposals and billing", about: "Deposit, due dates, reminders, tax and refund limits.", groups: ["proposals", "billing"] },
+  { id: "documents", title: "Documents to sign", about: "How long a signing link works and how many of these emails go out.", groups: ["documents"] },
   { id: "crypto", title: "Crypto payments", about: "How long a quoted amount holds and what counts as paid.", groups: ["crypto"] },
   { id: "accounting", title: "Accounting", about: "The books, the exchange rate and the monthly statement.", groups: ["ledger"] },
   { id: "emails", title: "Emails we send", about: "Sender, daily limits, quiet hours and the daily digest.", groups: ["email", "notices"] },
@@ -65,6 +66,8 @@ const PLAIN: Record<string, Plain> = {
   "billing.refund_finance_limit_cents": { label: "Refunds above this need an Admin", kind: "dollars", unit: "in the invoice currency", help: "An Admin who did not ask for the refund decides." },
   "billing.tax_bp_ca": { label: "HST for Canadian clients", kind: "percent", unit: "percent", help: "Clients outside Canada pay no Canadian tax." },
   "billing.terms_version": { label: "Version of the client terms", help: "Change it only when the terms change: every client is then asked to accept them again." },
+  "documents.link_days": { label: "A signing link works for", unit: "days, 1 to 90" },
+  "documents.daily_emails": { label: "Most emails to signers from one person", unit: "a day", help: "An Admin has no limit." },
   "crypto.quote_minutes": { label: "Hold a quoted amount for", unit: "minutes" },
   "crypto.watch_hours": { label: "Still match a late transfer for", unit: "hours after the quote ends" },
   "crypto.stale_hours": { label: "Treat an unconfirmed transfer as dropped after", unit: "hours" },
@@ -90,10 +93,6 @@ const PLAIN: Record<string, Plain> = {
   "referral.client_reward_bp": { label: "Reward for a client who sends us a project", kind: "percent", unit: "percent of what the new client pays", help: "0 means no reward." },
   "referral.cookie_days": { label: "Remember a referral link for", unit: "days" },
   "reviews.minimum_to_show": { label: "Show ratings from", unit: "published reviews" },
-  "seo.quality_gate": { label: "Only good pages may be indexed", help: "On: a chain page must pass the quality check to be in the sitemap." },
-  "seo.index_tr1": { label: "Service on chain pages may be indexed" },
-  "seo.index_tr4": { label: "Cost pages may be indexed" },
-  "seo.min_facts": { label: "Facts a page needs to be indexed", unit: "facts" },
   "seo.search_scope": { label: "Pages offered to search engines", kind: "choice", choices: [["core", "Core pages"], ["full", "All pages"]] },
   "seo.price_currency": { label: "Currency on the cost pages", help: "A three-letter code, for example USD." },
   "seo.indexnow_key": { label: "IndexNow key", help: "Tells Bing and others about changed pages. Empty turns it off." },
@@ -179,7 +178,7 @@ export function parse(kind: Kind, typed: string, old: unknown): Parsed {
 /** Plain names for the staff emails an Admin chooses about. */
 const EMAILS: Record<string, string> = {
   staff_enquiry_new: "A new enquiry", staff_enquiry_waiting: "An enquiry waits for a reply", staff_proposal_accepted: "A client accepted a proposal", staff_case_study_answered: "A client answered a case study", staff_client_message: "A client wrote a message",
-  staff_milestone_answered: "A client answered a milestone", staff_change_request: "A client asked for a change", staff_change_answered: "A client answered a change quote", staff_review_received: "A review came in",
+  staff_milestone_answered: "A client answered a milestone", staff_change_request: "A client asked for a change", staff_change_answered: "A client answered a change quote", staff_review_received: "A review came in", staff_document_signed: "A document you sent is signed",
   staff_approval_needed: "A refund needs a decision", staff_payment_received: "A payment came in", staff_ledger_statement: "The monthly statement", staff_site_alert: "Something on the site needs a person",
   staff_site_recovered: "A site problem is over", staff_digest: "The daily digest", staff_notify_digest: "Your saved-up notices"
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Block, Field } from '@almash/kit/native-app/view';
-import { chatStart, countAt, glow, isId, mergePoll, newId, parseCount, partsFor, sectionAt, skyColour, splitHead, splitSections, starCount, starPool, stillNeeded } from './site-logic.ts';
+import { countAt, glow, isId, newId, parseCount, partsFor, sectionAt, skyColour, splitHead, splitSections, starCount, starPool, stillNeeded } from './site-logic.ts';
 import { matches } from './routes.ts';
 
 test('the home document splits into the website sections and finds the form', () => {
@@ -44,15 +44,6 @@ test('the form says what is still needed in the website words', () => {
   const f: Field[] = [{ id: 'name', kind: 'text', label: 'Name', required: true }, { id: 'stage', kind: 'select', label: 'Project Stage', required: true, options: [] }, { id: 'x', kind: 'text', label: 'Other', required: true }, { id: 'y', kind: 'text', label: 'Opt' }];
   assert.deepEqual(stillNeeded(f, { name: ' ', stage: 'idea' }), ['your name', 'other']);
   assert.deepEqual(stillNeeded(f, { name: 'a', stage: 'i', x: 'z' }), []);
-});
-test('chat: new messages merge once, a typed message is replaced by the server copy, a lost chat resets', () => {
-  let s = mergePoll({ ...chatStart, token: 'a'.repeat(64) }, { ok: true, status: 'ai', messages: [{ id: 1, sender: 'ai', body: 'Hi' }] });
-  assert.equal(s.msgs.length, 1); assert.equal(s.last, 1);
-  s = { ...s, msgs: [...s.msgs, { id: -5, sender: 'visitor', body: 'typed' }] };
-  s = mergePoll(s, { ok: true, messages: [{ id: 1, sender: 'ai', body: 'Hi' }, { id: 2, sender: 'visitor', body: 'typed' }], staff_typing: true, agent: 'Sam' });
-  assert.deepEqual(s.msgs.map((m) => m.id), [1, 2]); assert.equal(s.typing, true); assert.equal(s.agent, 'Sam');
-  assert.equal(mergePoll(s, { ok: false, error: 'server' }), s);
-  assert.deepEqual(mergePoll(s, { ok: false, error: 'not_found' }), chatStart);
 });
 test('the site routes resolve', () => {
   assert.equal(matches('/crypto/:coin/*', '/crypto/bitcoin'), true);

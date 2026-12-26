@@ -5,6 +5,7 @@ import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { meta, pageGraph } from "@/lib/site-seo"
+import { found } from "@/server/found"
 import { seoPage } from "@/server/seo-pages"
 import { USE_CASES, useBySlug } from "@/lib/seo-grid/dims"
 import { modPath, parseCompare, parseMods } from "@/lib/seo-grid/grid"
@@ -20,7 +21,7 @@ import type { SeoPage } from "./types"
 // Comparison pages (REQ-071): /compare/<kind>/... with an optional use case and place. Every figure on one is the figure of the
 // base pages it compares, with their sources; a comparison is indexable only when both sides pass the gate.
 async function side(family: "tr1", service: string, chain: string): Promise<SeoPage | null> { const d = await seoPage(family, service, chain); return d && !("redirect" in d) ? d : null }
-async function build(slug: string[]) {
+export async function comparePage(slug: string[]) {
   const c = parseCompare(slug); if (!c) return null
   const m = parseMods(c.rest, { stages: false }); if (!m) return null
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && (!row || !inServiceGrid(row))) return null
@@ -37,12 +38,12 @@ async function build(slug: string[]) {
   return { c, m, a, b, place, use, text, path, indexable, safe }
 }
 export async function compareMetadata(slug: string[]): Promise<Metadata> {
-  const x = await build(slug)
+  const x = await comparePage(slug)
   if (!x) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
-  return meta({ title: x.text.title, description: x.text.description, path: x.path, noindex: !x.indexable })
+  return meta({ title: x.text.title, description: x.text.description, path: x.path, noindex: !x.indexable && !(await found.has(x.path)) })
 }
 export async function CompareView({ slug }: { slug: string[] }) {
-  const x = await build(slug); if (!x) { redirectIfRetired(`/compare/${slug.join("/")}`, retiredServiceSlug); notFound() }
+  const x = await comparePage(slug); if (!x) { redirectIfRetired(`/compare/${slug.join("/")}`, retiredServiceSlug); notFound() }
   const { text, place, use, path } = x, s = await site()
   const trail = [["Home", "/"], ["Services", "/services"], ["Compare", "/compare"], [text.h1]] as const
   const near = place ? nearby(placeBySlug(place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : []

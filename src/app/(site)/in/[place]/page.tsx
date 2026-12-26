@@ -12,6 +12,7 @@ import { chainLabel, placeHub } from "@/lib/seo-grid/hub"
 import { RULES_GUIDE } from "@/lib/seo-grid/rules"
 import { hubTitle } from "@/lib/seo-grid/text"
 import { isCore, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { found } from "@/server/found"
 import { seoSitemap } from "@/server/seo-pages"
 
 // A place hub: who lives there, what the official pages we read say, the services TokenRocket plans for teams there and the places in
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const row = placeBySlug((await params).place); if (!row) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
   const p = placeCtx(row)
-  return meta({ title: hubTitle(p), description: `TokenRocket plans token launches, community growth and crypto marketing for project teams in ${p.label}, online: services, local figures and official pages.`.slice(0, 158), path: `/in/${row.slug}`, noindex: !isCore(row.slug) })
+  return meta({ title: hubTitle(p), description: `TokenRocket plans token launches, community growth and crypto marketing for project teams in ${p.label}, online: services, local figures and official pages.`.slice(0, 158), path: `/in/${row.slug}`, noindex: !isCore(row.slug) && !(await found.has(`/in/${row.slug}`)) })
 }
 export default async function PlaceHub({ params }: Props) {
   const row = placeBySlug((await params).place); if (!row) notFound()

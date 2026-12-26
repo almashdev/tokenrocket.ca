@@ -6,6 +6,7 @@ import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
+import { found } from "@/server/found"
 import { seoPage, seoSitemap } from "@/server/seo-pages"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
@@ -58,7 +59,7 @@ export async function seoMetadata(family: Family, service: string, chain: string
   const d = await seoPage(family, service, chain), c = gridCtx(m)
   if (!d || "redirect" in d || !c) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
   const g = gridPage(d, m, c)
-  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable, modified: d.lastmod })
+  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable && !(await found.has(g.path)), modified: d.lastmod })
 }
 
 export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { family: Family; service: string; chain: string; mods?: Mods }) {

@@ -176,6 +176,7 @@ export interface RpcFunctions {
   reply_watch_row: [];
   review_submit: ['p_token_sha256', 'p', 'p_rate_key'];
   review_view: ['p_token_sha256'];
+  seo_earned_paths: [];
   seo_feed_begin: [];
   seo_feed_save: ['p'];
   seo_page: ['p_family', 'p_service', 'p_chain'];

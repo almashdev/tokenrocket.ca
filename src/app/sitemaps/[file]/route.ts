@@ -7,6 +7,7 @@ import { corePlaces } from "@/lib/seo-grid/places"
 import { LETTERS, FILE_SIZE as CRYPTO_FILE, sitemapAt, sitemapFiles, sitemapTotal } from "@/lib/seo-grid/crypto"
 import { guarded } from "@/lib/sitemap-guard"
 import { SITE } from "@/lib/site-seo"
+import { foundUrls } from "@/server/found-urls"
 import { gridFamilies } from "@/server/seo-grid"
 import { publishedNotes } from "@/server/notes"
 import { NOTES_PATH } from "@/features/notes/config"
@@ -19,8 +20,8 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
   const headers = { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
   const core = corePlaces().map((p) => p.slug)
   if (name === "pages.xml") {
-    const [fixed, gated] = await Promise.all([site().then(allPages), seoSitemap().catch(() => [])])
-    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers })
+    const [fixed, gated, kept] = await Promise.all([site().then(allPages), seoSitemap().catch(() => []), foundUrls().catch(() => [])])
+    return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...gated.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...(await gridFamilies()).compare.bases.map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null })), ...kept.map((p) => ({ path: p, lastmod: null }))]), { headers })
   }
   if (name === "notes.xml") { // REQ-085: the quiet blog
     const notes = await publishedNotes()

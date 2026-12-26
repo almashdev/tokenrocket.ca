@@ -60,7 +60,7 @@ export const FindIn = ({ action, q, label, keep }: { action: string; q?: string;
 /** Every word typed is somewhere in the row. */
 export const matches = (q: string | undefined, ...cells: unknown[]): boolean => {
   const all = cells.join(" ").toLowerCase()
-  return (q ?? "").toLowerCase().split(/\s+/).every((w) => all.includes(w))
+  return String(q ?? "").toLowerCase().split(/\s+/).every((w) => all.includes(w))
 }
 /** What waits, most pressing first: each line opens the page where it is done. */
 export const Needs = ({ rows, none }: { rows: Need[]; none: ReactNode }) => rows.length ? (

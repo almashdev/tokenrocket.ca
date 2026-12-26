@@ -71,6 +71,9 @@ select app.outbox_result(jsonb_build_array(jsonb_build_object('id', :'mail', 'st
 select test.eq('a try that failed keeps the link', (select html like '%secret' and body_text like '%secret' from app.notification_outbox where id = :'mail'), true);
 select app.outbox_result(jsonb_build_array(jsonb_build_object('id', :'mail', 'status', 'sent', 'provider', 'ses', 'messageId', 'm1')));
 select test.eq('a sent one keeps no link', (select status || (concat(html, body_text) like '%secret%') from app.notification_outbox where id = :'mail'), 'sentfalse');
+select app.sign_tell('document_to_sign', 'guest99@example.test', 'S', '/sign/secret', '/sign/secret', 'sd99-1f'), app.sign_tell('document_to_sign', 'guest99@example.test', 'S', '/sign/secret', '/sign/secret', 'sd99-1s');
+select app.outbox_result((select jsonb_agg(jsonb_build_object('id', id, 'status', case when dedupe_key = 'sd99-1f' then 'failed' else 'suppressed' end, 'error', 'x')) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')));
+select test.eq('one that will never go keeps no link either', (select string_agg(status || length(html || body_text), ',' order by status) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')), 'failed0,suppressed0');
 insert into app.email_suppression (address, reason) values ('bounce99@example.test', 'bounce');
 select test.eq('an address that bounced gets nothing, and the answer says so', app.sign_tell('document_to_sign', 'bounce99@example.test', 'S', 'h', 't', 'sd99-2'), false);
 select test.throws('the entry sends these five emails only', $$select app.sign_tell('client_message', 'bounce99@example.test', 'S', 'h', 't', 'sd99-3')$$, 'Unknown email');
@@ -85,8 +88,19 @@ update app.setting set value = '60' where key = 'documents.daily_emails';
 insert into app.lead (form, name, email, project_name, owner_id, status) values ('contact', 'Bea Signlead', 'lead99b@example.test', 'Pulsar', :'sal', 'contacted') returning id as b2 \gset
 select pg_temp.door(:'own', 'staff_do', 'lead_merge', jsonb_build_object('from', :'bid', 'into', :'b2')) is not null;
 select test.eq('two leads of one person: the document follows', (select party_id::text from app.sign_doc_signer where doc_id = :'d4'), :'b2');
+insert into app.lead (form, name, email, source, status) values ('contact', 'Lara Late', 'late99@example.test', 'unfinished_form', 'new') returning id as ul \gset
+select pg_temp.new(:'own', 'lead', :'ul', 'late99@example.test') as dl \gset
+select pg_temp.send(:'own', :'dl') is not null;
+insert into app.client (email, name) values ('late99@example.test', 'Lara Late') returning id as lid \gset
+insert into app.greeting_run (code, on_date) values ('new_year', '2036-01-01') returning id as grun \gset
+insert into app.greeting_send (run_id, email, name, status) values (:'grun', 'late99@example.test', 'Lara', 'queued');
+insert into app.client_delete_ask (client_id, token_sha256, expires_at) values (:'lid', repeat('7', 64), now() + interval '1 hour');
+select app.client_delete_finish(repeat('7', 64)) is not null;
+select test.eq('nor does the list of who was greeted', (select count(*) from app.greeting_send where email = 'late99@example.test'), 0::bigint);
+delete from app.greeting_run where id = :'grun';
 insert into app.client_delete_ask (client_id, token_sha256, expires_at) values (:'gid', repeat('5', 64), now() + interval '1 hour'), (:'oid', repeat('6', 64), now() + interval '1 hour');
 select app.client_delete_finish(repeat('5', 64)) is not null and app.client_delete_finish(repeat('6', 64)) is not null;
+select test.eq('and a document sent when they had only begun a form keeps nothing of them', (select status || ' ' || (select string_agg(name || email || array_length(link_hashes, 1)::text, '') is null and bool_and(email = 'deleted@example.test') from app.sign_doc_signer where doc_id = :'dl')::text from app.sign_doc where id = :'dl'), 'withdrawn true');
 select test.eq('a removed account: the unsigned one is withdrawn, the signed one stays', (select string_agg(status, ',' order by status) from app.sign_doc where id in (:'d3', :'d5')), 'signed,withdrawn');
 select test.eq('and who signed is still on the signed one', (select signer_name || ' ' || signer_email from app.sign_doc_signature where doc_id = :'d3'), 'Sid Signer owes99@example.test');
 select test.eq('the chain of signatures is whole', app.sign_docs_chain_check(), null::bigint);

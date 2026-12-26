@@ -678,14 +678,19 @@ end $$;
 select pg_temp.patch_fn('app.outbox_result(jsonb)'::regprocedure, $o$attempts = attempts + 1, last_error = null where$o$, $n$attempts = attempts + 1, last_error = null,
         html = case when code like 'document\_%' then '' else html end, body_text = case when code like 'document\_%' then '' else body_text end where$n$);
 
+do $$ declare st text; begin   -- nor does one that will never go keep it
+  foreach st in array array['suppressed', 'failed'] loop
+    perform pg_temp.patch_fn('app.outbox_result(jsonb)'::regprocedure, format('set status = %L', st), format($n$set html = case when code like 'document\_%%' then '' else html end, body_text = case when code like 'document\_%%' then '' else body_text end, status = %L$n$, st));
+  end loop;
+end $$;
 -- two leads of one person become one: their documents follow
 select pg_temp.patch_fn('app.lead_merge(jsonb)'::regprocedure, $o$  update app.lead set merged_into = v_into$o$, $n$  perform app.sign_doc_party_moved('lead', v_from, v_into);
   update app.lead set merged_into = v_into$n$);
 -- a deleted account: what nobody signed is withdrawn, what somebody else signed waits for the desk, what is signed stays
-select pg_temp.patch_fn('app.client_delete_finish(text)'::regprocedure, $o$  update app.lead set name = null, email = null$o$, $n$  perform app.sign_doc_party_gone('client', c.id);
-  perform app.sign_doc_party_gone('lead', l.id) from app.lead l where l.id = c.lead_id or lower(l.email) = c.email;
-  update app.lead set name = null, email = null$n$);
-
+-- before the erasure, which deletes leads: by the account, its lead, and every address of theirs (a lead may be gone already)
+select pg_temp.patch_fn('app.client_delete_finish(text)'::regprocedure, $o$  perform app.lead_erase(x, c.phone) from$o$, $n$  perform app.sign_doc_party_gone(w.k, w.id) from (select 'client' as k, c.id as id union select 'lead', c.lead_id where c.lead_id is not null
+    union select s.party_kind, s.party_id from app.sign_doc_signer s where s.party_id is not null and s.signed_at is null and lower(s.email) in (lower(c.email), lower(c.second_email))) w;
+  perform app.lead_erase(x, c.phone) from$n$);
 -- the server role calls these, and nothing else of it; it reads no table
 do $$ declare f regprocedure; t text; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like 'sign\_%' and p.proname !~ '^sign_(request|certificate|complete)' loop   -- those are the statement of work's

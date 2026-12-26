@@ -345,6 +345,10 @@ select pg_temp.patch_fn('app.door_route(uuid,text,boolean,text,text,jsonb)'::reg
     when 'admin_do:greeting_save' then return app.admin_greeting_save(p);
     when 'admin_read:redirects' then$n$);
 
+-- a deleted account leaves the lists of who was greeted too
+select pg_temp.patch_fn('app.client_delete_finish(text)'::regprocedure, $o$  delete from app.enquiry_draft where lower(email) = c.email;$o$, $n$  delete from app.greeting_send where email in (lower(c.email), lower(c.second_email));
+  delete from app.enquiry_draft where lower(email) = c.email;$n$);
+
 -- This database's rule: the server holds no table grant and calls only the pinned functions. The rest is reached from these four or the door.
 revoke all on app.greeting_holiday, app.greeting_date, app.greeting_settings, app.greeting_run, app.greeting_send from service_role;
 revoke all on function app.greeting_may(text), app.greeting_list(), app.greeting_save(jsonb), app.greeting_people(), app.greeting_code(text, text, integer, bigint, timestamptz, timestamptz),

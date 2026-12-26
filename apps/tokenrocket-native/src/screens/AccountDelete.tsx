@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { Button, Card, H1, Note, P, Reveal, Screen, success } from '../ui';
+import { Button, Card, PageTitle, Note, P, Reveal, Screen, success } from '../ui';
 import { setToken, views } from '../session';
 import { navRef } from '../nav';
 import { queryToken, sessionChanged } from '../account-paths';
@@ -30,7 +30,7 @@ export function AccountDelete({ path }: { path: string }) {
     { text: 'Cancel', style: 'cancel' }, { text: 'Delete my account now', style: 'destructive', onPress: finish }]);
   return (
     <Screen>
-      <H1>{done ? 'Your account is deleted' : 'Delete your account'}</H1>
+      <PageTitle>{done ? 'Your account is deleted' : 'Delete your account'}</PageTitle>
       <Reveal i={0}><Card>
         {done ? <P>You are signed out on every device. We sent a confirmation by email.</P> : <>
           <P>Press the button to delete your TokenRocket client account now. You are signed out on every device. This cannot be undone.</P>

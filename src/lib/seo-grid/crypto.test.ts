@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { similarity, wordCount, promises } from '../../features/seo-pages/text.ts';
-import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal, LETTERS, coinFacts, coinsByLetter, findCoins, groupCoins, letterFacts } from './crypto.ts';
-import { corePlaces, placeBySlug, coinGridPlaceCount, placeCtx } from './places.ts';
+import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, allCoins, parseCrypto, safeBlocks, coinPageAt, coinTwin, LETTERS, coinFacts, coinsByLetter, findCoins, groupCoins, letterFacts } from './crypto.ts';
+import { coinGridPlaces, placeBySlug, placeCtx } from './places.ts';
 
-const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...indexableCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
+const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...allCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
 const PLACES = [null, 'canada', 'canada-ontario-toronto', 'canada-ontario'];
 test('reasons, features and the keyword "in" never share a slug, and every reason maps to a service', () => {
   const all = [...REASONS.map((r) => r.slug), ...FEATURES.map((f) => f.slug), 'in'];
@@ -21,18 +21,18 @@ test('the grammar reads reason, feature and place in order and refuses the rest'
   assert.equal(cryptoPath('bitcoin', { reason: 'launch-a-token', feature: 'no-promises', place: 'canada' }), '/crypto/bitcoin/launch-a-token/no-promises/in/canada');
 });
 test('the coin list is large, clean, and counts are arithmetic', () => {
-  assert.ok(coinCount() > 9000 && indexableCoins().length > 9000);
+  assert.ok(coinCount() > 9000 && allCoins().length > 9000);
   assert.ok(coinBySlug('bitcoin') && coinBySlug('ethereum') && !coinBySlug('../x'));
   assert.equal(PER_COIN, 1 + REASONS.length * (1 + FEATURES.length));
-  assert.equal(sitemapTotal(), indexableCoins().length * PER_COIN);
   assert.equal(cryptoAddressable(2, 10), 2 * PER_COIN * 11);
-  const seen = new Set<string>(); for (let k = 0; k < PER_COIN * 3; k++) { const u = sitemapAt(k); assert.ok(!seen.has(u), u); seen.add(u); assert.ok(parseCrypto(u.split('/').slice(3)), u); }
-  assert.ok(sitemapFiles() >= 28 && sitemapAt(sitemapTotal() - 1).startsWith('/crypto/'));
-  const addressable = cryptoAddressable(coinCount(), coinGridPlaceCount());
+  const seen = new Set<string>(); for (let k = 0; k < PER_COIN; k++) for (const place of [null, 'canada']) { const u = coinPageAt('bitcoin', k, place); assert.ok(!seen.has(u), u); seen.add(u); assert.equal(parseCrypto(u.split('/').slice(3))?.place, place, u); }
+  // a coin the list names twice (one name, one symbol) has one page; the other entry is known by the one that is served
+  const pairs = allCoins().map((c) => `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`); assert.equal(new Set(pairs).size, pairs.length); assert.equal(coinTwin('bitcoin'), null);
+  const addressable = cryptoAddressable(coinCount(), coinGridPlaces().length);
   assert.ok(addressable > 3e9 && addressable < 5e9, String(addressable));
-  for (const c of indexableCoins()) assert.deepEqual(promises(`${c.name} ${c.symbol}`), []);
+  for (const c of allCoins()) assert.deepEqual(promises(`${c.name} ${c.symbol}`), []);
 });
-test('every page of the sample: words enough, no unfilled slot, no promise, no filler, unique titles within 46 characters', () => {
+test('every page of the sample: words enough, no unfilled slot, no promise, no filler, unique titles of 20 to 60 characters', () => {
   const titles = new Map<string, string>(); let n = 0;
   for (const slug of SAMPLE) {
     const c = coinBySlug(slug)!;
@@ -44,7 +44,7 @@ test('every page of the sample: words enough, no unfilled slot, no promise, no f
       assert.equal(safeBlocks(t.blocks).length, t.blocks.length, key);
       assert.ok(wordCount(blocks) >= 120, `${key} ${wordCount(blocks)}`);
       const title = cryptoTitle(c, { reason: r, feature: f }, place), d = cryptoDescription(c, { reason: r, feature: f }, place);
-      assert.ok(title.length >= 20 && title.length <= 46, `${title} (${title.length})`); assert.ok(d.length >= 70 && d.length <= 160, `${d.length} ${key}`);
+      assert.ok(title.length >= 20 && title.length <= 60, `${title} (${title.length})`); assert.ok(d.length >= 70 && d.length <= 160, `${d.length} ${key}`);
       assert.ok(!titles.has(title) || titles.get(title) === key, `${title} twice: ${key} and ${titles.get(title)}`); titles.set(title, key); n++;
     }
   }
@@ -69,5 +69,10 @@ test('a place page gives the place section: cited rules where we read them, comi
   const t = cryptoText(coinBySlug('bitcoin')!, REASONS[0]!, FEATURES[0]!, placeCtx(placeBySlug('canada')!));
   const text = t.blocks.map((b) => b.paragraphs.join(' ')).join(' ');
   const jp = cryptoText(coinBySlug('bitcoin')!, null, null, placeCtx(placeBySlug('japan')!)).blocks.map((b) => b.paragraphs.join(' ')).join(' ');
-  assert.ok(/coming soon/.test(jp) && !/coming soon/.test(text) && /not legal advice/.test(text) && t.blocks.some((b) => b.id === 'feature') && corePlaces().length > 600);
+  assert.ok(/coming soon/.test(jp) && !/coming soon/.test(text) && /not legal advice/.test(text) && t.blocks.some((b) => b.id === 'feature'));
+});
+test('every coin has a title of its own, and one coin has one in every place', () => {
+  const at = placeCtx(placeBySlug('canada-ontario-toronto')!), hub = { reason: null, feature: null }, tight = { reason: REASONS[9]!, feature: FEATURES[0]! };
+  for (const m of [hub, tight]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); assert.ok(t.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(t.length - new Set(t).size <= 5, String(t.length - new Set(t).size)); }
+  const c = coinBySlug('uniswap')!, all = coinGridPlaces().map((p) => cryptoTitle(c, hub, placeCtx(p))); assert.ok(all.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(all.length - new Set(all).size <= 5, String(all.length - new Set(all).size));
 });

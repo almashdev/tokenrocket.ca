@@ -16,7 +16,7 @@ import { comparePlace, compareText, gridH1, pageBlocks, pageQa, unsafe, type Ctx
 import { FEATURES, REASONS, coinBySlug, coinRows, cryptoH1, cryptoPath, cryptoText, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '../../lib/seo-grid/crypto.ts';
 import { regionSources } from '../../lib/seo-grid/rules.ts';
 import { PLAYBOOKS, playbookForReason, playbookPath, playbooksForService } from '../../features/playbooks/index.ts';
-import { isCore, nearby, placeBySlug, placeCtx, inCoinGrid, inServiceGrid, type WorldPlace } from '../../lib/seo-grid/places.ts';
+import { nearby, placeBySlug, placeCtx, inCoinGrid, inServiceGrid, type WorldPlace } from '../../lib/seo-grid/places.ts';
 
 const NO_MODS: Mods = { stage: null, use: null, place: null };
 const asViz = (x: unknown) => x as VizLike;
@@ -39,7 +39,7 @@ export function gridCtx(m: Mods, placeRow: WorldPlace | null = m.place ? placeBy
   if (m.place && (!placeRow || !inServiceGrid(placeRow))) return null;
   return { stage: stageBySlug(m.stage), use: useBySlug(m.use), place: placeRow ? placeCtx(placeRow) : null };
 }
-/** `passing`: the paths of the base pages that pass the quality gate (the website reads them from seo_sitemap). */
+/** `passing`: the paths of the base pages (the website reads them from seo_sitemap). */
 export function seoDoc(d: SeoPage, mods: Mods, passing: string[], services: ServiceRef[] = []): ViewDoc | null {
   const c = gridCtx(mods);
   if (!c) return null;
@@ -170,7 +170,7 @@ export function compareDoc(slug: string[], sides: Array<SeoPage | null>, service
     ...(place ? [attribution(false)] : [])
   ]);
 }
-export { isCore, NO_MODS };
+export { NO_MODS };
 /** The front page of the comparisons, from the same words as the website. */
 export const compareIndexDoc = (services: ServiceRef[], passing: string[]): ViewDoc => doc(COMPARE_H1, '/compare', [
   { t: 'badges', items: [{ text: 'Compare' }] }, { t: 'p', text: COMPARE_LEAD },

@@ -21,6 +21,19 @@ select test.ok('a colleague''s lead has no link for Sales, its owner has it', pg
 select test.ok('no name, email or project name is in it, and no spam', app.live_map_data()::text !~* 'vera|secret|example\.test|spam');
 select test.throws('Finance has no live map', $$select app.live_map('{"by": "00000000-0000-4000-8000-0000000112e2", "aal": "aal2"}')$$, '%do not have access%');
 select test.throws('Sales without the second step has none', $$select app.live_map('{"by": "00000000-0000-4000-8000-0000000112e1", "aal": "aal1"}')$$, '%second step%');
+-- the small read every few seconds (0110): the same person, place and rules, and it moves when a lead comes in
+create temp table small as select app.live_map('{"by": "00000000-0000-4000-8000-0000000112e1", "aal": "aal2", "part": "now"}') as d;
+select test.eq('who is on the site now, under the pin the whole map gives them', (select concat_ws('|', d ->> 'live_now', x ->> 'id', x ->> 'kind', x ->> 'city', x ->> 'path') from small, jsonb_array_elements(d -> 'now') x where x ->> 'id' like 'lead:%0112a1'),
+  (select app.live_map_data() ->> 'live_now') || '|lead:00000000-0000-4000-8000-0000000112a1|lead|Toronto|/services');
+select test.ok('no name, email, project name or link is in the small read', (select d::text !~* 'vera|secret|example\.test|spam|href' and not d ? 'pins' from small));
+reset role;
+insert into app.lead (id, name, email, visitor, services, intent_level, project_name) values ('00000000-0000-4000-8000-0000000112a3', 'Vera Visitor', 'vera@example.test', '10000000-0000-4000-8000-000000001121', '{community-growth}', 'cold', 'Second');
+set role service_role;
+select test.eq('a person with two leads is live once, under the same pin on the whole map and in the small read',
+  (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.live_map_now() -> 'now') x where x ->> 'id' ~ '0112a[13]$'),
+  (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.live_map_data() -> 'pins') x where x ->> 'id' ~ '0112a[13]$' and (x ->> 'live')::boolean));
+select test.eq('and counts once', (select count(*) from jsonb_array_elements(app.live_map_now() -> 'now') x where x ->> 'id' ~ '0112a[13]$'), 1::bigint);
+select test.throws('Finance has no small read', $$select app.live_map('{"by": "00000000-0000-4000-8000-0000000112e2", "aal": "aal2", "part": "now"}')$$, '%do not have access%');
 reset role;
 select test.eq('the server role has no table grant on the visits', has_table_privilege('service_role', 'app.visit_live', 'select'), false);
 select test.ok('browser roles cannot reach it', not has_function_privilege('anon', 'app.visit_seen(jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.live_map(jsonb)', 'execute'));

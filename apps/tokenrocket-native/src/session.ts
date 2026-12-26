@@ -16,6 +16,8 @@ export async function getToken(): Promise<string | null> { if (cached === undefi
 export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
+/** The website this app belongs to. */
+export const SITE = (extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1').replace(/\/api\/m\/v1\/?$/, '');
 export const api = createApi(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, getToken, timedFetch);
 /** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views). */
 export const views = createClient(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, 'x-tr-build', getToken, timedFetch);

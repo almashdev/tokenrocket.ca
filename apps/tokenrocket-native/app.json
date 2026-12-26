@@ -310,6 +310,7 @@
           "microphonePermission": false
         }
       ],
+      "@almash/kit/native-app/bar-plugin",
       "expo-secure-store",
       [
         "expo-local-authentication",

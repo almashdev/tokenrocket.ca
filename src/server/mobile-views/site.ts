@@ -14,7 +14,7 @@ import { seoPage, seoSitemap, seoSpokes } from '@/server/seo-pages';
 import { openRoles } from '@/server/careers';
 import { publishedNote, publishedNotes } from '@/server/notes';
 import { kickEmail } from '@/server/email-pipeline';
-import { LETTERS, REASONS, coinBySlug, coinsByLetter, findCoins, indexableCoins } from '@/lib/seo-grid/crypto';
+import { LETTERS, REASONS, coinBySlug, coinsByLetter, findCoins, allCoins } from '@/lib/seo-grid/crypto';
 import { countries, placeBySlug } from '@/lib/seo-grid/places';
 import { chainLabel, placeHub } from '@/lib/seo-grid/hub';
 import { playbookBySlug } from '@/features/playbooks';
@@ -90,7 +90,7 @@ pub('/compare/*', async (c) => {
 });
 pub('/crypto', async (c) => {
   const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];
-  const t = q(c).toLowerCase(), all = indexableCoins(), found = findCoins(t);
+  const t = q(c).toLowerCase(), all = allCoins(), found = findCoins(t);
   return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
 });
 pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c), Number.parseInt(c.query.get('from') ?? '0', 10) || 0); });

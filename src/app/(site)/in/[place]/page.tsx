@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import "@almash/kit/seo-viz/viz.css"
 import { VizBoard } from "@almash/kit/seo-viz"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { linkSection } from "@/features/seo-pages/viz"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { meta, pageGraph } from "@/lib/site-seo"
@@ -11,22 +11,22 @@ import { CENSUS_SOURCE } from "@/lib/seo-grid/census"
 import { chainLabel, placeHub } from "@/lib/seo-grid/hub"
 import { RULES_GUIDE } from "@/lib/seo-grid/rules"
 import { hubTitle } from "@/lib/seo-grid/text"
-import { isCore, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
-import { found } from "@/server/found"
+import { placeBySlug, placeCtx, placeTwin } from "@/lib/seo-grid/places"
 import { seoSitemap } from "@/server/seo-pages"
 
 // A place hub: who lives there, what the official pages we read say, the services TokenRocket plans for teams there and the places in
-// and near it. Indexed only for the core (countries, cities of a million people or more, Canadian neighbourhoods with a census count);
-// every other place is served with noindex, follow. A rule is stated only for the regions in rules.ts, with its source.
+// and near it. Every place of the shared list has one and every one is offered to search (platform REQ-134); a town the list names twice has
+// one, the other address redirects. A rule is stated only for the regions in rules.ts, with its source; elsewhere the page says it is coming.
 type Props = { params: Promise<{ place: string }> }
 export const dynamic = "force-dynamic"
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const row = placeBySlug((await params).place); if (!row) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
   const p = placeCtx(row)
-  return meta({ title: hubTitle(p), description: `TokenRocket plans token launches, community growth and crypto marketing for project teams in ${p.label}, online: services, local figures and official pages.`.slice(0, 158), path: `/in/${row.slug}`, noindex: !isCore(row.slug) && !(await found.has(`/in/${row.slug}`)) })
+  return meta({ title: hubTitle(p), description: `TokenRocket plans token launches, community growth and crypto marketing for project teams in ${p.label}, online: services, local figures and official pages.`.slice(0, 158), path: `/in/${row.slug}`, rawTitle: true })
 }
 export default async function PlaceHub({ params }: Props) {
-  const row = placeBySlug((await params).place); if (!row) notFound()
+  const { place } = await params, twin = placeTwin(place); if (twin) permanentRedirect(`/in/${twin}`)
+  const row = placeBySlug(place); if (!row) notFound()
   const [s, gated] = await Promise.all([site(), seoSitemap().catch(() => [])])
   const h = placeHub(row, s.services, gated.map((r) => r.path), chainLabel), { p } = h
   const trail = [["Home", "/"], ["Places", "/in"], [p.name]] as const

@@ -364,7 +364,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
 export function leadOrigins(o: { rows: Array<{ source: string; path: string; leads: number; won: number }> }, d: { rows: Array<{ key: string; ids: string[]; names: string[] }> }): ViewDoc {
   const opts = (g: { ids: string[]; names: string[] }) => g.ids.map((id, i): [string, string] => [id, `${g.names[i] || 'No name'} (${id.slice(0, 8)})`]);
   return doc('Lead origins', '/staff/leads/origins', [
-    section('Where leads came from (90 days)', [list(o.rows.map((r, i) => ({ id: String(i), title: r.source, detail: r.path || '(none)', trailing: `${r.leads} leads, ${r.won} won` })), 'No leads yet.')]),
+    section('Where leads came from (90 days)', [list(o.rows.map((r, i) => ({ id: String(i), title: r.source, detail: r.path || '(none)', trailing: `${r.leads} ${Number(r.leads) === 1 ? 'lead' : 'leads'}, ${r.won} won` })), 'No leads yet.')]),
     section('Possible duplicates', d.rows.length ? d.rows.map((g) => card([{ t: 'h3', text: g.key },
       form(`merge-${g.key}`, [sel('from', 'Merge this one', opts(g), g.ids[1] ?? g.ids[0]), sel('into', 'Keep this one', opts(g), g.ids[0])], a('lead_merge', 'Merge', {}, 'quiet', 'Merge these two leads? The one merged is folded into the one kept.'))])) : [{ t: 'quiet', text: 'No two leads share an email address.' }])
   ]);
@@ -387,7 +387,7 @@ export function live(r: Live): ViewDoc {
 }
 export interface MessageRow { project_id: string; number: string; project: string; client: string; last_author: string; excerpt: string; at: string; count: number; waiting: boolean; owner: string | null }
 export function messages(r: { rows: MessageRow[] }): ViewDoc {
-  return doc('Messages', '/staff/messages', [list(r.rows.map((m) => ({ id: m.project_id, title: `${m.project} (${m.number})`, detail: `${m.client}. ${m.last_author === 'client' ? 'Client: ' : 'Us: '}${m.excerpt}. ${m.count} messages${m.owner ? `, ${m.owner}` : ''}, ${when(m.at)}`,
+  return doc('Messages', '/staff/messages', [list(r.rows.map((m) => ({ id: m.project_id, title: `${m.project} (${m.number})`, detail: `${m.client}. ${m.last_author === 'client' ? 'Client: ' : 'Us: '}${m.excerpt}. ${m.count} ${Number(m.count) === 1 ? 'message' : 'messages'}${m.owner ? `, ${m.owner}` : ''}, ${when(m.at)}`,
     badge: m.waiting ? { text: 'Needs a reply', tone: 'bad' as Tone } : { text: 'Answered' }, to: `/staff/projects/${m.project_id}` })), 'No client has written yet. Messages from the client portal land here.')], { live: 10 });
 }
 export interface Money { aging: Array<{ currency: string; bucket: string; count: number; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>
@@ -565,7 +565,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
   return doc(`Proposal for ${e.enquiry.project_name}`, `/staff/proposals/${id}`, [
     section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), leadLink(e.enquiry.lead_id)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
-      { t: 'p', text: `Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}. Sent ${when(live.sent_at)}${live.status === 'sent' ? `, open until ${when(live.expires_at)}` : ''}${live.accepted_at ? `, accepted ${when(live.accepted_at)}` : ''}.`.replace('m..', 'm.') },
+      { t: 'p', text: [`Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}`, live.sent_at ? `sent ${when(live.sent_at)}` : '', live.status === 'sent' ? `open until ${when(live.expires_at)}` : '', live.accepted_at ? `accepted ${when(live.accepted_at)}` : ''].filter(Boolean).join(', ').concat('.').replace('m..', 'm.') },
       startLine ? { t: 'note', tone: 'warn', text: startLine } : null,
       live.quiet ? { t: 'note', tone: 'warn', text: 'The client was not emailed about this version. Their link shows it already.' } : null,
       live.quiet && live.email_id ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,
@@ -758,7 +758,7 @@ export function visitorMap(m: { rows: Array<{ country: string; live: number; day
   if (!m.rows.length && !map) return [{ t: 'quiet', text: `No visits with a known country in the last 24 hours.${m.unknown ? ` ${m.unknown} came without one.` : ''}` }];
   const { dots: d, unplaced } = dots(m.rows);
   const total = m.rows.reduce((n, r) => n + r.day, 0), live = m.rows.reduce((n, r) => n + r.live, 0);
-  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, ...(map ? { live: { site: map.site, home: WORLD, area: 'World', data: map.data } } : {}), alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
+  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, ...(map ? { live: { site: map.site, home: WORLD, area: 'World', data: map.data, ask: '/live-map' } } : {}), alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
     caption: `Red dots have someone on the site now. A thicker ring marks strong interest. Dot size follows the visits in the last 24 hours. Tap a dot for its numbers.${m.unknown ? ` ${m.unknown} visits came without a country.` : ''}` },
   list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: nameOf(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
   ...(unplaced.length ? [{ t: 'quiet', text: `Listed above but not drawn: ${unplaced.map((r) => r.country).join(', ')}.` } as Block] : [])];

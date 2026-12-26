@@ -118,15 +118,15 @@ export const seoChart = (d: Seo): Block[] => { const b = buckets(d.coverage); re
 interface Fact { key: string; value: unknown; source: string; as_of: string; origin: 'feed' | 'manual'; fetched_at: string; stale: boolean }
 interface Chain { slug: string; name: string; delivers: boolean; delivered_count: number | null; facts: Fact[] }
 export interface Pages { chains: Chain[]; services: Array<{ slug: string; title: string }>; prices: Array<{ id: number; service: string; chain: string | null; price_from_cents: number; weeks_min: number; weeks_max: number; updated_at: string }>;
-  pages: Array<{ path: string; indexable: boolean; facts: number; reasons: string[]; changed_at: string }>; totals: { pages: number; indexable: number }; feed_url: string | null; currency: string; gate: boolean; min_facts: number; max_age_h: number }
+  pages: Array<{ path: string; facts: number; reasons: string[]; changed_at: string }>; totals: { pages: number; complete: number }; feed_url: string | null; currency: string; max_age_h: number }
 export const FACT_LABEL: Record<string, string> = { median_fee_usd: 'Median fee (US$, 7 days)', block_time_s: 'Block time (seconds)', tvl_usd: 'Total value locked (US$)', dex_volume_30d_usd: 'DEX volume, 30 days (US$)', top_dexes: 'Main exchanges' };
 const show = (v: unknown) => (Array.isArray(v) ? v.map((x) => (x as { name?: string }).name ?? '').join(', ') : String(v));
 export function seoPagesDoc(d: Pages, fake: boolean, today: string, q: string | null): ViewDoc {
   const title = (slug: string) => d.services.find((s) => s.slug === slug)?.title ?? slug;
   const chainName = (slug: string | null) => (slug ? d.chains.find((c) => c.slug === slug)?.name ?? slug : 'Every chain');
   const on = d.chains.filter((c) => c.delivers);
-  const blocks: Block[] = [{ t: 'quiet', text: `A page for each service on each chain we deliver on, and its cost page. A page is indexable only when the chain is switched on, its figures are fresh (under ${d.max_age_h} hours), our price is entered and the page has at least ${d.min_facts} facts of its own. Until then people can open it, search engines are told not to index it, and nothing links to it. The gate and these numbers are in Settings under Seo.` },
-    stats([['Chains we deliver on', on.length], ['Pages', d.totals.pages], ['Indexable pages', d.totals.indexable], ['Quality gate', d.gate ? 'On' : 'Off']]),
+  const blocks: Block[] = [{ t: 'quiet', text: 'Every service on every chain we deliver on has a page and a cost page, all offered to Google. Fill in what a page still misses.' },
+    stats([['Chains we deliver on', on.length], ['Pages', d.totals.pages], ['Complete pages', d.totals.complete]]),
     { t: 'h2', text: 'Chain data feed' }, { t: 'p', text: d.feed_url ? `Read every hour from ${d.feed_url}.` : fake ? 'Test fixtures are used on this machine (they say so on every page).' : 'No feed address is set, so figures are typed below with their source and date. Set the address in Settings under Seo.' },
     { t: 'h2', text: 'Chains' }];
   for (const c of d.chains) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: c.name }, { t: 'badges', items: [{ text: c.delivers ? 'on' : 'off', tone: c.delivers ? 'ok' : undefined }, ...(c.facts.some((f) => f.stale) ? [{ text: 'stale', tone: 'warn' as const }] : [])] }, { t: 'quiet', text: `${c.facts.length ? `${c.facts.length} figures` : 'No figures'}${c.delivered_count !== null ? `, ${c.delivered_count} projects delivered` : ''}` },
@@ -136,16 +136,16 @@ export function seoPagesDoc(d: Pages, fake: boolean, today: string, q: string | 
   else {
     blocks.push(list(on.flatMap((c) => c.facts.map((f) => ({ id: `${c.slug}-${f.key}`, title: `${c.name}: ${FACT_LABEL[f.key] ?? f.key}`, detail: `${f.source}, ${f.as_of}, ${f.origin === 'feed' ? 'Feed' : 'Typed'}`, trailing: show(f.value), badge: f.stale ? { text: 'stale', tone: 'warn' as const } : undefined }))), 'No figure yet.'),
       form('fact-new', [pick('chain', 'Chain', on[0]!.slug, on.map((c): [string, string] => [c.slug, c.name]), true), pick('key', 'Figure', 'median_fee_usd', Object.entries(FACT_LABEL).filter(([k]) => k !== 'top_dexes'), true), num('value', 'Value', '', { required: true }), txt('source', 'Source', '', { required: true, hint: 'Who measured it' }), { id: 'as_of', kind: 'date', label: 'Date it describes', value: today, required: true }], act('seo_fact_save', 'Save figure')),
-      { t: 'quiet', text: `A typed figure ages like feed data: after ${d.max_age_h} hours the chain's pages turn noindex until it is refreshed.` });
+      { t: 'quiet', text: `A typed figure ages like feed data: after ${d.max_age_h} hours it counts as old until it is refreshed.` });
   }
   blocks.push({ t: 'h2', text: `Our prices (${d.currency})` });
-  if (!d.prices.length) blocks.push(list([], 'No price is entered. Pages show no price until one is, and stay noindex.'));
+  if (!d.prices.length) blocks.push(list([], 'No price is entered. Pages show no price until one is.'));
   for (const p of d.prices) blocks.push({ t: 'card', blocks: [{ t: 'p', text: `${title(p.service)}, ${chainName(p.chain)}` }, { t: 'quiet', text: `From ${Math.round(p.price_from_cents / 100).toLocaleString('en-CA')}, ${p.weeks_min === p.weeks_max ? p.weeks_min : `${p.weeks_min} to ${p.weeks_max}`} weeks, updated ${when(p.updated_at)}` },
     { t: 'button', label: 'Remove', kind: 'quiet', act: act('seo_price_delete', 'Remove', { kind: 'danger', params: { id: String(p.id) }, confirm: `Remove the price for ${title(p.service)} on ${chainName(p.chain)}?` }) }] });
   blocks.push(form('price-new', [pick('service', 'Service', d.services[0]?.slug ?? '', d.services.map((s): [string, string] => [s.slug, s.title]), true), pick('chain', 'Chain', '', [['', 'Every chain'], ...d.chains.map((c): [string, string] => [c.slug, c.name])]), num('price_from', 'Starting price', '', { required: true }), num('weeks_min', 'Weeks from', '', { required: true }), num('weeks_max', 'Weeks to', '', { required: true })], act('seo_price_save', 'Save price')),
     { t: 'quiet', text: 'The price shown is the smallest scope we take on; a price for one chain wins over the price for every chain.' });
   const pages = d.pages.filter((p) => has(q, p.path));
-  blocks.push(list(pages.map((p) => ({ id: p.path, title: p.path, detail: p.reasons.join(' '), trailing: `${p.facts} facts, ${when(p.changed_at)}`, badge: { text: p.indexable ? 'indexable' : 'noindex', tone: p.indexable ? 'ok' : 'accent' } })), q ? 'No page matches that search.' : 'No page yet. Pages appear when a chain is switched on.', `Pages (${d.totals.indexable} of ${d.totals.pages} indexable)`));
+  blocks.push(list(pages.map((p) => ({ id: p.path, title: p.path, detail: p.reasons.join(' '), trailing: `${p.facts} facts, ${when(p.changed_at)}`, badge: { text: p.reasons.length ? 'incomplete' : 'complete', tone: p.reasons.length ? 'accent' : 'ok' } })), q ? 'No page matches that search.' : 'No page yet. Pages appear when a chain is switched on.', `Pages (${d.totals.complete} of ${d.totals.pages} complete)`));
   return { title: 'Search pages', blocks, search: true, path: '/admin/seo/pages' };
 }
 

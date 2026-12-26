@@ -1,6 +1,6 @@
 import { compareBases } from '../../lib/seo-grid/grid.ts';
 
-// The front page of the comparisons (REQ-040): how to decide each kind of question, and the comparisons that pass the quality gate.
+// The front page of the comparisons (REQ-040): how to decide each kind of question, and the comparisons themselves.
 export const COMPARE_H1 = 'Compare your options before you spend';
 export const COMPARE_LEAD = 'Most launch decisions come down to one thing or another. This page takes five common choices, says what settles each one, and links to the side by side pages.';
 export interface CompareKind { id: string; heading: string; paragraphs: string[]; prefix?: string; links: Array<{ href: string; label: string }> }
@@ -21,7 +21,7 @@ export const COMPARE_FAQ = [
 ];
 export const compareLabel = (path: string): string => { const t = path.split('/').slice(3).join(' on ').replace(/-vs-/g, ' or ').replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 const SHOWN = 24;
-/** Every kind with its links: `passing` holds the paths of the base pages that pass the gate. */
+/** Every kind with its links: `passing` holds the paths of the base pages. */
 export function compareKinds(passing: readonly string[]): CompareKind[] {
   const pairs = passing.map((p) => /^\/services\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(p)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ service: m[1]!, chain: m[2]! }));
   const bases = compareBases(pairs);

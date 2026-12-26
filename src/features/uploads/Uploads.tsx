@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { FormEvent, ReactNode } from "react"
+import { BugReportButton } from "@almash/kit/bug-report/button"
 import { MultiPhoto } from "@almash/kit/uploads/picker"
 import { UploadTray } from "@almash/kit/uploads/tray"
 import "@almash/kit/uploads/uploads.css"
@@ -14,6 +15,9 @@ export function FileTray({ user }: { user: string }) {
   const router = useRouter()
   return <UploadTray box={staffUploads} user={user} onSaved={() => router.refresh()} link={(href, text, c) => <Link href={href} className={c}>{text}</Link>} />
 }
+
+/** Report a bug: its pictures go out while the person writes, and Send is done at once. */
+export const ReportBug = (p: { portal: string; buttonClass: string; primaryClass: string }) => <BugReportButton {...p} uploads={staffUploads} mineHref="/staff/bug-reports" />
 
 /** The one photo of a person's own page. It is saved when it arrives; the person can go on meanwhile. */
 export const PagePhoto = ({ has }: { has: boolean }) => (

@@ -25,10 +25,12 @@ export function AdminSeo({ path }: { path: string }) {
     return () => { live = false; };
   }, [back]);
   return (
-    <StaffGate><View style={{ flex: 1 }}>
-      {back && !done ? <View style={{ padding: space.l }}><Note kind="ok">Finishing the connection...</Note></View> : null}
-      {done ? <View style={{ padding: space.l }}><Note kind={done.ok ? 'ok' : 'bad'}>{done.text}</Note></View> : null}
-      <ViewScreen key={`v${n}`} path="/admin/seo" top={<AdminCharts path="/admin/seo" />} />
-    </View></StaffGate>
+    <StaffGate>
+      <ViewScreen key={`v${n}`} path="/admin/seo" top={<View style={{ gap: space.m }}>
+        {back && !done ? <Note kind="ok">Finishing the connection...</Note> : null}
+        {done ? <Note kind={done.ok ? 'ok' : 'bad'}>{done.text}</Note> : null}
+        <AdminCharts path="/admin/seo" />
+      </View>} />
+    </StaffGate>
   );
 }

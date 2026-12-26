@@ -1,5 +1,5 @@
 import 'server-only';
-import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { safeKey, type Store } from '@almash/kit/storage';
 import { runPdfJobs, signedCopyHandler, type EsignDb } from '@almash/kit/esign';
@@ -21,16 +21,10 @@ class DiskStore implements Store {
   async get(key: string) {
     try { const p = join(this.root, safeKey(key)); return { body: new Uint8Array(await readFile(p)), contentType: (await readFile(`${p}.type`, 'utf8')).trim() }; } catch { return null; }
   }
-  /** Deletes what is in a folder and older than `ms`. */
-  async forgetOld(folder: string, ms: number) {
-    const dir = join(this.root, safeKey(folder));
-    for (const n of await readdir(dir).catch(() => [] as string[])) { const s = await stat(join(dir, n)).catch(() => null); if (s?.isFile() && Date.now() - s.mtimeMs > ms) await rm(join(dir, n), { force: true }); }
-  }
   async delete(key: string) { const p = join(this.root, safeKey(key)); await rm(p, { force: true }); await rm(`${p}.type`, { force: true }); }
 }
 
-let store: DiskStore | null = null;
-export const forgetOld = async (folder: string, ms: number): Promise<void> => { files(); await store?.forgetOld(folder, ms).catch(() => undefined); };
+let store: Store | null = null;
 export function files(): Store {
   if (store) return store;
   const dir = env.raw('LOCAL_FILES_DIR');
@@ -46,6 +40,13 @@ export async function runSignedCopies(): Promise<{ done: number }> {
   const r = await runPdfJobs(esign, { signed_copy: signedCopyHandler(esign, files()) });
   if (r.failed > 0) throw new Error(`${r.failed} signed cop${r.failed === 1 ? 'y' : 'ies'} failed`);
   return { done: r.done };
+}
+
+/** The tick: pictures of a bug report nobody sent leave the store after 8 days, the file first and then its record. */
+export async function dropBugPictures(): Promise<number> {
+  const old = await rpc<Array<{ path: string }>>('bug_pictures_old');
+  for (const x of old) await files().delete(x.path);
+  return old.length ? rpc<number>('bug_pictures_gone', { p: old }) : 0;
 }
 
 /** A stored PDF as a response: inline, sandboxed, never cached, never indexed. */

@@ -118,6 +118,10 @@ export interface RpcFunctions {
   job_chat_auto_close: ['p_now'];
   job_heal: ['p_now'];
   job_report: ['p_name', 'p_ok', 'p_error'];
+  lead_follow: ['p_now'];
+  lead_forget: ['p'];
+  lead_form_done: ['p'];
+  lead_typed: ['p'];
   learn_admin: ['p_staff'];
   learn_admin_save: ['p_staff', 'p'];
   learn_attempt: ['p_staff', 'p_slug', 'p_answers'];

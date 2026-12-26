@@ -4,6 +4,10 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { registerRootComponent } from 'expo';
 import * as SecureStore from 'expo-secure-store';
+import { startErrorReports } from '@almash/kit/native-app/problem';
+
+// what the app would tell the site goes to the demo stack: the tour fails on it
+startErrorReports({ url: 'http://127.0.0.1:3403/__error', version: 'tour' });
 
 const opts = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 async function signIn() {

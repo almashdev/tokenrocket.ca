@@ -1,6 +1,7 @@
 // The site with made-up people, for the Simulator tour (look.mjs): it serves the built site on the database the browser tests
 // just filled, signs one person of every role in the way the app does, and says on 127.0.0.1:3403 who they are.
 //   GET /__people          the main screens of each role
+//   GET /__errors          what the app reported since the last ask (it posts to /__error)
 //   GET /__person?who=x    from now on the app is signed in as x;  GET /__person  the token of that person
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -58,10 +59,12 @@ const people: Record<string, { token: string | null; pages: string[] }> = {
 };
 await browser.close();
 let now = 'visitor';
+const errors: string[] = [];
 createServer(async (req, res) => {
   const u = new URL(req.url ?? '/', 'http://x'), who = u.searchParams.get('who');
   // the hub is asked again during a long tour: it answers with the role of the person on the screen
   if (who && who in STAFF_ID) await fetch(`http://127.0.0.1:${CONTROL_PORT}/role/${who}`, { method: 'POST' });
-  const out = u.pathname === '/__people' ? Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.pages])) : u.pathname !== '/__person' || (who && !people[who]) ? null : { token: people[now = who ?? now]!.token };
+  if (u.pathname === '/__error') { let body = ''; for await (const c of req) body += String(c); errors.push(body.slice(0, 600)); res.writeHead(204).end(); return; }
+  const out = u.pathname === '/__errors' ? errors.splice(0) : u.pathname === '/__people' ? Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.pages])) : u.pathname !== '/__person' || (who && !people[who]) ? null : { token: people[now = who ?? now]!.token };
   res.writeHead(out ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(3403, '127.0.0.1', () => console.log('ready'));

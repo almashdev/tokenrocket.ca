@@ -123,9 +123,10 @@ Scale | We keep what works going after launch.
 2. Tick what you want by email and in the app for each topic. Invoices, receipts, payment instructions, agreements and sign-in links are always sent.
 3. Choose **How often**: as it happens, one email a day or one a week. Set **Quiet from** and **Quiet until** to hold emails and app alerts overnight (Toronto time). Press **Save notifications**.
 4. If we ask for your country or company, open **Profile**, fill it in and press **Save profile**. Lost a phone, or used a shared computer? Press **Sign out on every device** there.
-5. With the phone app, add the TokenRocket widget to your Home Screen or Lock Screen. It shows what waits for you and your next milestone. On an iPhone, hold the widget, press Edit Widget and pick **Invoices** or **Next milestone** under Show to see only that. On an iPhone, a payment in progress also shows on the Lock Screen: the time left on the rate, then that it is confirming. Neither shows an amount, a coin or a name. A long press on the app's icon opens your projects or your updates.
-6. No signal? In the phone app the pages and projects you opened before still open, with the time they were loaded. Money, documents and messages are not kept on the phone: they show when the signal is back.
-7. Too much to type? In the phone app press **Speak instead of typing** under a long box, say it, then read the words before you send.
+5. In the phone app, the speech bubble at the top of a page opens a chat with us.
+6. With the phone app, add the TokenRocket widget to your Home Screen or Lock Screen. It shows what waits for you and your next milestone. On an iPhone, hold the widget, press Edit Widget and pick **Invoices** or **Next milestone** under Show to see only that. On an iPhone, a payment in progress also shows on the Lock Screen: the time left on the rate, then that it is confirming. Neither shows an amount, a coin or a name. A long press on the app's icon opens your projects or your updates.
+7. No signal? In the phone app the pages and projects you opened before still open, with the time they were loaded. Money, documents and messages are not kept on the phone: they show when the signal is back.
+8. Too much to type? In the phone app press **Speak instead of typing** under a long box, say it, then read the words before you send.
 
 ## Your rewards {#rewards}
 > blurb: Send a team our way and earn a reward.

@@ -8,7 +8,7 @@ sort: 1
 > kind: start
 > blurb: Sign in and find your pages.
 
-You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**.
+You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**. In the phone app the top of every staff page has **Alerts** and three dots with Tasks, Guide and **Report a bug**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
 2. **Today** starts with **Needs you now**: what waits for your role. Below it are the people waiting for an answer, your to-dos and your numbers. Press a number to open its list.
@@ -57,8 +57,11 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 3. Reply first by email. TokenRocket sends no texts and does not use the shared phone line.
 4. Write what was said or agreed and press **Add note**.
 5. Set the status and next step under Update status and press **Save status**.
-6. If you cannot work it, press **Release to the pool**.
-7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+6. **Why now** on the lead says what makes the person likely to act today.
+7. If you cannot work it, press **Release to the pool**.
+8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+
+> Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 
@@ -104,7 +107,7 @@ Won or lost | The client said yes or no.
 1. Open **Alerts**. An alert also counts as read once you open it, or the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody and come back when the visitor writes again. A To do counts until it is done. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
 3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts, and says how many are late. On an iPhone, hold the widget, press Edit Widget and pick one part of your list under Show, such as **Waiting replies** or **Tasks**. A long press on the app's icon opens your main pages.
-4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. In the phone app open **Bug reports**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
+4. Something broken? Press **Report a bug** at the end of any page. It takes a picture, sends it while you write, and adds what the browser saw. You can go to another page once you press Send. In the phone app press the three dots at the top of any page, then **Report a bug**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
 5. In the phone app press **Speak instead of typing** under a long box to say it instead of typing, or **Fill by voice** on a long form. Read the words before you save. Staff pages need a signal: they are never kept on the phone.
 
 ## If something goes wrong {#problems}
@@ -259,7 +262,7 @@ To change a proposal that is with the client:
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
-6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
+6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The map checks every few seconds who is on the site, also in the phone app. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Card, Field, H1, Note, P, Reveal, Screen, success } from '../ui';
+import { Button, Card, Field, PageTitle, Note, P, Reveal, Screen, success } from '../ui';
 import { setToken, views } from '../session';
 import { go, navRef } from '../nav';
 import { investorLinkToken, sessionChanged } from '../account-paths';
@@ -19,7 +19,7 @@ export function InvestorSignIn(_: { path?: string }) {
   };
   return (
     <Screen>
-      <H1>TokenRocket investor portal</H1>
+      <PageTitle>TokenRocket investor portal</PageTitle>
       <Reveal i={0}><Card>
         <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" maxLength={254} returnKeyType="send" onSubmitEditing={send} />
         <Button title="Email me a sign-in link" onPress={send} busy={busy} />
@@ -48,7 +48,7 @@ export function InvestorLink({ path }: { path: string }) {
   }, [t]);
   return (
     <Screen>
-      <H1>{err ? 'Sign in' : 'Signing you in'}</H1>
+      <PageTitle>{err ? 'Sign in' : 'Signing you in'}</PageTitle>
       {err ? <><Note kind="bad">{err}</Note><Button title="Ask for a new link" onPress={() => go('/investor/sign-in')} /></> : <P quiet>One moment.</P>}
     </Screen>
   );
@@ -59,7 +59,7 @@ export function InvestorSignOut() {
   const [busy, setBusy] = useState(false);
   return (
     <Screen>
-      <H1>Sign out</H1>
+      <PageTitle>Sign out</PageTitle>
       <P quiet>Sign out of the investor portal on this phone. You sign in again with a new emailed link.</P>
       <Button title="Sign out" busy={busy} onPress={async () => { setBusy(true); await views.post('/v/investor?act=sign_out', {}).catch(() => null); await setToken(null); setBusy(false); sessionChanged(); }} />
     </Screen>

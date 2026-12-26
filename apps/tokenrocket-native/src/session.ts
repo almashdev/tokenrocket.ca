@@ -22,6 +22,8 @@ export const API_BASE = extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1';
 const BUILD = extra.build ?? 1;
 export const BUILD_HEADERS = { 'x-tr-build': String(BUILD) };
 const files = sealedDisk();
+/** The website this app belongs to. */
+export const SITE = API_BASE.replace(/\/api\/m\/v1\/?$/, '');
 /** What was opened before opens with no signal, for the person who opened it (src/kept.ts). */
 const saved = startSaved({ base: API_BASE, keep: KEEP, version: Constants.expoConfig?.version ?? '0', disk: { ...files, set: (n, text) => files.set(n, forPhone(text)) } });
 /** The site no longer knows this sign-in: what it kept on the phone goes. */

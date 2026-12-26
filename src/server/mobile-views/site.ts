@@ -31,6 +31,7 @@ import { publicCase } from '../case-studies';
 import { publicPage } from '../personal-page';
 import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, personDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareIndexDoc, compareNeeds, seoDoc } from './site-family';
+import { unsentFromApp } from '@/server/unsent';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
 const q = (c: Ctx) => (c.query.get('q') ?? '').slice(0, 80);
@@ -139,6 +140,8 @@ pub('/contact', async (c) => {
 }, {
   // the bot check's question for one form; the app answers it with the send or the save
   check: async () => (env.sessionSecret ? { reload: false, ...newQuestion(env.sessionSecret) } : refuse('refused', 'The form is not ready on this server yet.', 503)),
+  // a contact typed and not sent yet, "it was sent", "forget it" (the site's /api/lead/typed): no bot check, nothing is ever sent to anyone
+  typed: async (c) => { await unsentFromApp(c.body); return { reload: false }; },
   send: async (c) => {
     await gate(c, 'enq', 5);
     const form = c.body.form === 'home' || c.body.form === 'service' ? c.body.form : 'contact';

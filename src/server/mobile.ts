@@ -12,6 +12,7 @@ import { countryOf, rateKey } from './request';
 import { alertSeen } from './alert-seen';
 import { find, type Ctx } from './mobile-views';
 import { mobileStaff } from './mobile-views/staff-auth';
+import { liveMapForApp } from './live-map';
 import { glanceCard, glancePhone } from './glance';
 import { mobileInvestor } from './mobile-views/account-investor';
 import { staffExchange, staffSignOut, staffStart } from './mobile-views/staff-signin';
@@ -134,6 +135,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         await rpc('client_native_push_put', { p_client: id, p_token: str(body.token, 400), p_platform: pl }); data = {}; break;
       }
       case 'POST /push/remove': { const id = await client(req); await rpc('client_native_push_remove', { p_client: id, p_token: str(body.token, 400) || null }); data = {}; break; }
+      case 'GET /live-map': data = await liveMapForApp(req); break;
       case 'POST /glance/phone': data = await glancePhone(req, body); break;
       case 'POST /glance/card': data = await glanceCard(req, body); break;
       case 'POST /auth/sign-out': {

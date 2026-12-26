@@ -7,7 +7,7 @@ import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
 import { views } from '../session';
 import { go } from '../nav';
-import { Button, H1, Note, Skeleton, Unreached, space, useTheme } from '../ui';
+import { Button, PageTitle, Note, Skeleton, Unreached, space, useTheme } from '../ui';
 import { EnquiryForm } from './SiteEnquiry';
 
 // /contact: the enquiry form, native. The server view (GET /v/contact) holds the intro, the links and the form fields; a link from the
@@ -34,7 +34,7 @@ export function SiteContact({ path }: { path: string }) {
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>
-            {'t' in item ? <H1>{doc.title}</H1> : item.b.t === 'form' ? <EnquiryForm form={item.b} kind="contact" path="/contact" /> : <Blocks blocks={[item.b]} go={go} run={async () => ({ ok: false })} busy={false} />}
+            {'t' in item ? <PageTitle>{doc.title}</PageTitle> : item.b.t === 'form' ? <EnquiryForm form={item.b} kind="contact" path="/contact" /> : <Blocks blocks={[item.b]} go={go} run={async () => ({ ok: false })} busy={false} />}
           </View>)}
         actions={(doc.pull ?? []).map((a) => ({ id: a.id, label: a.label }))}
         onAction={(id) => { const a = doc.pull?.find((x) => x.id === id); if (a?.to) go(a.to); }}

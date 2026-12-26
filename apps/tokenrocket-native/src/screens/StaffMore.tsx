@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Field, H1, H2, Note, P, Reveal, Row, Screen, Skeleton } from '../ui';
+import { Button, Card, Field, PageTitle, H2, Note, P, Reveal, Row, Screen, Skeleton } from '../ui';
 import { setToken, views } from '../session';
 import { go } from '../nav';
 import { dropFiles } from '../uploads';
@@ -34,7 +34,7 @@ export function StaffMore() {
   return (
     <StaffGate>
       <Screen>
-        <H1>Menu</H1>
+        <PageTitle>Menu</PageTitle>
         {role === null ? (msg ? <Button title="Try again" onPress={load} /> : <Skeleton lines={6} />) : <>
           <Field label="Find a page" value={find} onChangeText={setFind} autoCapitalize="none" autoCorrect={false} />
           {groups.map((g, i) => <Reveal key={g.title} i={i}><Card><H2>{g.title}</H2>{g.pages.map(([label, href]) => <Row key={href} title={label} onPress={() => go(href)} />)}</Card></Reveal>)}

@@ -3,7 +3,7 @@ import { bugShotKey, imageKind, readBugReport } from '@almash/kit/bug-report';
 import { DbError } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
-import { files, forgetOld } from '../files';
+import { files } from '../files';
 import { once, type No } from '../uploads';
 import { refuse, type Ctx } from './index';
 import type { ActResult } from '@almash/kit/native-app/view';
@@ -11,7 +11,7 @@ import { mobileDoor } from './staff-auth';
 
 // "Report a problem" from the phone: the website's own route (src/app/api/bug-report/route.ts) for the app's token. The app sends
 // each picture in the background as soon as it is chosen (`picture`), and the report names them (`pictures`). Until then a
-// picture waits in a private folder of its sender, so nobody can name somebody else's; what no report took goes after 8 days.
+// picture waits in a private folder of its sender, so nobody can name somebody else's; what no report took goes after 8 days (the bug_pictures job).
 // An older app sends up to three pictures with the form (picture_1 to picture_3). The kit's reader checks the words, the size
 // and the picture's type from its bytes; the pictures are stored privately; the database makes the report.
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -29,7 +29,6 @@ export async function bugPicture(c: Ctx): Promise<ActResult> {
   const bytes = new Uint8Array(await f.arrayBuffer()), kind = imageKind(bytes);
   if (!kind) return refuse('refused', 'Pictures must be PNG, JPEG or WebP images.', 422);
   const r = answer(await once<{ ok: true; picture: string }>(st.id, 'bug-picture', key, async () => {
-    await forgetOld(waiting(st.id), 8 * 86_400_000);
     const name = `${key}.${kind.ext}`;
     try { await files().put(`${waiting(st.id)}/${name}`, bytes, kind.mime); } catch { return { ok: false as const, status: 503, message: 'The picture could not be saved just now. Try again in a minute.' }; }
     return { ok: true as const, picture: name };
@@ -58,7 +57,13 @@ export async function sendBugReport(c: Ctx): Promise<ActResult> {
       screenshots.push({ path, mime: shot.mime, bytes: shot.bytes.length, kind: shot.kind });
     }
     try { await mobileDoor(st, 'staff_do', 'bug_report', { ...r.report, screenshots }); }
-    catch (e) { for (const x of screenshots) await files().delete(x.path).catch(() => undefined); if (e instanceof DbError) return { ok: false as const, message: e.message }; throw e; }
+    catch (e) {
+      // only a refusal of the report (the two codes of bug_report_create) takes the pictures away: after a lost answer the report
+      // may be saved, and then it names them
+      if (!(e instanceof DbError) || !['54000', '22023'].includes(e.code ?? '')) throw e;
+      for (const x of screenshots) await files().delete(x.path).catch(() => undefined);
+      return { ok: false as const, message: e.message };
+    }
     for (const n of names) await files().delete(`${waiting(st.id)}/${n}`).catch(() => undefined);
     return { ok: true as const };
   }));

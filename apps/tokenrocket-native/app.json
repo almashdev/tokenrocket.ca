@@ -325,6 +325,7 @@
           "cameraPermission": "TokenRocket uses the camera only when you take a picture for a problem report or your own page."
         }
       ],
+      "@almash/kit/native-app/bar-plugin",
       "expo-secure-store",
       [
         "expo-local-authentication",

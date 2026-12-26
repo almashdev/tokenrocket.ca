@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-10",
+    "title": "Release 2.10: one top bar in the app, and a map that keeps up",
+    "date": "2026-12-25",
+    "summary": "Every page of the phone app has the same bar at the top, and the visitor map follows who is on the site.",
+    "points": [
+      "Every page of the phone app has one bar at the top: the way back, chat or alerts, and a menu for the rest.",
+      "The visitor map shows within seconds who arrives and who leaves, on the website and in the phone app.",
+      "Staff report a problem with pictures and carry on: the pictures are sent in the background."
+    ]
+  },
+  {
     "id": "r2-9",
     "title": "Release 2.9: clear amounts and proposals that can change",
     "date": "2026-12-25",

@@ -4,7 +4,7 @@ import type { NotifyPrefs } from '../api';
 import { api, biometricOn, setBiometric, setToken } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { sessionChanged } from '../account-paths';
-import { Button, Card, Field, H1, H2, Note, P, Reveal, Screen, Skeleton, success, useTheme, space } from '../ui';
+import { Button, Card, Field, PageTitle, H2, Note, P, Reveal, Screen, Skeleton, success, useTheme, space } from '../ui';
 
 // The client's Notifications tab (the website's /account/notifications) plus what only a phone has: app alerts on this
 // phone and Face ID or fingerprint unlock. Invoices, receipts, payment instructions, agreements and sign-in links are
@@ -36,7 +36,7 @@ export function Settings(_: { path?: string }) {
   const row = { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m } as const;
   return (
     <Screen>
-      <H1>Notifications</H1>
+      <PageTitle>Notifications</PageTitle>
       <Reveal i={0}><Card>
         <H2>What we tell you about</H2>
         <P quiet>Pick what you want, by email and in the app. Locked items always reach you, because they are about money, agreements or your sign-in.</P>

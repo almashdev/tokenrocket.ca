@@ -1,15 +1,15 @@
 -- REQ-112: the Live map's small read, so the map can ask every few seconds who is on the site now (kit 0.74.0 sql/live-map-now.sql.tmpl
 -- filled for TokenRocket), and the pictures of a bug report nobody sent, which go after 8 days. See docs/changes.
 
--- Open visits only (the index on last_seen), with the ids of the pins the whole map gives that person: each lead and order of
--- theirs, else the visit. `live_now` counts people. It shows nothing the whole map does not. `mark` moves when a lead or an order came in
+-- Open visits only (the index on last_seen), one per person, with the id of the pin the whole map shows as live: the newest lead or
+-- order of that visitor, else the visit. It shows nothing the whole map does not. `mark` moves when a lead or an order came in
 -- (the newest and how many, each kind by itself, so a date in the future hides nothing): the page then reads the whole map.
 create function app.live_map_now() returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$
   with
   mine as materialized (select m.id, m.kind, m.visitor, m.at from app.live_map_pins(((now() at time zone 'America/Toronto')::date - 6)::timestamp at time zone 'America/Toronto') m where m.kind in ('lead', 'order')),
   person as (select distinct on (x.visitor) x.* from app.visit_live x where x.ended_at is null and x.last_seen > now() - interval '2 minutes' order by x.visitor, x.last_seen desc),
-  who as (select distinct m.visitor, m.kind, m.id from mine m where m.visitor in (select visitor from person)),
+  who as (select distinct on (m.visitor) m.visitor, m.kind, m.id from mine m where m.visitor in (select visitor from person) order by m.visitor, m.at desc nulls last, m.id),
   here as (
     select coalesce(w.kind || ':' || w.id, 'visit:' || p.id) as id, coalesce(w.kind, 'visitor') as kind, p.lat, p.lng, p.city, p.region, p.country, true as live, p.path, p.device, p.source,
       extract(epoch from now() - p.first_seen)::integer as seconds, p.last_seen as at
@@ -25,6 +25,8 @@ begin
   if position(p_old in d) = 0 then raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
   execute replace(d, p_old, p_new);
 end $$;
+-- a person with two leads is on the site once: only the newest of their pins is live (the kit's rule since 0.74.0)
+select pg_temp.patch_fn('app.live_map_data()'::regprocedure, 'coalesce(p.live, false) as live,', 'coalesce(p.live, false) and row_number() over (partition by m.visitor order by m.at desc nulls last, m.id) = 1 as live,');
 -- the staff read keeps its own rule for Sales (0098); only the small part is new
 select pg_temp.patch_fn('app.live_map(jsonb)'::regprocedure, $o$  d := app.live_map_data();$o$, $n$  if p ->> 'part' = 'now' then return app.live_map_now(); end if;
   d := app.live_map_data();$n$);

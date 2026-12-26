@@ -29,9 +29,10 @@ select test.ok('no name, email, project name or link is in the small read', (sel
 reset role;
 insert into app.lead (id, name, email, visitor, services, intent_level, project_name) values ('00000000-0000-4000-8000-0000000112a3', 'Vera Visitor', 'vera@example.test', '10000000-0000-4000-8000-000000001121', '{community-growth}', 'cold', 'Second');
 set role service_role;
-select test.eq('a person with two leads keeps both pins live, as on the whole map, and counts once',
-  (select concat_ws('|', count(*), min(app.live_map_now() ->> 'live_now')) from jsonb_array_elements(app.live_map_now() -> 'now') x where x ->> 'id' ~ '0112a[13]$'),
-  (select concat_ws('|', count(*), min(app.live_map_data() ->> 'live_now')) from jsonb_array_elements(app.live_map_data() -> 'pins') x where x ->> 'id' ~ '0112a[13]$' and (x ->> 'live')::boolean));
+select test.eq('a person with two leads is live once, under the same pin on the whole map and in the small read',
+  (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.live_map_now() -> 'now') x where x ->> 'id' ~ '0112a[13]$'),
+  (select string_agg(x ->> 'id', ',') from jsonb_array_elements(app.live_map_data() -> 'pins') x where x ->> 'id' ~ '0112a[13]$' and (x ->> 'live')::boolean));
+select test.eq('and counts once', (select count(*) from jsonb_array_elements(app.live_map_now() -> 'now') x where x ->> 'id' ~ '0112a[13]$'), 1::bigint);
 select test.throws('Finance has no small read', $$select app.live_map('{"by": "00000000-0000-4000-8000-0000000112e2", "aal": "aal2", "part": "now"}')$$, '%do not have access%');
 reset role;
 select test.eq('the server role has no table grant on the visits', has_table_privilege('service_role', 'app.visit_live', 'select'), false);

@@ -40,11 +40,12 @@ export function JarGame() {
     let off = false
     const t = window.setInterval(async () => {
       if (!mayOpen()) return
-      window.clearInterval(t)
       try {
-        if (window.localStorage.getItem(SEEN)) return
+        if (window.localStorage.getItem(SEEN)) { window.clearInterval(t); return }
+        // the visitor id is kept only after OK on the cookie bar: until then, look again
         const visitor = window.localStorage.getItem('tr_vid')
         if (!visitor) return
+        window.clearInterval(t)
         const r = await call({ action: 'start', visitor })
         if (!off && r.ok && r.token && r.prize && mayOpen()) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
       } catch { /* the game is optional */ }

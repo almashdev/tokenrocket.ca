@@ -1,4 +1,4 @@
--- 0122 all lower prices of a project together above 30 percent need an Admin (REQ-112)
+-- 0123 all lower prices of a project together above 30 percent need an Admin (REQ-112)
 select test.suite('price guard');
 select test.mk_staff('pgadm', 'admin') as adm \gset
 select test.mk_staff('pgsal', 'sales') as sal \gset

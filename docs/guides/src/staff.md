@@ -302,7 +302,7 @@ An agent works in one staff role: Sales, Delivery, Finance or Admin. An Admin sw
 2. **Your requests** shows each request: Waiting, Working, Done, Needs a person or Failed. Press **Cancel** to stop one that has not finished.
 3. When an agent gives something to a person, a To do opens for that role with what it found. Do the To do as you would any other.
 4. A proposal an agent wrote is a draft. Read it, correct it and send it yourself.
-5. In a live chat you always go first. The Sales agent answers a chat nobody has after about 2 minutes. It stays out while you type, and a chat you took is yours for 10 minutes after the visitor writes. After that the agent answers for you.
+5. In a live chat you always go first. The Sales agent answers a chat nobody has after about 2 minutes. It stays out while you type, and a chat you took is yours for 10 minutes after the visitor writes. After that the agent answers for you. The assistant shows services as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
 
 > Watch out: an agent never moves money, never sends a wallet address, never sends a proposal and never gives investment, legal or tax advice. Do not ask it to.
 

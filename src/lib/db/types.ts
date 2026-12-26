@@ -26,6 +26,7 @@ export interface RpcFunctions {
   chat_poll: ['p_token', 'p_after'];
   chat_reply_email: ['p_to', 'p_name', 'p_body', 'p_once'];
   chat_staff_note: ['p_token', 'p_note'];
+  chat_taste_set: ['p_token', 'p'];
   chat_typing: ['p_token'];
   chat_visitor_message: ['p_token', 'p_body'];
   client_checks: ['p_client'];

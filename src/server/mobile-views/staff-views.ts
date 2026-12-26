@@ -20,6 +20,7 @@ import { canClaim } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { WORLD } from '@almash/kit/live-map';
+import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
 import { verifyName } from '@almash/kit/personal-page/domains';
@@ -274,7 +275,7 @@ export function bugReport(b: Bug, shots: string[] = []): ViewDoc {
 // ---- Live chat (kit chat staffAction) ------------------------------------------------------------------------------------------
 const CHAT_WORDS: Record<string, string> = { ai: 'Assistant', waiting: 'Waiting for a person', human: 'With a person', closed: 'Closed' };
 export interface ChatRow { id: string; number: string; status: string; name: string | null; last_body: string | null; unread: number; needs_reply: boolean }
-export interface ChatThread { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; visitor_online: boolean; visitor_typing: boolean
+export interface ChatThread { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; tastes?: Array<{ name: string; liked: boolean }>; email_stopped?: boolean; visitor_online: boolean; visitor_typing: boolean
   messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> }
 export function chat(rows: ChatRow[], filter: string, thread: ChatThread | null, error?: string): ViewDoc {
   const head: Block[] = [{ t: 'quiet', text: 'Visitors who chat with the assistant, and the ones waiting for a person. Take a chat to answer it; a note is never shown to the visitor.' }];
@@ -284,13 +285,14 @@ export function chat(rows: ChatRow[], filter: string, thread: ChatThread | null,
       { t: 'badges', items: [{ text: CHAT_WORDS[t.status] ?? t.status, tone: t.status === 'waiting' ? 'bad' : t.status === 'human' ? 'ok' : undefined }] },
       { t: 'quiet', text: `${[t.email, t.phone, t.page].filter(Boolean).join(', ') || 'No contact yet'}${t.visitor_online ? ', on the site now' : ''}` },
       ...(t.reason ? [{ t: 'quiet', text: `Handed over: ${t.reason}` } as Block] : []),
+      ...(tasteLine(t.tastes) ? [{ t: 'p', text: tasteLine(t.tastes) } as Block] : []),
       ...(t.status !== 'human' && t.status !== 'closed' ? [btn(a('take', 'Take this chat', { id: t.id }, 'primary'))] : []),
       ...(t.status === 'human' ? [btn(a('release', 'Hand back', { id: t.id }))] : []),
       t.status !== 'closed' ? btn(a('close', 'Close', { id: t.id })) : btn(a('reopen', 'Reopen', { id: t.id })),
       ...errorNote(error),
       ...t.messages.map((m): Block => card([{ t: m.sender === 'visitor' ? 'p' : 'quiet', text: `${m.staff_only ? 'Staff only: ' : ''}${m.sender === 'staff' && m.staff ? `${m.staff}: ` : m.sender === 'visitor' ? 'Visitor: ' : m.sender === 'ai' ? 'Assistant: ' : ''}${m.body}` }])),
       ...(t.visitor_typing ? [{ t: 'quiet', text: 'The visitor is typing...' } as Block] : []),
-      ...(t.status !== 'closed' ? [form('reply', [txt('body', 'Reply to the visitor', { kind: 'long', required: true }), { id: 'note', kind: 'switch', label: 'Staff-only note', value: false }], a('send', 'Send', { id: t.id }, 'primary'))] : [])
+      ...(t.status !== 'closed' ? [{ t: replyReach(t).ok ? 'quiet' : 'p', text: replyReach(t).text } as Block, form('reply', [txt('body', 'Reply to the visitor', { kind: 'long', required: true }), { id: 'note', kind: 'switch', label: 'Staff-only note', value: false }], a('send', 'Send', { id: t.id }, 'primary'))] : [])
     ], { live: 4 });
   }
   return doc('Live chat', '/staff/chat', [...head,

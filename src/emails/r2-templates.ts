@@ -179,6 +179,21 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`"${s(d.change)}"`, d.accepted === true ? 'Accepted. Its invoice, if it has a price, is issued.' : 'Declined. The plan stays as it was.'], cta: ['Open the project', staffUrl(d, c)] }),
   staff_milestone_answered: (d, c) => mail(d, c, { hello: false, subject: `${d.approved === true ? 'Approved' : 'Changes asked'}: ${short(d.milestone)}`, title: d.approved === true ? 'A deliverable is approved' : 'The client asked for changes',
     preview: `${s(d.milestone)} on ${num(d)}`, lines: [`${s(d.milestone)} on ${num(d)}.`, ...(s(d.note) ? [`The client wrote: "${s(d.note)}"`] : [])], cta: ['Open the project', staffUrl(d, c)] }),
+  // ---- documents to sign (0110). The link is private to one person; the place names are the kit's (kit sign-docs)
+  document_to_sign: (d, c) => mail(d, c, { subject: `Please sign ${num(d)}: ${short(d.title)}`, title: 'A document for you to sign', preview: `Read it, fill in your places and sign by ${s(d.due_on)}.`,
+    lines: ['Please read this document, fill in your places and sign it. It works on a phone or a computer.'], facts: [['Document', s(d.title)], ['Number', num(d)], ['Sign by', s(d.due_on)]],
+    cta: ['Read and sign', s(d.url)], after: ['This link is private to you. Please do not forward it. Questions? Reply to this email.'] }),
+  document_reminder: (d, c) => mail(d, c, { subject: `Reminder: please sign ${num(d)}`, title: 'Your document is still waiting', preview: `It waits for you until ${s(d.due_on)}.`,
+    lines: ['This document still needs your signature.'], facts: [['Document', s(d.title)], ['Number', num(d)], ['Sign by', s(d.due_on)]],
+    cta: ['Read and sign', s(d.url)], after: ['This link is private to you. Not the right person? Reply to this email.'] }),
+  document_signed: (d, c) => mail(d, c, { subject: `Signed: ${num(d)}, ${short(d.title)}`, title: 'Signed, thank you', preview: 'The signed copy is ready to download.',
+    lines: ['Everyone has signed, and the signed copy is ready. Its last page is the certificate: who signed, when and how.'], facts: [['Document', s(d.title)], ['Number', num(d)]],
+    cta: ['Download the signed PDF', s(d.url)], after: ['The link works for 60 days. Save the PDF with your papers.'] }),
+  document_withdrawn: (d, c) => mail(d, c, { subject: `Withdrawn: ${num(d)}, ${short(d.title)}`, title: 'This document does not go ahead', preview: 'You signed it, but it does not go ahead.',
+    lines: ['You signed this document, and we have withdrawn it before everyone signed. It does not bind you or us.'], facts: [['Document', s(d.title)], ['Number', num(d)], ['Why', s(d.note)]],
+    after: ['You do not have to do anything. Questions? Reply to this email.'] }),
+  staff_document_signed: (d, c) => mail(d, c, { subject: `Signed: ${num(d)}, ${short(d.title)}`, title: 'A document is signed', preview: 'The signed PDF is on its page.',
+    lines: ['Everyone has signed. The PDF and its certificate are on its page.'], facts: [['Document', s(d.title)], ['Number', num(d)]], cta: ['Open the document', s(d.url)] }),
   staff_digest: (d, c) => {
     const role = s(d.role);
     const all: Record<string, Array<[string, unknown]>> = {

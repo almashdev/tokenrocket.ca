@@ -68,6 +68,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_case_study_answered` | staff | staff | A client approves, declines or withdraws a case study | yes (migration 0078) |
 | `review_request` | client | transactional | Staff ask a client for a review of a delivered project | yes (migration 0048) |
 | `staff_review_received` | staff | staff | A client sends a review | yes (migration 0048) |
+| `document_to_sign` | signer | transactional | Staff send a document to be signed: each signer gets a private link | yes (documents to sign) |
+| `document_reminder` | signer | transactional | Staff remind a person who has not signed yet, once a day at most | yes (documents to sign) |
+| `document_signed` | signer | transactional | Everyone has signed and the signed PDF is ready | yes (documents to sign) |
+| `document_withdrawn` | signer | transactional | Staff withdraw a document that somebody had signed: sent to the people who signed | yes (documents to sign) |
+| `staff_document_signed` | staff | staff | Everyone has signed and the signed PDF is ready: sent to the staff member who made it | yes (documents to sign) |
 | `referral_reward_owed` | client | transactional | A referred project has paid and a reward is recorded | yes (migration 0048) |
 | `referral_reward_paid` | client | transactional | Finance marks a referral reward as sent | yes (migration 0048) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |

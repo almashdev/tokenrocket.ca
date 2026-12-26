@@ -39,3 +39,5 @@ packages/
 
 # the live map's files, copied from the kit at build
 /public/live-map/
+# pdf.js, copied at build (documents to sign)
+/public/vendor/pdfjs/

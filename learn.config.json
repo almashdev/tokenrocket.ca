@@ -21,7 +21,8 @@
     "node_modules/@almash/kit/src/ui",
     "node_modules/@almash/kit/src/client-error",
     "node_modules/@almash/kit/src/lens",
-    "node_modules/@almash/kit/src/agents"
+    "node_modules/@almash/kit/src/agents",
+    "node_modules/@almash/kit/src/sign-docs"
   ],
   "ignoreLabels": [],
   "sql": {

@@ -430,3 +430,6 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 @media (max-width: 64rem) { body:has(.ckbar) [data-ak-float] { display: none !important; } }
 /* What's new for investors: real bullets, and air under the line above the list */
 .dark .iv-wn { display: grid; gap: 1.25rem; margin-top: 0.75rem; } .dark .iv-wn ul { list-style: disc; padding-left: 1.1rem; margin-top: 0.35rem; display: grid; gap: 0.25rem; }
+
+/* the kit's documents to sign on the dark site (REQ-112) */
+:root { --sd-accent: #dc2626; --sd-on: #ffffff; --sd-link: #f87171; --sd-ink: #ffffff; --sd-muted: #b9bdc7; --sd-line: #2b313e; --sd-strong: #7d8493; --sd-card: #0a0d16; --sd-input: #0a0d16; --sd-soft: #181d29; --sd-bad: #fca5a5; --sd-warn: #f59e0b; --sd-focus: #f87171; --sd-top: 80px; }

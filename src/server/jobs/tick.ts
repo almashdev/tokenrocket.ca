@@ -14,6 +14,7 @@ import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
 import { runNotes } from '../notes';
+import { signDocs } from '../sign-docs';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
 
 // The minute tick (POST /api/tick, called by the server's scheduler with a shared secret). One failing job never
@@ -58,6 +59,10 @@ export const JOBS: Job[] = [
   // of signed statements; the daily digest per role (the database keeps it to once a day)
   { name: 'projects', every: 5, run: r2Jobs },
   { name: 'signed_copies', every: 1, run: signedCopies },
+  // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   { name: 'staff_digests', every: 15, run: staffDigests },

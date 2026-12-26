@@ -34,7 +34,7 @@ export function JarGame() {
     let off = false
     const t = window.setTimeout(async () => {
       try {
-        if (window.localStorage.getItem(SEEN)) return
+        if (window.localStorage.getItem(SEEN) || window.location.pathname.startsWith('/sign/')) return   // never over a document to sign
         const visitor = window.localStorage.getItem('tr_vid')
         if (!visitor) return
         const r = await call({ action: 'start', visitor })

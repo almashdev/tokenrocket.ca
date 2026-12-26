@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "dev": "next dev",
-    "build": "almash-live-map-assets public && next build",
+    "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build",
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 src emails scripts tests playwright.config.ts && almash-component-rules",
     "typecheck": "tsc --noEmit",

@@ -23,6 +23,8 @@ import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
 import { findInDoc } from './find-in-doc';
+import { isRefusal, signDocs } from '../sign-docs';
+import type { DocRow, DocView } from '@almash/kit/sign-docs';
 import { bugPicture, sendBugReport } from './staff-bug';
 import { savePagePhoto, savePagePhotoOnce, type MyPage } from '../personal-page';
 
@@ -48,7 +50,7 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
 };
 // pages that grow into long lists: each has a search bar over the rows it holds
 const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/messages', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
-  '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide']);
+  '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide', '/staff/to-sign']);
 const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
   const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
   view({ route, auth: 'staff', get: open ? page : gate(page), acts });
@@ -169,6 +171,15 @@ staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'pr
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });
 staff('/staff/data-checks', async (c) => V.dataChecks(await read(c, 'data_checks')), { data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind') });
+// a reminder and a withdrawal: the email goes out with the change, and staff read at once when it cannot
+const docAct = (what: 'remind' | 'withdraw', done: string) => async (c: Ctx): Promise<ActResult> => {
+  const r = await signDocs.act(me(c), uuid(c), { what, signer: String(c.body.signer ?? ''), note: String(c.body.note ?? '') });
+  if (!r.ok) return refuse('refused', r.message, 422);
+  return { message: r.lost?.length ? `Saved, but the email to ${r.lost.join(' and ')} did not go out. Check the address.` : done };
+};
+staff('/staff/to-sign', async (c) => V.toSign(await read<DocRow[]>(c, 'sign_docs')));
+staff('/staff/to-sign/:id', async (c) => V.docToSign(await read<DocView>(c, 'sign_doc', { id: uuid(c) }).catch((e: unknown) => isRefusal(e) ? refuse('not_found', 'That document was not found.', 404) : Promise.reject(e))),
+  { remind: docAct('remind', 'Reminder sent.'), withdraw: docAct('withdraw', 'Withdrawn. Its links do not work any more.'), file: staffFile });
 staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404), id); }, {
   // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls
   save: act('proposal_save', { params: (c) => V.proposalParams(uuid(c), c.body) }),

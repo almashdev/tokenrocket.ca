@@ -49,13 +49,23 @@ export const servedPlaces = (): WorldPlace[] => (sized ??= [...index().places].s
 export const worldRows = (): WorldPlace[] => index().set.all();
 export const placeCount = (): number => index().set.all().length;
 const THE = /^(Bahamas|British Virgin Islands|British Indian Ocean Territory|Cayman Islands|Central African Republic|Cocos Islands|Comoros|Cook Islands|Democratic Republic of the Congo|Dominican Republic|Falkland Islands|Faroe Islands|French Southern Territories|Gambia|Isle of Man|Maldives|Marshall Islands|Netherlands Antilles|Northern Mariana Islands|Palestinian Territory|Philippines|Republic of the Congo|Seychelles|Solomon Islands|Turks and Caicos Islands|U\.S\. Virgin Islands|United Arab Emirates|United Kingdom|United States|United States Minor Outlying Islands|Vatican)$/;
+const plainKey = (p: WorldPlace): string => (p.feature === 'country' ? p.name : `${p.name}|${(p.feature === 'region' ? null : index().regionName.get(`${p.country}|${p.admin1}`)?.name) ?? index().countryName.get(p.country) ?? p.country}`);
+let twice: Set<string> | null = null;
+/** The names with their region that two places share (La Paz of Bolivia and of Honduras; Taipei the city and the region): those also say the country, or that they are the region. */
+function repeated(): Set<string> {
+  if (twice) return twice;
+  const seen = new Set<string>(); twice = new Set();
+  for (const p of index().places) { const k = plainKey(p); if (seen.has(k)) twice.add(k); else seen.add(k); }
+  return twice;
+}
 export function placeCtx(p: WorldPlace): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);
   // two places of one name in one region: the slug of the second ends in its GeoNames id, so its position tells them apart
-  const name = /-\d{5,}$/.test(p.slug) && p.lat !== null && p.lng !== null ? `${base} (${p.lat.toFixed(2)}, ${p.lng.toFixed(2)})` : base;
+  const name = /-\d{4,}$/.test(p.slug) && !/\d/.test(base) && p.lat !== null && p.lng !== null ? `${base} (${p.lat.toFixed(2)}, ${p.lng.toFixed(2)})` : base;
   const parentRow = p.feature === 'country' ? null : p.feature === 'region' ? ix.countryRow.get(p.country) ?? null : region ?? null;
   const say = p.feature !== 'country' ? name : THE.test(name) ? `the ${name}` : name.replace(/^The /, 'the ');
-  const label = p.feature === 'country' ? say : p.feature === 'region' ? `${name}, ${country}` : region ? `${name}, ${region.name}` : `${name}, ${country}`;
+  const plain = p.feature === 'country' ? say : p.feature === 'region' ? `${name}, ${country}` : region ? `${name}, ${region.name}` : `${name}, ${country}`;
+  const label = !repeated().has(plainKey(p)) ? plain : p.feature === 'region' ? `${name} region, ${country}` : region && region.name !== country ? `${plain}, ${country}` : plain;
   const names = [...(inServiceGrid(p) ? titleNames().get(p.slug) ?? [label, name] : [label]), ...(p.feature === 'country' && name.includes(' and ') ? [name.replaceAll(' and ', '-')] : [])];
   return { names, slug: p.slug, name, say, label, kind: p.feature, country, iso: p.country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: tidy(parentRow.name) } : null };
 }

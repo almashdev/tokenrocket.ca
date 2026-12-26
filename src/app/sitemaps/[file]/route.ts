@@ -18,7 +18,7 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ file: s
   const name = (await params).file, index = /^index-([2-9]|[1-9]\d{1,3})\.xml$/.exec(name)
   return guarded(() => sitemapLane(async () => {
     if (name === "pages.xml") {
-      const [fixed, bases, compares] = await Promise.all([site().then(allPages), seoSitemap().catch(() => []), gridBases().then((b) => b.compares, () => [])])
+      const [fixed, bases, compares] = await Promise.all([site().then(allPages), seoSitemap(), gridBases().then((b) => b.compares)])
       return new Response(urlset(SITE.origin, [...fixed.map((p) => ({ path: p.path, lastmod: p.lastmod ?? null })), ...bases.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...compares.map((path) => ({ path, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers: OWN })
     }
     if (name === "notes.xml") { // REQ-085: the quiet blog

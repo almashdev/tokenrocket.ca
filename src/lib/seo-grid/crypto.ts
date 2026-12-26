@@ -138,12 +138,14 @@ export const cryptoAddressable = (coins: number, places: number): number => coin
 // ---- titles ----------------------------------------------------------------------------------------------------------
 const titled = (t: string) => t.split(' ').map((w) => (/^(a|an|and|for|in|of|the|to)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 /** What a title may call a coin, the fullest first. Two coins of one name carry their symbol; a symbol stands alone only when one coin has
- *  it; a very long name keeps its first words and its symbol. */
+ *  it; a very long name keeps its first words and its symbol, unless another coin would read the same. */
+const short = (c: Coin): string => `${c.name.slice(0, 15).replace(/\s+\S*$/, '')} (${c.symbol})`;
+let shorts: Map<string, number> | null = null;
 function coinNames(c: Coin): string[] {
   const x = index(), full = x.names.get(c.name.toLowerCase())! > 1 ? `${c.name} (${c.symbol})` : c.name;
   const alone = x.bySymbol.get(c.symbol.toLowerCase())!.length === 1 && !x.names.has(c.symbol.toLowerCase());
-  const first = c.name.slice(0, 15).replace(/\s+\S*$/, '');
-  return [full, ...(alone ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 ? [`${first} (${c.symbol})`] : [])];
+  shorts ??= index().rows.reduce((m, o) => m.set(short(o), (m.get(short(o)) ?? 0) + 1), new Map<string, number>());
+  return [full, ...(alone ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 && shorts.get(short(c)) === 1 ? [short(c)] : [])];
 }
 /** A reason said in as few letters as still tell it from every other reason: "Impersonator", "Shortlist". */
 const tightReason = (r: Reason): string => {
@@ -164,9 +166,9 @@ export const cryptoH1 = (c: Coin, m: { reason: Reason | null; feature: Feature |
 };
 /** The search description, 70 to 160 characters. The first form that fits, so the coin, the reason, the feature and the place are never cut off. */
 export function cryptoDescription(c: Coin, m: { reason: Reason | null; feature: Feature | null }, place: PlaceCtx | null): string {
-  const tail = place ? ` for teams in ${place.say}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
+  const at = place && (place.kind === 'country' ? place.say : place.names[0]!), tail = at ? ` for teams in ${at}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
   const forms = !r ? [`How TokenRocket plans marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}: the work, the steps and what we never promise.`, `Marketing, community growth and a launch for ${c.name} (${c.symbol}) projects${tail}.`]
-    : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} for ${n} projects${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} for ${c.name}${place ? ` in ${place.say}` : ''}${f ? `: ${f.short}` : ''}.`];
+    : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} for ${n} projects${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} for ${c.name}${at ? ` in ${at}` : ''}${f ? `: ${f.short}` : ''}.`];
   const t = forms.find((x) => x.length <= 158) ?? `${forms.at(-1)!.slice(0, 157).replace(/\s+\S*$/, '')}.`;
   return t.length >= 70 ? t : `${t} TokenRocket works online with teams anywhere and promises no price or listing.`.slice(0, 158);
 }

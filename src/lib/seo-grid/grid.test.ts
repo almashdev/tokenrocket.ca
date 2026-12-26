@@ -87,10 +87,10 @@ test('comparison pages: all four kinds have text, a table and no promise', () =>
     assert.ok(!new RegExp('[\\u2014\\u2013]').test(t + r.h1 + r.description));
   }
 });
-test('place hub titles: 20 to 60 characters, and one for each place', () => {
-  const seen = new Set<string>(), all = servedPlaces(); let twice = 0, short = 0;
-  for (const p of all) { const t = hubTitle(placeCtx(p)); if (seen.has(t)) twice++; if (t.length < 20 || t.length > 60) short++; seen.add(t); }
-  assert.ok(twice < all.length / 5000 && short < 10, `${twice} titles twice, ${short} too short or long, of ${all.length}`); // very long names of one region
+test('place hub titles: one for each place, 20 characters or more, nearly all at most 60', () => {
+  const seen = new Set<string>(), all = servedPlaces(); let twice = 0, long = 0;
+  for (const p of all) { const t = hubTitle(placeCtx(p)); if (seen.has(t)) twice++; assert.ok(t.length >= 20, t); if (t.length > 60) long++; seen.add(t); }
+  assert.ok(twice === 0 && long < all.length / 50, `${twice} titles twice, ${long} over 60, of ${all.length}`); // very long names
 });
 test('local rules: stated only for the four regions we read, always with a publisher and a day; coming soon elsewhere', () => {
   for (const iso of ['GB', 'DE', 'FR', 'CA', 'US']) for (const k of ['a', 'b', 'c', 'd', 'e']) {

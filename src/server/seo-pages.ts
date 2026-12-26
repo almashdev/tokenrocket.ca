@@ -11,6 +11,7 @@ export const seoPage = cache(async (family: Family, service: string, chain: stri
   return rpc<SeoPage | { redirect: string } | null>('seo_page', { p_family: family, p_service: service, p_chain: chain });
 });
 /** The base pages of every chain that is switched on, with the day each one changed. */
-export const seoSitemap = (): Promise<Array<{ path: string; lastmod: string }>> => rpc<Array<{ path: string; lastmod: string }>>('seo_sitemap');
+export const seoSitemap = (): Promise<Array<{ path: string; lastmod: string }>> =>
+  sharedRead('seo_sitemap', () => rpc<Array<{ path: string; lastmod: string }>>('seo_sitemap')); // a failed read answers with the last good list
 export const seoSpokes = (service: string): Promise<Array<{ path: string; label: string; family: Family }>> =>
   sharedRead(`seo_spokes:${service}`, () => rpc<Array<{ path: string; label: string; family: Family }>>('seo_spokes', { p_service: service }));

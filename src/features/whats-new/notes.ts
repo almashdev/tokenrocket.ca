@@ -2,6 +2,16 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-find-choice", date: "2026-12-26", summary: "Type to find a choice in every long drop-down list.",
+    items: [
+      "Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer."
+    ] },
+  { release: "p2026-12-26-price-check", date: "2026-12-26", summary: "A large price cut is checked before it goes out.",
+    items: [
+      "Sales and Delivery: more than 30 percent off a project, all lower prices together, needs an Admin.",
+      "Sales: so does cutting a price the client already got, on a change or a sent proposal, by more than that.",
+      "Admins: change the percent in Settings, under Proposals and billing."
+      ] },
   { release: "p2026-12-26-stay", date: "2026-12-26", summary: "A page stays where you are, and forms keep your words.",
     items: [
       "Press Save low on a page and the page stays there. A form that is refused keeps what you typed.",

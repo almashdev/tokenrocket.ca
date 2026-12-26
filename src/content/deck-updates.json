@@ -1,5 +1,15 @@
 [
   {
+    "id": "r2-15",
+    "title": "Release 2.15: typed amounts are checked, and lists can be searched",
+    "date": "2026-12-26",
+    "summary": "A typing slip in a price is stopped before the customer sees it.",
+    "points": [
+      "A person confirms each large discount before it goes out.",
+      "Type in any long drop-down to find the choice, on the website and in the app."
+    ]
+  },
+  {
     "id": "r2-14",
     "title": "Release 2.14: forms that keep up with you",
     "date": "2026-12-26",

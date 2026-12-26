@@ -61,6 +61,7 @@ const PLAIN: Record<string, Plain> = {
   "billing.chase_every_days": { label: "Remind about an overdue invoice every", unit: "days" },
   "billing.chase_max": { label: "Most reminders for one invoice", unit: "reminders" },
   "billing.cancel_refund_pct": { label: "Deposit returned when a client cancels before work starts", unit: "percent" },
+  "billing.discount_max_pct": { label: "Largest price cut Sales and Delivery give alone", unit: "percent of the project price", help: "More than this needs an Admin." },
   "billing.refund_finance_limit_cents": { label: "Refunds above this need an Admin", kind: "dollars", unit: "in the invoice currency", help: "An Admin who did not ask for the refund decides." },
   "billing.tax_bp_ca": { label: "HST for Canadian clients", kind: "percent", unit: "percent", help: "Clients outside Canada pay no Canadian tax." },
   "billing.terms_version": { label: "Version of the client terms", help: "Change it only when the terms change: every client is then asked to accept them again." },

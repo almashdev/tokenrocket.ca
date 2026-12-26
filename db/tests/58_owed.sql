@@ -1,6 +1,8 @@
 -- 0108 what the client owes (REQ-112): the list of open amounts, a sent proposal that changes on its own link, a price that goes down
 -- and up after acceptance, a change without an email, and no dead ends.
 select test.suite('owed');
+-- the limit on what staff take off alone has its own test (price_guard)
+update app.setting set value = '100' where key = 'billing.discount_max_pct';
 select test.mk_staff('owadm', 'admin') as adm \gset
 select test.mk_staff('owsal', 'sales') as sal \gset
 select test.mk_staff('owsal2', 'sales') as sal2 \gset
@@ -408,3 +410,4 @@ select test.ok('coins after an invoice was paid by hand wait for Finance', :'s4'
 select test.eq('the lock comes first', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'app'::regnamespace
   and p.proname in ('invoice_void', 'invoice_record_payment', 'crypto_transfer_link', 'refund_ask_add', 'refund_decide', 'refund_sent', 'crypto_quote_make', 'crypto_settle', 'crypto_extra_settle', 'scope_change_apply')
   and not (position('project_lock(' in p.prosrc) > 0 and position('project_lock(' in p.prosrc) < position('for update' in p.prosrc || ' for update'))), null);
+update app.setting set value = '30' where key = 'billing.discount_max_pct';

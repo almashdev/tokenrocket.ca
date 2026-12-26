@@ -210,7 +210,7 @@ To change a proposal that is with the client:
 > blurb: Price a change; the client accepts it in their account.
 
 1. A change the client asks for shows under Changes to the scope, with an alert and a to-do.
-2. Write the price before tax, any extra weeks and a note, then press **Send the price**. Write 0 for no charge, or a minus for a lower price, for example -300.
+2. Write the price before tax, any extra weeks and a note, then press **Send the price**. Write 0 for no charge, or a minus for a lower price, for example -300. More than 30 percent off a project, all lower prices together, needs an Admin. So does cutting a price the client already got, on a change or a sent proposal, by more than that.
 3. To suggest a change yourself, write it under Propose a change and press **Send to the client**.
 4. The client accepts or declines it in their account. A higher price gets its own invoice.
 5. A lower price comes off by itself: first off the balance on delivery, then off open invoices. Before the client signs, it is also in the statement of work they sign. What the client already paid above the new price becomes one to-do for Finance, and it follows later changes up and down.

@@ -2,6 +2,12 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-price-check", date: "2026-12-26", summary: "A large price cut is checked before it goes out.",
+    items: [
+      "Sales and Delivery: more than 30 percent off a project, all lower prices together, needs an Admin.",
+      "Sales: so does cutting a price the client already got, on a change or a sent proposal, by more than that.",
+      "Admins: change the percent in Settings, under Proposals and billing."
+    ] },
   { release: "p2026-12-26-follow-up", date: "2026-12-26", summary: "See why a lead is hot now, and undo what an agent changed.",
     items: [
       "Sales: Why now on a lead says what makes the person likely to act today.",

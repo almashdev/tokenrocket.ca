@@ -60,7 +60,7 @@ export async function sendDue(now = Date.now()): Promise<{ sent: number; outcome
     sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
     quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
   // mail no service can take keeps the reason, so self-healing sees it and tells the Admins (0121)
-  const write = outcomes.flatMap((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));
+  const write = outcomes.flatMap<Record<string, unknown>>((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));
   if (write.length) await rpc('outbox_result', { p: write });
   return { sent: outcomes.filter((o) => o.status === 'sent').length, outcomes: write.length };
 }

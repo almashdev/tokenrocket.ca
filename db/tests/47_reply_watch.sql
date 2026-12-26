@@ -76,3 +76,7 @@ select app.outbox_result(jsonb_build_array(jsonb_build_object('id', test.id('ob-
 select test.ok('held mail stays queued and tells the Admins why', exists (select 1 from app.heal_signals() s where s.fingerprint = 'queue:outbox_held' and s.detail like '%Reason: Held: Amazon SES is switched off.%'));
 select app.outbox_result(jsonb_build_array(jsonb_build_object('id', test.id('ob-old'), 'status', 'sent', 'provider', 'ses', 'messageId', 'm')));
 select test.ok('sent: the signal is gone', not exists (select 1 from app.heal_signals() s where s.fingerprint = 'queue:outbox_held'));
+insert into app.email_job (id, code, to_address, category, data, dedupe_key, created_at) values
+  (test.id('ej-late'), 'client_sign_in_link', 'ob@example.test', 'account', '{}', 'ej-late', now() - interval '16 minutes'), (test.id('ej-time'), 'client_sign_in_link', 'ob@example.test', 'account', '{}', 'ej-time', now());
+select test.eq('a sign-in link that waited to be written is not sent once it is nearly over', app.email_enqueue(test.id('ej-late'), 'Sign in', 'x', 'x') ->> 'reason', 'too_late');
+select test.eq('a fresh one is', app.email_enqueue(test.id('ej-time'), 'Sign in', 'x', 'x') ->> 'ok', 'true');

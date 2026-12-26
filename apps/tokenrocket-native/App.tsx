@@ -8,7 +8,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'reac
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
-import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
+import { api, biometricOn, dropSaved, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
 import { refreshAlerts, taps } from './src/push';
 import { glance } from './src/glance';
 import { QUICK } from './src/quick';
@@ -117,7 +117,7 @@ function Root() {
     if (!(await getToken())) { offline.current = false; setRoles([]); return saveRoles([]); }
     const s = await views.get<{ roles: string[] }>('/session');
     offline.current = !s.ok && s.code !== 'auth';
-    if (s.ok) { setRoles(s.data.roles); saveRoles(s.data.roles); if (s.data.roles.includes('client')) refreshAlerts().catch(() => {}); }
+    if (s.ok) { if (!s.data.roles.length) await dropSaved(); setRoles(s.data.roles); saveRoles(s.data.roles); if (s.data.roles.includes('client')) refreshAlerts().catch(() => {}); }
     else if (s.code === 'auth') { await setToken(null); setRoles([]); saveRoles([]); }
     else setRoles(await savedRoles());
   }, []);

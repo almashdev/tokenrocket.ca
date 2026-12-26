@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { appExchange, appStart } from './almash-login';
 import { kickEmail } from './email-pipeline';
+import { mobileVoice } from './mobile-voice';
 import { clientOfToken, endClientToken, newClientToken } from './client-session';
 import { countryOf, rateKey } from './request';
 import { alertSeen } from './alert-seen';
@@ -48,6 +49,10 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     const auth = route.includes('/auth/');
     const okRate = await rpc<boolean>('rate_check', { p_key: `${auth ? 'ma' : 'm'}:${ip}`, p_max: auth ? 20 : 240, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
+    if (route === 'GET /voice' || route === 'POST /voice') {
+      const st = await mobileStaff(req).catch(() => null);
+      return await mobileVoice(req, st?.id ?? await client(req).catch(() => null), !!st);
+    }
     // a form with a file from the phone comes as multipart (a File value, its type read from the bytes by the act), the rest as JSON
     const multipart = /^multipart\/form-data/i.test(req.headers.get('content-type') ?? '');
     const body: Record<string, unknown> = req.method !== 'POST' ? {} : multipart ? Object.fromEntries((await req.formData().catch(() => new FormData())).entries()) : obj(await req.json().catch(() => null));

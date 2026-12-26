@@ -4,6 +4,7 @@ import type { NotifyPrefs } from '../api';
 import { api, biometricOn, setBiometric, setToken } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { sessionChanged } from '../account-paths';
+import { Done } from '@almash/kit/native-app/Done';
 import { Button, Card, Field, H1, H2, Note, P, Reveal, Screen, Skeleton, success, useTheme, space } from '../ui';
 
 // The client's Notifications tab (the website's /account/notifications) plus what only a phone has: app alerts on this
@@ -67,7 +68,7 @@ export function Settings(_: { path?: string }) {
         </> : <Skeleton lines={2} />}
         {bad ? <Text style={{ color: c.text2 }}>Still needed: an hour from 0 to 23, or leave it empty</Text> : null}
         {p ? <Button title="Save notifications" onPress={save} busy={busy} disabled={bad} /> : msg ? <Button title="Try again" onPress={load} /> : null}
-        {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+        {msg ? msg.kind === 'ok' ? <Done tap={false}>{msg.text}</Done> : <Note kind="bad">{msg.text}</Note> : null}
       </Card></Reveal>
       <Reveal i={2}><Card>
         <H2>This phone</H2>

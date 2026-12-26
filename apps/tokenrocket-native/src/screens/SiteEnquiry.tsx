@@ -5,6 +5,8 @@ import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
 import { isId, newId, stillNeeded } from '../site-logic';
 import { solve } from '../bot-check';
+import { Done } from '@almash/kit/native-app/Done';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
 
@@ -82,13 +84,14 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const after = form.fields.filter((f) => ['telegram', 'heard_from', 'message'].includes(f.id));
   return (
     <View style={{ gap: space.m }}>
+      <FormVoice fields={form.fields.filter((f) => !f.id.startsWith('svc:'))} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
       {before.map(one)}
       {services.length ? <View style={{ gap: space.xs }}><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>Services you want help with (optional)</Text>{services.map(sw)}</View> : null}
       {after.map(one)}
       {form.fields.filter((f) => f.id === 'consent').map(sw)}
       <Button title={status === 'sending' ? 'Sending...' : form.submit.label} onPress={send} busy={status === 'sending'} />
       <Button kind="quiet" title={saved === 'saving' ? 'Saving...' : 'Save and finish later'} onPress={saveLater} disabled={saved === 'saving'} />
-      {saved === 'sent' ? <Note kind="ok">Saved. We emailed you a link to pick this up again.</Note> : null}
+      {saved === 'sent' ? <Done>Saved. We emailed you a link to pick this up again.</Done> : null}
       {problem ? <Note kind="bad">{problem}</Note> : null}
     </View>
   );

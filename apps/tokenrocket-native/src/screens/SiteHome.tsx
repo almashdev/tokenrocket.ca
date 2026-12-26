@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
+import { SavedLine, useSavedReload } from '@almash/kit/native-app/saved-files';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
 import { useLayout } from '@almash/kit/native-app/Layout';
@@ -78,6 +79,7 @@ export function SiteHome() {
   const { height, width } = useWindowDimensions(), { max } = useLayout();
   const [doc, setDoc] = useState<ViewDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [seen, setSeen] = useState(0);
   const [wait, setWait] = useState(false);
@@ -85,9 +87,10 @@ export function SiteHome() {
   const scroller = useRef<ScrollViewInstance>(null);
   const load = useCallback(async () => {
     const r = await views.get<ViewDoc>('/v/');
-    if (r.ok) { setDoc(r.data); setErr(null); } else setErr(r.error);
+    if (r.ok) { setDoc(r.data); setSavedAt(r.savedAt ?? null); setErr(null); } else setErr(r.error);
   }, []);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useSavedReload(savedAt !== null || !!err, load);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     setNow(sectionAt(y, height, tops.current));
@@ -114,6 +117,7 @@ export function SiteHome() {
         <StarField section={now} />
         {/* behind the words, and faint once there are words beside it */}
         <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: -8, opacity: now === 0 ? 1 : 0.25 }}><RocketGlow section={now} k={k} /></View>
+        <SavedLine at={savedAt} />
         <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={wait} onRefresh={async () => { setWait(true); await load(); setWait(false); }} tintColor={RED} />}>
           {sections.map((blocks, si) => (

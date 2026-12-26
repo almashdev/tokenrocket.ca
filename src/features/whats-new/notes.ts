@@ -52,6 +52,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       "Agents: ask the agent of your role to do something and see what came of it. No agent is on until an Admin switches it on, and an agent never moves money or sends a proposal."
     ] },
+  { release: "p2026-12-26", date: "2026-12-26", summary: "The phone app takes your words by voice.",
+    items: [
+      "In the phone app, press Speak instead of typing under a long box, or Fill by voice on a long form, and read the words before you save. It comes with the next app update.",
+      "Clients can open their projects with no signal, once they opened them before. Money, documents and messages stay off the phone, and staff pages need a signal."
+    ] },
   { release: "p2026-12-25", date: "2026-12-25", summary: "Extra money has a place, and the guide and the academy cover the new pages.",
     items: [
       "Payments (Admin, Finance): money a client sent beyond an invoice is listed. Credit it to another invoice, or record the transfer that sent it back.",

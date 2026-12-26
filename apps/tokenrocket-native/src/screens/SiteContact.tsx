@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Frame } from '@almash/kit/native-app/Layout';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { SavedLine, useSavedReload } from '@almash/kit/native-app/saved-files';
 import type { ViewDoc } from '@almash/kit/native-app/view';
 import { Blocks } from '@almash/kit/native-app/Blocks';
 import { views } from '../session';
@@ -15,11 +16,13 @@ export function SiteContact({ path }: { path: string }) {
   const { c } = useTheme();
   const [doc, setDoc] = useState<ViewDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const load = useCallback(async () => {
     const r = await views.get<ViewDoc>(`/v${path}`);
-    if (r.ok) { setDoc(r.data); setErr(null); } else setErr(r.error);
+    if (r.ok) { setDoc(r.data); setSavedAt(r.savedAt ?? null); setErr(null); } else setErr(r.error);
   }, [path]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useSavedReload(savedAt !== null || !!err, load);
   if (!doc && err) return <Unreached text={err} onRetry={load} />;
   if (!doc) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l, gap: space.m }}><Skeleton lines={6} /></View>;
   const items = [{ k: 'h', t: 'h1' as const }, ...doc.blocks.map((b, i) => ({ k: String(i), b }))];
@@ -36,7 +39,7 @@ export function SiteContact({ path }: { path: string }) {
         actions={(doc.pull ?? []).map((a) => ({ id: a.id, label: a.label }))}
         onAction={(id) => { const a = doc.pull?.find((x) => x.id === id); if (a?.to) go(a.to); }}
         onRefresh={load}
-        header={err ? <View style={{ padding: space.l }}><Note kind="bad">You are offline. Showing the last answer.</Note></View> : null}
+        header={savedAt ? <SavedLine at={savedAt} /> : err ? <View style={{ padding: space.l }}><Note kind="bad">You are offline. Showing the last answer.</Note></View> : null}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingBottom: space.xxl }}
       />

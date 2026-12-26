@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi } from './api';
 import { createClient } from '@almash/kit/native-app/api-core';
+import { sealedDisk, startSaved } from '@almash/kit/native-app/saved-files';
+import { KEEP, forPhone } from './kept';
 import { timedFetch } from './net';
 import { unlocked } from './lock';
 
@@ -13,12 +15,21 @@ const LOCK = 'tokenrocket.biometric';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
 export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+export async function setToken(t: string | null): Promise<void> { const was = await getToken(); if (was && was !== t) await saved.forget(was); cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const api = createApi(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, getToken, timedFetch);
+export const API_BASE = extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1';
+const BUILD = extra.build ?? 1;
+export const BUILD_HEADERS = { 'x-tr-build': String(BUILD) };
+const files = sealedDisk();
+/** What was opened before opens with no signal, for the person who opened it (src/kept.ts). */
+const saved = startSaved({ base: API_BASE, keep: KEEP, version: Constants.expoConfig?.version ?? '0', disk: { ...files, set: (n, text) => files.set(n, forPhone(text)) } });
+/** The site no longer knows this sign-in: what it kept on the phone goes. */
+export const dropSaved = async () => { const t = await getToken(); if (t) await saved.forget(t); };
+const appFetch = saved.wrap(timedFetch);
+export const api = createApi(API_BASE, BUILD, getToken, appFetch);
 /** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views). */
-export const views = createClient(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1', extra.build ?? 1, 'x-tr-build', getToken, timedFetch);
+export const views = createClient(API_BASE, BUILD, 'x-tr-build', getToken, appFetch);
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** The person's roles from the last good answer, so the app still opens their own pages while there is no connection. */

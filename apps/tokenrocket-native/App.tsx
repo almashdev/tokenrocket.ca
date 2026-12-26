@@ -3,11 +3,12 @@ import { AppState, View, useWindowDimensions } from 'react-native';
 import { NavigationContainer, DarkTheme, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
+import { BarFrame, BarProvider } from '@almash/kit/native-app/bar';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
+import { OnTab, ThemeProvider, useTheme, Screen, H1, Button, Empty, Skeleton, P, space } from './src/ui';
 import { api, biometricOn, getToken, platform, saveRoles, savedRoles, setToken, unlock, views } from './src/session';
 import { refreshAlerts, taps } from './src/push';
 import { glance } from './src/glance';
@@ -19,6 +20,7 @@ import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
 import { due, left } from './src/lock';
 import { linkState } from './src/path';
+import { useBar } from './src/bar';
 import { go, navRef } from './src/nav';
 import { onSessionChange as onAccountChange } from './src/account-paths';
 import { onSessionChange as onStaffChange } from './src/staff-signin';
@@ -39,7 +41,7 @@ let at = { portal: '', tab: '' };
 let moved: (() => void) | null = null;
 function Here({ portal, tab, children }: { portal: string; tab: string; children: ReactNode }) {
   useEffect(() => { at = { portal, tab }; moved?.(); }, [portal, tab]);
-  return <ScreenGuard>{children}</ScreenGuard>;
+  return <OnTab.Provider value={true}><ScreenGuard>{children}</ScreenGuard></OnTab.Provider>;
 }
 const PORTALS: Portal[] = [...publicPortal, ...clientPortal, ...investorPortal, ...staffPortal, ...adminPortal].map((p) => ({ ...p, tabs: p.tabs.map((t) => ({ ...t, render: () => <Here key={t.id} portal={p.id} tab={t.id}>{t.render()}</Here> })) }));
 const PLAY = 'https://play.google.com/store/apps/details?id=ca.tokenrocket.app';
@@ -82,20 +84,23 @@ function Main({ roles }: { roles: string[] }) {
   useEffect(() => { moved = () => setPortal(at.portal); moved(); return () => { moved = null; }; }, []);
   // a tapped alert and the icon's long-press menu open their page, as soon as there is a place to open it
   const [ready, setReady] = useState(false);
+  const bar = useBar(roles);
   useAlertTaps(Notifications, taps, go, ready);
   useQuickActions(QuickActions, QUICK, roles, go, ready);
   // the website portal takes the whole width again, so what was open beside the other portal closes
   const was = useRef(side);
   useEffect(() => { if (was.current && !side && portal === 'site' && navRef.isReady() && navRef.canGoBack()) navRef.dispatch(StackActions.popToTop()); was.current = side; }, [side, portal]);
   return (
+    <BarProvider bar={bar}>
     <NavigationContainer ref={navRef} onReady={() => setReady(true)} linking={linking} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator layout={({ children }) => <Columns side={side} roles={roles}>{children}</Columns>} screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'TokenRocket' }}>{() => (side
           ? <Safe><View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}><Empty title="Nothing open yet" body="Choose something on the left and it opens here." /></View></Safe>
           : <Shell roles={roles} />)}</S.Screen>
-        <S.Screen name="View" getId={({ params }) => params.path} options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false} bottom={!underHomeBar(platform, path)}>{C ? <C path={path} /> : <ViewScreen path={path} />}</Safe>; }}</S.Screen>
+        <S.Screen name="View" getId={({ params }) => params.path} options={{ headerShown: false }}>{({ route }) => { const path = route.params.path, C = screenFor(path); return <Safe top={false} bottom={!underHomeBar(platform, path)}><BarFrame at={{ path }}>{C ? <C path={path} /> : <ViewScreen path={path} />}</BarFrame></Safe>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>
+    </BarProvider>
   );
 }
 

@@ -102,7 +102,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 2. An agent switches on only when its key is made and it has passed its academy. Press **Switch on**. Press **Switch off** and it stops at once.
 3. Open **Extra instructions** to add rules for one agent, then press **Save**. They add to its brief and never lift a limit.
 4. **What the agents did** lists each piece of work with its steps. Press **Run again** on one that failed or was given to a person.
-5. The Admin agent only prepares changes. A person makes them.
+5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
+6. The Admin agent only prepares changes. A person makes them.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 

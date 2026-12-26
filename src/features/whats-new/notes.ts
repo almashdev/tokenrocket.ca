@@ -8,6 +8,18 @@ export const STAFF_NOTES: ReleaseNote[] = [
       "A long list opens with 50 rows. Press the line at the foot for the rest.",
       "Sales, Delivery and Admin: Today counts the late projects. Press the number to open them."
     ] },
+  { release: "p2026-12-26-follow-up", date: "2026-12-26", summary: "See why a lead is hot now, and undo what an agent changed.",
+    items: [
+      "Sales: Why now on a lead says what makes the person likely to act today.",
+      "Sales: a form a visitor started and did not send is now a lead, Unfinished form. Reach out once and offer to finish it with them.",
+      "Admins: Agents lists what each agent changed, with Undo."
+    ] },
+  { release: "p2026-12-25-top-bar", date: "2026-12-25", summary: "One bar at the top of every page in the phone app.",
+    items: [
+      "Phone app: Alerts is at the top of every staff page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
+      "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
+      "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
+    ] },
   { release: "p2026-12-25-owed", date: "2026-12-25", summary: "Change a sent proposal, and lower a price.",
     items: [
       "Sales: change a proposal that is with the client and press Save the new version. The link stays, and the old total can no longer be accepted.",

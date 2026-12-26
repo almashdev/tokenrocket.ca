@@ -6,6 +6,7 @@ import Link from "next/link"
 import Script from "next/script"
 import { emitTrack } from "@almash/kit/track/emit"
 import { useKept } from "@almash/kit/forms/keep"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -101,7 +102,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; number?: string }
       if (!res.ok || !j.ok) { fail(j.message ?? "Something went wrong. Your answers are still here: try again."); return }
       setNumber(j.number ?? ""); setStatus("sent"); emitTrack({ k: "step", d: { step: "enquiry_sent" } })
-      forget(); forgetServices()
+      captureSent(p.form); forget(); forgetServices()
     } catch { fail("We could not reach the server. Your answers are still here: check your connection and try again.") }
   }
 
@@ -133,6 +134,7 @@ export function EnquiryForm(p: EnquiryFormProps) {
   }
   return (
     <form ref={root} onSubmit={send} noValidate className="ef-form lg:col-span-3 space-y-5" aria-describedby="enquiry-problem">
+      {!p.page && <CaptureForm form={p.form} />}{/* a personal page's enquiry goes to that person, not to us */}
       {p.plan && <p className="rounded-md border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-mono text-white/85">Your plan goes with this enquiry: <strong className="text-white">{p.plan.title}</strong></p>}
       <ol className="ef-steps" aria-hidden="true"><li data-on="true">1. You and the project</li><li data-on={step === 2}>2. Details (optional)</li></ol>
       <p ref={head} tabIndex={-1} className="text-sm font-mono text-white/70 outline-none">{step === 1 ? "Step 1 of 2. Five answers, about a minute." : "Step 2 of 2. Skip anything you do not know yet. It helps us send a better first reply."}</p>

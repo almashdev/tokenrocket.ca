@@ -1,5 +1,7 @@
+import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { checkPage, closeNews, noOverflow, panelFits, signIn, tablesFit, freshVisitor } from './helpers.ts';
+import { STAFF_ID } from './stack.ts';
 import { investorLink, investorPages, portalPages, seedPortal, sql } from './portal-pages.ts';
 
 test.beforeEach(freshVisitor);
@@ -233,6 +235,42 @@ test('the live map shows who is on the site, and its list says the same', async 
   await expect(map).toHaveAttribute('data-engine', 'ready');
   await map.getByRole('list', { name: 'People' }).getByRole('button', { name: /Auckland, AUK, New Zealand/ }).first().click();
   await expect(map.getByRole('dialog')).toContainText('/services');
+  // the small read the map asks for every few seconds (0108)
+  const now = await (await page.request.get('/api/staff/live-map?now=1')).json() as { live_now: number; now: Array<{ city: string | null; path: string | null }> };
+  expect(now.now.filter((p) => p.city === 'Auckland').map((p) => p.path)).toEqual(['/services']);
   await request.post('/api/t', { data: { ...ids, consent: 'essential', landing: '/services', events: [], end: '1' }, headers: place });
   await expect.poll(async () => ((await (await page.request.get('/api/staff/live-map')).json()) as { pins: Array<{ city: string | null; live: boolean }> }).pins.filter((p) => p.city === 'Auckland' && p.live).length, { timeout: 40_000 }).toBeLessThan(2);
+});
+
+test('Report a bug: the pictures go while the person writes, the report follows, and one the server refuses leaves no picture', async ({ page }, info) => {
+  const happened = `The list stayed empty after I pressed Save (${info.project.name}).`, png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await signIn(page, 'delivery');
+  await page.goto('/staff/tasks');
+  await closeNews(page);
+  // the first picture is held back, so the report is sent before it arrived
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/api/bug-report', async (r) => { await held; await r.continue(); });
+  await page.getByTestId('bug-report-open').click();
+  const form = page.getByTestId('bug-report-dialog');
+  await form.getByTestId('bug-report-happened').fill(happened);
+  await form.getByTestId('bug-report-sev-annoying').check();
+  await form.locator('input[type=file]').first().setInputFiles([1, 2].map((n) => ({ name: `${n}.png`, mimeType: 'image/png', buffer: png })));
+  await form.getByTestId('bug-report-send').click();
+  await expect(form).toContainText('your report is on its way');
+  await form.getByRole('button', { name: 'Close' }).click();
+  go();
+  await expect.poll(() => sql(`select count(*) from app.bug_report b, jsonb_array_elements(b.screenshots) where b.happened = '${happened}'`)).toMatch(/^[23]$/);
+  await expect(page.getByTestId('upload-tray')).toHaveCount(0);
+  await page.unroute('**/api/bug-report');
+  await page.goto(`/staff/bug-reports/${sql(`select id from app.bug_report where happened = '${happened}'`)}`);
+  await expect(page.getByRole('main').getByRole('img').first()).toBeVisible();
+  await noOverflow(page);
+  // the 21st report of a day is refused in words, and the picture that came with it does not stay
+  const by = STAFF_ID.delivery, kept = () => readdirSync(`${process.env.TMPDIR ?? '/tmp'}/tokenrocket-e2e-files/bug-reports`, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).length, before = kept();
+  sql(`insert into app.bug_report (reporter_id, portal, happened, severity, page_path) select '${by}', 'staff', 'A made-up report to reach the limit of one day.', 'cosmetic', '/staff' from generate_series(1, 20)`);
+  const over = await page.request.post('/api/bug-report', { headers: { origin: new URL(page.url()).origin }, multipart: { report: JSON.stringify({ happened, severity: 'annoying' }), shot: { name: 'a.png', mimeType: 'image/png', buffer: png } } });
+  sql(`delete from app.bug_report where reporter_id = '${by}' and happened like 'A made-up report%'`);
+  expect([over.status(), (await over.json()).message]).toEqual([422, 'That is 20 bug reports today: an Admin will look at them first']);
+  expect(kept()).toBe(before);
 });

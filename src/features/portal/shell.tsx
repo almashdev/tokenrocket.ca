@@ -19,10 +19,9 @@ import { dailyFor, menuFor } from "./menu"
 import { NavState, PhoneBar, Sidebar } from "./nav"
 import { NAV_COOKIE, readOpen } from "./nav-state"
 import { BTN, BTN_QUIET } from "./ui"
-import { FileTray, SignOutForm } from "@/features/uploads/Uploads"
+import { FileTray, ReportBug, SignOutForm } from "@/features/uploads/Uploads"
 import { AlertSound, MuteButton } from "@almash/kit/fx"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
-import { BugReportButton } from "@almash/kit/bug-report/button"
 import { VoiceEnhancer } from "@almash/kit/dictation/enhancer"
 import "@almash/kit/bug-report/bug-report.css"
 
@@ -59,7 +58,7 @@ export async function PortalShell({ children, admin = false }: { children: React
         <VoiceEnhancer buttonClass={BTN_QUIET} />
         {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">
-          <WhatsNew /><MuteButton /><BugReportButton portal={admin ? "admin" : "staff"} mineHref="/staff/bug-reports" buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
+          <WhatsNew /><MuteButton /><ReportBug portal={admin ? "admin" : "staff"} buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
         <Suspense fallback={null}><PageSeen seen={seeAlerts} unread={alerts.unread} /></Suspense>
         <FileTray user={s.id} />
         <PhoneBar daily={dailyFor(s.role)} foot={person} />

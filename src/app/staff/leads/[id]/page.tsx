@@ -11,10 +11,10 @@ import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
 import "@almash/kit/ui/lead-email.css"
 
 const UUID = /^[0-9a-f-]{36}$/
-interface Lead extends LeadRow { message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
+interface Lead extends LeadRow { hot?: string | null; message: string | null; timeline: string | null; launch_date: string | null; links: string | null; heard_from: string | null; referrer: string | null; utm: Record<string, string>; outcome_reason: string | null
   enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
 const read = cache((id: string) => door<Lead | null>("staff_read", "lead", { id }))
-const nameOf = (l: Lead) => l.project_name ?? (l.source === "missed_call" ? "Missed call" : "Lead")
+const nameOf = (l: Lead) => l.project_name ?? (l.source === "missed_call" ? "Missed call" : l.source === "unfinished_form" ? "Unfinished form" : "Lead")
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const l = UUID.test(id) ? await read(id).catch(() => null) : null
@@ -30,11 +30,12 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? "")
   const facts: Array<[string, ReactNode]> = [["Name", l.name], ["Email", l.email && !l.email.includes("*") ? <CopyText key="e" value={l.email} label="email" /> : l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
-    ["Services", l.services.join(", ")], ["Links", l.links], ["Heard from", l.heard_from], ["Country", l.country], ["Form", l.form], ["Source", [l.utm?.source, l.referrer].filter(Boolean).join(" / ") || l.source], ["Next step", l.next_step]]
+    ["Services", l.services.join(", ")], ["Links", l.links], ["Heard from", l.heard_from], ["Country", l.country], ["Form", l.form], ["Source", [l.utm?.source, l.referrer].filter(Boolean).join(" / ") || l.source], ["Why now", l.hot], ["Next step", l.next_step]]
   return (<>
     <p className="text-sm font-mono"><Link href="/staff/leads" className="underline text-white/60">Leads</Link></p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{nameOf(l)}</h1><Badge tone={l.status === "won" ? "ok" : "muted"}>{l.status}</Badge><Badge tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge></div>
     <Notice q={await searchParams} />
+    {l.source === "unfinished_form" && !["won", "lost", "spam"].includes(l.status) && <p className="text-sm font-mono text-white/80">They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p>}
     {/* density-allow: one lead on one page, and most parts show only when there is something in them */}
     <Card title="Owner" action={l.owner_id ? (l.mine ? <Do name="lead_release" back={back} params={{ id }}><button data-bm="ghost" className={BTN_QUIET}>Release to the pool</button></Do> : undefined) : !canClaim(me?.role ?? "", l.status) ? undefined : <Do name="lead_claim" back={back} params={{ id }}><button data-bm="primary" className={BTN}>Claim this lead</button></Do>}>
       <p className="text-sm font-mono text-white/70">{l.owner_id ? `${l.mine ? "You" : l.owner_name}${l.claimed_at ? ` since ${when(l.claimed_at)}` : ""}.` : "In the open pool. Contact details show in full once the lead is yours."} {l.first_reply_at ? `First reply sent ${when(l.first_reply_at)}` : `First reply due ${when(l.reply_due_at)}`}</p>

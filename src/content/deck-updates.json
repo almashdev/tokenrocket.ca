@@ -1,5 +1,15 @@
 [
   {
+    "id": "r2-19",
+    "title": "Release 2.19: holiday greetings are on",
+    "date": "2026-12-26",
+    "summary": "Clients who agreed to our emails now get a greeting on each holiday.",
+    "points": [
+      "Clients who agreed to our emails get one greeting on each holiday, in words only. The next one is January 1, 2027.",
+      "Nothing goes out while our mailing address in Settings is empty. An Admin stops all greetings with one switch."
+    ]
+  },
+  {
     "id": "r2-18",
     "title": "Release 2.18: closed work leaves nothing open",
     "date": "2026-12-26",

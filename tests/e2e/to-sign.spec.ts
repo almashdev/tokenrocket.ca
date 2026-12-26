@@ -17,7 +17,7 @@ test('a PDF is sent, signed by two people and downloaded', async ({ page, browse
   await signIn(page, 'sales');
   await page.goto('/staff/to-sign');
   await page.getByLabel(/^PDF, up to/).setInputFiles({ name: 'terms.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await samplePdf()) });
-  await page.getByLabel(/^Title/).fill(title);
+  await page.getByLabel(/^Title, as/).fill(title);
   await page.getByLabel(/^Find a client/).fill(one);
   await page.getByTestId('people').getByRole('button').first().click();
   await expect(page.getByLabel('Email').first()).toHaveValue(one);

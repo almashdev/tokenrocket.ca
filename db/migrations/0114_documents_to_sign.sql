@@ -1,8 +1,8 @@
--- 0110 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
+-- 0114 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
 -- one or more people. Each gets a private link, reads, fills in, agrees and signs, on a phone or a computer. When the last one has
 -- signed, everyone gets the signed PDF with its certificate. A statement of work is still signed with its proposal, not here.
 -- The tables, the rules and the evidence come from the kit (sign-docs).
--- Sales, Delivery and Finance have their own desk, an Admin sees all. docs/changes/0110_documents_to_sign.md. Test: db/tests/59_documents_to_sign.sql.
+-- Sales, Delivery and Finance have their own desk, an Admin sees all. docs/changes/0114_documents_to_sign.md. Test: db/tests/59_documents_to_sign.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -690,4 +690,4 @@ do $$ declare f regprocedure; t text; begin
 end $$;
 grant execute on function app.sign_page(text, boolean), app.sign_page_file(text), app.sign_sign(text, jsonb), app.sign_doc_untold(uuid[]), app.sign_copies_take(integer), app.sign_copy_filed(uuid, text, text), app.sign_copy_failed(uuid, text),
   app.sign_notices_take(integer), app.sign_notices_sent(bigint[]), app.sign_docs_chain_watch(), app.sign_files_due(), app.sign_files_gone(uuid[]), app.sign_tell(text, text, text, text, text, text, jsonb) to service_role;
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 114, applied_at = now();

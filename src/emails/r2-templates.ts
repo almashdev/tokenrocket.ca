@@ -179,7 +179,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`"${s(d.change)}"`, d.accepted === true ? 'Accepted. Its invoice, if it has a price, is issued.' : 'Declined. The plan stays as it was.'], cta: ['Open the project', staffUrl(d, c)] }),
   staff_milestone_answered: (d, c) => mail(d, c, { hello: false, subject: `${d.approved === true ? 'Approved' : 'Changes asked'}: ${short(d.milestone)}`, title: d.approved === true ? 'A deliverable is approved' : 'The client asked for changes',
     preview: `${s(d.milestone)} on ${num(d)}`, lines: [`${s(d.milestone)} on ${num(d)}.`, ...(s(d.note) ? [`The client wrote: "${s(d.note)}"`] : [])], cta: ['Open the project', staffUrl(d, c)] }),
-  // ---- documents to sign (0110). The link is private to one person; the place names are the kit's (kit sign-docs)
+  // ---- documents to sign (0114). The link is private to one person; the place names are the kit's (kit sign-docs)
   document_to_sign: (d, c) => mail(d, c, { subject: `Please sign ${num(d)}: ${short(d.title)}`, title: 'A document for you to sign', preview: `Read it, fill in your places and sign by ${s(d.due_on)}.`,
     lines: ['Please read this document, fill in your places and sign it. It works on a phone or a computer.'], facts: [['Document', s(d.title)], ['Number', num(d)], ['Sign by', s(d.due_on)]],
     cta: ['Read and sign', s(d.url)], after: ['This link is private to you. Please do not forward it. Questions? Reply to this email.'] }),

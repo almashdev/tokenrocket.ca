@@ -1,4 +1,4 @@
-# 0133: the To do of a person who waits says what they wrote (REQ-141)
+# 0134: the To do of a person who waits says what they wrote (REQ-141)
 
 Before: the To do said since when a chat or a client waited, not what they asked. The hub could not say it either.
 

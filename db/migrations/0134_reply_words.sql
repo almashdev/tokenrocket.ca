@@ -1,4 +1,4 @@
--- 0133 The To do for a person who waits (live chat, project messages) also says what they wrote last (REQ-141). The hub reads it from
+-- 0134 The To do for a person who waits (live chat, project messages) also says what they wrote last (REQ-141). The hub reads it from
 -- there. It already opens that chat or project. Test: db/tests/99_zz_reply_words.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
 declare d text := pg_get_functiondef(p_sig);
@@ -21,4 +21,4 @@ select pg_temp.patch_fn('app.reply_watch(timestamptz)'::regprocedure,
   $new$waits for an answer', u.received_at,
            app.reply_words((select m.body from app.project_message m where m.project_id = pj.id and m.author = 'client' order by m.at desc limit 1)), '/staff/projects/'$new$);
 
-update app.schema_marker set version = 133, applied_at = now();
+update app.schema_marker set version = 134, applied_at = now();

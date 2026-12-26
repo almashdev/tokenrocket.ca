@@ -110,7 +110,7 @@ begin
   perform test.eq('the undo brings back its state, its day and its To do', (select status || ' ' || (follow_up_at = now() + interval '1 day') || ' ' || (select count(*) from app.todo where subject = 'lead_again:' || l and done_at is null) from app.lead where id = l), 'new true 1');
   perform test.ok('and says so on the lead', (select string_agg(body, ' ') from app.lead_note where lead_id = l) like '%Undid what the agent changed%');
   -- its enquiries were closed with the lead: no undo can tell which of them were open
-  insert into app.enquiry (number, lead_id, project_name, message, status, token_hash) values ('UF-1', l, 'Halfway', 'Hello', 'new', repeat('8', 64)); perform set_config('app.agent_undo', '', true);
+  insert into app.enquiry (number, lead_id, project_name, message, status, token_hash) values ('UF-1', l, 'Halfway', 'Hello', 'new', repeat('b1', 32)); perform set_config('app.agent_undo', '', true);
   v_before := app._agent_cols(t.undo, app._agent_record(t.undo, jsonb_build_object('id', l)));
   update app.lead set status = 'lost' where id = l; update app.enquiry set status = 'lost' where lead_id = l;
   insert into app.agent_call (item_id, tool, args, hash, state, before, after) values (e, 'lead_status', jsonb_build_object('id', l), 'x', 'done', v_before, app._agent_cols(t.undo, app._agent_record(t.undo, jsonb_build_object('id', l)))) returning id into k;

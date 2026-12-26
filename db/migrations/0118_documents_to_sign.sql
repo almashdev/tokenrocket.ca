@@ -653,6 +653,11 @@ do $$ declare n text; v text := ''; begin
     when 'staff_read:today' then$n$);
 end $$;
 
+-- the activity list goes to every desk: the line about a document opens it only for the people who may read it
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$app.activity_list(p)$o$, $n$app.activity_list(p || jsonb_build_object('_role', case when p_owner then 'admin' else p_role end))$n$);
+select pg_temp.patch_fn('app.activity_list(jsonb)'::regprocedure, $o$'url', a.url,$o$, $n$'url', case when a.url like '/staff/to-sign/%'
+      and app.sign_doc_may((select d.desk from app.sign_doc d where d.id::text = a.object_id), p ->> '_role') is not true then null else a.url end,$n$);
+
 -- one of the five emails, written by the site already: it goes straight to the outbox, so no row of app.email_job ever waits with the
 -- link in it. An address that bounced or complained gets nothing: the answer says so, and the page of the document shows it.
 create function app.sign_tell(p_code text, p_to text, p_subject text, p_html text, p_text text, p_dedupe text, p_doc jsonb default null) returns boolean language plpgsql security definer set search_path = app, pg_temp as $$

@@ -19,6 +19,7 @@ create function pg_temp.send(p_staff uuid, p_doc uuid) returns jsonb language sq
   select pg_temp.door(p_staff, 'staff_do', 'sign_doc_send', jsonb_build_object('id', p_doc, 'updated_at', pg_temp.door(p_staff, 'staff_read', 'sign_doc', jsonb_build_object('id', p_doc)) ->> 'updated_at', 'sent_key', 'sign/2026/12/' || gen_random_uuid() || '.pdf', 'sent_sha256', repeat('b', 64))) $$;
 create function pg_temp.finds(p_staff uuid) returns text language sql as $$ select string_agg(x ->> 'kind', ',' order by x ->> 'kind') from jsonb_array_elements(pg_temp.door(p_staff, 'staff_read', 'sign_people', '{"q": "99@example.test"}')) x where x ->> 'name' like '%Sign%' $$;
 create function pg_temp.sees(p_staff uuid, variadic p uuid[]) returns bigint language sql as $$ select count(*) from jsonb_array_elements(pg_temp.door(p_staff, 'staff_read', 'sign_docs', '{}')) x where (x ->> 'id')::uuid = any (p) $$;
+create function pg_temp.opens(p_staff uuid, p_doc uuid) returns boolean language sql as $$ select count(*) > 0 from jsonb_array_elements(pg_temp.door(p_staff, 'staff_read', 'activity', '{"limit": 100, "_role": "admin"}') -> 'rows') r where r ->> 'url' = '/staff/to-sign/' || p_doc $$;
 create function pg_temp.page(p_token text) returns jsonb language sql as $$ select app.sign_page(p_token, false) $$;
 
 select test.eq('every desk finds clients; Sales its own leads and partners; Finance partners; an Admin everyone; a lead who is a client once', concat_ws('|', pg_temp.finds(:'pro'), pg_temp.finds(:'fin'), pg_temp.finds(:'sal'), pg_temp.finds(:'oth'), pg_temp.finds(:'own')),
@@ -34,6 +35,7 @@ select pg_temp.send(:'pro', :'d1') as sent \gset
 select substr(:'sent'::jsonb -> 'mail' -> 0 -> 'vars' ->> 'path', 7) as token \gset
 select test.eq('the email goes to the signer, with a link at /sign', (:'sent'::jsonb -> 'mail' -> 0 ->> 'to') || ' ' || left(:'sent'::jsonb -> 'mail' -> 0 -> 'vars' ->> 'path', 6) || ' ' || length(:'token'), 'vera99@example.test /sign/ 64');
 select test.eq('the activity list has it, with who did it', (select count(*) from app.activity where url = '/staff/to-sign/' || :'d1' and summary like '%sent to be signed' and actor = :'pro'), 1::bigint);
+select test.eq('its line opens the document for its desk and an Admin, not for another desk, whatever it asks', pg_temp.opens(:'pro', :'d1') || ',' || pg_temp.opens(:'own', :'d1') || ',' || pg_temp.opens(:'fin', :'d1'), 'true,true,false');
 select test.eq('the site opens the page by the link', pg_temp.page(:'token') ->> 'status', 'open');
 select test.eq('a wrong link shows nothing', pg_temp.page(repeat('0', 64)), null::jsonb);
 set role anon;

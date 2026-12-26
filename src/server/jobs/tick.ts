@@ -86,7 +86,7 @@ export async function sendAdminDigests(): Promise<number> {
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {
   // self-healing (0043): each result is reported, a job a fix asked for runs again once, then the engine runs
   const heal = { report: (r: TickResult[]) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }), heal: () => rpc('job_heal') };
-  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now);
+  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now, undefined, 'tokenrocket');
   // a failure raises one site alert per job (emailed to the desk); the next success clears it
   for (const r of results) await rpc('job_report', { p_name: r.name, p_ok: r.ok, p_error: r.error ?? null }).catch(() => {});
   return results;

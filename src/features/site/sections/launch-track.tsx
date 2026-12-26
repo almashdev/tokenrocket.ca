@@ -5,9 +5,9 @@ const STEPS = ["Strategy", "Community", "Launch", "Orbit"]
 
 export function LaunchTrack() {
   return (
-    <ol className="lt" aria-hidden="true">
-      {STEPS.map((s, i) => <li key={s} style={{ ["--k" as string]: i }}><span className="lt__dot" /><span className="lt__name">{s}</span></li>)}
-      <span className="lt__line"><i /></span>
+    <ol className="ltrack" aria-hidden="true">
+      {STEPS.map((s, i) => <li key={s} style={{ ["--k" as string]: i }}><span className="ltrack__dot" /><span className="ltrack__name">{s}</span></li>)}
+      <span className="ltrack__line"><i /></span>
     </ol>
   )
 }

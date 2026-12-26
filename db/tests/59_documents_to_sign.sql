@@ -72,8 +72,13 @@ select test.eq('a try that failed keeps the link', (select html like '%secret' a
 select app.outbox_result(jsonb_build_array(jsonb_build_object('id', :'mail', 'status', 'sent', 'provider', 'ses', 'messageId', 'm1')));
 select test.eq('a sent one keeps no link', (select status || (concat(html, body_text) like '%secret%') from app.notification_outbox where id = :'mail'), 'sentfalse');
 select app.sign_tell('document_to_sign', 'guest99@example.test', 'S', '/sign/secret', '/sign/secret', 'sd99-1f'), app.sign_tell('document_to_sign', 'guest99@example.test', 'S', '/sign/secret', '/sign/secret', 'sd99-1s');
-select app.outbox_result((select jsonb_agg(jsonb_build_object('id', id, 'status', case when dedupe_key = 'sd99-1f' then 'failed' else 'suppressed' end, 'error', 'x')) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')));
-select test.eq('one that will never go keeps no link either', (select string_agg(status || length(html || body_text), ',' order by status) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')), 'failed0,suppressed0');
+select app.outbox_result((select jsonb_agg(jsonb_build_object('id', id, 'status', case when dedupe_key = 'sd99-1f' then 'failed' else 'suppressed' end, 'error', 'timeout')) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')));
+select test.eq('a stopped one keeps no link; a failed one keeps it, because it may be sent again', (select string_agg(status || length(html || body_text), ',' order by status) from app.notification_outbox where dedupe_key in ('sd99-1f', 'sd99-1s')), 'failed24,suppressed0');
+select app.heal_run_action('requeue_outbox', '{}', jsonb_populate_record(null::app.heal_incident, '{"source":"outbox","key":"sd99","money":false}'), now()) is not null;
+select test.eq('self-healing sends it again with its link', (select status || (html = '/sign/secret') from app.notification_outbox where dedupe_key = 'sd99-1f'), 'queuedtrue');
+update app.notification_outbox set status = 'failed', created_at = now() - interval '25 hours' where dedupe_key = 'sd99-1f';
+select count(*) from app.sign_notices_take(1);
+select test.eq('after a day the link leaves it', (select status || length(html || body_text) from app.notification_outbox where dedupe_key = 'sd99-1f'), 'failed0');
 insert into app.email_suppression (address, reason) values ('bounce99@example.test', 'bounce');
 select test.eq('an address that bounced gets nothing, and the answer says so', app.sign_tell('document_to_sign', 'bounce99@example.test', 'S', 'h', 't', 'sd99-2'), false);
 select test.throws('the entry sends these five emails only', $$select app.sign_tell('client_message', 'bounce99@example.test', 'S', 'h', 't', 'sd99-3')$$, 'Unknown email');

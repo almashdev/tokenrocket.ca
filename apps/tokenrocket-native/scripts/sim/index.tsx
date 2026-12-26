@@ -8,6 +8,8 @@ import { startErrorReports } from '@almash/kit/native-app/problem';
 
 // what the app would tell the site goes to the demo stack: the tour fails on it
 startErrorReports({ url: 'http://127.0.0.1:3403/__error', version: 'tour' });
+// typing and sending a photo, when the tour asks for it: before the app, which must see its changed list of fields
+void (require('./scripts/sim/check') as { startSimCheck(): Promise<void> }).startSimCheck();
 
 const opts = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 async function signIn() {

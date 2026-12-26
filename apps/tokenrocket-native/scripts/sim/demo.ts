@@ -2,9 +2,14 @@
 // just filled, signs one person of every role in the way the app does, and says on 127.0.0.1:3403 who they are.
 //   GET /__people          the main screens of each role
 //   GET /__errors          what the app reported since the last ask (it posts to /__error)
+//   GET /__do?what=x       the app does x (check.ts) and posts what came of it;  GET /__said  that answer, once
+//   GET /__photo           a photo to send;  GET /__arrived  whether the site has every byte of it
+//   GET /__off, /__on      the site stops answering, as with no signal, and answers again (the app talks to port 3106)
 //   GET /__person?who=x    from now on the app is signed in as x;  GET /__person  the token of that person
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
+import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 process.env.KEEP_DB = '1';
@@ -57,7 +62,23 @@ const people: Record<string, { token: string | null; pages: string[] }> = {
   finance: { token: await staff('finance'), pages: ['staff/money', 'staff/payments', 'staff/approvals', 'staff/accounting', 'staff/reports', ...day] },
   admin: { token: await staff('admin'), pages: ['admin', 'admin/clients', 'admin/settings', 'admin/prices', 'admin/wallets', 'admin/kpis', 'admin/hub/money', 'admin/hub/content', 'admin/hub/team', 'admin/hub/health', 'staff/leads', 'staff/payments', 'staff/live'] }
 };
+// the app reaches the site through this door, so that it can be shut
+const SITE_PORT = Number(process.env.WEB_PORT ?? '3105');
+let shut = false;
+createServer((req, res) => {
+  if (shut) { req.socket.destroy(); return; }
+  const to = request({ host: '127.0.0.1', port: SITE_PORT, path: req.url, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${SITE_PORT}` } }, (r) => { res.writeHead(r.statusCode ?? 502, r.headers); r.pipe(res); });
+  to.on('error', () => res.destroy());
+  req.pipe(to);
+}).listen(3106, '127.0.0.1');
+const camera = await browser.newPage({ viewport: { width: 1200, height: 1600 } });
+await camera.goto(`http://localhost:${SITE_PORT}/`);
+const photo = await camera.screenshot({ type: 'png' });
+const files = join(process.env.TMPDIR ?? '/tmp', 'tokenrocket-e2e-files');
+const same = () => { try { return readdirSync(files, { recursive: true, encoding: 'utf8' }).map((f) => join(files, f)).filter((f) => statSync(f).isFile() && readFileSync(f).equals(photo)); } catch { return []; } };
+for (const f of same()) rmSync(f);
 await browser.close();
+let todo: string | null = null, said: unknown = null;
 let now = 'visitor';
 const errors: string[] = [];
 createServer(async (req, res) => {
@@ -65,6 +86,13 @@ createServer(async (req, res) => {
   // the hub is asked again during a long tour: it answers with the role of the person on the screen
   if (who && who in STAFF_ID) await fetch(`http://127.0.0.1:${CONTROL_PORT}/role/${who}`, { method: 'POST' });
   if (u.pathname === '/__error') { let body = ''; for await (const c of req) body += String(c); errors.push(body.slice(0, 600)); res.writeHead(204).end(); return; }
+  if (u.pathname === '/__did') { let body = ''; for await (const c of req) body += String(c); said = JSON.parse(body); res.writeHead(204).end(); return; }
+  if (u.pathname === '/__photo') { res.writeHead(200, { 'content-type': 'image/png', 'content-length': photo.length }).end(photo); return; }
+  if (u.pathname === '/__off' || u.pathname === '/__on') { shut = u.pathname === '/__off'; res.writeHead(204).end(); return; }
+  const what = u.searchParams.get('what');
+  if (what) { todo = what; said = null; res.writeHead(204).end(); return; }
+  const once = u.pathname === '/__do' ? { what: todo } : u.pathname === '/__said' ? { said } : u.pathname === '/__arrived' ? { arrived: same().length } : null;
+  if (once) { if (u.pathname === '/__do') todo = null; res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(once)); return; }
   const out = u.pathname === '/__errors' ? errors.splice(0) : u.pathname === '/__people' ? Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.pages])) : u.pathname !== '/__person' || (who && !people[who]) ? null : { token: people[now = who ?? now]!.token };
   res.writeHead(out ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(3403, '127.0.0.1', () => console.log('ready'));

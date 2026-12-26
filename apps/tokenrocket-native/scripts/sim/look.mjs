@@ -3,7 +3,7 @@
 // Called by .github/workflows/simulator-look.yml, with the demo stack of demo.ts already up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,admin]
 // duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped or reported an
-// error, a fold was refused or a picture is missing.
+// error, a fold was refused, a picture is missing, the keyboard lay over a field or a photo did not reach the site.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -63,13 +63,56 @@ async function tour(who, shape) {
   // the client has a payment that confirms: behind another app the Dynamic Island shows it
   if (who === 'client' && kind !== 'ipad') { sim('launch', id, 'com.apple.Preferences'); await sleep(4000); await picture(`${who}-${shape}-island`); }
 }
-const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
+const who = Object.keys(people).filter((w) => !only.length || only.includes(w)); // `checks` in --only: typing, no signal, a photo
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 300)}`); } };
 for (const w of who) {
   if (kind !== 'duo') { await step(w, () => filmed(`${w}-video`, () => tour(w, 'tall'))); continue; }
   await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
   await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same-screen`); });
   await step(`${w} open`, () => filmed(`${w}-video`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same-screen`); duo('rotate', 'landscape'); }));
+}
+/** Has the app do something itself (check.ts), and gives its answer. */
+async function ask(what, seconds = 20) {
+  await fetch(`${demo}/__do?what=${what}`);
+  for (let i = 0; i < seconds * 2; i++) { await sleep(500); const { said } = await (await fetch(`${demo}/__said`)).json(); if (said) return said; }
+  throw new Error(`the app did not answer to ${what}`);
+}
+const signIn = async (who) => { await fetch(`${demo}/__person?who=${who}`); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
+/** The lowest field of a long form and the chat, with the keyboard up. */
+async function typing(shape) {
+  for (const [who, page] of [['visitor', 'contact'], ['visitor', 'chat'], ['admin', 'admin/settings']]) await step(`typing in ${page} ${shape}`, async () => {
+    await signIn(who); await ask('mark'); sim('openurl', id, `${SCHEME}://${page}`); await sleep(5000);
+    const s = await ask('type'); await picture(`typing-${shape}-${page.replace('/', '_')}`); console.log(`typing ${shape} ${page}`, JSON.stringify(s));
+    if (!s.bottom) fault(`no field to type in on ${page} ${shape}: ${JSON.stringify(s)}`);
+    else if (!s.keyboard) fault(`no keyboard on ${page} ${shape}`);
+    else if (s.bottom > s.keyboard) fault(`the keyboard covers the field of ${page} ${shape}: field ends at ${s.bottom}, keyboard starts at ${s.keyboard}`);
+  });
+}
+/** Pages opened before, opened again in a fresh start with the site switched off. */
+async function noSignal(shape) {
+  for (const [who, pages] of [['visitor', ['services', 'how-we-work', 'faq']], ['client', people.client.slice(0, 4)]]) await step(`no signal ${who} ${shape}`, async () => {
+    const open = async (p) => { sim('openurl', id, `${SCHEME}://${p}`); await sleep(5000); };
+    await signIn(who); for (const p of pages) await open(p);
+    await fetch(`${demo}/__off`);
+    try { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(12_000); await picture(`nosignal-${shape}-${who}-home`); for (const [i, p] of pages.entries()) { await open(p); await picture(`nosignal-${shape}-${who}-${i}`); } } finally { await fetch(`${demo}/__on`); }
+  });
+}
+if (!only.length || only.includes('checks')) {
+  if (kind === 'duo') {
+    await step('folded', async () => { duo('close'); await sleep(2000); }); await typing('folded');
+    await step('open tall', async () => { duo('open', '--duration', 1); duo('rotate', 'portrait'); await sleep(2500); }); await typing('opentall');
+    for (const w of Object.keys(people)) await step(`${w} open tall and half open`, async () => {
+      await signIn(w); for (const p of people[w].slice(0, 3)) { sim('openurl', id, `${SCHEME}://${p}`); await sleep(4500); const n = p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/[^a-z0-9]+/gi, '_'); await picture(`${w}-opentall-${n}`); duo('half', '--duration', 1); await sleep(2000); await picture(`${w}-half-${n}`); duo('open', '--duration', 1); await sleep(1500); }
+    });
+    await step('open wide', async () => { duo('rotate', 'landscape'); await sleep(2000); });
+  }
+  const shape = kind === 'duo' ? 'openwide' : 'tall';
+  await typing(shape); await noSignal(shape);
+  await step('photo', async () => {
+    await signIn('sales'); sim('openurl', id, `${SCHEME}://staff/bug-reports`); await sleep(5000); const s = await ask('upload', 40); await sleep(1500); await picture(`photo-${shape}-sent`);
+    let there = 0; for (let i = 0; i < 40 && !there; i++) { there = (await (await fetch(`${demo}/__arrived`)).json()).arrived; await sleep(1000); }
+    if (there) console.log('photo: the site has every byte'); else fault(`the photo did not reach the site: ${JSON.stringify(s)}`);
+  });
 }
 await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark'); });
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));

@@ -30,7 +30,7 @@ export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): Bra
       if (!words) return null;
       const cards = (words.length ? matching(s.services, words, (v) => v.title) : s.services).map((v) => ({ id: v.slug, name: v.title, meta: v.summary, href: `/services/${v.slug}` }));
       const left = cards.filter((c) => !passed.includes(c.id));
-      return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `We run ${shown.map((c) => c.name.toLowerCase()).join(', ')}. Tap View to read more, or ask for a person here.` } : null;
+      return cards.length ? { cards: left.length ? left : cards, reply: 'We do these. View tells you more, or ask us about one.' } : null;
     },
     tools: {
       services: { description: 'Lists the services with a one line summary. No args.', run: async () => ({ ok: true, note: services }) }

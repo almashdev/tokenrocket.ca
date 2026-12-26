@@ -1,4 +1,4 @@
--- REQ-045 (0108): a greeting on each holiday goes only to clients who agreed, never without the mailing address, once a person,
+-- REQ-045 (0110): a greeting on each holiday goes only to clients who agreed, never without the mailing address, once a person,
 -- and uses at most half of the day's email limit.
 select test.suite('holiday greetings');
 begin;

@@ -35,7 +35,7 @@ export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
-  // REQ-045 (0108): on a holiday, one greeting to each client who agreed to marketing email
+  // REQ-045 (0110): on a holiday, one greeting to each client who agreed to marketing email
   { name: 'greetings', every: 1, run: greetingsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)

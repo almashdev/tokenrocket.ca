@@ -179,7 +179,7 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 
 1. A new project opens a to-do to assign its delivery lead. Open it, pick the person and press **Assign**.
 2. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
-3. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
+3. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
 4. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
 
 | Setting | Default | What it does |

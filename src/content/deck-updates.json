@@ -1,13 +1,16 @@
 [
   {
     "id": "r2-9",
-    "title": "Release 2.9: a greeting on every holiday",
+    "title": "Release 2.9: clear amounts, proposals that can change and holiday greetings",
     "date": "2026-12-25",
-    "summary": "Each client who agreed to marketing email can get one greeting on a holiday.",
+    "summary": "Clients see every open amount in one list, and a proposal can change without starting again.",
     "points": [
-      "25 holidays with their words and days to the end of 2036. An Admin changes the words, moves a day or leaves a holiday out.",
-      "It is switched off until an Admin switches it on and the mailing address is filled in.",
-      "Greetings use at most half of the day's email limit."
+      "A client's account shows every open amount in one list, each with its own pay button, on the website and in the phone app.",
+      "A proposal that is with a client can be changed on the same link. An old version can no longer be signed by mistake.",
+      "When a project gets smaller, what the client paid too much is prepared as a refund that a person approves.",
+      "A payment amount that ran out is renewed in one press.",
+      "A closed proposal has a button that asks for a fresh one.",
+      "25 holidays with their words and days to the end of 2036. An Admin changes the words, moves a day or leaves a holiday out."
     ]
   },
   {

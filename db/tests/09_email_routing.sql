@@ -1,5 +1,5 @@
 select test.suite('email routing');
--- every email leaves through SES (kit 0.3.0, 0108); marketing needs an unsubscribe link
+-- every email leaves through SES (kit 0.3.0, 0110); marketing needs an unsubscribe link
 update app.setting set value = '"1 Test Street, Toronto"' where key = 'brand.mailing_address';
 insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url) values ('news@example.test', 'News', '<p>x</p>', 'x', 'marketing', 'https://tokenrocket.example.test/u');
 insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url) values ('sent@example.test', 'News', '<p>x</p>', 'x', 'marketing', 'https://tokenrocket.example.test/u');

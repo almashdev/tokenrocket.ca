@@ -15,7 +15,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `chat_reply` | visitor | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
-| `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0108) |
+| `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0110) |
 | `staff_enquiry_new` | staff | staff | A new enquiry arrives | yes |
 | `staff_enquiry_waiting` | staff | staff | A lead has no owner after the setting's minutes | yes |
 | `staff_site_alert` | staff | staff | A site alert is raised | yes |
@@ -29,6 +29,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `proposal_reminder` | client | transactional | Two days before a sent proposal expires (setting) | yes |
 | `proposal_start_near` | client | transactional | A proposal is not signed near the day the work must start: once 3 days before (setting) and once on the day | yes |
 | `proposal_expired` | client | transactional | A proposal passes its date without being accepted | yes |
+| `proposal_updated` | client | transactional | Staff change a proposal that is with the client, and leave the email on | yes |
 | `proposal_withdrawn` | client | transactional | Staff withdraw a sent proposal | yes |
 | `proposal_accepted` | client | transactional | The client accepts a proposal (the project is booked) | yes |
 | `sow_signed` | client | transactional | The client signs the statement of work | yes |
@@ -43,6 +44,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
+| `project_price_changed` | client | transactional | The client accepts a change that lowers the price, or that uses up money on its way back | yes |
 | `milestone_done` | client | transactional | Delivery marks a milestone done | yes |
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
 | `project_started` | client | transactional | Work starts on a project | yes |

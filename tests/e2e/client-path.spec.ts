@@ -189,7 +189,7 @@ test('payment: the exact link and warning, half sent, too late, sent for the fir
   // one wallet serves every invoice: a half payment that fits two open amounts waits for Finance, so an earlier run's amount ends here
   sql(`update app.crypto_quote set status = 'lapsed' where status in ('open', 'seen', 'underpaid', 'expired', 'replaced')`);
   await clientIn(page, pj.email, '/account');
-  await page.getByTestId('needs-you').getByRole('button', { name: 'Pay USD 1,234.57' }).click();
+  await page.getByTestId('owed').getByRole('button', { name: 'Pay USD 1,234.57' }).click();
   await expect(page).toHaveURL(/\/pay\//);
   const pay = path(page), inv = `(select id from app.invoice where project_id = '${pj.id}')`;
   await page.getByRole('button', { name: 'USDC on Base' }).click();

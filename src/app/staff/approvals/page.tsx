@@ -3,12 +3,13 @@ import { Badge, BTN, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, when } fr
 import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { chainName, txUrl } from "@/lib/crypto/chains"
+import { refundLine } from "@/features/proposal/words"
 import { money } from "@/lib/money"
 import { requireStaff, door } from "@/server/staff-session"
 
 export const metadata = { title: "Approvals and refunds" }
 
-interface A { id: string; project_id: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null
+interface A { id: string; project_id: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; credit?: boolean; owes_cents?: number; status: string; asked_by: string; mine: boolean; decided_by: string | null
   created_at: string; coin: string; chain: string; to_address: string; tx_hash: string | null; sent_by: string | null; sent_at: string | null }
 
 // Refunds: above the Finance limit they wait here for an Admin who did not ask for them. Approved, someone sends the
@@ -23,7 +24,7 @@ export default async function Approvals({ searchParams }: { searchParams: Q }) {
     <p className="text-sm font-mono text-white/60">Check the address with the client before sending. A crypto transfer cannot be called back.</p>
     <Card>{r.rows.length ? <Table head={["Asked", "Project", "Client", "Refund", "Send to", "Reason", "Asked by", "Status", ""]} rows={r.rows.map((a) => [when(a.created_at),
       <Link key="p" href={`/staff/projects/${a.project_id}`} className="underline">{a.number}</Link>, a.client_name, `${money(a.amount_cents, a.currency)} in ${a.coin}`,
-      <span key="t" className="break-all"><CopyText value={a.to_address} label="address" /> ({chainName(a.chain)})</span>, a.reason, a.asked_by,
+      <span key="t" className="break-all"><CopyText value={a.to_address} label="address" /> ({chainName(a.chain)})</span>, <span key="r">{a.reason}{refundLine(a) ? <span className="block text-amber-300">{refundLine(a)}</span> : null}</span>, a.asked_by,
       <Badge key="s" tone={a.status === "waiting" || a.status === "approved" ? "hot" : a.status === "done" ? "ok" : "muted"}>{a.status === "approved" ? "approved, to send" : a.status === "done" ? "sent" : a.status}{a.decided_by ? `, ${a.decided_by}` : ""}</Badge>,
       a.status === "waiting" && me.role === "admin" ? (a.mine ? <span key="m" className="text-white/50">Another Admin decides</span> : <div key="d" className="flex gap-2">
         <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "true" }}><button data-bm="primary" className={BTN}>Approve</button></Do>

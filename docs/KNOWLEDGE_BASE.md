@@ -45,7 +45,7 @@ What exists and where. History is in `docs/changes`, `docs/releases` and git. Co
 
 ## How money moves
 
-1. A signed proposal makes a deposit invoice; milestones make the rest.
+1. A signed proposal makes a deposit invoice; the balance is invoiced on delivery. `app.client_owed` lists what a client owes; every page and the app read it. An accepted change moves the price up or down (`app.scope_change_apply`).
 2. On `/pay/<token>` the client picks a coin and gets an exact amount, an address and a time limit.
 3. The watcher reads the chain every minute, matches the transfer to the quote and waits for confirmations.
 4. Too little, too much, late, a wrong coin or an unknown transfer goes to Finance as a to-do. Finance links it or ignores it.

@@ -6,16 +6,22 @@ import { longDate, money } from '../../lib/money.ts';
 import { signByLine } from '../../lib/start-by.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
-import { STATUS, UPDATE, WAITING_WORDS, waitingUrl, type Waiting } from '../../features/account/words.ts';
+import { STATUS, UPDATE, WAITING_WORDS, invoiceLine, waitingUrl, type Waiting } from '../../features/account/words.ts';
 import { changeText, figureText, numText, series, sourceText, type ProjectReports } from '../../features/account/reports.ts';
 import { CASE } from '../../features/case-studies/words.ts';
-import { EXPIRED, FEES, HELP, OVER, WAITING, checkLine, networkWarning, quoteLink, quoteStatus, rateLine, type PayQuote } from '../../features/pay/words.ts';
+import { EXPIRED, FEES, HELP, LINK_OVER, MOVED, NOT_DUE, WAITING, checkLine, networkWarning, overLine, quoteLink, quoteStatus, rateLine, renew, underLine, type Extra, type PayQuote } from '../../features/pay/words.ts';
+import { BACK, extraLine, moneyRows, owedRows, seenLine, type Money, type Owed, type Seen } from '../../features/pay/owed.ts';
+import { ASK, changePrice, depositLeft, shutWords } from '../../features/proposal/words.ts';
+import { owedBlocks } from '@almash/kit/payments/owed';
 
 const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act => ({ act: a, label, ...o });
 const note = (text: string, tone: 'ok' | 'warn' | 'bad' | 'accent' = 'accent'): Block => ({ t: 'note', tone, text });
 const card = (...blocks: Block[]): Block => ({ t: 'card', blocks });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' });
 const withNumber = (text: string, n: unknown) => (n && !text.includes(String(n)) ? `${text} (${String(n)})` : text);
+/** Still to pay: the kit's blocks. A row with a page opens it (sign first); the others press the pay act, which makes a fresh pay link. */
+const owedDocs = (list: readonly Owed[] | undefined, named = false): Block[] => owedBlocks(owedRows(list ?? [], named), { money, day: longDate, to: (r) => r.href ?? `pay:${r.key}` })
+  .map((b) => (b.t !== 'panel' ? b : { ...b, blocks: b.blocks.map((x): Block => (x.t === 'button' && x.to?.startsWith('pay:') ? { t: 'button', label: x.label, kind: 'primary', act: act('pay', x.label, { params: { invoice_id: x.to.slice(4) } }) } : x)) }));
 const updateText = (u: { code: string; vars: Record<string, unknown> }) => UPDATE[u.code]?.(u.vars) ?? 'An update on your project.';
 
 // ---------------------------------------------------------------- client portal
@@ -31,6 +37,7 @@ export interface Home {
   proposals: Array<{ number: string; project_name: string; expires_at: string; token: string; total_cents: number; currency: string }>;
   invoices: Array<{ id: string; number: string; label: string; status: string; total_cents: number; paid_cents: number; currency: string; due_on: string; project_id: string; overdue: boolean }>;
   updates: Array<{ code: string; at: string; vars: Record<string, unknown> }>;
+  owed?: Owed[];
 }
 export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
   if (!c.terms_ok) return { title: 'Our terms have changed', path: '/account', blocks: [...checkBlocks(checks), card(
@@ -38,9 +45,7 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
     { t: 'button', label: 'Read the terms', to: '/terms', kind: 'quiet' },
     { t: 'button', label: 'I accept the updated terms', act: act('terms', 'I accept the updated terms') })] };
   const waiting = h.projects.flatMap((p) => p.waiting.map((w) => ({ p, w })));
-  const unsigned = new Set(waiting.filter((x) => x.w.kind === 'sign').map((x) => x.p.id));
-  const open = h.invoices.filter((i) => i.status === 'open' && !unsigned.has(i.project_id));
-  const blocks: Block[] = [...checkBlocks(checks)];
+  const blocks: Block[] = [...checkBlocks(checks), ...owedDocs(h.owed, h.projects.length > 1)];
   if (waiting.length) blocks.push({ t: 'list', title: 'Waiting for you', items: waiting.map(({ p, w }, i) => ({ id: String(i), title: `${WAITING_WORDS[w.kind] ?? 'Answer'}: ${w.title}`, detail: p.project_name, trailing: 'Open', to: waitingUrl(w, p.id).split('#')[0]! })) });
   if (h.proposals.length) blocks.push({ t: 'list', title: 'Proposals waiting for you', items: h.proposals.map((p) => ({ id: p.token, title: `${p.number} ${p.project_name}`, detail: `${money(p.total_cents, p.currency)}, open until ${longDate(p.expires_at)}`, trailing: 'Open', to: `/proposal/${p.token}` })) });
   blocks.push({ t: 'h2', text: 'Your projects' });
@@ -50,13 +55,8 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
     ...(p.next ? [{ t: 'p', text: `Next: ${p.next.title}${p.next.due_on ? `, ${longDate(p.next.due_on)}` : ''}` } as Block] : []),
     ...(p.report ? [{ t: 'quiet', text: `Latest results: week of ${longDate(p.report.week_start)}` } as Block] : []),
     ...(p.message ? [{ t: 'quiet', text: `${p.message.author === 'client' ? 'You' : p.message.from ?? 'The team'}: ${p.message.body}` } as Block] : []),
-    ...(p.open_cents > 0 ? [{ t: 'p', text: `Due: ${money(p.open_cents, p.currency)}` } as Block] : [])] });
+  ] });
   else blocks.push({ t: 'quiet', text: 'Your projects appear here once you accept a proposal.' });
-  if (open.length) {
-    blocks.push({ t: 'h2', text: 'Invoices to pay' });
-    for (const i of open) blocks.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents - i.paid_cents, i.currency)}, due ${longDate(i.due_on)}${i.overdue ? ' (overdue)' : ''}` },
-      { t: 'button', label: `Pay ${money(i.total_cents - i.paid_cents, i.currency)}`, act: act('pay', 'Pay', { params: { invoice_id: i.id } }) }));
-  }
   if (h.invoices.length) blocks.push({ t: 'button', label: 'Statement of account (PDF)', act: act('file', 'Statement', { params: { kind: 'statement' } }), kind: 'quiet' });
   blocks.push({ t: 'list', title: 'Latest updates', items: h.updates.slice(0, 5).map((u, i) => ({ id: String(i), title: updateText(u), detail: longDate(u.at) })), empty: 'Nothing yet.' },
     { t: 'button', label: 'See every update', to: '/account/updates', kind: 'quiet' }, { t: 'button', label: 'Client guide', to: '/guide', kind: 'quiet' }, FOOT);
@@ -72,14 +72,16 @@ export interface Project {
   messages: Array<{ author: string; from: string | null; body: string; at: string }>;
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null;
+  owed?: Owed[]; money?: Money;
 }
 const MS: Record<string, string> = { open: 'Planned', review: 'Waiting for your approval', done: 'Done' };
-const changeLine = (s: Project['changes'][number], cur: string) => s.status === 'asked' ? 'We are pricing it.' : s.status === 'quoted' ? `Priced: ${s.amount_cents ? `${money(s.amount_cents, cur)} before tax` : 'no charge'}${s.weeks ? `, ${s.weeks} week(s) more` : ''}.`
-  : s.status === 'accepted' ? 'Accepted.' : s.status === 'declined' ? 'Declined.' : 'Withdrawn.';
+const changeLine = (s: Project['changes'][number], cur: string) => s.status === 'asked' ? 'We are pricing it.' : s.status === 'quoted' ? `Priced: ${changePrice(s.amount_cents, cur)}${s.weeks ? `, ${s.weeks} week(s) more` : ''}.`
+  : s.status === 'accepted' ? `Accepted: ${changePrice(s.amount_cents, cur)}.` : s.status === 'declined' ? 'Declined.' : 'Withdrawn.';
 export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   const open = !['closed', 'cancelled'].includes(p.status);
   const b: Block[] = [{ t: 'button', label: 'Projects', to: '/account', kind: 'quiet' },
     { t: 'p', text: `${p.number} · ${STATUS[p.status] ?? p.status}${p.lead ? ` · Your lead: ${p.lead}` : ''}${p.starts_on ? ` · Started ${longDate(p.starts_on)}` : ''}` }];
+  b.push(...owedDocs(p.owed));
   if (p.proposal.token) b.push(card(note('Next: sign the statement of work and pay the deposit.', 'warn'), { t: 'button', label: 'Sign and pay', to: `/proposal/${p.proposal.token}` }));
   if (p.case_study) b.push(p.case_study.status === 'sent' ? card(note('We wrote a case study about this project. Nothing is published without your approval.', 'warn'), { t: 'button', label: 'Read it and answer', to: `/approve/${p.case_study.token}` })
     : { t: 'button', label: 'Your case study: see it or withdraw it', to: `/approve/${p.case_study.token}`, kind: 'quiet' });
@@ -93,10 +95,10 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
     b.push(card(...inner));
   } else b.push({ t: 'quiet', text: 'Your lead adds the milestones and their dates here.' });
 
+  if (p.money) b.push({ t: 'h2', text: 'The money' }, { t: 'kv', rows: moneyRows(p.money, p.owed ?? [], p.currency) }, ...(p.money.back_cents > 0 ? [{ t: 'quiet', text: BACK } as Block] : []), ...p.money.extras.map((x): Block => ({ t: 'quiet', text: extraLine(x) })));
   b.push({ t: 'h2', text: 'Invoices' });
-  if (p.invoices.length) for (const i of p.invoices) b.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents, p.currency)} · ${i.status === 'paid' ? 'Paid' : `Due ${longDate(i.due_on)}`}` },
-    { t: 'button', label: 'PDF', act: act('file', 'PDF', { params: { kind: 'invoice', id: i.id } }), kind: 'quiet' },
-    ...(i.status === 'open' && !(i.kind === 'deposit' && p.proposal.token) ? [{ t: 'button', label: `Pay ${money(i.total_cents - i.paid_cents, p.currency)}`, act: act('pay', 'Pay', { params: { invoice_id: i.id } }) } as Block] : [])));
+  if (p.invoices.length) for (const i of p.invoices) b.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents, p.currency)} · ${invoiceLine(i, p.status, p.currency)}` },
+    { t: 'button', label: 'PDF', act: act('file', 'PDF', { params: { kind: 'invoice', id: i.id } }), kind: 'quiet' }));
   else b.push({ t: 'quiet', text: 'No invoices yet.' });
 
   b.push({ t: 'h2', text: 'Documents' });
@@ -105,7 +107,7 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
 
   b.push({ t: 'h2', text: 'Changes to the scope' });
   for (const s of p.changes) b.push(card({ t: 'p', text: s.body }, { t: 'quiet', text: changeLine(s, p.currency) }, ...(s.answer ? [{ t: 'p', text: s.answer } as Block] : []),
-    ...(s.status === 'quoted' ? [{ t: 'button', label: 'Accept the change', act: act('change_answer', 'Accept the change', { params: { id: s.id, accept: true } }) } as Block,
+    ...(s.status === 'quoted' ? [{ t: 'button', label: 'Accept the change', act: act('change_answer', 'Accept the change', { params: { id: s.id, accept: true, amount_cents: s.amount_cents ?? 0 } }) } as Block,
       { t: 'button', label: 'Decline', kind: 'quiet', act: act('change_answer', 'Decline', { params: { id: s.id, accept: false } }) } as Block] : [])));
   if (open) b.push({ t: 'form', id: 'change', fields: [{ id: 'body', kind: 'long', label: 'Ask for a change: what should we add, drop or move?', required: true }], submit: act('change', 'Send the change', { kind: 'quiet' }) });
 
@@ -114,7 +116,7 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
 
   b.push({ t: 'h2', text: 'What we agreed' }, ...(p.proposal.summary ? [{ t: 'p', text: p.proposal.summary } as Block] : []),
     { t: 'kv', rows: p.proposal.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, p.currency)]) },
-    { t: 'p', text: `Total ${money(p.proposal.total_cents, p.currency)}${p.proposal.tax_cents > 0 ? ' with HST' : ''}` }, FOOT);
+    { t: 'p', text: `Total when you accepted: ${money(p.proposal.total_cents, p.currency)}${p.proposal.tax_cents > 0 ? ' with HST' : ''}` }, FOOT);
   return { title: p.project_name, path: `/account/projects/${p.id}`, blocks: b };
 }
 
@@ -218,7 +220,7 @@ export function myRequestDoc(r: Req | null, label: (key: string, id: string | nu
 
 export type Quote = PayQuote;
 export interface PayView { number: string; label: string; kind: string; project: string; project_name: string; project_id: string; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number
-  paid_cents: number; due_cents: number; status: string; link_expired: boolean; offered: Array<{ code: string; chain: string; symbol: string }>; quote: Quote | null; proposal_token: string | null }
+  paid_cents: number; due_cents: number; status: string; link_expired: boolean; offered: Array<{ code: string; chain: string; symbol: string }>; quote: Quote | null; proposal_token: string | null; moved?: string | null; extras?: Extra[] }
 /** The crypto payment page: the invoice, then the exact amount, address and network to send, with copy buttons and a QR
  *  code, refreshed every 20 seconds while a payment is on its way. `qr` is the address code's rows ('1' dark). */
 export function payDoc(v: PayView, token: string, qr: string[] | null, test: boolean): ViewDoc {
@@ -229,52 +231,56 @@ export function payDoc(v: PayView, token: string, qr: string[] | null, test: boo
   const b: Block[] = [{ t: 'kv', rows }];
   const live = !!q && ['open', 'seen'].includes(q.status) && v.status === 'open';
   const fresh = !q || ['expired', 'underpaid', 'lapsed'].includes(q.status);
+  const again = renew(v), go: Block = { t: 'button', label: v.proposal_token ? 'Back to my proposal' : 'Back to my project', to: back };
   const doc = (title: string): ViewDoc => ({ title, path: `/pay/${token}`, blocks: b, ...(q && v.status === 'open' && WAITING.includes(q.status) ? { live: 20 } : {}) });
   if (v.status === 'paid') {
-    b.push(card(note(`Paid: ${money(v.total_cents, v.currency)}. Thank you. Your receipt is on its way by email.`, 'ok'), ...(q?.status === 'overpaid' ? [{ t: 'p', text: OVER } as Block] : []),
-      { t: 'button', label: v.proposal_token ? 'Back to my proposal' : 'Back to my project', to: back }));
+    b.push(card(note(v.total_cents > 0 ? `Paid: ${money(v.total_cents, v.currency)}. Thank you. Your receipt is in your email.` : 'The price went down, so nothing is due on this invoice.', 'ok'),
+      ...(v.extras ?? []).map((x): Block => ({ t: 'p', text: overLine(x) })), go));
     return doc('Invoice paid');
   }
-  if (v.status !== 'open') { b.push({ t: 'p', text: 'This invoice is no longer due.' }); return doc(`Pay invoice ${v.number}`); }
-  if (v.link_expired) { b.push({ t: 'p', text: 'This payment link has expired. Open the invoice from your account for a fresh one.' }, { t: 'button', label: 'Your account', to: '/account', kind: 'quiet' }); return doc(`Pay invoice ${v.number}`); }
+  if (v.status !== 'open') { b.push({ t: 'p', text: NOT_DUE }, go); return doc(`Pay invoice ${v.number}`); }
+  if (v.link_expired) { b.push({ t: 'p', text: LINK_OVER }, go); return doc(`Pay invoice ${v.number}`); }
   if (live && q) {
     const uri = quoteLink(q);
     const seen = q.transfers.filter((t) => t.status === 'seen').map((t) => t.confirmations);
-    const inner: Block[] = [{ t: 'h2', text: `Send ${q.amount} ${q.symbol} on ${chainName(q.chain)}` },
-      q.status === 'seen' ? note(`We see your transfer. It is confirming on the network: ${Math.min(...seen, q.confirmations)} of ${q.confirmations} confirmations. This page updates by itself.`, 'ok')
+    const inner: Block[] = [{ t: 'h2', text: q.status === 'seen' ? 'Your transfer is on its way' : `Send ${q.amount} ${q.symbol} on ${chainName(q.chain)}` },
+      q.status === 'seen' ? note(`We see your transfer. Do not send it again. It is confirming on the network: ${Math.min(...seen, q.confirmations)} of ${q.confirmations} confirmations. This page updates by itself.`, 'ok')
         : { t: 'p', text: `Send exactly this amount${q.derived ? '' : ': its last digits tell us the payment is yours'}. The amount is held until ${time(q.expires_at)}.` },
-      note(networkWarning(q), 'warn'),
+      ...(q.status === 'seen' ? [] : [note(networkWarning(q), 'warn'),
       ...(qr ? [{ t: 'qr', rows: qr, alt: `QR code for ${chainName(q.chain)}${q.chain === 'tron' ? ': the address' : ': the address and the exact amount'}` } as Block] : []),
-      ...(uri && q.status !== 'seen' ? [{ t: 'button', label: 'Open in my wallet', to: uri, kind: 'primary' } as Block] : []),
+      ...(uri ? [{ t: 'button', label: 'Open in my wallet', to: uri, kind: 'primary' } as Block] : []),
       { t: 'h3', text: 'Amount' }, { t: 'code', text: `${q.amount}`, copy: true }, { t: 'quiet', text: q.symbol },
       { t: 'h3', text: `To this ${chainName(q.chain)} address${q.derived ? ' (yours alone for this invoice)' : ''}` }, { t: 'code', text: q.address, copy: true },
       { t: 'h3', text: 'Network' }, { t: 'p', text: chainName(q.chain) },
-      ...(q.rate_source !== 'peg' ? [{ t: 'kv', rows: [['Rate held', rateLine(q)]] } as Block] : [])];
+      ...(q.rate_source !== 'peg' ? [{ t: 'kv', rows: [['Rate held', rateLine(q)]] } as Block] : [])] as Block[])];
     if (q.transfers.length) inner.push({ t: 'list', items: q.transfers.map((t): Item => {
       const u = txUrl(q.chain, t.tx_hash);
       return { id: t.tx_hash, title: `${t.amount} ${q.symbol}`, detail: t.status === 'confirmed' ? 'confirmed' : `${t.confirmations} of ${q.confirmations} confirmations`, ...(u ? { to: u, trailing: 'View' } : {}) };
     }) });
-    inner.push({ t: 'p', text: checkLine(q) }, { t: 'quiet', text: FEES });
+    if (q.status !== 'seen') inner.push({ t: 'p', text: checkLine(q) }, { t: 'quiet', text: FEES });
     if (test) inner.push({ t: 'quiet', text: 'Test mode: no real chain is read.' }, { t: 'button', label: 'Send it (test)', kind: 'quiet', act: act('test', 'Send it (test)', { params: { step: 'send' } }) },
       { t: 'button', label: 'Confirm it (test)', kind: 'quiet', act: act('test', 'Confirm it (test)', { params: { step: 'confirm' } }) });
     b.push(card(...inner));
   }
-  if (q?.status === 'underpaid') b.push(note(`We received ${q.received} ${q.symbol}, less than the ${q.amount} asked, and credited it. ${money(v.due_cents, v.currency)} is still due: pick a coin below for the amount of the rest.`, 'warn'));
+  if (q?.status === 'underpaid') b.push(note(underLine(q, money(v.due_cents, v.currency)), 'warn'));
   if (q?.status === 'expired') b.push(note(EXPIRED));
+  if (!q && again) b.push(note(MOVED));
   if (!v.offered.length) b.push(note('Crypto payments are being set up. Reply to your email from us and we send you the details.', 'warn'));
   else if (fresh || q?.status === 'open') {
-    b.push({ t: 'h2', text: q?.status === 'open' ? 'Pay with another coin' : 'Pick a coin' },
+    b.push({ t: 'h2', text: q?.status === 'open' ? 'Pay with another coin' : again ? 'Get the amount to send' : 'Pick a coin' },
       { t: 'quiet', text: `Stablecoins are priced one to one with the US dollar${v.currency === 'usd' ? '' : ', converted to your invoice currency at today\'s rate'}. Other coins are priced at the market rate, held for the time shown.` });
-    for (const c of v.offered) { const label = `${c.symbol} on ${chainName(c.chain)}`; b.push({ t: 'button', kind: c.code === q?.asset_code ? 'primary' : 'quiet', label: c.code === q?.asset_code && q?.status === 'open' ? `Fresh amount: ${label}` : label, act: act('coin', label, { params: { asset: c.code } }) }); }
+    if (again) b.push({ t: 'button', kind: 'primary', label: again.label, act: act('coin', again.label, { params: { asset: again.code } }) });
+    for (const c of v.offered.filter((x) => x.code !== again?.code)) { const label = `${c.symbol} on ${chainName(c.chain)}`; b.push({ t: 'button', kind: c.code === q?.asset_code ? 'primary' : 'quiet', label: c.code === q?.asset_code && q?.status === 'open' ? `Fresh amount: ${label}` : label, act: act('coin', label, { params: { asset: c.code } }) }); }
   }
   b.push({ t: 'h3', text: HELP.title }, { t: 'quiet', text: HELP.lead }, { t: 'form', id: 'help', fields: [{ id: 'tx_hash', kind: 'text', label: HELP.tx }, { id: 'note', kind: 'long', label: HELP.note }], submit: act('help', HELP.send, { kind: 'quiet' }) });
   return doc(`Pay invoice ${v.number}`);
 }
 
 export interface Proposal {
-  number: string; project_name: string; status: string; live: boolean; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
+  number: string; project_name: string; status: string; live: boolean; version?: number; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   expires_at: string | null; start_by?: string | null; launch_on?: string | null; lines: Array<{ name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
-  project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; currency: string } | null; document_id: string | null } | null
+  project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; paid_cents?: number; seen?: Seen | null; currency: string } | null; document_id: string | null } | null
+  newer?: string | null; asked?: boolean
 }
 export type SowBlock = { t: string; text: string };
 /** Read the proposal, accept and sign the statement of work, pay the deposit: the page's three steps. */
@@ -282,30 +288,34 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
   const path = `/proposal/${token}`;
   if (!v) return { title: 'This link has no proposal', path, blocks: [{ t: 'p', text: 'The link may be incomplete. Open it again from your proposal email, or sign in to your account.' }, { t: 'button', label: 'Sign in to your account', to: '/account/sign-in', kind: 'quiet' }] };
   const accepted = v.status === 'accepted', signed = !!v.project?.signed, dep = v.project?.deposit ?? null;
-  const step = !accepted && !v.live ? 'closed' : !signed ? 'sign' : dep && dep.status === 'open' ? 'pay' : 'done';
+  const step = v.project?.status === 'cancelled' || (!accepted && !v.live) ? 'closed' : !signed ? 'sign' : dep && dep.status === 'open' ? 'pay' : 'done';
   const b: Block[] = [{ t: 'quiet', text: `Reference ${v.number}` },
     { t: 'badges', items: ([['1. Accept and sign', 'sign'], ['2. Pay the deposit', 'pay'], ['3. Work starts', 'done']] as const).map(([text, s], i, all) => ({ text, ...(step === s ? { tone: 'accent' as const } : i < all.findIndex((x) => x[1] === step) ? { tone: 'ok' as const } : {}) })) }];
-  if (step === 'closed') b.push(note(`${v.status === 'withdrawn' ? 'This proposal was withdrawn.' : 'This proposal is no longer open.'} Reply to the proposal email and we send you a fresh one.`));
+  if (step === 'closed') {
+    const w = shutWords(v);
+    b.push(card(note(w.text, 'warn'), ...(w.ask ? [{ t: 'button', label: ASK, act: act('ask', ASK) } as Block] : []), ...(w.to ? [{ t: 'button', label: w.to.label, to: w.to.href, kind: v.newer ? 'primary' : 'quiet' } as Block] : [])));
+  }
   const signBy = step === 'sign' ? signByLine(v) : null;
   if (signBy) b.push(note(signBy, 'warn'));
-  if (step !== 'closed') b.push({ t: 'kv', rows: [['Total', money(v.total_cents, v.currency)], ['Deposit to start', v.sow?.deposit ?? `${v.deposit_pct} percent`], ...(v.weeks ? [['Length', `${v.weeks} weeks`] as [string, string]] : [])] });
+  if (step !== 'closed') b.push({ t: 'kv', rows: [['Total', v.sow?.total ?? money(v.total_cents, v.currency)], ['Deposit to start', v.sow?.deposit ?? `${v.deposit_pct} percent`], ...(v.weeks ? [['Length', `${v.weeks} weeks`] as [string, string]] : [])] });
   b.push({ t: 'h2', text: 'What we will do' }, ...(v.summary ? [{ t: 'p', text: v.summary } as Block] : []),
     { t: 'list', items: v.lines.map((l, i) => ({ id: String(i), title: l.name, detail: [l.detail, `Qty ${l.qty}`].filter(Boolean).join(' · '), trailing: money(l.amount_cents, v.currency) })) },
     { t: 'kv', rows: [['Project price', money(v.subtotal_cents, v.currency)], ...(v.tax_cents > 0 ? [['HST', money(v.tax_cents, v.currency)] as [string, string]] : []), ['Total', money(v.total_cents, v.currency)]] },
-    { t: 'quiet', text: `Deposit to start: ${v.deposit_pct} percent of the project price${v.tax_cents > 0 ? ', with its HST' : ''}. The rest is invoiced on delivery.${v.expires_at && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ''}` });
+    { t: 'quiet', text: `Deposit to start: ${v.deposit_pct} percent of the project price${v.tax_cents > 0 ? ', with its HST' : ''}. The rest is invoiced on delivery.${v.expires_at && step === 'sign' && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ''}` });
   if (v.milestones.length) b.push({ t: 'h3', text: 'Milestones' }, { t: 'list', items: v.milestones.map((m, i) => ({ id: String(i), title: `Week ${m.week}: ${m.title}` })) });
   if (sow && step !== 'closed') {
     b.push({ t: 'h2', text: 'Statement of work' }, card(...sow.blocks.map((x): Block => x.t === 'title' ? { t: 'h2', text: x.text } : x.t === 'h' ? { t: 'h3', text: x.text } : { t: 'p', text: x.t === 'li' ? `• ${x.text}` : x.text })));
     if (step === 'sign') b.push({ t: 'form', id: 'sign', fields: [
       { id: 'signed_name', kind: 'text', label: `Type your full name to sign: ${v.client.name}`, required: true },
       { id: 'terms', kind: 'switch', label: 'I accept this proposal, the statement of work above and the TokenRocket terms.', value: false },
-      { id: 'consent', kind: 'switch', label: consent, value: false }], submit: act('sign', accepted ? 'Sign the statement of work' : 'Accept and sign', { params: { content_sha256: sow.contentSha256 } }) },
+      { id: 'consent', kind: 'switch', label: consent, value: false }], submit: act('sign', accepted ? 'Sign the statement of work' : 'Accept and sign', { params: { content_sha256: sow.contentSha256, ...(v.version ? { version: v.version } : {}) } }) },
       { t: 'button', label: 'Read the TokenRocket terms', to: '/terms', kind: 'quiet' });
     if (signed) b.push(note(`Signed. ${v.project?.document_id ? 'Your certified copy is in your account under Documents.' : 'Your certified copy is being made and appears in your account in a minute.'}`, 'ok'));
   }
-  if (step === 'pay' && dep) b.push(card({ t: 'h2', text: `Pay the deposit: ${money(dep.total_cents, dep.currency)}` },
-    { t: 'p', text: 'Pay in crypto, straight to our wallet. You pick the coin and network on the next page and see the exact amount and address.' },
-    { t: 'button', label: `Pay ${money(dep.total_cents, dep.currency)} in crypto`, act: act('pay', 'Pay the deposit', { params: { invoice_id: dep.id } }) },
+  if (step === 'pay' && dep) b.push(card({ t: 'h2', text: `Pay the deposit: ${money(depositLeft(dep), dep.currency)}` },
+    ...((dep.paid_cents ?? 0) > 0 ? [{ t: 'quiet', text: `${money(dep.paid_cents, dep.currency)} of ${money(dep.total_cents, dep.currency)} is paid.` } as Block] : []),
+    ...(dep.seen ? [note(seenLine(dep.seen), 'ok')] : [{ t: 'p', text: 'Pay in crypto, straight to our wallet. You pick the coin and network on the next page and see the exact amount and address.' },
+    { t: 'button', label: `Pay ${money(depositLeft(dep), dep.currency)} in crypto`, act: act('pay', 'Pay the deposit', { params: { invoice_id: dep.id } }) }] as Block[]),
     { t: 'quiet', text: 'Work starts once the deposit is confirmed on the network.' }));
   if (step === 'done' && v.project) b.push(card({ t: 'h2', text: 'You are booked' },
     { t: 'p', text: `Thank you. ${dep ? 'Your deposit is paid and the' : 'The'} work on ${v.project_name} starts now. Follow every milestone, invoice and message in your client account.` },

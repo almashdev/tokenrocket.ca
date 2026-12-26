@@ -1,6 +1,6 @@
 # 0108: a greeting on every holiday (REQ-045, almash REQ-132)
 
-- Kit 0.83.0 (`sql/holiday-greetings.sql.tmpl`, `@almash/kit/greetings`): 25 holidays to the end of 2036. On the day, 10:00 to 18:00 Toronto time, one marketing email to each client who agreed, once a person and holiday (unique keys in the database), never late.
+- Kit 0.85.0 (`sql/holiday-greetings.sql.tmpl`, `@almash/kit/greetings`): 25 holidays to the end of 2036. On the day, 10:00 to 18:00 Toronto time, one marketing email to each client who agreed, once a person and holiday (unique keys in the database), never late.
 - Words only. TokenRocket has no discount code that works on an invoice and no points: `app.greeting_code` answers false and `app.greeting_points` answers 0. A referral reward is money and is not touched.
 - Who: `app.greeting_people`: clients with an open account. Not staff, not a client whose invoice is due, not one who waits for a refund, not one who asked to close the account. The kit adds the consent and unsubscribe rules. The database has no mark for a test account.
 - **Off when it ships** (`app.greeting_settings.enabled` is false). Filling in the mailing address does not start it: an Admin switches it on in Admin > Marketing email.

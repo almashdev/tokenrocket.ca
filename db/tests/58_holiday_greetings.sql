@@ -40,4 +40,9 @@ update app.notification_outbox set status = 'queued', sent_at = null;
 update app.setting set value = '""' where key = 'brand.mailing_address';
 select app.greeting_room();
 select test.eq('the address taken away: what waits does not leave', (select count(*) from app.notification_outbox where status = 'queued'), 0::bigint);
+update app.setting set value = '"1 Test Street, Toronto"' where key = 'brand.mailing_address';
+insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+values ('greetheld@example.test', 'Happy New Year', '<p>h</p>', 'h', 'marketing', 'holiday_greeting', 'https://tokenrocket.example.test/u', '2027-01-01 15:30+00');
+select app.greeting_open('2027-01-02 15:30+00');
+select test.eq('one held past its day never leaves', (select status from app.notification_outbox where to_address = 'greetheld@example.test'), 'suppressed');
 rollback;

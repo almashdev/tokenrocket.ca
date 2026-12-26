@@ -1,4 +1,4 @@
--- A greeting on every holiday, by email, to clients who agreed to marketing email (REQ-045, almash REQ-132, kit 0.83.0).
+-- A greeting on every holiday, by email, to clients who agreed to marketing email (REQ-045, almash REQ-132, kit 0.85.0).
 -- Words only: TokenRocket has no discount code that works at checkout and no points. It ships switched off
 -- (app.greeting_settings.enabled = false); an Admin switches it on. docs/changes/0108_holiday_greetings.md.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -30,7 +30,7 @@ create function app.greeting_points(p_email text, p_points integer, p_key text, 
 language sql immutable security definer set search_path = app, pg_temp as $$ select 0 $$;
 
 -- ---------------------------------------------------------------- kit template holiday-greetings.sql.tmpl
--- A greeting on every holiday, with a small code and points (kit 0.83.0, REQ-132). After platform.sql.tmpl and
+-- A greeting on every holiday, with a small code and points (kit 0.85.0, REQ-132). After platform.sql.tmpl and
 -- telephony.sql.tmpl (app.notification_outbox, app.contact_consent, app.email_suppression). No placeholders. Nothing is sent until the business turns
 -- it on (app.greeting_settings.enabled) and its minute tick calls runGreetings (@almash/kit/greetings).
 --   * 25 holidays with their words, their days to the end of 2036. Ramadan and Eid follow the calculated calendar; an Admin can
@@ -317,10 +317,9 @@ select pg_temp.patch_fn('app.greeting_queue(uuid,text,text,text,text,text,timest
 create function app.greeting_room() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_blocked text := app.greeting_blocked();
 begin
-  -- a greeting still waiting never leaves after its day, nor without the address
-  update app.notification_outbox set status = 'suppressed', last_error = case when v_blocked = 'address' then 'no mailing address' else 'the holiday was over' end
-   where template = 'holiday_greeting' and status = 'queued'
-     and (v_blocked = 'address' or (created_at at time zone 'America/Toronto')::date < (now() at time zone 'America/Toronto')::date);
+  -- a greeting still waiting never leaves without the address (greeting_open, above, drops one held past its day)
+  update app.notification_outbox set status = 'suppressed', last_error = 'no mailing address'
+   where v_blocked = 'address' and template = 'holiday_greeting' and status = 'queued';
   if v_blocked is not null then return null; end if;
   return greatest(app.setting_int('email.ses_daily_cap', 200) / 2 - (select count(*) from app.notification_outbox
     where status = 'queued' or (status = 'sent' and sent_at >= date_trunc('day', now()))), 0)::integer;

@@ -59,6 +59,10 @@ select test.eq('a colleague sees what they can open', pg_temp.titles(:'sal2', 't
 select test.eq('Tasks shows the same as Today', pg_temp.titles(:'sal2', 'tasks', 'open'), 'clo lead pool|clo page');
 select test.eq('an Admin sees every one', pg_temp.titles(:'adm', 'todos', 'rows'), 'clo lead mine|clo lead pool|clo page|clo proposal');
 
+-- a lead let go is free at once
+select app.door(:'sal', 'aal2', 'staff_do', n, '{"id":"00000000-0000-4000-8000-0000000c1001"}') from unnest(array['lead_claim', 'lead_hold', 'lead_release']) with ordinality u(n, i) order by i \g /dev/null
+select test.eq('a released lead can be claimed at once', app.door(:'sal2', 'aal2', 'staff_do', 'lead_claim', '{"id":"00000000-0000-4000-8000-0000000c1001"}') ->> 'ok', 'true');
+
 -- one number for one thing
 select test.eq('New leads counts the list behind it', (app.door(:'sal2', 'aal2', 'staff_read', 'today', '{}') ->> 'new_leads')::int, jsonb_array_length(app.door(:'sal2', 'aal2', 'staff_read', 'leads', '{"status":"new","limit":200}') -> 'rows'));
 select test.eq('Live on Projects opens every project it counts', jsonb_array_length(app.door(:'adm', 'aal2', 'staff_read', 'projects', '{"status":"live","limit":200}') -> 'rows'), (app.door(:'adm', 'aal2', 'staff_read', 'live', '{}') ->> 'projects_live')::int);

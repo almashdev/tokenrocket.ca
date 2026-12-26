@@ -6,6 +6,7 @@ Found on a local copy with made-up people, by pressing every action of every sta
 - **A lost lead kept its proposal.** The client could get a reminder and sign it. The proposal closes with the enquiry, without an email. Its link offers "Ask for a fresh proposal".
 - **Buttons that never worked.** Finance, Delivery and a salesperson whose colleague holds the enquiry: every action on its proposal, and its status (the server let a colleague change the status; it refuses now). Finance: Add partner. Sales: the status of a lead they do not hold. Everyone: a price for a change on a closed project, Mark delivered with open milestones, Close with an open invoice. Each is gone, or a line says what has to happen first.
 - **To dos of a colleague's lead.** Sales saw them with a link that answered "not found". `app.todo_shown` is one rule for Today, Tasks, Live now and the widgets.
+- **A released lead stayed held.** "Hold 10 minutes" then "Release" left the lead closed to everybody until the time was over. Releasing frees it at once.
 - **Two numbers for one thing.** New leads counted leads the list leaves out. Booked and Live on Projects counted two stages and opened one.
 - **The hub** reads when a customer last ordered (`last_order_at`, hub 0044). The other new fields are about texts, which TokenRocket does not send.
 - **Next.js 16.5.3**: a tab could lose its title after a very quick tap.

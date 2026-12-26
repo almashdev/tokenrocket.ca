@@ -82,6 +82,10 @@ select pg_temp.patch_fn('app.refund_sent(jsonb)'::regprocedure, 'That is not a %
 select pg_temp.patch_fn('app.invoice_record_payment(jsonb)'::regprocedure, 'That is not a % transaction hash.', 'That is not a transaction hash of %.');
 
 -- 6. The hub reads when a customer last ordered (hub 0044): a number that moved belongs to the customer who has it newest.
+-- "I am with this lead: hold 10 minutes", then released: nobody could claim it for the rest of the time, the holder neither, and the
+-- refusal spoke of a call (there is no phone line here).
+select pg_temp.patch_fn('app.lead_release(jsonb)'::regprocedure, 'claimed_at = null,', 'claimed_at = null, hold_until = null,');
+select pg_temp.patch_fn('app.lead_claim(jsonb)'::regprocedure, 'A colleague is on a call with this lead.', 'A colleague is with this lead.');
 select pg_temp.patch_fn('app.int_customer_changes(integer,integer,timestamptz)'::regprocedure, $o$'updated_at', l.updated_at,$o$, $n$'updated_at', l.updated_at, 'last_order_at', (select max(e.created_at) from app.enquiry e where e.lead_id = l.id),$n$);
 select pg_temp.patch_fn('app.lead_merge(jsonb)'::regprocedure, $o$  update app.lead_note set lead_id = v_into where lead_id = v_from;$o$, $n$  update app.lead set updated_at = now() where id = v_into;
   update app.lead_note set lead_id = v_into where lead_id = v_from;$n$);

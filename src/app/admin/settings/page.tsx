@@ -17,7 +17,7 @@ export default async function Settings({ searchParams }: { searchParams: Asked }
   const me = await requireStaff(true)
   const [r, emails, sp] = await Promise.all([door<{ rows: SettingRow[] }>("admin_read", "settings"), rpc<EmailRule[]>("admin_email_rules_read", { p_by: me.id }), searchParams])
   const sections = sectionsOf(r.rows), all = [...sections, MY_EMAILS]
-  const q = (sp.q ?? "").trim().slice(0, 60), open = q ? undefined : all.find((s) => s.id === sp.section), found = findSettings(sections, q)
+  const q = String(sp.q ?? "").trim().slice(0, 60), open = q ? undefined : all.find((s) => s.id === sp.section), found = findSettings(sections, q)
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Settings{open ? `: ${open.title}` : ""}</h1>
     <FindIn action="/admin/settings" q={q} label="Find a setting" />

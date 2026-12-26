@@ -1,5 +1,6 @@
 // Pure logic for the public site screens (REQ-094): no React Native import, so node --test runs it.
 import type { Block, Field } from '@almash/kit/native-app/view';
+import type { ChatUi } from '@almash/kit/chat/use-chat-ui';
 
 /** The home document is a run of sections; each starts with a `badges` block (its tag). Section 0 is the hero, the last holds the form. */
 export function splitSections(blocks: Block[]): { sections: Block[][]; form: Extract<Block, { t: 'form' }> | null } {
@@ -72,8 +73,8 @@ export function stillNeeded(fields: Field[], v: Record<string, unknown>): string
 }
 
 // ---- live chat (the website's widget, same calls) ---------------------------------------------------------------------------
-export type Msg = { id: number; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; staff?: string | null };
-export type Poll = { ok: boolean; error?: string; status?: string; staff_typing?: boolean; has_contact?: boolean; agent?: string | null; token?: string; messages?: Msg[] };
+export type Msg = { id: number; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; staff?: string | null; ui?: ChatUi | null };
+export type Poll = { ok: boolean; error?: string; status?: string; staff_typing?: boolean; has_contact?: boolean; agent?: string | null; token?: string; messages?: Msg[]; choices?: string[]; greeting?: string | null; liked?: string[]; passed?: string[] };
 export interface ChatState { token: string | null; msgs: Msg[]; last: number; status: string; agent: string | null; typing: boolean; hasContact: boolean }
 export const chatStart: ChatState = { token: null, msgs: [], last: 0, status: 'ai', agent: null, typing: false, hasContact: false };
 /** Folds one answer into the chat: new messages only, a lost conversation (not_found) starts over. */

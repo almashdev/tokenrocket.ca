@@ -1,0 +1,81 @@
+-- 0125: an agent always answers and never promises money (REQ-050). The kit's own test covers the rules; here: the fixed text really
+-- goes out through this site's own tools, for each kind of wait and with nothing opened, and a person's answer closes the To do.
+select test.suite('agents always answer');
+select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role));
+insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers)
+  select distinct r.staff_id, ps.section_id, 1, 1, 10000, true, '[]'::jsonb from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+select app._agent_switch(role, true) from app.agent_role;
+update app.agent_role set max_per_day = 500, max_per_hour = 120 where true;
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(p_role) || md5(p_role), p_op, p_args) $$;
+create function pg_temp.start(p_role text, p_ref text) returns uuid language plpgsql as $$
+declare v uuid; begin
+  update app.agent_setting set swept_at = null; perform pg_temp.op(p_role, 'sweep');
+  update app.agent_item set status = 'running', claimed_at = now() where role = p_role and split_part(source_ref, '@', 1) = p_ref and status = 'queued' returning id into v;
+  if v is null then raise exception 'no work for %', p_ref; end if;
+  return v; end $$;
+create function pg_temp.end_it(p_role text, p_item uuid, p_result text default 'hand_back') returns text language plpgsql as $$
+declare v jsonb := pg_temp.op(p_role, 'finish', jsonb_build_object('id', p_item, 'result', p_result, 'summary', 'Checked.')); begin
+  return (select v ->> 'status' || ' ' || (outcome like '%They were told%') from app.agent_item where id = p_item); end $$;
+create function pg_temp.todo(p_ref text) returns bigint language sql as $$ select count(*) from app.todo where source like 'agent\_handback:%' and right(source, length(p_ref)) = p_ref and done_at is null $$;
+insert into app.staff (id, email, name, role) values (test.id('aa:adm'), 'aa-admin@example.test', 'Ada Admin', 'admin'), (test.id('aa:sal'), 'aa-sales@example.test', 'Sal Sales', 'sales');
+insert into app.lead (id, form, name, email, country, project_name, message, created_at) values (test.id('aa:lead'), 'contact', 'Quin Question', 'quin@aa-visitor.example.test', 'US', 'Quin AA', 'Can you run our community?', now() - interval '1 hour'),
+  (test.id('aa:old'), 'contact', 'Cleo Client', 'cleo@aa-visitor.example.test', 'US', 'Comet AA', 'hello', now() - interval '20 days');
+update app.lead set status = 'won' where id = test.id('aa:old');
+insert into app.enquiry (id, number, lead_id, project_name, token_hash) values (test.id('aa:enq'), 'TR-98AA', test.id('aa:old'), 'Comet AA', encode(sha256('aa-1'::bytea), 'hex'));
+insert into app.client (id, email, name, lead_id) values (test.id('aa:client'), 'cleo@aa-visitor.example.test', 'Cleo Client', test.id('aa:old'));
+insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status, subtotal_cents, total_cents) values (test.id('aa:prop'), test.id('aa:enq'), test.id('aa:client'), 50, 'accepted', 100000, 100000);
+insert into app.project (id, number, proposal_id, enquiry_id, client_id, sales_id, project_name, currency, status, created_at) values (test.id('aa:pj'), 'TR-98AA', test.id('aa:prop'), test.id('aa:enq'), test.id('aa:client'), test.id('aa:sal'), 'Comet AA', 'usd', 'live', now() - interval '10 days');
+insert into app.project_message (project_id, author, body, at) values (test.id('aa:pj'), 'client', 'Where are we with the plan?', now() - interval '25 minutes');
+insert into app.chat_conversation (id, token, status, name, email, visitor_seen_at) values (test.id('aa:chat'), 'aa-chat-token-000000000000000000', 'waiting', 'Vi Visitor', 'vi@aa-visitor.example.test', now() - interval '15 minutes');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('aa:chat'), 'visitor', 'Do you run ambassador programs?', now() - interval '25 minutes');
+insert into app.reply_event (channel, ref, received_at) select k, r, now() - interval '25 minutes' from (values ('chat', test.id('aa:chat')::text), ('project', test.id('aa:pj')::text)) v(k, r) where not exists (select 1 from app.reply_event e where e.ref = v.r and e.replied_at is null);
+update app.reply_event set received_at = now() - interval '25 minutes' where ref in (test.id('aa:chat')::text, test.id('aa:pj')::text);
+create function pg_temp.all_todos() returns text language sql as $$ select string_agg(pg_temp.todo(k || test.id('aa:' || n))::text, '' order by o) from (values (1, 'chat:', 'chat'), (2, 'lead:', 'lead'), (3, 'project:', 'pj')) v(o, k, n) $$;
+
+select test.eq('each kind of wait gets the fixed text, with no record opened', (select string_agg(n || ' ' || pg_temp.end_it(r, pg_temp.start(r, k || test.id('aa:' || n))), ', ' order by o) from (values
+  (1, 'sales', 'chat:', 'chat'), (2, 'sales', 'lead:', 'lead'), (3, 'delivery', 'project:', 'pj')) v(o, r, k, n)), 'chat handed_back true, lead handed_back true, pj handed_back true');
+select test.eq('the visitor reads it in the chat, the client in the project', (select count(*) from app.chat_message where conversation_id = test.id('aa:chat') and sender = 'staff' and body = app._agent_hold_text())
+  + (select count(*) from app.project_message where project_id = test.id('aa:pj') and author = 'staff' and body = app._agent_hold_text()), 2::bigint);
+select test.ok('the lead gets it by email and stays new, so a person answers first', exists (select 1 from app.email_job where to_address = 'quin@aa-visitor.example.test' and data ->> 'message' = app._agent_hold_text())
+  and (select status = 'new' and first_reply_at is null and owner_id is null from app.lead where id = test.id('aa:lead')));
+select test.eq('each has one To do', pg_temp.all_todos(), '111');
+-- an Admin writes the decision: the agent tells them, although the fixed text went out before (tried and taken back, so the To dos below stay)
+create function pg_temp.decided(p_role text, p_ref text, p_reads jsonb, p_tool text, p_args jsonb) returns text language plpgsql as $$
+declare v uuid; r jsonb; x record; k jsonb := p_args || '{"body": "Yes, we can do that. Everything you need is on our website."}'; begin
+  select id into v from app.agent_item where split_part(source_ref, '@', 1) = p_ref order by created_at desc limit 1;
+  perform app.agent_desk_do(test.id('aa:adm'), 'answer', jsonb_build_object('id', v, 'note', 'Say yes, we can do that.'));
+  update app.agent_item set status = 'running', claimed_at = now() where split_part(source_ref, '@', 1) = p_ref and status = 'queued' returning id into v;
+  for x in select e ->> 'tool' as tool, e -> 'args' as args, coalesce((e ->> 'yes')::boolean, false) as yes from jsonb_array_elements(p_reads) e loop
+    r := pg_temp.op(p_role, 'call', jsonb_build_object('id', v, 'tool', x.tool, 'args', x.args));
+    if x.yes then r := pg_temp.op(p_role, 'call', jsonb_build_object('id', v, 'tool', x.tool, 'args', x.args, 'confirm', true)); end if;
+  end loop;
+  perform pg_temp.op(p_role, 'call', jsonb_build_object('id', v, 'tool', p_tool, 'args', k));
+  r := pg_temp.op(p_role, 'call', jsonb_build_object('id', v, 'tool', p_tool, 'args', k, 'confirm', true));
+  raise exception using errcode = 'ZZ001', message = coalesce(r ->> 'message', case when r ? 'result' then 'sent' else r::text end);
+exception when sqlstate 'ZZ001' then return sqlerrm; end $$;
+create function pg_temp.r(p_tool text, p_key text, p_id uuid) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('tool', p_tool, 'args', jsonb_build_object(p_key, p_id))) $$;
+create function pg_temp.say(p_item uuid, p_text text, p_yes boolean default false) returns jsonb language sql as $$ select pg_temp.op('sales', 'call', jsonb_build_object('id', p_item, 'tool', 'chat_reply', 'args', jsonb_build_object('id', test.id('aa:chat'), 'body', p_text), 'confirm', p_yes)) $$;
+select test.eq('the decision reaches them: chat', pg_temp.decided('sales', 'chat:' || test.id('aa:chat'), pg_temp.r('chat', 'id', test.id('aa:chat')) || '[{"tool": "prices", "args": {}}]', 'chat_reply', jsonb_build_object('id', test.id('aa:chat'))), 'sent');
+select test.eq('the decision reaches them: lead', pg_temp.decided('sales', 'lead:' || test.id('aa:lead'), pg_temp.r('lead', 'id', test.id('aa:lead')) || '[{"tool": "prices", "args": {}}]' || jsonb_build_array(jsonb_build_object('tool', 'lead_claim', 'args', jsonb_build_object('id', test.id('aa:lead')), 'yes', true)), 'lead_email', jsonb_build_object('id', test.id('aa:lead'))), 'sent');
+select test.eq('the decision reaches them: project', pg_temp.decided('delivery', 'project:' || test.id('aa:pj'), pg_temp.r('project', 'id', test.id('aa:pj')), 'project_message', jsonb_build_object('project_id', test.id('aa:pj'))), 'sent');
+insert into app.chat_message (conversation_id, sender, staff_id, body, at) values (test.id('aa:chat'), 'staff', test.id('aa:sal'), 'Yes, we do.', now() + interval '1 second');
+insert into app.project_message (project_id, author, staff_id, body, at) values (test.id('aa:pj'), 'staff', test.id('aa:sal'), 'It is on its way.', now() + interval '1 second');
+select app._agent_handbacks_tick(now() + interval '2 seconds');
+select test.eq('a person''s answer closes the To do, the lead stays open', pg_temp.all_todos(), '010');
+update app.lead set status = 'contacted', first_reply_at = now() + interval '1 second', last_contact_at = now() + interval '1 second' where id = test.id('aa:lead');
+select app._agent_handbacks_tick(now() + interval '2 seconds');
+select test.eq('until a person answers it', pg_temp.all_todos(), '000');
+-- a promise is refused, an answer goes out
+update app.chat_message set at = now() - interval '40 minutes' where conversation_id = test.id('aa:chat');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('aa:chat'), 'visitor', 'And a launch plan?', now() - interval '10 minutes');
+update app.chat_conversation set assigned_to = null, status = 'waiting' where id = test.id('aa:chat');
+delete from app.reply_event where ref = test.id('aa:chat')::text;
+insert into app.reply_event (channel, ref, received_at) values ('chat', test.id('aa:chat')::text, now() - interval '10 minutes');
+select pg_temp.start('sales', 'chat:' || test.id('aa:chat')) as i \gset
+select pg_temp.op('sales', 'call', jsonb_build_object('id', :'i'::uuid, 'tool', 'chat', 'args', jsonb_build_object('id', test.id('aa:chat')))), pg_temp.op('sales', 'call', jsonb_build_object('id', :'i'::uuid, 'tool', 'prices', 'args', '{}'::jsonb));
+select test.ok('money is never promised', pg_temp.say(:'i', 'We will refund your payment today.') ->> 'message' ~ 'Only a person gives money');
+select test.ok('nobody is told to wait with paying', pg_temp.say(:'i', 'Please hold off on paying for now.') ->> 'message' like 'Never tell anybody to wait%');
+select test.ok('a plain answer goes out', pg_temp.say(:'i', 'Yes, we do that. Everything you need is on our website.') ? 'preview');
+select pg_temp.say(:'i', 'Yes, we do that. Everything you need is on our website.', true);
+select test.eq('an answer ends it', pg_temp.end_it('sales', :'i', 'done'), 'done false');
+select test.ok('nothing here is open to a browser', not has_table_privilege('authenticated', 'app.agent_hold_mail', 'select') and not has_function_privilege('anon', 'app._agent_hold(app.agent_item)', 'execute'));

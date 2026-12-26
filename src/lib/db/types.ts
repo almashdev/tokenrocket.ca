@@ -218,6 +218,7 @@ export interface RpcFunctions {
   site_error_log: ['p'];
   site_errors_read: ['p'];
   site_public: [];
+  site_words_error: ['p_body'];
   social_plan_sweep: [];
   sso_jti_remember: ['p_jti', 'p_expires'];
   staff_digests: [];

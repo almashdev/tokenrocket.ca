@@ -1,8 +1,9 @@
 import 'server-only';
-import { knownAnswer, rulesAgent, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { codeThenAi, siteAnswer, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { rpc } from '@/lib/db/repo';
 import { site } from '@/lib/site';
 import { tokenRocketChat } from '@/features/chat/brand';
+import { siteAi } from './site-ai';
 import { door } from './staff-session';
 
 type J = Record<string, unknown>;
@@ -20,16 +21,16 @@ export const chatDb: ChatDb = {
   taste: (token, p) => rpc<J>('chat_taste_set', { p_token: token, p })
 };
 
-/** The assistant: plain code (kit rulesAgent, REQ-086), no model. What it cannot answer goes to a person. */
+/** The assistant: plain code (kit rulesAgent, REQ-086), then the website's AI (REQ-142). What neither can answer goes to an agent or a person. */
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
   choices: () => ['What services do you have?', 'What stage do you work with?', 'How do I start?'],
   greeting: () => 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.',
   // while the chat waits for a person, a question the site already answers in words is answered at once
-  async known(st, text) { return knownAnswer(tokenRocketChat(await site()), { history: st.history, text }); },
+  async known(st, text) { return siteAnswer(tokenRocketChat(await site()), siteAi(), { text, history: st.history, waits: true }); },
   async answer(st, text) {
     const s = await site();
-    return rulesAgent(tokenRocketChat(s), { ...st, text });
+    return codeThenAi(tokenRocketChat(s), siteAi(), { ...st, text });
   }
 };
 

@@ -317,6 +317,7 @@ try {
   // SEO audit, as the CI step runs it
   // the audit reads whole files, so it gets the site's own pages and the first coin file; sitemap-check above draws from the other 97,000
   const fetcher = async (p: string) => { const r = await get(p), body = await r.text(); let n = 0; return { status: r.status, headers: r.headers, body: p === '/sitemap.xml' ? body.replace(/<sitemap>[\s\S]*?<\/sitemap>\s*/g, (x) => (n++ < 3 ? x : '')) : body }; };
+  await get('/api/tick?job=notes', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } }); // published first, so the notes are audited every time
   const audit = await runAudit({ base: BASE, fetcher, extraPaths: ['/'], noindexPaths: ['/sign-in', '/staff'], siteTypes: ['Organization', 'WebSite'], mustDisallow: ['/staff', '/api/', '/internal/'], rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.sitemapUrls >= 18, `${audit.sitemapUrls} urls`);

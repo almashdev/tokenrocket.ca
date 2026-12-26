@@ -37,6 +37,14 @@ select test.eq('and read them back', app.door(:'sal', 'aal2', 'staff_read', 'not
 insert into app.notification_outbox (to_address, subject, html, body_text, category, status, last_error) values ('fail@example.test', 's', 'h', 't', 'transactional', 'failed', 'boom');
 select test.eq('a failed email becomes one to-do', (app.comms_sweep() ->> 'failed_todos')::int, 1);
 select test.eq('and only once', (select count(*) from app.todo where kind = 'email' and done_at is null), 1::bigint);
+update app.todo set done_at = now() where kind = 'email' and done_at is null;
+select test.eq('a to-do an Admin closed stays closed', (app.comms_sweep() ->> 'failed_todos')::int, 0);
+insert into app.notification_outbox (to_address, subject, html, body_text, category, status, last_error) select 'staff' || n || '@example.test', 's', 'h', 't', case when n < 3 then 'staff' else 'transactional' end, 'failed', 'SES 400 MessageRejected: Email address is not verified.' from generate_series(1, 4) n;
+select app.comms_sweep();
+select test.eq('one cause is one to-do, however many emails', (select string_agg(subject, ',') from app.todo where kind = 'email' and done_at is null), 'email_failed:all');
+insert into app.notification_outbox (to_address, subject, html, body_text, category, status, sent_at) values ('ok@example.test', 's', 'h', 't', 'transactional', 'sent', now() + interval '1 second');
+select app.comms_sweep();
+select test.eq('it closes when emails go out again', (select count(*) from app.todo where kind = 'email' and done_at is null), 0::bigint);
 insert into app.email_job (code, to_address, category, data, send_after) values ('milestone_done', 'old@example.test', 'transactional', '{}', now() - interval '7 hours'), ('payment_receipt', 'old2@example.test', 'transactional', '{}', now() - interval '7 hours');
 select app.comms_sweep();
 select test.eq('a stale reminder is dropped', (select status from app.email_job where to_address = 'old@example.test'), 'skipped');

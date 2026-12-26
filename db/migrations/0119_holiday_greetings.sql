@@ -1,6 +1,6 @@
 -- A greeting on every holiday, by email, to clients who agreed to marketing email (REQ-045, almash REQ-132, kit 0.85.0).
 -- Words only: TokenRocket has no discount code that works at checkout and no points. It ships switched off
--- (app.greeting_settings.enabled = false); an Admin switches it on. docs/changes/0110_holiday_greetings.md.
+-- (app.greeting_settings.enabled = false); an Admin switches it on. docs/changes/0119_holiday_greetings.md.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -8,9 +8,6 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- Every email leaves through Amazon SES (kit 0.3.0). The rule of 0015 refused to write down that a marketing email was sent by SES,
--- so its row stayed in the queue and the same email would have gone again every five minutes.
-alter table app.notification_outbox drop constraint if exists notification_outbox_marketing_not_ses;
 
 -- ---------------------------------------------------------------- this business's three functions
 -- Clients with an open account. Not greeted: staff, a client whose invoice is due, one who waits for a refund, one who asked to close.
@@ -355,5 +352,9 @@ revoke all on function app.greeting_may(text), app.greeting_list(), app.greeting
   app.greeting_points(text, integer, text, text), app.greeting_gift(text, integer, text, text), app.greeting_blocked(), app.admin_greetings(jsonb), app.admin_greeting_save(jsonb) from public, anon, authenticated, service_role;
 revoke all on function app.greeting_room() from public, anon, authenticated;
 grant execute on function app.greeting_room() to service_role;
+
+-- Every email leaves through Amazon SES (kit 0.3.0). The rule of 0015 refused to write down that a marketing email was sent by SES,
+-- so its row stayed in the queue and the same email would have gone again every five minutes.
+alter table app.notification_outbox drop constraint if exists notification_outbox_marketing_not_ses;
 
 update app.schema_marker set version = 119, applied_at = now();

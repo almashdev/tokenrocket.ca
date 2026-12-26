@@ -1,5 +1,18 @@
 [
   {
+    "id": "r2-9",
+    "title": "Release 2.9: clear amounts and proposals that can change",
+    "date": "2026-12-25",
+    "summary": "Clients see every open amount in one list, and a proposal can change without starting again.",
+    "points": [
+      "A client's account shows every open amount in one list, each with its own pay button, on the website and in the phone app.",
+      "A proposal that is with a client can be changed on the same link. An old version can no longer be signed by mistake.",
+      "When a project gets smaller, what the client paid too much is prepared as a refund that a person approves.",
+      "A payment amount that ran out is renewed in one press.",
+      "A closed proposal has a button that asks for a fresh one."
+    ]
+  },
+  {
     "id": "r2-8",
     "title": "Release 2.8: a proposal nobody signed is chased",
     "date": "2026-12-25",
@@ -8,7 +21,7 @@
       "The client gets a reminder with the day, and one more on the day.",
       "Sales get a To do and an alert that comes back until somebody takes it or the client signs.",
       "The client's proposal page, the staff page and the app say the day.",
-      "Staff find, filter and sort every list, with the order remembered for each person, and Today counts the late projects (0114)."
+      "Staff find, filter and sort every list, with the order remembered for each person, and Today counts the late projects (0110)."
     ]
   },
   {

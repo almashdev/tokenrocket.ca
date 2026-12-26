@@ -1,7 +1,10 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Progress, STATUS, Said } from "@/features/account/ui"
-import { PayButton } from "@/features/pay/PayButton"
+import { StillToPay } from "@/features/pay/StillToPay"
+import { BACK, extraLine, moneyRows, type Money, type Owed } from "@/features/pay/owed"
+import { changePrice } from "@/features/proposal/words"
+import { invoiceLine } from "@/features/account/words"
 import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
 import { requireClient } from "@/server/client-session"
@@ -16,6 +19,7 @@ interface P {
   messages: Array<{ author: string; from: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null
+  owed: Owed[]; money: Money
 }
 const MS: Record<string, string> = { open: "Planned", review: "Waiting for your approval", done: "Done" }
 
@@ -33,6 +37,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <h1 className={H1}>{p.project_name}</h1>
     <p className="font-mono text-white/80">{p.number} · {STATUS[p.status] ?? p.status}{p.lead ? ` · Your lead: ${p.lead}` : ""}{p.starts_on ? ` · Started ${longDate(p.starts_on)}` : ""}</p>
     <Said q={q} />
+    <StillToPay owed={p.owed} />
     {p.proposal.token && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">Next: <Link href={`/proposal/${p.proposal.token}`} className="underline">sign the statement of work and pay the deposit</Link>.</p>}
 
     {p.case_study?.status === "sent" && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-sm text-amber-100">We wrote a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline">Read it and answer</Link>. Nothing is published without your approval.</p>}
@@ -59,10 +64,13 @@ export default async function ClientProject({ params, searchParams }: { params: 
         </li>))}</ol> : <p className="font-mono text-sm text-white/60">Your lead adds the milestones and their dates here.</p>}
     </section>
 
-    <section className={BOX} aria-labelledby="inv"><h2 id="inv" className={H2}>Invoices</h2>
+    <section className={BOX} aria-labelledby="inv"><h2 id="inv" className={H2}>The money</h2>
+      <dl className="divide-y divide-white/10 font-mono text-sm" data-testid="money">{moneyRows(p.money, p.owed, p.currency).map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="text-white/70">{k}</dt><dd className="text-white text-right whitespace-nowrap">{v}</dd></div>)}</dl>
+      {p.money.back_cents > 0 && <p className="font-mono text-sm text-white/70">{BACK}</p>}
+      {p.money.extras.map((x, i) => <p key={i} className="font-mono text-sm text-white/70">{extraLine(x)}</p>)}
+      <h3 className="pt-2 font-sans font-bold text-white">Invoices</h3>
       {p.invoices.length ? <ul className="space-y-3">{p.invoices.map((i) => (
-        <li key={i.id} className="space-y-2 font-mono text-sm"><p className="text-white">{i.number} {i.label}: {money(i.total_cents, p.currency)} · {i.status === "paid" ? "Paid" : `Due ${longDate(i.due_on)}`} · <a href={`/account/invoices/${i.id}`} className="underline text-red-400">PDF</a></p>
-          {i.status === "open" && !(i.kind === "deposit" && p.proposal.token) && <PayButton invoiceId={i.id} label={`Pay ${money(i.total_cents - i.paid_cents, p.currency)}`} />}</li>))}</ul>
+        <li key={i.id} className="space-y-2 font-mono text-sm"><p className="text-white">{i.number} {i.label}: {money(i.total_cents, p.currency)} · {invoiceLine(i, p.status, p.currency)} · <a href={`/account/invoices/${i.id}`} className="underline text-red-400">PDF</a></p></li>))}</ul>
         : <p className="font-mono text-sm text-white/60">No invoices yet.</p>}
     </section>
 
@@ -74,9 +82,9 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <section className={BOX} aria-labelledby="chg"><h2 id="chg" className={H2}>Changes to the scope</h2>
       {p.changes.map((s) => (<div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
         <p className="text-white whitespace-pre-line">{s.body}</p>
-        <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${s.amount_cents ? `${money(s.amount_cents, p.currency)} before tax` : "no charge"}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.` : s.status === "accepted" ? "Accepted." : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
+        <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${changePrice(s.amount_cents, p.currency)}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.` : s.status === "accepted" ? `Accepted: ${changePrice(s.amount_cents, p.currency)}.` : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
         {s.answer && <p className="text-white/80">{s.answer}</p>}
-        {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true" }}><button data-bm="primary" className={BTN}>Accept the change</button></Act>
+        {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true", amount_cents: String(s.amount_cents ?? 0) }}><button data-bm="primary" className={BTN}>Accept the change</button></Act>
           <Act kind="change_answer" back={back} fields={{ id: s.id, accept: "false" }}><button data-bm="ghost" className={BTN_QUIET}>Decline</button></Act></div>}
       </div>))}
       {open && <Act kind="change" back={back} fields={{ project_id: p.id }} className="space-y-2">
@@ -96,7 +104,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <section className={BOX} aria-labelledby="scope"><h2 id="scope" className={H2}>What we agreed</h2>
       {p.proposal.summary && <p className="font-mono text-sm text-white/80 whitespace-pre-line">{p.proposal.summary}</p>}
       <ul className="space-y-1 font-mono text-sm text-white/80">{p.proposal.lines.map((l, i) => <li key={i}>{l.name}{l.qty > 1 ? ` x ${l.qty}` : ""}: {money(l.amount_cents, p.currency)}</li>)}</ul>
-      <p className="font-mono text-sm text-white">Total {money(p.proposal.total_cents, p.currency)}{p.proposal.tax_cents > 0 ? " with HST" : ""}</p>
+      <p className="font-mono text-sm text-white">Total when you accepted: {money(p.proposal.total_cents, p.currency)}{p.proposal.tax_cents > 0 ? " with HST" : ""}</p>
     </section>
   </>)
 }

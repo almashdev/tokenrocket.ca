@@ -164,6 +164,7 @@ export interface RpcFunctions {
   pdf_job_done: ['p_id', 'p_document'];
   pdf_job_failed: ['p_id', 'p_error'];
   proposal_accept: ['p_token_sha256', 'p'];
+  proposal_ask_again: ['p_token_sha256', 'p_rate_key'];
   proposal_view: ['p_token_sha256'];
   push_done: ['p'];
   push_due: ['p_limit'];

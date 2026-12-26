@@ -3,7 +3,7 @@ import { ClientGuide } from "@/features/guide-me/Help"
 import { Act, BOX, BTN, H1, H2, Progress, STATUS, Said, UPDATE } from "@/features/account/ui"
 import type { Home } from "@/server/mobile-views/account-build"
 import { WAITING_WORDS, waitingUrl } from "@/features/account/words"
-import { PayButton } from "@/features/pay/PayButton"
+import { StillToPay } from "@/features/pay/StillToPay"
 import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
 import { requireClient } from "@/server/client-session"
@@ -21,23 +21,19 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
     </section>
   </>)
   const h = await rpc<Home>("client_home", { p_client: c.id })
-  // the deposit of a project that is not signed yet is paid from its proposal page, after signing
   const waiting = h.projects.flatMap((p) => p.waiting.map((w) => ({ p, w })))
-  const unsigned = new Set(waiting.filter((x) => x.w.kind === "sign").map((x) => x.p.id))
-  const open = h.invoices.filter((i) => i.status === "open" && !unsigned.has(i.project_id))
-  const todo = h.proposals.length + waiting.length + open.length
+  const owed = h.owed ?? [], todo = h.proposals.length + waiting.length
   return (<>
     <h1 className={H1}>Hello {c.name.split(/\s+/)[0]}</h1>
     <Said q={q} />
+    <StillToPay owed={owed} named={h.projects.length > 1} />
     {todo > 0 ? <section className={`${BOX} border-red-600/40`} aria-labelledby="needs" data-testid="needs-you"><h2 id="needs" className={H2}>Waiting for you</h2>
       <ul className="space-y-4 font-mono text-sm">
         {h.proposals.map((p) => <li key={p.number} className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-white">{p.number} {p.project_name}: {money(p.total_cents, p.currency)}, open until {longDate(p.expires_at)}</span>
           <Link href={`/proposal/${p.token}`} className="inline-flex items-center min-h-11 underline text-red-400" data-guide="client-proposal-open">Open the proposal</Link></li>)}
         {waiting.map(({ p, w }, i) => <li key={i}><Link href={waitingUrl(w, p.id)} className="inline-flex items-center min-h-11 underline text-red-400">{WAITING_WORDS[w.kind] ?? "Answer"}: {w.title}</Link>{h.projects.length > 1 && <span className="text-white/60"> · {p.project_name}</span>}</li>)}
-        {open.map((i) => <li key={i.id} className="space-y-2"><p className="text-white">{i.number} {i.label}: {money(i.total_cents - i.paid_cents, i.currency)}, due {longDate(i.due_on)}{i.overdue && <span className="text-red-300"> (overdue)</span>}</p>
-          <PayButton invoiceId={i.id} label={`Pay ${money(i.total_cents - i.paid_cents, i.currency)}`} /></li>)}
       </ul></section>
-      : h.projects.length > 0 && <p role="status" className="font-mono text-sm text-emerald-200">Nothing waits for you today.</p>}
+      : h.projects.length > 0 && owed.length === 0 && <p role="status" className="font-mono text-sm text-emerald-200">Nothing waits for you today.</p>}
     <section className={BOX} aria-labelledby="projects"><h2 id="projects" className={H2}>Your projects</h2>
       {h.projects.length ? <ul className="grid gap-3 sm:grid-cols-2">{h.projects.map((p) => (
         <li key={p.id} className="rounded-lg border border-white/10 p-4 space-y-2 font-mono text-sm min-w-0">

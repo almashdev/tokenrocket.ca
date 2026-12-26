@@ -13,11 +13,14 @@ const back = (path: string, r: { ok: boolean; message?: string }) => redirect(`$
 const said = (e: unknown) => (e instanceof DbError ? e.message : "That did not work. Try again in a moment.")
 
 /** The proposal editor posts rows: line_item_N, line_name_N, line_amount_N, line_qty_N, line_detail_N; ms_title_N, ms_week_N. */
-export async function saveProposal(f: FormData): Promise<void> {
+export async function saveProposal(f: FormData): Promise<void> { return write(f, "proposal_save", {}) }
+/** A proposal that is with the client: the same rows, saved as its next version on the same link. The email is on unless switched off. */
+export async function updateProposal(f: FormData): Promise<void> { return write(f, "proposal_update", { message: String(f.get("message") ?? ""), tell: f.get("tell") === "on" }) }
+async function write(f: FormData, name: "proposal_save" | "proposal_update", more: Record<string, unknown>): Promise<void> {
   const enquiry = String(f.get("enquiry_id") ?? "")
   const path = `/staff/proposals/${/^[0-9a-f-]{36}$/.test(enquiry) ? enquiry : ""}`
   const lines: Array<Record<string, string>> = [], milestones: Array<Record<string, string>> = []
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 40; i++) {
     const item = String(f.get(`line_item_${i}`) ?? ""), name = String(f.get(`line_name_${i}`) ?? "").trim(), amount = String(f.get(`line_amount_${i}`) ?? "").trim()
     if (item || name || amount) lines.push({ item_id: item, name, amount, qty: String(f.get(`line_qty_${i}`) ?? "1"), detail: String(f.get(`line_detail_${i}`) ?? "") })
     const t = String(f.get(`ms_title_${i}`) ?? "").trim()
@@ -25,8 +28,9 @@ export async function saveProposal(f: FormData): Promise<void> {
   }
   let r: { ok: boolean; message?: string } = { ok: true }
   try {
-    await door("staff_do", "proposal_save", { enquiry_id: enquiry, summary: String(f.get("summary") ?? ""), weeks: String(f.get("weeks") ?? ""), deposit_pct: String(f.get("deposit_pct") ?? ""),
+    await door("staff_do", name, { ...more, enquiry_id: enquiry, summary: String(f.get("summary") ?? ""), weeks: String(f.get("weeks") ?? ""), deposit_pct: String(f.get("deposit_pct") ?? ""),
       canadian: f.get("canadian") === "on", currency: String(f.get("currency") ?? ""), lines, milestones })
+    if (more.tell) await kickEmail()
   } catch (e) { r = { ok: false, message: said(e) } }
   revalidatePath(path)
   back(path, r)

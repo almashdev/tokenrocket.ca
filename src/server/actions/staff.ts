@@ -27,11 +27,12 @@ export async function act(form: FormData): Promise<void> {
     else if (key.endsWith(":percent")) params[key.slice(0, -8)] = Math.round(Number(v) * 100)
     else params[key] = typeof params[key] === "string" ? `${params[key] as string},${v}` : v   // a group of tick boxes arrives as one comma list
   }
+  if (params.tell === "false,true") params.tell = "true"   // the "Tell the client by email" switch (TellSwitch): off sends false
   const r = NAMES.test(name) ? await doorAction(call, name, params) : { ok: false as const, message: "That action is not available." }
   if (r.ok && /^(page|plan)_/.test(name)) freshSite()   // a personal page goes on or off the site's lists at once
   revalidatePath(back.split("?")[0]!)
   const sep = back.includes("?") ? "&" : "?"
-  redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+  redirect(r.ok ? `${back}${sep}done=1${r.note ? `&note=${encodeURIComponent(r.note)}` : ""}` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
 }
 
 

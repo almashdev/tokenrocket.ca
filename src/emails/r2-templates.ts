@@ -1,4 +1,5 @@
 import { chainName } from '../lib/crypto/chains.ts';
+import { changePrice } from '../features/proposal/words.ts';
 import { longDate, money } from '../lib/money.ts';
 import { button, bullets, esc, layout, para, rows, short, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 
@@ -42,8 +43,14 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
         'Sign and pay the deposit on one page. Work starts once the deposit is paid.'],
       facts: [['Reference', num(d)], ['Start by', by], ['Your launch', launch], ...(d.accepted ? [] : [['Open until', longDate(d.expires_at)] as [string, unknown]])], cta: ['Open and sign', proposalUrl(d, c)], after: ['Did your dates change? Reply to this email and we plan new ones.'] });
   },
-  proposal_expired: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} has closed`, title: 'Your proposal has closed', preview: 'Reply and we send a fresh one.',
-    lines: [`Your proposal for ${name(d)} passed its date, so we have closed it.`, 'Still interested? Reply to this email and we send a fresh proposal with today\'s plan and dates.'], facts: [['Reference', num(d)]] }),
+  proposal_expired: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} has closed`, title: 'Your proposal has closed', preview: 'Ask for a fresh one in one press.',
+    lines: [`Your proposal for ${name(d)} passed its date, so we have closed it.`, 'You owe nothing. Still interested? Open it and press the button to ask for a fresh proposal, or reply to this email.'], facts: [['Reference', num(d)]],
+    ...(s(d.token) ? { cta: ['Ask for a fresh proposal', proposalUrl(d, c)] as [string, string] } : {}) }),
+  // a sent proposal changed: the same link, the next version
+  proposal_updated: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} has changed`, title: 'Your proposal has changed', preview: `The total is now ${money(d.total_cents, d.currency)}.`,
+    lines: [...(s(d.message) ? [s(d.message)] : []), `We changed the proposal for ${name(d)}. Your link is the same and shows the new version. The version before can no longer be signed.`],
+    facts: [['Reference', num(d)], ['Total before', money(d.was_cents, d.was_currency ?? d.currency)], ['Total now', money(d.total_cents, d.currency)], ['Deposit to start', money(d.deposit_cents, d.currency)], ['Open until', longDate(d.expires_at)]],
+    cta: ['Open the new version', proposalUrl(d, c)], after: ['Questions about the change? Reply to this email.'] }),
   proposal_withdrawn: (d, c) => mail(d, c, { subject: `We withdrew the proposal for ${short(name(d))}`, title: 'Proposal withdrawn', preview: 'A new one follows if the plan changes.',
     lines: [`We have withdrawn the proposal for ${name(d)}.`, ...(s(d.reason) ? [`Why: ${s(d.reason)}`] : []), 'If we agreed a new plan with you, the new proposal follows in a separate email.'], facts: [['Reference', num(d)]] }),
   proposal_accepted: (d, c) => mail(d, c, { subject: `Welcome aboard: ${short(name(d))} is booked`, title: 'Your project is booked', preview: 'Sign the statement of work and pay the deposit to start.',
@@ -92,9 +99,15 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Still due', money(d.amount_cents, d.currency)]], cta: ['Pay now', projectUrl(d, c)] }),
   // ---- the client: the project's moments
   scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${short(name(d))} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
-    lines: [`We priced the change to ${name(d)}: "${s(d.change)}"`, ...(s(d.answer) ? [s(d.answer)] : []), 'Nothing changes until you accept it. Accepting adds an invoice for the change.'],
-    facts: [['Price', Number(d.amount_cents) > 0 ? `${money(d.amount_cents, d.currency)} before tax` : 'No charge'], ['Effect on dates', d.weeks ? `${s(d.weeks)} week(s) more` : 'None']],
+    lines: [`We priced the change to ${name(d)}: "${s(d.change)}"`, ...(s(d.answer) ? [s(d.answer)] : []), Number(d.amount_cents) < 0 ? 'Nothing changes until you accept it. Then the price goes down: it comes off what is still open, and what you already paid above the new price goes back to you once a person approves it.' : 'Nothing changes until you accept it. Accepting adds the change to the price.'],
+    facts: [['Price', Number(d.amount_cents) ? changePrice(Number(d.amount_cents), s(d.currency)) : 'No charge'], ['Effect on dates', d.weeks ? `${s(d.weeks)} week(s) more` : 'None']],
     cta: ['Answer the change', projectUrl(d, c)] }),
+  project_price_changed: (d, c) => mail(d, c, { subject: `The price of ${short(name(d))} has changed`, title: 'The price has changed', preview: `It is now ${money(d.price_cents, d.currency)}.`,
+    lines: [`You accepted a change to ${name(d)}: "${s(d.change)}"`, Number(d.back_cents) > 0 ? `You paid more than the new price, so ${money(d.back_cents, d.currency)} goes back to you. We write to you to ask for your address, and a person approves it first.`
+      : Number(d.due_cents) > 0 ? 'What is still due is below. Pay it from your project.' : 'There is nothing to pay now.'],
+    facts: [['Change', changePrice(Number(d.change_cents), s(d.currency))], ['Price now', money(d.price_cents, d.currency)], ['Still to pay now', Number(d.due_cents) > 0 ? money(d.due_cents, d.currency) : ''], ['Going back to you', Number(d.back_cents) > 0 ? money(d.back_cents, d.currency) : ''],
+      ['Invoiced on delivery', Number(d.later_cents) > 0 ? money(d.later_cents, d.currency) : '']],
+    cta: [Number(d.due_cents) > 0 ? 'See it and pay' : 'Open my project', projectUrl(d, c)] }),
   milestone_done: (d, c) => mail(d, c, { subject: `Done: ${short(d.milestone)} on ${short(name(d))}`, title: 'A milestone is done', preview: s(d.milestone),
     lines: [`We have finished "${s(d.milestone)}" on ${name(d)}.`, ...(s(d.note) ? [s(d.note)] : [])], cta: ['See the project', projectUrl(d, c)] }),
   deliverable_ready: (d, c) => mail(d, c, { subject: `Ready for your approval: ${short(d.milestone)}`, title: 'A deliverable needs your approval', preview: 'Approve it or tell us what to change.',

@@ -48,7 +48,7 @@ export async function doorRecord<T>(name: string, key: string, id: string): Prom
   const r = await door<T | null>('staff_read', name, { [key]: id }).catch((e: unknown) => { if (e instanceof DbError && e.message.endsWith('was not found.')) return null; throw e; });
   return r ?? notFound();
 }
-export async function doorAction(call: 'staff_do' | 'admin_do', name: string, params: Record<string, unknown>): Promise<{ ok: true } | { ok: false; message: string }> {
-  try { await door(call, name, params); return { ok: true }; }
+export async function doorAction(call: 'staff_do' | 'admin_do', name: string, params: Record<string, unknown>): Promise<{ ok: true; note?: string } | { ok: false; message: string }> {
+  try { const r = await door<{ note?: string } | null>(call, name, params); return { ok: true, note: r?.note }; }
   catch (e) { return { ok: false, message: e instanceof DbError ? e.message : 'That did not work. Try again.' }; }
 }

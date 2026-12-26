@@ -7,6 +7,7 @@ import { DbError, rpc } from '@/lib/db/repo';
 import { fakeChainControls } from '@/integrations/crypto-chain/adapter';
 import { pickRates } from '@/integrations/rates/adapter';
 import { HELP } from '@/features/pay/words';
+import { ASKED } from '@/features/proposal/words';
 import { quoteUnits } from '@/lib/crypto/amount';
 import { receiveAddress } from '@/lib/crypto/xpub';
 import { env } from '@/lib/env';
@@ -33,6 +34,7 @@ export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState
   const token = String(f.get('token') ?? '');
   if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
   if (await busy('proposal', 30)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
+  const version = Number(f.get('version')) || undefined;
   const signedName = String(f.get('signed_name') ?? '').trim().slice(0, 120), consent = f.get('consent') === 'on', terms = f.get('terms') === 'on';
   const shown = String(f.get('content_sha256') ?? ''), signer = String(f.get('signer_name') ?? '');
   if (!terms) return { ok: false, message: 'Tick the box to accept the statement of work and the terms.' };
@@ -40,19 +42,29 @@ export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState
   if (!check.ok) return { ok: false, message: check.message };
   try {
     const hash = await linkTokenHash(token);
-    const a = await rpc<Accepted>('proposal_accept', { p_token_sha256: hash, p: { terms: true } });
+    const a = await rpc<Accepted>('proposal_accept', { p_token_sha256: hash, p: { terms: true, ...(version ? { version } : {}) } });
     // signed before: the emailed link no longer opens an account, the client signs in with a fresh link
     if (!a.signed) {
       await startClientSession(a.client_id);
       const req = await createSignRequest(esign, { kind: 'sow', subject: `project:${a.project_id}`, partyId: a.client_id, signerName: a.signer_name, signerEmail: a.signer_email, fields: a.fields, expiresIn: '1 day' });
-      if (req.contentSha256 !== shown) return { ok: false, message: 'The statement of work changed while the page was open. Reload the page, read it again and sign.' };
+      if (req.contentSha256 !== shown) { revalidatePath(`/proposal/${token}`); return { ok: false, message: 'The statement of work changed while the page was open. Reload the page, read it again and sign.' }; }
       const h = await headers();
       const r = await completeSignature(esign, req.token, { signer_name: a.signer_name }, { method: 'typed', signedName, consent, contentSha256: req.contentSha256, ip: clientIp(h), userAgent: h.get('user-agent')?.slice(0, 400) ?? null });
       if (!r.ok) return { ok: false, message: r.message };
     }
     revalidatePath(`/proposal/${token}`);
-    return { ok: true, message: 'Signed. Your project is booked: pay the deposit below to start the work.' };
-  } catch (e) { return { ok: false, message: said(e, 'That did not save. Nothing was signed: try again in a moment.') }; }
+    return { ok: true, message: 'Signed. Your project is booked.' };
+  } catch (e) { revalidatePath(`/proposal/${token}`); return { ok: false, message: said(e, 'That did not save. Nothing was signed: try again in a moment.') }; }
+}
+
+/** A closed proposal: one press asks for a fresh one. The database makes one To do for the person who wrote it. */
+export async function askAgain(_p: PayState, f: FormData): Promise<PayState> {
+  const token = String(f.get('token') ?? '');
+  if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
+  try { await rpc('proposal_ask_again', { p_token_sha256: await linkTokenHash(token), p_rate_key: await rateKey(await headers()) }); }
+  catch (e) { return { ok: false, message: said(e, 'That did not send. Try again in a moment.') }; }
+  revalidatePath(`/proposal/${token}`);
+  return { ok: true, message: ASKED };
 }
 
 async function begin(invoiceId: string, who: { client_id?: string; proposal_token_sha256?: string }): Promise<string> {

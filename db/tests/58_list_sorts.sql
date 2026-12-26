@@ -1,4 +1,4 @@
--- 0114 (almash REQ-112): each person's sort of each list.
+-- 0110 (almash REQ-112): each person's sort of each list.
 select test.suite('list_sorts');
 select app.list_sort_save('person-a', 'leads', 'az'), app.list_sort_save('person-a', 'leads', 'oldest'), app.list_sort_save('person-b', 'tasks-sales', 'newest');
 select test.eq('one sort for each list, the last one', app.list_sorts('person-a'), '{"leads": "oldest"}'::jsonb);

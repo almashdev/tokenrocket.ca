@@ -6,6 +6,7 @@ import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
 import { doorRecord, requireStaff } from "@/server/staff-session"
+import { changePrice } from "@/features/proposal/words"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
 
 interface Pj {
@@ -23,7 +24,7 @@ interface Pj {
   messages: Array<{ id: string; author: string; staff_name: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
-  notices: Array<{ code: string; at: string; audience: string }>
+  notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
   staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
@@ -31,6 +32,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const p = await read((await params).id).catch(() => null)
   return { title: p ? `${p.number} ${p.project_name}` : "Project" }
 }
+/** On unless switched off: then the client gets no email about this change (the project shows it, and it can be emailed later). */
+const TellSwitch = () => <label className="text-sm font-mono text-white/70 flex items-center gap-2 min-h-11"><input type="hidden" name="p.tell" value="false" /><input type="checkbox" role="switch" className="switch" name="p.tell" value="true" defaultChecked />Tell the client by email</label>
 const MONEY_ROLES = ["admin", "finance"]
 
 // One project for staff: status and history, milestones, invoices and payments, refunds, changes, messages, documents
@@ -53,12 +56,12 @@ export default async function StaffProject({ params, searchParams }: { params: P
           ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />
       </Card>
       <Card title="Where it stands">
-        <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
+        <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Invoiced on delivery", p.later_cents > 0 ? m(p.later_cents) : null], ["To send back", p.back_cents > 0 ? m(p.back_cents) : null], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
         {me.role === "admin" && !closed && <Do name="project_assign" back={back} params={{ id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Delivery lead<select name="p.staff_id" defaultValue={p.delivery_id ?? ""} className={INPUT}>{p.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
           <button data-bm="ghost" className={BTN_QUIET}>Assign</button></Do>}
         {!closed && <div className="flex flex-wrap gap-2">
-          {delivery && p.status === "deposit_paid" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="primary" className={BTN} data-guide="project-start">Start the work</button></Do>}
+          {delivery && p.can_start && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="primary" className={BTN} data-guide="project-start">Start the work</button></Do>}
           {delivery && p.status === "live" && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button data-bm="primary" className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
           {delivery && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="ghost" className={BTN_QUIET}>Back to live</button></Do>}
           {money_ && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button data-bm="primary" className={BTN}>Close the project</button></Do>}
@@ -85,6 +88,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Invoices and payments">
+      {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks for their address, then for the refund beside the payment: pick The lower price.</p>}
       <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" id={i.number} href={`/staff/invoices/${i.id}`} className="underline whitespace-nowrap scroll-mt-20">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
         money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
@@ -94,7 +98,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
           {i.paid_cents === 0 && <Do name="invoice_void" back={back} params={{ id: i.id }} className="flex gap-2"><input name="p.reason" aria-label={`Why ${i.number} is voided`} placeholder="Why void it" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Void</button></Do>}
         </div> : null])} />
       {money_ && !closed && <Do name="invoice_other" back={back} params={{ project_id: id }} className="flex flex-wrap gap-2 items-end">
-        <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Another invoice: what for<input name="p.label" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Amount before tax<input name="p.amount" inputMode="decimal" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Issue invoice</button></Do>}
+        <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Another invoice: what for<input name="p.label" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Amount before tax<input name="p.amount" inputMode="decimal" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Issue invoice</button></Do>}
       {p.payments.length > 0 && <Table head={["When", "Invoice", "Kind", "Credited", "Coin", "Transaction", "Refunded", money_ ? "Refund (to the client's address)" : ""]} rows={p.payments.map((y) => {
         const u = txUrl(y.chain, y.tx_hash)
         return [when(y.created_at), y.reference, y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? `refund sent, ${y.recorded_by ?? ""}` : y.recorded_by ? `linked by ${y.recorded_by}` : "crypto",
@@ -102,6 +106,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
           money_ && y.kind !== "refund" && y.refunded_cents < y.amount_cents ? <Do key="r" name="refund_ask" back={back} params={{ payment_id: y.id, asset_code: y.asset_code }} className="flex flex-wrap gap-2 min-w-72">
             <input name="p.amount" aria-label="Refund amount" placeholder={`Amount (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
             <input name="p.to_address" aria-label={`The client's ${chainName(y.chain)} address`} placeholder={`Client's ${chainName(y.chain)} address`} className={`${INPUT} w-48`} />
+            {p.credit_refs[y.reference] ? <select name="p.credit" required defaultValue="" aria-label="What the refund is for" className={`${INPUT} w-64`}><option value="" className="bg-gray-900">What is it for?</option>
+              <option value="true" className="bg-gray-900">The lower price, up to {m(p.credit_refs[y.reference]!)}</option><option value="false" className="bg-gray-900">Something else</option></select> : null}
             <input name="p.reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-32`} /><button data-bm="ghost" className={BTN_QUIET}>Ask for refund</button></Do> : null]
       })} />}
       {p.quotes.length > 0 && <Table head={["Quoted", "Invoice", "Asked", "Received", "Status", "Held until"]} rows={p.quotes.map((x) => [when(x.created_at), x.invoice, `${x.amount} ${x.symbol} on ${chainName(x.chain)}`, `${x.received} ${x.symbol}`,
@@ -113,14 +119,14 @@ export default async function StaffProject({ params, searchParams }: { params: P
 
     <Card title="Changes to the scope">
       {p.changes.length ? p.changes.map((s) => <div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 text-sm font-mono">
-        <p className="text-white whitespace-pre-line">{s.body}</p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${m(s.amount_cents)} before tax` : ""}</p>
+        <p className="text-white whitespace-pre-line">{s.body}</p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ""}</p>
         {["asked", "quoted"].includes(s.status) && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
-          <label className="text-white/70">Price before tax<input name="p.amount" inputMode="decimal" defaultValue={s.amount_cents !== null ? String(s.amount_cents / 100) : ""} className={`${INPUT} w-32`} /></label>
+          <label className="text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" defaultValue={s.amount_cents !== null ? String(s.amount_cents / 100) : ""} className={`${INPUT} w-32`} /></label>
           <label className="text-white/70">Extra weeks<input name="p.weeks" inputMode="numeric" defaultValue={s.weeks ? String(s.weeks) : ""} className={`${INPUT} w-24`} /></label>
-          <label className="text-white/70 flex-1 min-w-48">Note to the client<input name="p.answer" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>{s.status === "quoted" ? "Price again" : "Send the price"}</button></Do>}
+          <label className="text-white/70 flex-1 min-w-48">Note to the client<input name="p.answer" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>{s.status === "quoted" ? "Price again" : "Send the price"}</button></Do>}
       </div>) : <Empty>No changes asked.</Empty>}
       {!closed && me.role !== "finance" && <Do name="change_quote" back={back} params={{ project_id: id }} className="flex flex-wrap gap-2 items-end">
-        <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Propose a change<input name="p.body" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Price before tax<input name="p.amount" inputMode="decimal" className={`${INPUT} w-32`} /></label><button data-bm="ghost" className={BTN_QUIET}>Send to the client</button></Do>}
+        <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Propose a change<input name="p.body" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" className={`${INPUT} w-32`} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Send to the client</button></Do>}
     </Card>
 
     <Card title="Messages with the client">
@@ -132,6 +138,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/40">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
       <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}</Card>
     </div>
-    <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To"]} rows={p.notices.map((n) => [when(n.at), n.code.replace(/_/g, " "), n.audience])} /> : <Empty>Nothing sent yet.</Empty>}</Card>
+    <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To", ""]} rows={p.notices.map((n) => [when(n.at), `${n.code.replace(/_/g, " ")}${n.quiet ? " (not emailed)" : ""}`, n.audience,
+      n.can_email ? <Do key="e" name="notice_email" back={back} params={{ id: n.id }}><button data-bm="ghost" className={BTN_QUIET}>Email it now</button></Do> : null])} /> : <Empty>Nothing sent yet.</Empty>}</Card>
   </>)
 }

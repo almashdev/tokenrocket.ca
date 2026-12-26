@@ -1,4 +1,4 @@
--- 0114 (almash REQ-112): each person's sort of each staff list. @almash/kit sql/list-sorts.sql.tmpl as it is.
+-- 0110 (almash REQ-112): each person's sort of each staff list. @almash/kit sql/list-sorts.sql.tmpl as it is.
 -- The sort each person chose for each list (kit list, REQ-112; reference platform REQ-1336). Apply after platform.sql.tmpl.
 -- No placeholders. p_person is the id of the signed-in person, which the server reads from the session, never from the browser.
 create table app.list_sort (
@@ -30,4 +30,4 @@ revoke all on function app.list_sorts(text), app.list_sort_save(text, text, text
 grant execute on function app.list_sorts(text), app.list_sort_save(text, text, text) to service_role;
 -- the server's role gets no table here: it reaches tables only through functions
 revoke all on app.list_sort from service_role;
-update app.schema_marker set version = 114, applied_at = now();
+update app.schema_marker set version = 110, applied_at = now();

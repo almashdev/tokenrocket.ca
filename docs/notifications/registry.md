@@ -28,6 +28,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `proposal_reminder` | client | transactional | Two days before a sent proposal expires (setting) | yes |
 | `proposal_start_near` | client | transactional | A proposal is not signed near the day the work must start: once 3 days before (setting) and once on the day | yes |
 | `proposal_expired` | client | transactional | A proposal passes its date without being accepted | yes |
+| `proposal_updated` | client | transactional | Staff change a proposal that is with the client, and leave the email on | yes |
 | `proposal_withdrawn` | client | transactional | Staff withdraw a sent proposal | yes |
 | `proposal_accepted` | client | transactional | The client accepts a proposal (the project is booked) | yes |
 | `sow_signed` | client | transactional | The client signs the statement of work | yes |
@@ -42,6 +43,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
+| `project_price_changed` | client | transactional | The client accepts a change that lowers the price, or that uses up money on its way back | yes |
 | `milestone_done` | client | transactional | Delivery marks a milestone done | yes |
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
 | `project_started` | client | transactional | Work starts on a project | yes |

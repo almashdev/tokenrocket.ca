@@ -1,6 +1,6 @@
-# 0114: find, filter and sort every staff list (almash REQ-112)
+# 0110: find, filter and sort every staff list (almash REQ-112)
 
-- Every table of the portal with 8 rows or more has a box to find a row, filters for columns such as Status, and the order. The order is kept per person (`app.list_sort`), the filters on the device. Shared part: kit 0.88.0 `list`, wired in `Table` of `src/features/portal/ui.tsx`, so an Admin and every staff role have it.
+- Every table of the portal with 8 rows or more has a box to find a row, filters for columns such as Status, and the order. The order is kept per person (`app.list_sort`), the filters on the device. Shared part: kit 0.92.0 `list`, wired in `Table` of `src/features/portal/ui.tsx`, so an Admin and every staff role have it.
 - Activity, Audit log, Emails, Clients and Projects keep the search they had: one search for each list. Projects and Enquiries keep their status tabs and get no second status filter. Reports and Accounting keep their rows as they are.
 - Today counts late projects, as many as **Projects, Late** lists. Before, it counted late milestones, which could be more than the projects in the list it opened.
 - Calm pages: 9 long texts are shorter, and the density check in the lint keeps it so. The pages of one lead and one project are let through: most parts show only at their own stage.

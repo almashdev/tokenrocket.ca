@@ -73,8 +73,8 @@ export function Do({ name, back, admin, params, children, className }: { name: s
       {children}
     </form>)
 }
-export function Notice({ q }: { q: { error?: string; done?: string } }) {
+export function Notice({ q }: { q: { error?: string; done?: string; note?: string } }) {
   if (q.error) return <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-mono text-red-200">{q.error.slice(0, 300)}</p>
-  if (q.done) return <SaidOnce text="Saved." params={["done"]} />
+  if (q.done) return <SaidOnce text={q.note?.slice(0, 300) || "Saved."} params={["done", "note"]} />
   return null
 }

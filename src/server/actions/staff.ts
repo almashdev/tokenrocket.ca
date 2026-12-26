@@ -32,7 +32,7 @@ export async function act(form: FormData): Promise<void> {
   if (r.ok && /^(page|plan)_/.test(name)) freshSite()   // a personal page goes on or off the site's lists at once
   revalidatePath(back.split("?")[0]!)
   const sep = back.includes("?") ? "&" : "?"
-  redirect(r.ok ? `${back}${sep}done=1` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
+  redirect(r.ok ? `${back}${sep}done=1${r.note ? `&note=${encodeURIComponent(r.note)}` : ""}` : `${back}${sep}error=${encodeURIComponent(r.message)}`)
 }
 
 

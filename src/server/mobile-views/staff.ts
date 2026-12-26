@@ -34,8 +34,8 @@ type Call = 'staff_do' | 'admin_do';
 const me = (c: Ctx) => c.staff!;
 const read = <T>(c: Ctx, name: string, params: Record<string, unknown> = {}) => mobileDoor<T>(me(c), 'staff_read', name, params);
 const act = (name: string, o: { call?: Call; ints?: string[]; to?: (c: Ctx) => string; params?: (c: Ctx) => Record<string, unknown> } = {}) => async (c: Ctx): Promise<ActResult> => {
-  await mobileDoor(me(c), o.call ?? 'staff_do', name, o.params ? o.params(c) : doorParams(c.body, o.ints));
-  return { message: 'Saved.', ...(o.to ? { to: o.to(c) } : {}) };
+  const r = await mobileDoor<{ note?: string } | null>(me(c), o.call ?? 'staff_do', name, o.params ? o.params(c) : doorParams(c.body, o.ints));
+  return { message: r?.note ?? 'Saved.', ...(o.to ? { to: o.to(c) } : {}) };
 };
 const UUID = /^[0-9a-f-]{36}$/;
 const uuid = (c: Ctx) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return id; };

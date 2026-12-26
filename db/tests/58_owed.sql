@@ -1,4 +1,4 @@
--- 0107 what the client owes (REQ-112): the list of open amounts, a sent proposal that changes on its own link, a price that goes down
+-- 0108 what the client owes (REQ-112): the list of open amounts, a sent proposal that changes on its own link, a price that goes down
 -- and up after acceptance, a change without an email, and no dead ends.
 select test.suite('owed');
 select test.mk_staff('owadm', 'admin') as adm \gset
@@ -99,14 +99,13 @@ select app.crypto_pay_begin(jsonb_build_object('invoice_id', :'d1', 'client_id',
 select app.crypto_quote_make(pg_temp.hash('pay1'), jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '500000000')) ->> 'id' as q1 \gset
 select pg_temp.paid(:'fin', :'d1', 200, 'part');
 select test.eq('after a part payment the rest is listed', pg_temp.owed(:'c1'), 'TR-9601-2=20000 TR-9601-1=30000');
-select test.ok('the amount held for the old sum is off the page, still watched, and the page knows the coin', (select status from app.crypto_quote where id = :'q1') = 'replaced'
-  and app.crypto_pay_view(pg_temp.hash('pay1')) -> 'quote' = 'null' and app.crypto_pay_view(pg_temp.hash('pay1')) ->> 'moved' = 'usdc-base' and app.crypto_pay_view(pg_temp.hash('pay1')) ->> 'due_cents' = '30000');
+select test.ok('the amount held for the old sum is off the page, and the page knows the coin', app.crypto_pay_view(pg_temp.hash('pay1')) -> 'quote' = 'null' and app.crypto_pay_view(pg_temp.hash('pay1')) ->> 'moved' = 'usdc-base' and app.crypto_pay_view(pg_temp.hash('pay1')) ->> 'due_cents' = '30000');
 select app.crypto_quote_make(pg_temp.hash('pay1'), jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '300000000')) ->> 'id' as q2 \gset
--- the client sends the OLD amount: it is seen, the new held amount goes, nobody is asked twice
+-- the client sends the OLD amount: it is seen, the new held amount leaves the page, nobody is asked twice
 select amount_units as u1 from app.crypto_quote where id = :'q1' \gset
 select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x' || pg_temp.hash('late1'), 'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', :'u1', 'confirmations', 3))));
 select test.ok('a transfer seen: the page and the list say it is on its way', (select x -> 'seen' ->> 'confirmations' = '3' and x -> 'seen' ->> 'needed' = '30' from jsonb_array_elements(app.client_owed(:'c1')) x where x ->> 'invoice_id' = :'d1')
-  and app.crypto_pay_view(pg_temp.hash('pay1')) -> 'quote' ->> 'status' = 'seen' and (select status from app.crypto_quote where id = :'q2') = 'replaced');
+  and app.crypto_pay_view(pg_temp.hash('pay1')) -> 'quote' ->> 'status' = 'seen');
 select app.crypto_transfers_save(jsonb_build_object('transfers', jsonb_build_array(jsonb_build_object('asset_code', 'usdc-base', 'tx_hash', '0x' || pg_temp.hash('late1'), 'to', '0x52908400098527886E0F7030069857D2E4169EE7', 'units', :'u1', 'confirmations', 40))));
 select test.ok('never more than was owed is taken: the rest is extra money', (select paid_cents = 50000 and status = 'paid' from app.invoice where id = :'d1') and jsonb_array_length(app.crypto_pay_view(pg_temp.hash('pay1')) -> 'extras') = 1
   and jsonb_array_length(app.client_project(:'c1', :'j1') -> 'money' -> 'extras') = 1);
@@ -181,7 +180,8 @@ select id as b3 from app.invoice where project_id = :'j3' and kind = 'balance' \
 select app.crypto_pay_begin(jsonb_build_object('invoice_id', :'b3', 'client_id', :'c3', 'token_sha256', pg_temp.hash('pay3')));
 select app.crypto_quote_make(pg_temp.hash('pay3'), jsonb_build_object('asset_code', 'usdc-base', 'wallet_id', :'wal', 'rate', '1', 'rate_source', 'peg', 'base_units', '1000000000')) ->> 'id' as q3 \gset
 select pg_temp.change(:'sal', :'j3', :'c3', -250, 'Less work');
-select test.ok('the open invoice is lower, its link asks the new amount', pg_temp.owed(:'c3') = 'TR-9603-1=75000' and app.crypto_pay_view(pg_temp.hash('pay3')) ->> 'due_cents' = '75000' and (select status from app.crypto_quote where id = :'q3') = 'replaced');
+select test.ok('the open invoice is lower, its link asks the new amount', pg_temp.owed(:'c3') = 'TR-9603-1=75000' and app.crypto_pay_view(pg_temp.hash('pay3')) ->> 'due_cents' = '75000' and app.crypto_pay_view(pg_temp.hash('pay3')) -> 'quote' = 'null'
+  and app.crypto_pay_view(pg_temp.hash('pay3')) ->> 'moved' = 'usdc-base');
 select app.door(:'fin', 'aal2', 'staff_do', 'invoice_void', jsonb_build_object('id', :'b3', 'reason', 'Wrong label'));
 select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'j3', 'status', 'live'));
 select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'j3', 'status', 'delivered'));
@@ -286,8 +286,41 @@ select test.ok('what was paid above it comes off the other one: 1200 agreed, 400
 select pg_temp.proj(:'sal', 'TR-9615', 'ow15', '1000', '100') as v \gset
 select pg_temp.paid(:'fin', pg_temp.inv('TR-9615-1'), 1000, 'v15');
 select pg_temp.change(:'sal', :'v', pg_temp.cl(:'v'), 500, 'A video'); select pg_temp.change(:'sal', :'v', pg_temp.cl(:'v'), -200, 'No report');
-select app.door(:'fin', 'aal2', 'staff_do', 'invoice_void', jsonb_build_object('id', pg_temp.inv('TR-9615-2'), 'reason', 'No video'));
-select test.ok('the video is off, and the 200 for the report still goes back', pg_temp.back(:'v') like 'Send back USD 200.00%' and (select app.project_total_cents(p) = 80000 from app.project p where id = :'v'));
+select app.door(:'fin', 'aal2', 'staff_do', 'invoice_void', jsonb_build_object('id', pg_temp.inv('TR-9615-2'), 'reason', 'No video')) ->> 'note' as vv \gset
+select test.ok('the video is off, and the 200 for the report still goes back, and the answer names it', :'vv' like '%USD 200.00 before tax of a lower price%comes off the rest of the project%' and pg_temp.back(:'v') like 'Send back USD 200.00%' and (select app.project_total_cents(p) = 80000 from app.project p where id = :'v'));
+
+-- a refund that was asked while the invoice is open is not forgotten when a lower price or a payment covers the invoice
+update app.setting set value = '0' where key = 'billing.refund_finance_limit_cents';
+create function pg_temp.decide(p_staff uuid, p_project uuid, p_yes boolean) returns void language sql as $$ select app.door(p_staff, 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', (select id from app.refund_ask where project_id = p_project and status = 'waiting'), 'approve', p_yes)) $$;
+select pg_temp.proj(:'sal', 'TR-9621', 'ow21', '1000', '100') as o \gset
+select pg_temp.paid(:'fin', pg_temp.inv('TR-9621-1'), 500, 'o21'); select pg_temp.ask(:'fin', 'TR-9621-1', '200', null);
+select pg_temp.change(:'sal', :'o', pg_temp.cl(:'o'), -500, 'Half the work');
+select app.crypto_pay_begin(jsonb_build_object('invoice_id', pg_temp.inv('TR-9621-1'), 'client_id', pg_temp.cl(:'o'), 'token_sha256', pg_temp.hash('pay21')));
+update app.invoice set due_on = current_date - 3 where number = 'TR-9621-1'; select app.r2_jobs();
+select test.ok('while the refund waits: the invoice is open and asks for nothing, on the list, the pay page, the phone and by email', (select status = 'open' from app.invoice where number = 'TR-9621-1') and pg_temp.owed(pg_temp.cl(:'o')) = ''
+  and app.crypto_pay_view(pg_temp.hash('pay21')) ->> 'status' = 'covered' and app.client_glance(pg_temp.cl(:'o')) -> 'invoices' = '[]' and not exists (select 1 from app.email_job where code = 'balance_overdue' and to_address = 'tr-9621@example.test')
+  and (app.data_health(true)::text is null or app.data_health(true)::text not like '%already covered%') and pg_temp.back(:'o') = 'nothing');
+select test.throws('and takes no coin', format($$select app.crypto_quote_prepare(%L, 'usdc-base')$$, pg_temp.hash('pay21')), '%no longer due%');
+select pg_temp.decide(:'adm', :'o', true); select pg_temp.sent(:'fin', :'o', 'o21r');
+select test.ok('sent: 300 is kept of a price of 500, so 200 is due', pg_temp.owed(pg_temp.cl(:'o')) = 'TR-9621-1=20000' and app.crypto_pay_view(pg_temp.hash('pay21')) ->> 'status' = 'open');
+select pg_temp.proj(:'sal', 'TR-9622', 'ow22', '1000', '100') as r \gset
+select pg_temp.paid(:'fin', pg_temp.inv('TR-9622-1'), 500, 'r22'); select pg_temp.ask(:'fin', 'TR-9622-1', '200', null); select pg_temp.paid(:'fin', pg_temp.inv('TR-9622-1'), 500, 'r22b');
+select test.ok('the same when a payment covers it', (select status = 'open' from app.invoice where number = 'TR-9622-1') and pg_temp.owed(pg_temp.cl(:'r')) = '');
+select pg_temp.decide(:'adm', :'r', false);
+select test.ok('declined: the invoice is settled, with its receipt, and the project starts', (select status = 'paid' from app.invoice where number = 'TR-9622-1') and (select status = 'deposit_paid' from app.project where id = :'r') and pg_temp.back(:'r') = 'nothing'
+  and exists (select 1 from app.email_job where code = 'payment_receipt' and to_address = 'tr-9622@example.test'));
+
+-- a refund from before 0108: part paid, partly refunded, then paid in full. The migration's own statement runs on it again.
+update app.setting set value = '10000000' where key = 'billing.refund_finance_limit_cents';
+select pg_temp.proj(:'sal', 'TR-9623', 'ow23', '1000', '100') as f \gset
+select pg_temp.paid(:'fin', pg_temp.inv('TR-9623-1'), 500, 'f23'); select pg_temp.ask(:'fin', 'TR-9623-1', '200', null); select pg_temp.sent(:'fin', :'f', 'f23r'); select pg_temp.paid(:'fin', pg_temp.inv('TR-9623-1'), 700, 'f23b');
+\set fill `sed -n '/^update app.refund_ask a set credit_cents/,/;$/p' db/migrations/0108_owed.sql`
+begin;
+update app.refund_ask set credit_cents = 0 where project_id = :'f';
+:fill
+select app.project_credit_cents(:'f') || ' ' || (app.client_money(p) ->> 'back_cents') || ' ' || coalesce(app.client_delete_blocker(p.client_id), '') as f1 from app.project p where id = :'f' \gset
+rollback;
+select test.ok('an old refund that was paid again is not money to send back, and stops no account from closing', :'f1' like '0 0 %' and :'f1' not like '%owe you a refund%');
 
 -- a price cut between accepting and signing is in the statement that is signed
 select pg_temp.send(:'sal', pg_temp.enq('TR-9616', 'owed16@example.test', 'CA', :'sal'), 'ow16', '{"canadian":true,"deposit_pct":"50","lines":[{"name":"Work","amount":"1500"}]}') as p16 \gset
@@ -301,6 +334,14 @@ select app.sign_request_create(null, jsonb_build_object('token_sha256', pg_temp.
 select app.sign_complete(pg_temp.hash('sig16b'), jsonb_build_object('method', 'typed', 'signed_name', 'Owa Client', 'consent', true, 'consent_text', 'I agree to sign this document electronically.', 'content_sha256', repeat('2', 64)));
 select pg_temp.change(:'sal', :'u', pg_temp.cl(:'u'), 100, 'A later call');
 select test.ok('signed: then the deposit is owed, and a later change does not move the statement', pg_temp.owed(pg_temp.cl(:'u')) like 'TR-9616-1=56500%' and app.sow_fields(:'p16') ->> 'total' = 'CAD 565.00');
+
+-- two changes that cancel out leave the total as it was: the statement is still another one
+select pg_temp.send(:'sal', pg_temp.enq('TR-9624', 'owed24@example.test', 'US', :'sal'), 'ow24', '{"deposit_pct":"50","lines":[{"name":"Work","amount":"1000"}]}') as p24 \gset
+select pg_temp.book('ow24', false) as z \gset
+select app.sign_request_create(null, jsonb_build_object('token_sha256', pg_temp.hash('sig24'), 'kind', 'sow', 'subject', 'project:' || :'z', 'party_id', pg_temp.cl(:'z'), 'signer_name', 'Owa Client', 'signer_email', 'owed24@example.test', 'fields', app.sow_fields(:'p24'), 'content_sha256', repeat('1', 64)));
+select pg_temp.change(:'sal', :'z', pg_temp.cl(:'z'), -100, 'No report'); select pg_temp.change(:'sal', :'z', pg_temp.cl(:'z'), 100, 'A call');
+select test.eq('the total did not move', app.sow_fields(:'p24') ->> 'total', 'USD 1,000.00');
+select test.throws('and the old statement cannot be signed', format($$select app.sign_complete(%L, '{"method":"typed","signed_name":"Owa Client","consent":true,"consent_text":"I agree to sign this document electronically.","content_sha256":"%s"}')$$, pg_temp.hash('sig24'), repeat('1', 64)), '%price changed while the page was open%');
 
 -- another client's money never pays this client's invoice: one address, two amounts of one client
 select pg_temp.proj(:'sal', 'TR-9617', 'ow17', '1000', '50') as ja \gset
@@ -335,12 +376,32 @@ rollback;
 begin;
 update app.crypto_quote set status = 'lapsed' where status in ('open', 'seen', 'underpaid', 'expired', 'replaced');
 select pg_temp.quote('TR-9617-1', 'a17', 'usdc-base'); select pg_temp.paid(:'fin', pg_temp.inv('TR-9617-1'), 500, 'a17h');
+update app.crypto_quote set created_at = created_at - interval '40 minutes', expires_at = now() - interval '5 minutes' where invoice_id = pg_temp.inv('TR-9617-1'); select app.crypto_tick();
 select status as s4 from app.crypto_quote where invoice_id = pg_temp.inv('TR-9617-1') \gset
 select pg_temp.coins('b18e', 80000000) as m4 \gset
+rollback;
+-- as on main, how long an amount is watched does not change when its invoice is paid: a second watched amount sends an odd one to Finance
+begin;
+update app.crypto_quote set status = 'lapsed' where status in ('open', 'seen', 'underpaid', 'expired', 'replaced');
+select pg_temp.quote('TR-9617-1', 'a17', 'usdc-base'); select pg_temp.quote('TR-9617-1', 'a17', 'usdc-base');
+select pg_temp.coins('a17x', (select amount_units from app.crypto_quote where invoice_id = pg_temp.inv('TR-9617-1') and status = 'open'));
+select pg_temp.quote('TR-9618-1', 'b18', 'usdc-base');
+select pg_temp.coins('a17y', 80000000) as m5 \gset
+select (select status from app.invoice where number = 'TR-9617-1') || ' ' || (select paid_cents from app.invoice where number = 'TR-9618-1') || ' ' ||
+  (select count(*) from app.email_job where to_address = 'tr-9618@example.test' and code in ('crypto_seen', 'crypto_underpaid')) as p5 \gset
+rollback;
+begin;
+update app.crypto_quote set status = 'lapsed' where status in ('open', 'seen', 'underpaid', 'expired', 'replaced');
+select pg_temp.quote('TR-9617-1', 'a17', 'usdc-base'); select pg_temp.paid(:'fin', pg_temp.inv('TR-9617-1'), 500, 'a17z');
+select pg_temp.quote('TR-9618-1', 'b18', 'usdc-base');
+select pg_temp.coins('a17w', 80000000) as m6 \gset
+select (select status from app.invoice where number = 'TR-9617-1') || ' ' || (select paid_cents from app.invoice where number = 'TR-9618-1') as p6 \gset
 rollback;
 select test.ok('a client who paid before sends more: Finance looks, nobody else is credited', :'m1' = 'none' and :'p1' = '0');
 select test.eq('coins for a voided invoice wait for Finance', :'m2', 'none');
 select test.eq('coins in the wrong coin wait for Finance', :'m3', 'none');
+select test.ok('a client who took two amounts and paid the second sends more: not credited to the other client, who gets no email', :'m5' = 'none' and :'p5' = 'paid 0 0');
+select test.ok('a client whose invoice was paid by hand sends more: not credited to the other client', :'m6' = 'none' and :'p6' = 'paid 0');
 select test.ok('coins after an invoice was paid by hand wait for Finance', :'s4' = 'cancelled' and :'m4' = 'none');
 
 -- money and the price of a project move one at a time: each of these takes the project before it takes a payment, an amount or an invoice

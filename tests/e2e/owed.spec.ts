@@ -184,5 +184,15 @@ test('still to pay: every open amount with its button, a part payment, a lower p
   await expect(staff.getByTestId('credit-back')).toHaveCount(0);
   await expect.poll(() => sql(`select credit_cents from app.refund_ask where project_id = '${p.id}'`)).toBe('10000');
   await checkPage(staff, '/staff/approvals');
+  // voiding an invoice a lower price sits on: the answer names what moved to the rest of the project
+  const extra = sql(`select app.invoice_add('${p.id}', 'other', 'A banner', 10000)`);
+  sql(`select app.invoice_lower('${extra}', 2000)`);
+  await staff.goto(`/staff/projects/${p.id}`);
+  const no = sql(`select number from app.invoice where id = '${extra}'`);
+  await staff.getByLabel(`Why ${no} is voided`).fill('No banner');
+  await staff.locator('form', { has: staff.getByLabel(`Why ${no} is voided`) }).getByRole('button', { name: 'Void' }).click();
+  await expect(staff.getByText(/USD 20.00 before tax of a lower price was on this invoice/)).toBeVisible();
+  await noOverflow(staff);
+  await shot(staff, 'staff-void-answer');
   await staff.context().close();
 });

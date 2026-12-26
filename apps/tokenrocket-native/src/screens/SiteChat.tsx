@@ -4,9 +4,12 @@ import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBarTitle } from '@almash/kit/native-app/bar';
 import { Frame } from '@almash/kit/native-app/Layout';
+import { ChatCards, ChatChoices, useChatScroll } from '@almash/kit/native-app/ChatCards';
+import { useChatUi } from '@almash/kit/chat/use-chat-ui';
 import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
 import { Button, Field, Note, Skeleton, space, type, useTheme } from '../ui';
 import { SITE } from '../session';
+import { go } from '../nav';
 import { installId } from './SiteEnquiry';
 
 // Live chat, native: the website widget's own calls (POST /api/chat: open, poll, typing, send, contact, person) with the same
@@ -44,7 +47,8 @@ export function SiteChat() {
     const t = setInterval(tick, 3000);
     return () => { stop = true; clearInterval(t); };
   }, [s.token, fold]);
-  useEffect(() => { ref.current?.scrollToEnd({ animated: true }); }, [s.msgs.length, s.typing]);
+  const { hello, tastes, taste, choices } = useChatUi({ post, token: s.token, msgs: s.msgs, status: s.status, open: ready, page: () => '/app', onError: setError });
+  const { place, follow } = useChatScroll(ref, s.msgs, String(s.typing), true);
 
   const ensure = async (): Promise<string | null> => {
     if (live.current.token) return live.current.token;
@@ -56,14 +60,14 @@ export function SiteChat() {
       return p.token;
     } catch { setError('Chat is not available right now. Please try again in a moment.'); return null; }
   };
-  const send = async () => {
-    const t = text.trim();
+  const send = () => say(text.trim(), true);
+  const say = async (t: string, typed = false) => {
     if (!t || busy) return;
     setBusy(true); setError('');
     const tok = await ensure();
     if (!tok) { setBusy(false); return; }
-    setS((x) => ({ ...x, msgs: [...x.msgs, { id: -Date.now(), sender: 'visitor', body: t }] })); setText('');
-    try { fold(await post({ action: 'send', token: tok, text: t, after: live.current.last })); } catch { setError('Your message did not send. Please try again.'); setText(t); }
+    setS((x) => ({ ...x, msgs: [...x.msgs, { id: -Date.now(), sender: 'visitor', body: t }] })); if (typed) setText('');
+    try { fold(await post({ action: 'send', token: tok, text: t, after: live.current.last })); } catch { setError('Your message did not send. Please try again.'); if (typed) setText(t); }
     setBusy(false);
   };
   const person = async () => { const tok = await ensure(); if (tok) try { fold(await post({ action: 'person', token: tok, after: live.current.last })); } catch { setError('We could not reach the server. Try again.'); } };
@@ -77,12 +81,16 @@ export function SiteChat() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={top + BAR}>
       <Frame>
-      <ScrollView ref={ref} accessibilityLabel="Messages" contentContainerStyle={{ padding: space.l, gap: space.s }}>
-        {!shown.length ? <Text style={{ color: c.text2, fontSize: type.body }}>Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.</Text> : null}
+      <ScrollView ref={ref} accessibilityLabel="Messages" onContentSizeChange={follow} contentContainerStyle={{ padding: space.l, gap: space.s }}>
+        {!shown.length ? <Text style={{ color: c.text2, fontSize: type.body }}>{hello?.greeting || 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.'}</Text> : null}
         {shown.map((m) => (
-          <View key={m.id} style={{ alignSelf: m.sender === 'visitor' ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.sender === 'visitor' ? c.ink : c.card, borderRadius: 14, paddingVertical: space.s, paddingHorizontal: space.m, borderWidth: m.sender === 'visitor' ? 0 : 1, borderColor: c.line }}>
+          <View key={m.id} onLayout={place(m.id)} style={{ gap: space.s }}>
+          <View style={{ alignSelf: m.sender === 'visitor' ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.sender === 'visitor' ? c.ink : c.card, borderRadius: 14, paddingVertical: space.s, paddingHorizontal: space.m, borderWidth: m.sender === 'visitor' ? 0 : 1, borderColor: c.line }}>
             <Text selectable style={{ color: m.sender === 'visitor' ? c.onInk : c.text, fontSize: type.body }}>{m.body}</Text>
+          </View>
+          {m.ui?.cards?.length ? <ChatCards cards={m.ui.cards} tastes={tastes} onTaste={taste} onSay={say} onOpen={go} site={SITE} busy={busy} /> : null}
           </View>))}
+        <ChatChoices choices={choices} onSay={say} busy={busy} />
         {s.typing ? <Text accessibilityLabel="Typing" style={{ color: c.text2 }}>...</Text> : null}
         {s.status === 'waiting' ? <Text style={{ color: c.text2, fontSize: type.small }}>A team member will join soon.</Text> : null}
         {s.status === 'closed' ? <Text style={{ color: c.text2, fontSize: type.small }}>This chat is closed. Write a message to start again.</Text> : null}

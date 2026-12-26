@@ -1,7 +1,7 @@
 [
   {
-    "id": "r2-10",
-    "title": "Release 2.10: documents to sign",
+    "id": "r2-12",
+    "title": "Release 2.12: documents to sign",
     "date": "2026-12-26",
     "summary": "Staff send any PDF to be signed online, and everyone gets the signed copy with its certificate.",
     "points": [
@@ -10,6 +10,28 @@
       "When everyone has signed, each person gets the signed PDF by email. Its last page says who signed, when and how.",
       "What you must do afterwards becomes a to-do at that moment.",
       "A signed document stays. For new terms, make a new one from it."
+    ]
+  },
+  {
+    "id": "r2-11",
+    "title": "December 26, 2026: sales follow-up and undo for agents",
+    "date": "2026-12-26",
+    "summary": "Fewer interested projects are lost: unfinished forms become leads, and each lead says why it is hot now.",
+    "points": [
+      "Unfinished forms: a visitor who types a contact in a form and leaves is a lead after ten minutes. A person reaches out once. Nothing is sent by itself.",
+      "Why now: a lead says what makes the person likely to act today.",
+      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on."
+    ]
+  },
+  {
+    "id": "r2-10",
+    "title": "Release 2.10: one top bar in the app, and a map that keeps up",
+    "date": "2026-12-25",
+    "summary": "Every page of the phone app has the same bar at the top, and the visitor map follows who is on the site.",
+    "points": [
+      "Every page of the phone app has one bar at the top: the way back, chat or alerts, and a menu for the rest.",
+      "The visitor map shows within seconds who arrives and who leaves, on the website and in the phone app.",
+      "Staff report a problem with pictures and carry on: the pictures are sent in the background."
     ]
   },
   {

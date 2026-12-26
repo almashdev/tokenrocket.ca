@@ -1,24 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBarTitle } from '@almash/kit/native-app/bar';
 import { Frame } from '@almash/kit/native-app/Layout';
 import { chatStart, chatToken, mergePoll, type ChatState, type Poll } from '../site-logic';
 import { Button, Field, Note, Skeleton, space, type, useTheme } from '../ui';
+import { SITE } from '../session';
 import { installId } from './SiteEnquiry';
 
 // Live chat, native: the website widget's own calls (POST /api/chat: open, poll, typing, send, contact, person) with the same
 // assistant and the same hand-off to a person. The conversation's secret lives in the Keychain or Keystore on this phone only.
 const KEY = 'tokenrocket.chat';
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string };
-const ENDPOINT = `${(extra.apiBase ?? 'https://tokenrocket.ca/api/m/v1').replace(/\/api\/m\/v1\/?$/, '')}/api/chat`;
+const ENDPOINT = `${SITE}/api/chat`;
+/** The bar above this page: the page is moved up by the keyboard's whole height only when that is counted too. */
+const BAR = 54;
 async function post(body: Record<string, unknown>): Promise<Poll> {
   const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
   return (await r.json()) as Poll;
 }
 
 export function SiteChat() {
-  const { c } = useTheme();
+  const { c } = useTheme(), { top } = useSafeAreaInsets();
   const [s, setS] = useState<ChatState>(chatStart);
   const [ready, setReady] = useState(false);
   const [text, setText] = useState('');
@@ -27,6 +30,7 @@ export function SiteChat() {
   const [error, setError] = useState('');
   const ref = useRef<ScrollViewInstance>(null);
   const live = useRef(s); live.current = s;
+  useBarTitle(s.agent ? `${s.agent} from TokenRocket` : 'Chat with TokenRocket');
   const fold = useCallback((p: Poll) => {
     if (!p.ok && p.error === 'not_found') SecureStore.deleteItemAsync(KEY).catch(() => {});
     setS((x) => mergePoll(p.token ? { ...x, token: p.token } : x, p));
@@ -71,9 +75,8 @@ export function SiteChat() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg, padding: space.l }}><Skeleton lines={4} /></View>;
   const shown = s.msgs.filter((m) => m.sender !== 'system');
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={top + BAR}>
       <Frame>
-      <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h2, fontWeight: '700', padding: space.l }}>{s.agent ? `${s.agent} from TokenRocket` : 'Chat with TokenRocket'}</Text>
       <ScrollView ref={ref} accessibilityLabel="Messages" contentContainerStyle={{ padding: space.l, gap: space.s }}>
         {!shown.length ? <Text style={{ color: c.text2, fontSize: type.body }}>Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.</Text> : null}
         {shown.map((m) => (

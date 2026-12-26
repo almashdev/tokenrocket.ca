@@ -339,7 +339,7 @@ select pg_temp.no('the plan changes only for a colleague', 'delivery', :'it', 'm
 select pg_temp.no('no review is asked in an answer', 'delivery', :'it', 'review_ask', pg_temp.j('ga-j1', '{}', 'project_id'), 'another day');
 insert into app.project_message (project_id, author, body) values (test.id('ga-j1'), 'client', 'And now?');
 select pg_temp.no('an amount of another client is refused', 'delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Your invoice shows 500.00 USD due."}', 'project_id'), 'not a number our records show');
-select test.ok('the amount on their own invoice is allowed', (pg_temp.use('delivery', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B has 980.00 USD due on 2026-12-30."}', 'project_id')) ->> 'preview')::boolean);
+select test.ok('the amount on their own invoice is allowed', (pg_temp.use('delivery', :'it', 'project_message', pg_temp.j('ga-j1', format('{"body":"Invoice TR-9721-B has 980.00 USD due on %s."}', (now() at time zone 'America/Toronto')::date + 5)::jsonb, 'project_id')) ->> 'preview')::boolean);
 select pg_temp.item('finance', 'routine', 'daily:ga1', 'x: TR-9721 (project ' || test.id('ga-j1') || '), TR-9723') as it \gset
 select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j1')); select pg_temp.use('finance', :'it', 'project', pg_temp.j('ga-j2'));
 select pg_temp.no('no reminder while the client waits for our answer', 'finance', :'it', 'project_message', pg_temp.j('ga-j1', '{"body":"Invoice TR-9721-B is open."}', 'project_id'), 'waits for an answer');
@@ -369,3 +369,17 @@ select pg_temp.no('a lead that was won stays won', 'sales', :'it', 'lead_status'
 update app.agent_item set status = 'cancelled' where status in ('queued', 'running');
 update app.agent_role set enabled = false;
 update app.price_item set active = false where id = test.id('ra-price'); -- the price list as the other suites know it
+
+-- ---- REQ-112: every change made above that has an undo is put back, or says why not
+create temp table undone (tool text, said text);
+do $$
+declare d jsonb; v text; v_adm uuid := (select id from app.staff where role = 'admin' and active and not id in (select staff_id from app.agent_role) limit 1);
+begin
+  for d in select x from jsonb_array_elements(app._agent_did(5000)) x loop
+    begin perform app.agent_desk_do(v_adm, 'undo', jsonb_build_object('id', d ->> 'id')); v := 'undone';
+    exception when sqlstate 'P0001' then v := sqlerrm; end;
+    insert into undone values (d ->> 'tool', case when v <> 'undone' and rtrim(v, '.') is distinct from d ->> 'why' then 'not as listed: ' || v else v end);
+  end loop;
+end $$;
+select test.eq('the list says before the press what an undo does', (select string_agg(tool || ' ' || said, ', ') from undone where said like 'not as listed%'), null);
+select test.ok('and changes of the agents are put back', (select count(*) from undone where said = 'undone') > 0);

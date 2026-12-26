@@ -1,5 +1,5 @@
 // The Agents page as a view document (REQ-050, REQ-094): the same words and buttons as the kit's website panel. Pure, so node --test reads it.
-import { SOURCE_WORDS, STATUS_WORDS, agentState, type AgentItem, type AgentOverview, type AgentRole } from '@almash/kit/agents';
+import { SOURCE_WORDS, STATUS_WORDS, agentState, changeRows, type AgentItem, type AgentOverview, type AgentRole } from '@almash/kit/agents';
 import type { Act, Block, ViewDoc } from '@almash/kit/native-app/view';
 import { shortWhen as when } from '../../lib/dates.ts';
 
@@ -24,5 +24,7 @@ export function agentsDoc(d: AgentOverview, path: '/admin/agents' | '/staff/agen
       { id: 'title', kind: 'text', label: 'What should it do', required: true }, { id: 'detail', kind: 'long', label: 'Details (optional)' }], submit: { act: 'agent_ask', label: 'Ask', kind: 'primary' } } as Block]
       : [{ t: 'note', tone: 'accent', text: `No agent is switched on. ${d.admin ? 'Switch one on below when it has passed its academy.' : 'An Admin switches them on.'}` } as Block]),
     ...d.roles.map(role), { t: 'h2', text: d.admin ? 'What the agents did' : 'Your requests' },
-    ...(d.items.length ? d.items.map(item) : [{ t: 'quiet', text: 'Nothing yet.' } as Block])] };
+    ...(d.items.length ? d.items.map(item) : [{ t: 'quiet', text: 'Nothing yet.' } as Block]),
+    ...(d.admin ? [{ t: 'h2', text: 'What the agents changed' } as Block, ...(d.did?.length ? changeRows(d).map((c): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: c.meta }, { t: 'h3', text: `${c.what}${c.label ? `: ${c.label}` : ''}` }, ...c.lines.map((x): Block => ({ t: 'p', text: x })),
+      ...(c.end ? [{ t: 'quiet', text: c.end } as Block] : []), ...(c.undo ? [{ t: 'button', label: 'Undo', kind: 'quiet', act: { act: 'agent_undo', label: 'Undo', params: { id: c.id }, confirm: 'Put back what it was before?' } } as Block] : [])] })) : [{ t: 'quiet', text: 'No changes yet.' } as Block])] : [])] };
 }

@@ -2,6 +2,18 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-follow-up", date: "2026-12-26", summary: "See why a lead is hot now, and undo what an agent changed.",
+    items: [
+      "Sales: Why now on a lead says what makes the person likely to act today.",
+      "Sales: a form a visitor started and did not send is now a lead, Unfinished form. Reach out once and offer to finish it with them.",
+      "Admins: Agents lists what each agent changed, with Undo."
+    ] },
+  { release: "p2026-12-25-top-bar", date: "2026-12-25", summary: "One bar at the top of every page in the phone app.",
+    items: [
+      "Phone app: Alerts is at the top of every staff page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
+      "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
+      "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
+    ] },
   { release: "p2026-12-26-sign-docs", date: "2026-12-26", summary: "Send any PDF to be signed, and get it back with its certificate.",
     items: [
       "Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a client, a lead or a referral partner. The page finds the places to fill in and to sign.",

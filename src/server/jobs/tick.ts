@@ -13,6 +13,7 @@ import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
+import { dropBugPictures } from '../files';
 import { runNotes } from '../notes';
 import { signDocs } from '../sign-docs';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
@@ -33,6 +34,7 @@ const pageDomains = () => { const dns = new Resolver({ timeout: 3000, tries: 1 }
 
 export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
+  { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   { name: 'email_send', every: 1, run: () => sendDue() },
@@ -51,6 +53,8 @@ export const JOBS: Job[] = [
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
   // REQ-112 (0082): the live map forgets a visit after 8 days
   { name: 'live_map', every: 60, run: () => rpc('visit_live_purge') },
+  // REQ-112: pictures of a bug report that was never sent go after 8 days
+  { name: 'bug_pictures', every: 60, run: dropBugPictures },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

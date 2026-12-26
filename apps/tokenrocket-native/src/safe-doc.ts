@@ -1,4 +1,4 @@
-import type { Act, Block, ViewDoc } from '@almash/kit/native-app/view';
+import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 
 // The server can be newer than the app on somebody's phone. Every page document passes through here first: a block this build
 // does not know, or one without the parts it needs, becomes one line that says to update, so a new kind of block never
@@ -24,16 +24,15 @@ function safe(blocks: unknown[]): Block[] {
   }
   return out;
 }
+/** Only an answer under /v/ is a page document; anything else goes through as it came. */
+export const isPage = (p: string) => p.startsWith('/v/');
 export function safeDoc(d: unknown): ViewDoc {
   if (!isObj(d) || !Array.isArray(d.blocks)) return { title: '', blocks: [UPDATE] };
   return { ...d, title: typeof d.title === 'string' ? d.title : '', blocks: safe(d.blocks) } as ViewDoc;
 }
 
-export type More = { id: string; label: string; to?: string; act?: Act };
-/** What ViewScreen adds to every page: a search bar you can see (not only by pulling down), and the pull-down tray's actions as
- *  buttons at the end, for everyone who does not know the gesture or uses a screen reader. */
-export function withControls(d: ViewDoc, path: string): ViewDoc {
-  const here = path.split('#')[0], linked = new Set(d.blocks.flatMap((b) => (b.t === 'button' && b.to ? [b.to] : b.t === 'chips' ? b.items.map((x) => x.to) : [])));
-  const more = (d.pull ?? []).filter((a) => !(a.to && (a.to === here || linked.has(a.to))));
-  return { ...d, search: false, blocks: [...(d.search ? [{ t: 'custom', key: 'search' } as Block] : []), ...d.blocks, ...(more.length ? [{ t: 'custom', key: 'more', props: { items: more } } as Block] : [])] };
+/** The page's actions stand in the bar's menu, and in the tray of a long pull: never one that leads to the page itself. */
+export function withoutSelf(d: ViewDoc, path: string): ViewDoc {
+  const here = path.split('#')[0];
+  return { ...d, pull: d.pull?.filter((a) => a.to !== here) };
 }

@@ -27,7 +27,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     <form className="flex flex-wrap gap-2" role="search"><input type="hidden" name="status" value={status} /><label className="sr-only" htmlFor="q">Find a project</label>
       <input id="q" name="q" defaultValue={sp.q ?? ""} placeholder="Number or project name" className={`${INPUT} max-w-xs`} />
       <label className="flex items-center gap-2 text-sm font-mono text-white/70"><input type="checkbox" role="switch" className="switch" name="mine" value="1" defaultChecked={sp.mine === "1"} />Mine</label><button data-bm="ghost" className={BTN_QUIET}>Find</button></form>
-    <Card>{r.rows.length ? <Table head={["Number", "Project", "Client", "Status", "Next", "Lead", "Total", "Due", "Booked"]} rows={r.rows.map((p) => [
+    <Card>{r.rows.length ? <Table list={{ find: false, filters: ["Lead"] }} head={["Number", "Project", "Client", "Status", "Next", "Lead", "Total", "Due", "Booked"]} rows={r.rows.map((p) => [
       <Link key="n" href={`/staff/projects/${p.id}`} className="underline text-white" data-guide="project-open">{p.number}</Link>, p.project_name, p.client_name,
       <span key="s" className="space-x-1"><Badge tone={p.status === "live" ? "ok" : p.status === "cancelled" ? "muted" : "warm"}>{p.status.replace("_", " ")}</Badge>{p.overdue && <Badge tone="hot">overdue</Badge>}{p.asks > 0 && <Badge tone="hot">change asked</Badge>}{p.waiting_client > 0 && <Badge>client to answer</Badge>}</span>,
       p.next_milestone ? `${p.next_milestone.title}${p.next_milestone.due_on ? `, ${p.next_milestone.due_on}` : ""}` : "", p.delivery_name ?? p.sales_name ?? "", money(p.total_cents, p.currency), p.open_cents > 0 ? money(p.open_cents, p.currency) : "", when(p.created_at)])} />

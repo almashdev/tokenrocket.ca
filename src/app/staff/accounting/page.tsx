@@ -26,7 +26,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const tables = d ? ledgerTables(d, false, { party: "Client", payee: "Client" }) : []
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Accounting</h1>
-    <p className="text-sm font-mono text-white/60">TokenRocket keeps its own books. Every payment and refund is posted as a balanced entry within a minute, once. Amounts are in {String(d?.currency ?? "CAD")}; a USD payment is booked at the rate in Settings, Accounting. Dates are Toronto dates.</p>
+    <p className="text-sm font-mono text-white/60">Every payment and refund is posted within a minute. Amounts are in {String(d?.currency ?? "CAD")}; a USD payment is booked at the rate in Settings, Accounting. Dates are Toronto dates.</p>
     <Notice q={sp} />
     <nav className="flex flex-wrap gap-2" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} href={`${P}?${qs(k)}`} aria-current={k === view ? "page" : undefined} className={k === view ? BTN : BTN_QUIET}>{label}</Link>)}</nav>
     <form className="flex flex-wrap items-end gap-3" method="get" action={P}>
@@ -40,10 +40,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     </form>
     {error ? <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-mono text-red-200">{error}</p> : null}
     {d && view === "journal" && Number(d.problems) > 0 ? <p role="alert" className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-200">{Number(d.problems)} money events could not be posted. They are on the to do list.</p> : null}
-    {tables.map((x) => <Card key={x.title} title={x.title}>{x.rows.length ? <Table head={x.head.map((h) => h || " ")} rows={x.rows} /> : <Empty>Nothing in this period.</Empty>}</Card>)}
+    {tables.map((x) => <Card key={x.title} title={x.title}>{x.rows.length ? <Table list={{ tools: false }} head={x.head.map((h) => h || " ")} rows={x.rows} /> : <Empty>Nothing in this period.</Empty>}</Card>)}
     {d && view === "journal" ? <>
       <Card title="Write a manual entry">
-        <p className="text-sm font-mono text-white/60">For what the site does not post itself: wallet or bank fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+        <p className="text-sm font-mono text-white/60">For what the site does not post: wallet or bank fees, GST/HST on bills (account 1300), a CRA payment, an opening balance. Debits equal credits. To correct an entry, reverse it.</p>
         <Do name="ledger_entry" back={`${P}?view=journal`} className="grid gap-2">
           <div className="flex flex-wrap gap-2"><input className={`${INPUT} w-40`} type="date" name="p.posted_on" aria-label="Date" /><input className={`${INPUT} w-64`} name="p.memo" required minLength={2} maxLength={300} placeholder="What it is for" aria-label="What it is for" /><input className={`${INPUT} w-36`} name="p.ref" maxLength={80} placeholder="Reference" aria-label="Reference (optional)" /></div>
           {[1, 2, 3, 4].map((i) => <div className="flex flex-wrap gap-2" key={i}><select className={`${INPUT} w-64`} name={`p.account_${i}`} defaultValue="" aria-label={`Account ${i}`}><option value="" className="bg-gray-900">None</option>{accounts.map((a) => <option key={a.code} value={a.code} className="bg-gray-900">{a.code} {a.name}</option>)}</select>
@@ -55,7 +55,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <Card title="Close a month">
         <p className="text-sm font-mono text-white/60">A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Finance closes a month once the wallet and bank records match; only an Admin reopens one.</p>
         <Do name="ledger_period" back={`${P}?view=journal`} className="flex flex-wrap gap-2"><input className={`${INPUT} w-44`} type="date" name="p.month" required aria-label="Any day in the month" /><button data-bm="primary" className={BTN}>Close the month</button></Do>
-        {periods.length ? <Table head={["Month", "Closed", "By"]} rows={periods.map((p) => [String(p.month).slice(0, 7), String(p.closed_at).slice(0, 10), p.by ?? ""])} /> : <Empty>No month is closed yet.</Empty>}
+        {periods.length ? <Table list={{ tools: false }} head={["Month", "Closed", "By"]} rows={periods.map((p) => [String(p.month).slice(0, 7), String(p.closed_at).slice(0, 10), p.by ?? ""])} /> : <Empty>No month is closed yet.</Empty>}
         {periods.length ? <Do name="ledger_period" back={`${P}?view=journal`} params={{ action: "reopen" }} className="flex flex-wrap gap-2"><select className={`${INPUT} w-44`} name="p.month" aria-label="Month to reopen">{periods.map((p) => <option key={p.month} value={p.month} className="bg-gray-900">{String(p.month).slice(0, 7)}</option>)}</select><button data-bm="ghost" className={BTN_QUIET}>Reopen (Admin)</button></Do> : null}
       </Card>
     </> : null}

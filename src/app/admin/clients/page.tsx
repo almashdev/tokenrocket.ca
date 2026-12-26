@@ -15,7 +15,7 @@ export default async function Clients({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Clients</h1>
     <Notice q={q} />
     <FindIn action="/admin/clients" q={q.q} label="Name, company or email" />
-    <Card>{rows.length ? <Table head={["Client", "Email", "Projects", "Account", "Terms", "Last sign-in", ""]} rows={rows.map((c) => [`${c.name}${c.company ? `, ${c.company}` : ""}`, <CopyText key="e" value={c.email} label="email" />, String(c.projects),
+    <Card>{rows.length ? <Table list={{ find: false, filters: ["Account", "Terms"] }} head={["Client", "Email", "Projects", "Account", "Terms", "Last sign-in", ""]} rows={rows.map((c) => [`${c.name}${c.company ? `, ${c.company}` : ""}`, <CopyText key="e" value={c.email} label="email" />, String(c.projects),
       <span key="s">{c.closed_at ? <Badge>closed</Badge> : c.activated_at ? <Badge tone="ok">open</Badge> : <Badge>proposal only</Badge>}{c.delete_asked_at && !c.closed_at && <> <Badge tone="hot">asked to close</Badge></>}</span>,
       <span key="t">{c.terms_version ? <>{c.terms_current ? <Badge tone="ok">current</Badge> : <Badge>older version</Badge>} {c.terms_version}, {when(c.terms_accepted_at)}</> : "not accepted yet"}</span>, when(c.last_sign_in_at),
       !c.closed_at ? <Do key="x" admin name="client_close" back="/admin/clients" params={{ id: c.id }}><button data-bm="ghost" className={BTN_QUIET}>Close the account</button></Do> : null])} /> : <Empty>{q.q ? "No client matches." : "No client accounts yet. One is made when a client accepts a proposal."}</Empty>}</Card>

@@ -12,6 +12,6 @@ export default async function Activity({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Activity</h1>
     <FindIn action="/staff/activity" q={q} label="Find in the last 100" />
-    <Card>{rows.length ? <Table head={["When", "What", "Who"]} rows={rows.map((a) => [when(a.at), a.url ? <Link key="u" href={a.url} className="underline">{a.summary}</Link> : a.summary, a.actor])} /> : <Empty>{q ? "Nothing matches." : "Nothing has happened yet."}</Empty>}</Card>
+    <Card>{rows.length ? <Table list={{ find: false }} head={["When", "What", "Who"]} rows={rows.map((a) => [when(a.at), a.url ? <Link key="u" href={a.url} className="underline">{a.summary}</Link> : a.summary, a.actor])} /> : <Empty>{q ? "Nothing matches." : "Nothing has happened yet."}</Empty>}</Card>
   </>)
 }

@@ -30,6 +30,6 @@ export default async function Prices({ searchParams }: { searchParams: Q }) {
     <Notice q={q} />
     <Card title="Add a package or add-on"><Form services={r.services} /></Card>
     <Card title="Price list">{r.items.length ? r.items.map((i) => <div key={i.id}><p className="text-sm font-mono text-white pt-2">{i.name} <Badge tone={i.active ? "ok" : "muted"}>{i.active ? i.kind : "off"}</Badge> {[money(i.usd_cents, "usd"), money(i.cad_cents, "cad")].filter(Boolean).join(" / ")}</p><Form i={i} services={r.services} /></div>)
-      : <Empty>No prices yet. Proposals can still be written line by line until our prices are entered here.</Empty>}</Card>
+      : <Empty>No prices yet. Until then a proposal is written line by line.</Empty>}</Card>
   </>)
 }

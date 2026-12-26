@@ -48,7 +48,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
         <label className="text-sm font-mono text-white/70 flex-1 min-w-60">Why (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Withdraw the proposal</button></Do>}
     </Card>}
     {(!live || edit) && <Card title={draft ? `Draft v${draft.version}` : sent ? "Change the proposal" : "Write the proposal"}>
-      {sent && <p className="text-sm font-mono text-white/80">Change what you need and save. The client keeps the same link: it shows the new version at once, and the old total can no longer be accepted. A line you do not touch keeps its price. The proposal is open for {e.defaults.valid_days} more days.</p>}
+      {sent && <p className="text-sm font-mono text-white/80">Change and save: the same link shows the new version at once and the old total can no longer be accepted. Other lines keep their price. Open for {e.defaults.valid_days} more days.</p>}
       <form action={sent ? updateProposal : saveProposal} className="space-y-4">
         <input type="hidden" name="enquiry_id" value={id} />
         <label className="block text-sm font-mono text-white/70">What we will do (the client reads this first)<textarea name="summary" rows={4} defaultValue={edit?.summary ?? ""} className={`${INPUT} py-2`} /></label>

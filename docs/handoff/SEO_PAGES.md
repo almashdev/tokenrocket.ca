@@ -1,6 +1,6 @@
 # TokenRocket SEO pages (programmatic)
 
-> Since 0114 (Dec 26, platform REQ-134) every page that answers is offered to search: the quality gate, the noindex rules and the launch slice below are history. The rules in force are in docs/seo/grid.md.
+> Since 0115 (Dec 26, platform REQ-134) every page that answers is offered to search: the quality gate, the noindex rules and the launch slice below are history. The rules in force are in docs/seo/grid.md.
 
 Token launch and growth services. Not a local business: the place dimension is replaced by chain, token type and audience. Pages answer "launch a token on <chain>", "<service> for <token type> on <chain>", "<chain> vs <chain> for a token launch" and "how much does it cost to launch a token on <chain>" with live chain data and TokenRocket's own prices.
 

@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 
 // The database driver is imported in one module only (CLAUDE.md, "Repo layout"); everything else goes through the repo.
 export default tseslint.config(
-  { ignores: ['.next/**', 'node_modules/**', 'packages/**', 'next-env.d.ts', 'src/lib/db/types.ts'] },
+  { ignores: ['.next/**', 'node_modules/**', 'packages/**', 'next-env.d.ts', 'public/vendor/**', 'src/lib/db/types.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

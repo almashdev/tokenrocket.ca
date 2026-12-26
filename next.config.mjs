@@ -5,6 +5,8 @@ const nextConfig = {
   transpilePackages: ['@almash/kit'],
   serverExternalPackages: ['postgres'],
   images: { unoptimized: true },
+  // a document to sign (up to 15 MB) passes the proxy whole; without this Next cuts a body at 10 MB
+  experimental: { proxyClientMaxBodySize: '20mb' },
   outputFileTracingRoot: import.meta.dirname,
   // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
   outputFileTracingIncludes: Object.fromEntries([...new Set(['/services/[slug]/[chain]/[...rest]', '/cost/[service]/[chain]/[...rest]', '/compare/[...slug]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]', '/crypto', '/crypto/[coin]/[[...rest]]', '/crypto-list/[letter]', '/playbooks/[slug]'])].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*', './node_modules/@almash/kit/data/place-data/census.json']])),

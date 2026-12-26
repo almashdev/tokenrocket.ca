@@ -11,6 +11,6 @@ export default async function Audit({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Audit log</h1>
     <FindIn action="/admin/audit" q={q} label="Find in the last 200" />
-    <Card>{rows.length ? <Table head={["When", "Who", "Action", "About"]} rows={rows.map((a) => [when(a.at), a.actor, a.action.replace(/_/g, " "), a.subject])} /> : <Empty>{q ? "Nothing matches." : "Nothing recorded yet."}</Empty>}</Card>
+    <Card>{rows.length ? <Table list={{ find: false }} head={["When", "Who", "Action", "About"]} rows={rows.map((a) => [when(a.at), a.actor, a.action.replace(/_/g, " "), a.subject])} /> : <Empty>{q ? "Nothing matches." : "Nothing recorded yet."}</Empty>}</Card>
   </>)
 }

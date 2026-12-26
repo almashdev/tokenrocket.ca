@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
 import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { expect, test, type Page } from '@playwright/test';
-import { checkPage, freshVisitor, noOverflow, signIn } from './helpers.ts';
+import { freshVisitor, noOverflow, signIn } from './helpers.ts';
 
 // Documents to sign (REQ-112) at 375 and 1440 with axe: Sales sends a PDF to a client and to somebody else, one types and one
 // draws a signature, everyone gets the signed PDF, and Finance cannot see it.
@@ -9,7 +10,7 @@ test.beforeEach(freshVisitor);
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 /** Its private link, from the email that waits to be sent. */
 const link = (to: string) => /\/sign\/[0-9a-f]{64}/.exec(sql(`select html from app.notification_outbox where to_address = '${to}' and code = 'document_to_sign' order by created_at desc limit 1`))![0];
-const fine = async (page: Page, what: string) => { await checkPage(page, what); await noOverflow(page); };
+const fine = async (page: Page, what: string) => { await noOverflow(page); expect((await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ').slice(0, 300)}`), `${what}: accessibility`).toEqual([]); };
 test('a PDF is sent, signed by two people and downloaded', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const w = page.viewportSize()!.width, tag = `doc${w}${Date.now().toString(36)}`, one = `${tag}-one@example.test`, two = `${tag}-two@example.test`, title = `Partner terms ${tag}`;

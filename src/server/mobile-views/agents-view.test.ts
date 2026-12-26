@@ -13,6 +13,9 @@ const acts = (d: AgentOverview, path: '/admin/agents' | '/staff/agents') => flat
 
 test('agents: an Admin switches, instructs and runs again; staff only ask and cancel', () => {
   assert.deepEqual(acts({ admin: true, roles: [role], items: [item] }, '/admin/agents'), ['agent_switch', 'agent_note', 'agent_retry']);
+  const did = { id: '12', at: '2026-12-24T15:00:00Z', number: 'AG-1', role: 'sales', tool: 'lead_lost', label: 'Sam', path: null, before: { status: 'new' }, after: { status: 'lost' }, why: null, undone: null };
+  assert.deepEqual(acts({ admin: true, roles: [], items: [], did: [did, { ...did, id: '13', why: 'Already sent' }] }, '/admin/agents'), ['agent_undo'], 'an undo only where there is one');
+  assert.deepEqual(acts({ admin: false, roles: [], items: [], did: [did] }, '/staff/agents'), []);
   assert.deepEqual(acts({ admin: false, roles: [{ ...role, enabled: true }], items: [{ ...item, status: 'queued' }] }, '/staff/agents'), ['agent_ask', 'agent_cancel']);
   assert.ok(!acts({ admin: true, roles: [{ ...role, has_key: false }], items: [] }, '/admin/agents').includes('agent_switch'), 'no switch before the key and the academy');
 });

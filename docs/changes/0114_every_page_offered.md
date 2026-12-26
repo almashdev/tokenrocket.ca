@@ -1,4 +1,4 @@
-# 0111: every page is offered to search (REQ-112, platform REQ-134)
+# 0114: every page is offered to search (REQ-112, platform REQ-134)
 
 Owner, Dec 26: "Make sure ... is offering every single page, then use the same rules for the other Almash builds."
 
@@ -9,4 +9,4 @@ Owner, Dec 26: "Make sure ... is offering every single page, then use the same r
 - Every title is 20 to 60 characters and says its own coin, reason, feature and place (kit `seo/place-titles`).
 
 Undo: a new migration that puts the function text of 0016 back and inserts the four settings again.
-Test: db/tests/10_seo_pages.sql, src/lib/seo-grid/*.test.ts, and the sitemap check in the smoke run. Schema marker 0111.
+Test: db/tests/10_seo_pages.sql, src/lib/seo-grid/*.test.ts, and the sitemap check in the smoke run. Schema marker 0114.

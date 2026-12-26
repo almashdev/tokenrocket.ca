@@ -8,7 +8,7 @@ Owner ask (the owner, Dec 5): every Almash build needs an extremely thorough SEO
 Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap-matrix.md), real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
 
 ## 1. Goal and measure
-- Goal: every indexable page type below live, indexed and linked, then growth by query data.
+- Goal: every page type below live, indexed and linked, then growth by query data.
 - Measures (daily, from the Search Console sync on /admin/seo or /staff/seo): indexed pages vs sitemap pages, impressions, clicks, average position, coverage issues, pages with zero impressions after 28 days.
 - Weekly: rewrite candidates (impressions over 100, position 8 to 20) get a text and title rewrite.
 
@@ -16,13 +16,13 @@ Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap
 | Family | Address | State |
 |---|---|---|
 | Services | /services/<service> | 6, indexed |
-| Service on a chain, cost | /services/<service>/<chain>, /cost/<service>/<chain> | built; indexed only with fresh chain figures and our price. An Admin switches a chain on in Admin > Search pages |
-| Comparisons | /compare/... | built; indexed when both sides pass |
-| Coins | /crypto, /crypto/<coin>/<reason>/<feature>, /crypto-list/<letter> | live; 10,628 coins, 10,104 of them indexed |
-| Places | /in, /in/<place> | live; 2,286 indexed, the rest noindex |
+| Service on a chain, cost | /services/<service>/<chain>, /cost/<service>/<chain> | built; offered once an Admin switches the chain on in Admin > Search pages |
+| Comparisons | /compare/... | built; offered when both chains are switched on |
+| Coins | /crypto, /crypto/<coin>/<reason>/<feature>, /crypto-list/<letter> | live; 10,615 coins, every page offered |
+| Places | /in, /in/<place> | live; all 265,125 offered |
 | Playbooks | /playbooks, /playbooks/<guide> | 13 guides with sources and dates (REQ-033) |
 | Notes | /notes, /notes/<note> | 5 written by hand; a model adds one every 3 days when a key is set |
-Exact counts, gates and measurements: docs/seo/grid.md. The kit SEO audit runs in the smoke test family and by hand with `almash-seo-audit`.
+Exact counts and measurements: docs/seo/grid.md. The kit SEO audit runs in the smoke test family and by hand with `almash-seo-audit`.
 The guides are at /playbooks because /guide is the client guide (one letter apart) and "learn" is the staff academy.
 
 ## 3. Keyword map (by intent, patterns only)
@@ -59,13 +59,13 @@ Organization and WebSite on every page; Breadcrumb on every inner page; FAQPage 
 Sitemaps by family with honest lastmod, 50,000 URL split, IndexNow on change, robots closes portals and /api, llms.txt served, missing URL answers 404, Core Web Vitals budget LCP under 2.5 s, Lighthouse in CI.
 
 ## 10. Owner and launch steps
-Switch chains on and enter a price for each service (Admin > Search pages, Admin > Prices): until then no service on chain, cost or comparison page is indexed. Set the AI key if a model is to write notes.
+Switch chains on and enter a price for each service (Admin > Search pages, Admin > Prices): until then there is no service on chain, cost or comparison page. Set the AI key if a model is to write notes.
 Search Console connect (Admin presses Connect after the Google client is on the server), site verified in Search Console, domain live on the Almash server (deploy by the port thread).
 
 ## 11. Full grid (the owner, Dec 5: billions of pages, every neighbourhood; REQ-071)
 
 Place dimension, shared: every Canadian neighbourhood and city from real sources (GeoNames, OpenStreetMap place=neighbourhood and suburb, census areas), every state and province in the world, marked coming soon (no invented service claims, no facts we do not have) where the brand does not serve it.
-Delivery, like CarmaCars: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and the long-tail gate keeps only pages with real facts indexable. Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
+Delivery, like CarmaCars: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and every page that answers is offered to search (platform REQ-134). Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
 
 - Worldwide online business, so the place dimension is the country and state (marked coming soon where a regulation page is not yet reviewed), not neighbourhoods.
 - Grid: service (launch, listing, liquidity, marketing, community, audit) x chain (every chain in Admin > Chains) x project stage (pre-seed, live, relaunch) x use case (DeFi, gaming, NFT, memecoin, infrastructure) x jurisdiction (every country and region).

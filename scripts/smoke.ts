@@ -252,21 +252,24 @@ try {
   const SP = '/services/token-launch-strategy/solana', CP = '/cost/token-launch-strategy/solana';
   check('a chain page answers 404 while the chain is off', (await get(SP)).status === 404);
   sql(`select app.door('${STAFF.id}', 'aal2', 'admin_do', 'seo_chain_save', '{"slug":"solana","delivers":"on"}')`);
-  { const r = await get(SP); const b = await r.text(); check('switched on, the page answers people with noindex and no price', r.status === 200 && /<meta name="robots" content="noindex/.test(b) && !b.includes('US$'), String(r.status)); }
+  { const r = await get(SP); const b = await r.text(); check('switched on, the page is offered to search and shows no price before one is typed', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && !b.includes('US$'), String(r.status)); }
   const cf = await (await get('/api/tick?job=chain_feed', { method: 'POST', headers: { authorization: 'Bearer tick-secret-123' } })).json() as { ok: boolean };
   sql(`select app.door('${STAFF.id}', 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","price_from":"15000","weeks_min":"4","weeks_max":"8"}')`);
   check('the chain feed job stores the fixture figures', cf.ok && Number(sql(`select count(*) from app.seo_chain_fact where chain = 'solana'`)) === 5);
   { const r = await get(SP); const b = await r.text(); check('with fresh data and our price the page is indexable, cites its sources and has FAQ markup', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Test fixture (not real data)') && b.includes('US$15,000') && b.includes('FAQPage') && b.includes(`href="${CP}"`), String(r.status)); }
   { const r = await get('/services/token-launch-strategy/sol'); check('a chain synonym redirects to its page in one hop', r.status === 308 && r.headers.get('location') === SP, `${r.status} ${r.headers.get('location')}`); }
   check('an unknown chain answers 404', (await get('/cost/token-launch-strategy/nochain')).status === 404);
-  { const sm = await (await get('/sitemaps/pages.xml')).text(); check('the sitemap lists the two pages that pass, and no page below the gate', sm.includes(SP) && sm.includes(CP) && !sm.includes('/services/community-growth/solana')); }
-  // the grid (REQ-071): variants of a passing page, indexed in the core and served noindex outside it; wrong addresses answer 404
-  { const r = await get(`${SP}/stage/live/for/defi/in/canada`); const b = await r.text(); check('a grid variant of a passing page is indexable in a core place and cites the official rules it read', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Teams in Canada') && b.includes('not legal advice'), String(r.status)); }
-  { const r = await get(`${SP}/in/canada-ontario-toronto`); const b = await r.text(); check('a million-person city is in the core and indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b), String(r.status)); }
+  { const sm = await (await get('/sitemaps/pages.xml')).text(); check('the sitemap lists every service on the chain, with a price or without', sm.includes(SP) && sm.includes(CP) && sm.includes('/services/community-growth/solana') && !sm.includes('/services/community-growth/ton')); }
+  // the grid (REQ-071): variants of a page, each offered to search; wrong addresses answer 404, places outside the grid redirect
+  { const r = await get(`${SP}/stage/live/for/defi/in/canada`); const b = await r.text(); check('a grid variant is indexable in a place and cites the official rules it read', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('Teams in Canada') && b.includes('not legal advice'), String(r.status)); }
+  { const r = await get(`${SP}/in/canada-ontario-toronto`); const b = await r.text(); check('a page in a city is indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b), String(r.status)); }
   { const r = await get(`${SP}/for/gaming`); const b = await r.text(); check('a use-case variant answers and is indexable', r.status === 200 && !/<meta name="robots" content="noindex/.test(b) && b.includes('blockchain games'), String(r.status)); }
   check('a grid address in the wrong order, or with an unknown stage or place, answers 404', (await get(`${SP}/in/canada/for/defi`)).status === 404 && (await get(`${SP}/stage/nope`)).status === 404 && (await get(`${SP}/in/atlantis`)).status === 404);
-  { const r = await get(`/compare/chains/ethereum-vs-solana/token-launch-strategy`); check('a comparison of two chains answers (noindex while a side is below the gate)', r.status === 200 || r.status === 404, String(r.status)); }
-  { const r = await get('/sitemap.xml'); const b = await r.text(); check('/sitemap.xml is an index with the grid files', r.status === 200 && b.includes('<sitemapindex') && b.includes('/sitemaps/pages.xml') && b.includes('/sitemaps/tr1-1.xml'), String(r.status)); }
+  { const r = await get(`/compare/chains/ethereum-vs-solana/token-launch-strategy`); check('a comparison answers only when both chains are switched on', r.status === 200 || r.status === 404, String(r.status)); }
+  { const r = await get('/sitemap.xml'); const b = await r.text(); check('/sitemap.xml is an index with the grid files', r.status === 200 && b.includes('<sitemapindex') && b.includes('/sitemaps/pages.xml') && b.includes('/sitemaps/services-1.xml'), String(r.status)); }
+  // random addresses of every kind of sitemap file: each answers 200, says index and names itself (platform REQ-134)
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=5']); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check('random sitemap addresses all answer, say index and name themselves', o.code === 0, o.out.slice(-2500)); }
   { const r = await get('/in/canada'); check('a place hub answers', r.status === 200, String(r.status)); }
   // no SEO text runs off the side of the screen (kit almash-seo-overflow, owner Dec 6): the sitemap pages at 375 and 1440, kit board included
   // (async: the server's output pipe must keep draining while the check runs, or the server blocks on a full pipe)

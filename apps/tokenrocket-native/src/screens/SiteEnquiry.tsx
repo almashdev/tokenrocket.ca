@@ -5,6 +5,8 @@ import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { views } from '../session';
 import { isId, newId, stillNeeded } from '../site-logic';
 import { solve } from '../bot-check';
+import { useUnsentForm } from '@almash/kit/leads/app';
+import { unsent } from '../unsent';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { Button, Card, Field, Note, P, space, success, type, useTheme } from '../ui';
 
@@ -30,6 +32,8 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
   const [done, setDone] = useState('');
   const set = (id: string, x: unknown) => setV((o) => ({ ...o, [id]: x }));
   const busy = useRef(false);
+  const ours = !form.submit.params?.page;   // a personal page's enquiry goes to that person, not to us
+  const keep = useUnsentForm(unsent, kind, path, { name: String(v.name ?? ''), email: String(v.email ?? '') });
   // the bot check: asked for when the form is first touched, good for one send or save within half an hour
   const proof = useRef<{ at: number; done: Promise<{ question: string; answer: string } | null> } | null>(null);
   const check = useCallback(() => {
@@ -48,7 +52,7 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
     busy.current = true; setStatus('sending'); setProblem('');
     const r = await views.post<ActResult>('/v/contact?act=send', await body());
     busy.current = false;
-    if (r.ok) { setDone(r.data.message ?? "Sent! We'll be in touch."); setStatus('sent'); success(); }
+    if (r.ok) { if (ours) keep.sent(); setDone(r.data.message ?? "Sent! We'll be in touch."); setStatus('sent'); success(); }
     else { setProblem(r.error); setStatus('idle'); }
   }
   async function saveLater() {
@@ -69,7 +73,7 @@ export function EnquiryForm({ form, kind, path }: { form: Form; kind: 'home' | '
         </View>
       </View>);
     const k = f.kind;
-    return <View key={f.id} style={{ gap: space.xs }}><Field label={f.label} value={String(v[f.id] ?? '')} onChangeText={(x) => set(f.id, x)} multiline={k === 'long'} numberOfLines={k === 'long' ? 4 : 1}
+    return <View key={f.id} style={{ gap: space.xs }}><Field label={f.label} value={String(v[f.id] ?? '')} onChangeText={(x) => set(f.id, x)} onBlur={ours && (f.id === 'name' || k === 'email') ? keep.left : undefined} multiline={k === 'long'} numberOfLines={k === 'long' ? 4 : 1}
       keyboardType={k === 'email' ? 'email-address' : 'default'} autoCapitalize={k === 'email' ? 'none' : 'sentences'} autoComplete={k === 'email' ? 'email' : f.id === 'name' ? 'name' : 'off'}
       maxLength={f.id === 'message' ? 4000 : f.id === 'email' ? 254 : 200} placeholder={k === 'date' ? 'YYYY-MM-DD' : 'hint' in f ? f.hint : undefined} />{k === 'email' && isAppleRelay(String(v[f.id] ?? '')) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}</View>;
   };

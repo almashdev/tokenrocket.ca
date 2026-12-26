@@ -16,12 +16,14 @@ export const chatDb: ChatDb = {
   aiReply: (token, p) => rpc<J>('chat_ai_reply', { p_token: token, p }),
   handoff: (token, reason, message) => rpc<J>('chat_handoff', { p_token: token, p_reason: reason, p_message: message ?? null }),
   contact: (token, p) => rpc<J>('chat_contact', { p_token: token, p }),
-  staffNote: (token, note) => rpc<J>('chat_staff_note', { p_token: token, p_note: note })
+  staffNote: (token, note) => rpc<J>('chat_staff_note', { p_token: token, p_note: note }),
+  taste: (token, p) => rpc<J>('chat_taste_set', { p_token: token, p })
 };
 
 /** The assistant: plain code (kit rulesAgent, REQ-086), no model. What it cannot answer goes to a person. */
 export const visitorDeps: VisitorDeps = {
   db: chatDb,
+  choices: () => ['What services do you have?', 'What stage do you work with?', 'How do I start?'],
   greeting: () => 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.',
   // while the chat waits for a person, a question the site already answers in words is answered at once
   async known(st, text) { return knownAnswer(tokenRocketChat(await site()), { history: st.history, text }); },

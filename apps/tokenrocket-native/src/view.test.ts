@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { matches } from './routes.ts';
 import { linkState, safePath, split } from './path.ts';
-import { UPDATE, safeDoc, withControls } from './safe-doc.ts';
+import { UPDATE, safeDoc, withoutSelf } from './safe-doc.ts';
 import { timedFetch } from './net.ts';
 
 test('route patterns match like the server', () => {
@@ -28,11 +28,10 @@ test('a newer server cannot close an older app: unknown or broken blocks become 
   assert.deepEqual(d.blocks[2], { t: 'card', blocks: [UPDATE, { t: 'h3', text: 'y' }] });
   for (const junk of [null, 'x', { title: 'x' }, []]) assert.deepEqual(safeDoc(junk).blocks, [UPDATE]);
 });
-test('every page gets its search bar and its actions as buttons, never one that leads to itself or is there already', () => {
-  const d = withControls({ title: 'T', search: true, blocks: [{ t: 'button', label: 'B', to: '/b' }], pull: [{ id: 'a', label: 'A', to: '/a' }, { id: 'b', label: 'B', to: '/b' }, { id: 'c', label: 'C', to: '/c' }] }, '/a');
-  assert.deepEqual(d.blocks.map((b) => (b.t === 'custom' ? b.key : b.t)), ['search', 'button', 'more']);
-  assert.deepEqual(d.blocks[2]!.t === 'custom' && (d.blocks[2]!.props!.items as Array<{ id: string }>).map((x) => x.id), ['c']);
-  assert.equal(d.search, false);
+test('the actions of a page never lead to the page itself', () => {
+  const d = withoutSelf({ title: 'T', search: true, blocks: [], pull: [{ id: 'a', label: 'A', to: '/a' }, { id: 'b', label: 'B', to: '/a?x=1' }, { id: 'c', label: 'C', act: { act: 'c', label: 'C' } }] }, '/a');
+  assert.deepEqual(d.pull!.map((x) => x.id), ['b', 'c']);
+  assert.equal(d.search, true);
 });
 test('a server that never answers ends as a failure, not a wait for ever', async () => {
   const never = ((_: string, i: RequestInit) => new Promise((_ok, no) => i.signal!.addEventListener('abort', () => no(new Error('aborted'))))) as unknown as typeof fetch;

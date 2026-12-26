@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Button, Card, Field, H1, Note, P, Reveal, Screen, success } from '../ui';
+import { Button, Card, Field, PageTitle, Note, P, Reveal, Screen, success } from '../ui';
 import { api, getToken, setToken } from '../session';
 import { go, navRef } from '../nav';
 import { queryToken, sessionChanged } from '../account-paths';
@@ -70,7 +70,7 @@ export function SignIn({ path = '/account/sign-in' }: { path?: string }) {
   };
   return (
     <Screen>
-      <H1>{t ? 'Sign in' : 'Sign in to your client account'}</H1>
+      <PageTitle>{t ? 'Sign in' : 'Sign in to your client account'}</PageTitle>
       <Reveal i={0}><Card>
         <P quiet>Enter the email address your proposal was sent to. We email you a link that signs you in: no password to remember.</P>
         <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />

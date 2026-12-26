@@ -6,7 +6,7 @@ import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { meta, pageGraph } from "@/lib/site-seo"
 import { LETTERS, coinsByLetter, groupCoins, letterFacts } from "@/lib/seo-grid/crypto"
 
-// Coins by first letter (REQ-080): one link to every coin page that passes the gate, folded by the first two letters with a filter.
+// Coins by first letter (REQ-080): one link to every coin page, folded by the first two letters with a filter.
 type Props = { params: Promise<{ letter: string }> }
 export const dynamic = "force-dynamic"
 const label = (l: string) => (l === "0" ? "0 to 9" : l.toUpperCase())

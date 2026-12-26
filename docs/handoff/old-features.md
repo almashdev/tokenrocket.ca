@@ -36,7 +36,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (commit 
 | Six services with description and outcome | data | Kept | `db/migrations/0007_site.sql` |
 | Hero, process and about copy | content | Kept | `src/features/site/sections/hero-section.tsx`, `src/features/site/sections/about-section.tsx` |
 | SEO title, description, Organization, WebSite and ItemList JSON-LD | SEO | Kept | `src/app/(site)/page.tsx`, `src/lib/site-seo.ts` |
-| Logo | brand | Kept | `public/images/logo-tr-205.png` |
+| Logo | brand | Kept | `public/images/logo-tr-205.webp` |
 | Fonts Space Grotesk and Space Mono | brand | Kept | `src/fonts/space-grotesk-latin-wght-normal.woff2`, `src/fonts/space-mono-latin-400-normal.woff2` |
 | Dark background and red glow | brand | Kept | `src/app/globals.css` |
 | Telegram link (handle from settings) | integration | Kept | `src/features/site/footer.tsx` |

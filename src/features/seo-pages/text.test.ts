@@ -15,7 +15,7 @@ const CHAINS = [...seo.matchAll(/^\s+\('([a-z-]+)', '([^']+)', '([^']+)', '([^']
 function page(family: Family, service: (typeof SERVICES)[number], chain: (typeof CHAINS)[number], o: { facts?: boolean; price?: boolean } = {}): SeoPage {
   const path = family === 'tr1' ? `/services/${service.slug}/${chain.slug}` : `/cost/${service.slug}/${chain.slug}`;
   let h = 0; for (const c of service.slug) h += c.charCodeAt(0);
-  return { family, path, lastmod: null, score: { facts: 11, fresh: true, priced: true, indexable: true, reasons: [] }, service, chain,
+  return { family, path, lastmod: null, score: { facts: 11, fresh: true, priced: true, reasons: [] }, service, chain,
     facts: o.facts === false ? {} : (fixtureFacts(chain.slug, '2026-11-13').facts as SeoPage['facts']),
     price: o.price === false ? null : { from_cents: (8000 + (h % 40) * 500) * 100, currency: 'USD', weeks_min: 3 + (h % 3), weeks_max: 8 + (h % 5), updated_at: '2026-11-13T00:00:00Z' }, also_searched: [], related: [] };
 }
@@ -24,7 +24,7 @@ const ALL: SeoPage[] = (['tr1', 'tr4'] as Family[]).flatMap((f) => SERVICES.flat
 
 test('the seed is read: six services, nine chains, 108 pages', () => { assert.equal(SERVICES.length, 6); assert.equal(CHAINS.length, 9); assert.equal(ALL.length, 108); });
 
-test('every page that passes the gate has at least 250 words, no unfilled slot and no long dash', () => {
+test('every page with its figures and price has at least 250 words, no unfilled slot and no long dash', () => {
   for (const d of ALL) {
     const t = flat(d), n = wordCount(pageText(d));
     assert.ok(n >= 250 && n <= 600, `${d.path} has ${n} words`);
@@ -32,7 +32,7 @@ test('every page that passes the gate has at least 250 words, no unfilled slot a
     assert.ok(!new RegExp('[\\u2014\\u2013]').test(t), d.path);
   }
 });
-test('the smallest page that can pass (eight facts: no fee, no block time, no delivered count) still has 250 words', () => {
+test('a page with no fee, block time or delivered count still has 250 words', () => {
   for (const s of SERVICES) for (const c of CHAINS) {
     const d = page('tr1', s, c); delete d.facts.median_fee_usd; delete d.facts.block_time_s; delete d.facts.top_dexes;
     assert.ok(wordCount(pageText(d)) >= 250, `${d.path}: ${wordCount(pageText(d))}`);

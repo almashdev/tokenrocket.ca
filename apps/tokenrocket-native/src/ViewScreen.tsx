@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
 import type { CustomBlocks } from '@almash/kit/native-app/Blocks';
 import type { ViewDoc } from '@almash/kit/native-app/view';
+import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { getToken, setToken, views } from './session';
 import { sessionChanged } from './account-paths';
 import { go } from './nav';
@@ -33,6 +34,7 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
   const params = useMemo(() => ({ ...extra }), [extra, saved]);
   // the first load failed: the page is replaced by one clear message; trying again loads it afresh
   const [first, setFirst] = useState<{ ok: boolean; failed: string | null }>({ ok: false, failed: null });
+  useSavedReload(!!first.failed, () => setFirst({ ok: false, failed: null }));
   const hasTop = !!top;
   const checked = useMemo(() => {
     const ready = (d: unknown): ViewDoc => { const x = withoutSelf(pictureForms(safeDoc(d)), path); return hasTop ? { ...x, blocks: [{ t: 'custom', key: 'top' }, ...x.blocks] } : x; };
@@ -46,6 +48,8 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
       // an action can sign the person in (signing the proposal does, as on the website); it never replaces who is signed in
       const token = r.ok ? (r.data as { token?: unknown } | null)?.token : null;
       if (typeof token === 'string' && !(await getToken())) { await setToken(token); sessionChanged(); }
+      // signed out on every device: this phone too, with what it kept
+      if (r.ok && p.includes('act=sign_out_all')) { await setToken(null); sessionChanged(); }
       // a rate was held or a payment sent: the Lock Screen card shows it before the person leaves for their wallet
       if (r.ok && path.startsWith('/pay/')) void glance.run(true);
       return r;

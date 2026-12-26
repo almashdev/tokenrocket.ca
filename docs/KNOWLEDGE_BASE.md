@@ -24,7 +24,7 @@ What exists and where. History is in `docs/changes`, `docs/releases` and git. Co
 
 | Part | Place |
 |---|---|
-| Public pages | `src/app/(site)`; page data and the quality gate for search pages: `docs/seo/grid.md` |
+| Public pages | `src/app/(site)`; page data, sitemap files and counts of the search pages: `docs/seo/grid.md` |
 | Client, staff, admin, investor pages | `src/app/account`, `src/app/staff`, `src/app/admin`, `src/app/investor`; shared parts in `src/features` |
 | Server actions | `src/server/actions` |
 | Phone app API | `src/app/api/m`, `src/server/mobile.ts`, `src/server/mobile-views` |

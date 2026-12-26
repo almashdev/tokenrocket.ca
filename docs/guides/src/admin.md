@@ -52,14 +52,14 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}
-> blurb: Nothing is indexed until real data exists.
+> blurb: Every page is offered to Google. This screen shows what a page still misses.
 
-1. Open **Search pages**. The Quality gate box says how many pages are indexable and why the others are not.
+1. Open **Search pages**. The Pages table says which pages are complete and what the others still miss.
 2. Under Chains, switch on a chain we deliver on.
 3. Enter our price for each service and press **Save price**.
 4. Chain figures come from the chain data feed. To correct one, enter it with its source and press **Save figure**.
 
-> Important: a page is indexed only when its chain is switched on, its figures are under 48 hours old, our price is entered and it has enough facts of its own. Never enter a figure without a source.
+> Important: a page exists once its chain is switched on, and Google may show it at once. Enter our price first, so nobody lands on a page without one. Never enter a figure without a source.
 
 ## Results stats {#stats}
 1. Open **Results stats**. Each number has a source line.
@@ -122,8 +122,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 | Problem | What to do |
 | --- | --- |
-| No search pages are indexable | Expected on a new database. Switch on a chain, enter prices and check the feed is fresh. |
-| A chain's pages went noindex | Its figures are older than 48 hours. Check the chain data feed on **Search pages**. |
+| No service on chain pages | Expected on a new database. Enter prices, then switch on a chain on **Search pages**. |
+| A chain's figures are marked stale | They are older than 48 hours. Check the chain data feed on **Search pages**. |
 | A results number vanished from the home page | It has no source. Add one on **Results stats**. |
 | Emails queued keeps growing | Check the email settings and **Site health**. |
 | The schema numbers differ on **Site health** | The site and the database are on different releases. Tell the developer. |

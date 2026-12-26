@@ -137,11 +137,11 @@ test('legal, careers, notes, guide, search', () => {
 });
 
 test('crypto index, letters, places', async () => {
-  const { LETTERS, REASONS, coinBySlug, coinsByLetter, indexableCoins } = await import('./lib/seo-grid/crypto.ts');
+  const { LETTERS, REASONS, coinBySlug, coinsByLetter, allCoins } = await import('./lib/seo-grid/crypto.ts');
   const { countries, placeBySlug } = await import('./lib/seo-grid/places.ts');
   const { chainLabel, placeHub } = await import('./lib/seo-grid/hub.ts');
   const major = ['bitcoin', 'ethereum'].map((s) => coinBySlug(s)!);
-  const d = cryptoIndexDoc({ reasons: REASONS.length, total: indexableCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
+  const d = cryptoIndexDoc({ reasons: REASONS.length, total: allCoins().length, major, letters: LETTERS, q: '', found: [] }); sound(d, 'crypto'); assert.equal(d.search, true);
   assert.ok(JSON.stringify(cryptoIndexDoc({ reasons: 1, total: 1, major, letters: LETTERS, q: 'zzz', found: [] })).includes('No coin matches'));
   const lt = letterDoc('b', [...coinsByLetter('b')], ''); sound(lt, 'letter'); {
     const rows = (d: ViewDoc) => (d.blocks[2] as Extract<Block, { t: 'list' }>).items, next = letterDoc('b', [...coinsByLetter('b')], '', 100);
@@ -153,7 +153,7 @@ test('crypto index, letters, places', async () => {
   assert.ok(hub.title.includes('Toronto') && JSON.stringify(hub).includes('/services/community-growth/solana/in/canada-ontario-toronto'));
 });
 
-const fake = (family: 'tr1' | 'tr4', service: string, chain: string, name: string): SeoPage => ({ family, path: family === 'tr1' ? `/services/${service}/${chain}` : `/cost/${service}/${chain}`, lastmod: null, score: { facts: 11, fresh: true, priced: true, indexable: true, reasons: [] },
+const fake = (family: 'tr1' | 'tr4', service: string, chain: string, name: string): SeoPage => ({ family, path: family === 'tr1' ? `/services/${service}/${chain}` : `/cost/${service}/${chain}`, lastmod: null, score: { facts: 11, fresh: true, priced: true, reasons: [] },
   service: { slug: service, title: service === 'community-growth' ? 'Community Growth' : 'Token Launch Strategy', summary: 'Grow it.', outcome: 'More.', includes: ['Rules'], steps: [{ title: 'Discover', text: 'Look.' }] },
   chain: { slug: chain, name, vm: 'EVM', token_standard: 'ERC-20', explorers: ['Etherscan'], wallets: ['MetaMask'], delivered_count: null },
   facts: fixtureFacts(chain, '2026-11-13').facts as SeoPage['facts'], price: { from_cents: 900000, currency: 'USD', weeks_min: 3, weeks_max: 8, updated_at: '2026-11-13T00:00:00Z' }, also_searched: [], related: [{ path: '/services/token-launch-strategy/base', label: 'Token launch on Base' }] });

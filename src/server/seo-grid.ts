@@ -1,18 +1,21 @@
 import 'server-only';
+import type { PagePart } from '@almash/kit/src/seo/page-files.ts';
+import { sharedRead } from '@almash/kit/db';
+import { compareBases } from '@/lib/seo-grid/grid';
+import { gridParts, type Bases } from '@/lib/seo-grid/parts';
 import { seoSitemap } from '@/server/seo-pages';
-import { compareBases, type Family } from '@/lib/seo-grid/grid';
 
-/** The three sitemap families of the grid, built from the base pages that pass the quality gate (app.seo_sitemap): a grid page is
- *  listed only when its base page is, so a base page that stops passing takes all its variants out of the sitemaps at once. */
-export interface GridFamilies { tr1: Family; tr4: Family; compare: Family; lastmod: Map<string, string> }
-export async function gridFamilies(): Promise<GridFamilies> {
-  const rows = await seoSitemap();
-  const lastmod = new Map<string, string>(); const pages: Array<{ service: string; chain: string }> = [];
-  const tr1: string[] = [], tr4: string[] = [];
-  for (const r of [...rows].sort((a, b) => (a.path < b.path ? -1 : 1))) {
-    const m = /^\/(services|cost)\/([a-z][a-z0-9-]+)\/([a-z][a-z0-9-]+)$/.exec(r.path); if (!m) continue;
-    lastmod.set(r.path, r.lastmod);
-    if (m[1] === 'services') { tr1.push(r.path); pages.push({ service: m[2]!, chain: m[3]! }); } else tr4.push(r.path);
+/** The base pages of the grids: a service on a chain, its cost page, and the comparisons both of whose sides are pages. */
+async function readBases(): Promise<Bases> {
+  const rows = await seoSitemap(), services: string[] = [], costs: string[] = [], pages: Array<{ service: string; chain: string }> = [];
+  for (const { path } of rows) {
+    const m = /^\/(services|cost)\/([a-z][a-z0-9-]+)\/([a-z][a-z0-9-]+)$/.exec(path); if (!m) continue;
+    if (m[1] === 'services') { services.push(path); pages.push({ service: m[2]!, chain: m[3]! }); } else costs.push(path);
   }
-  return { tr1: { name: 'tr1', bases: tr1, stages: true }, tr4: { name: 'tr4', bases: tr4, stages: true }, compare: { name: 'compare', bases: compareBases(pages), stages: false }, lastmod };
+  return { services, costs, compares: compareBases(pages) };
 }
+/** One short read for every sitemap file, kept with the last good answer when the database is slow or down. */
+export const gridBases = (): Promise<Bases> => sharedRead('seo_bases', readBases);
+export const seoParts = async (): Promise<PagePart[]> => gridParts(await gridBases());
+/** The site's own files, named before the counted ones in the first index. */
+export const firstFiles = (notes: number): string[] => ['/sitemaps/pages.xml', ...(notes ? ['/sitemaps/notes.xml'] : [])];

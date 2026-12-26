@@ -18,13 +18,13 @@ import { STAGES, USE_CASES, stageBySlug, useBySlug } from "@/lib/seo-grid/dims"
 import { compareBases, modPath, type Mods } from "@/lib/seo-grid/grid"
 import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
 import { retiredServiceSlug } from "@/lib/seo-grid/retired"
-import { inServiceGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { inServiceGrid, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { gridH1, pageBlocks, pageQa, variantTitle, type Ctx } from "@/lib/seo-grid/text"
 import { regionSources } from "@/lib/seo-grid/rules"
 import { playbookPath, playbooksForService } from "@/features/playbooks"
 
-// One view for every programmatic family. The page is generated on demand from one database read; it is indexable only
-// when that read says it passes the quality gate, otherwise it answers for people with noindex and no canonical.
+// One view for every programmatic family. The page is generated on demand from one database read, and every page that answers is offered
+// to search (platform REQ-134). A figure we do not hold is left out and the page says so.
 const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, "")}.`)
 export function seoTitles(d: SeoPage): { h1: string; title: string; description: string } {
   const s = inSentence(d.service.title), C = d.chain.name
@@ -40,13 +40,12 @@ export function gridCtx(m: Mods): Ctx | null {
   if (m.place && (!row || !inServiceGrid(row))) return null
   return { stage: stageBySlug(m.stage), use: useBySlug(m.use), place: row ? placeCtx(row) : null }
 }
-/** What a page is: the base page's titles with the variant's stage, use case and place, its address, and whether it may be indexed.
- *  A variant is indexable only when its base page passes the gate and its place (if any) is in the core (long-tail gate). */
+/** What a page is: the base page's titles with the variant's stage, use case and place, and its address. */
 export function gridPage(d: SeoPage, m: Mods, c: Ctx) {
   const base = seoTitles(d)
   const path = `${d.path}${modPath(m)}`
-  const indexable = d.score.indexable && (!c.place || isCore(c.place.slug))
-  return { path, indexable, h1: gridH1(base.h1, c), title: c.stage || c.use || c.place ? variantTitle({ service: d.service.title, chain: d.chain.name, cost: d.family === "tr4" }, c) : base.title, description: clip(c.stage || c.use || c.place ? `${gridH1(base.h1, c)}. ${base.description}` : base.description, 158) }
+  const own = !!(c.stage || c.use || c.place)
+  return { path, own, h1: gridH1(base.h1, c), title: own ? variantTitle({ service: d.service.title, chain: d.chain.name, cost: d.family === "tr4" }, c) : base.title, description: clip(own ? `${gridH1(base.h1, c)}. ${base.description}` : base.description, 158) }
 }
 async function load(family: Family, service: string, chain: string, m: Mods): Promise<SeoPage> {
   const d = await seoPage(family, service, chain)
@@ -58,7 +57,7 @@ export async function seoMetadata(family: Family, service: string, chain: string
   const d = await seoPage(family, service, chain), c = gridCtx(m)
   if (!d || "redirect" in d || !c) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
   const g = gridPage(d, m, c)
-  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable, modified: d.lastmod })
+  return meta({ title: g.title, description: g.description, path: g.path, rawTitle: g.own, modified: d.lastmod })
 }
 
 export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { family: Family; service: string; chain: string; mods?: Mods }) {
@@ -77,7 +76,7 @@ export async function SeoPageView({ family, service, chain, mods = NO_MODS }: { 
     : ([["Home", "/"], ["Services", "/services"], [d.service.title, `/services/${d.service.slug}`], [`Cost on ${C}`]] as const)
   const variant = [c.stage ? `${c.stage.name} projects` : "", c.use ? `For ${c.use.audience}` : "", c.place ? c.place.name : ""].filter(Boolean)
   const trail = (grid ? [...baseTrail.slice(0, -1), [baseTrail[baseTrail.length - 1]![0], d.path], ...variant.map((v) => [v] as const)] : baseTrail) as unknown as ReadonlyArray<readonly [string, string?]>
-  // comparisons that pass the gate on both sides, linked from the base page only (a variant links back to its base)
+  // the comparisons of this service and chain, linked from the base page only (a variant links back to its base)
   const passing = grid || family !== "tr1" ? [] : (await seoSitemap().catch(() => [])).map((r) => /^\/services\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(r.path)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ service: m[1]!, chain: m[2]! }))
   const compareLinks = compareBases(passing).filter((b) => (b.startsWith("/compare/chains/") && b.endsWith(`/${d.service.slug}`) && b.includes(d.chain.slug)) || (b.startsWith("/compare/services/") && b.endsWith(`/${d.chain.slug}`) && b.includes(d.service.slug)) || b === `/compare/in-house-vs-agency/${d.service.slug}/${d.chain.slug}` || b === `/compare/launchpad-vs-own-launch/${d.chain.slug}`)
   const near = c.place ? nearby(placeBySlug(c.place.slug)!, 16).filter(inServiceGrid).slice(0, 6) : []

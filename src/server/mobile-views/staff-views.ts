@@ -303,9 +303,12 @@ export function chat(rows: ChatRow[], filter: string, thread: ChatThread | null,
   ], { live: 4, pull: ['open', 'waiting', 'mine', 'closed'].map((f): PullAct => ({ id: f, label: f === 'mine' ? 'Mine' : f[0]!.toUpperCase() + f.slice(1), to: `/staff/chat?status=${f}` })) });
 }
 
+/** Sales and Admins write to leads, enquiries, proposals and partners; the others read them. */
+const sells = (role: string): boolean => role === 'admin' || role === 'sales';
+
 // ---- Enquiries -----------------------------------------------------------------------------------------------------------------
 export const ENQUIRY_STATUSES = ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'];
-export interface Enq { id: string; number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; chain: string | null; services: string[]; created_at: string; lead_id: string | null; assignee_name: string | null }
+export interface Enq { id: string; number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; chain: string | null; services: string[]; created_at: string; lead_id: string | null; assignee_name: string | null; may: boolean }
 export function enquiries(r: { rows: Enq[] }, status = ''): ViewDoc {
   return doc('Enquiries', status ? `/staff/enquiries?status=${status}` : '/staff/enquiries', [
     { t: 'chips', items: ['', ...ENQUIRY_STATUSES].map((s) => ({ label: s ? s[0]!.toUpperCase() + s.slice(1) : 'All', to: s ? `/staff/enquiries?status=${s}` : '/staff/enquiries', on: s === status })) },
@@ -313,7 +316,7 @@ export function enquiries(r: { rows: Enq[] }, status = ''): ViewDoc {
     { t: 'h3', text: `${e.number} ${e.project_name}` }, { t: 'badges', items: [{ text: e.status, tone: e.status === 'won' ? 'ok' : undefined }] },
     kv([['Stage', e.stage], ['Budget', e.budget_band], ['Chain', e.chain], ['Received', when(e.created_at)], ['Owner', e.assignee_name ?? 'Open pool']]),
     leadLink(e.lead_id), go('Proposal', `/staff/proposals/${e.id}`),
-    form(`status-${e.id}`, [sel('status', `Status of ${e.number}`, ENQUIRY_STATUSES.map((s): [string, string] => [s, s]), e.status)], a('enquiry_status', 'Save', { id: e.id }))
+    !e.may ? null : form(`status-${e.id}`, [sel('status', `Status of ${e.number}`, ENQUIRY_STATUSES.map((s): [string, string] => [s, s]), e.status)], a('enquiry_status', 'Save', { id: e.id }))
   ])) : [{ t: 'quiet', text: `${status ? `No enquiry has the status ${status}.` : 'No enquiries yet.'} They appear here the moment a visitor sends the form.` } as Block])], { search: false });
 }
 
@@ -365,7 +368,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
     l.phone && l.phone_people ? section('Who sees the phone', [{ t: 'quiet', text: "Sales see a lead's contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else." },
       ...unlocks.flatMap((u): Block[] => [{ t: 'quiet', text: `Shown to ${u.name} since ${when(u.since)}${u.by ? ` by ${u.by}` : ''}${u.reason ? `: ${u.reason}` : ''}` }, btn(a('lead_phone_hide', 'Hide it again', { id, to: u.staff_id }))]),
       ...l.phone_people.filter((p) => !unlocks.some((u) => u.staff_id === p.id)).map((p) => form(`unlock-${p.id}`, [txt('reason', 'Reason (optional)')], a('lead_phone_unlock', `Show the phone to ${p.name}`, { id, to: p.id }, 'primary')))]) : null,
-    section('Update status', [form('status', [sel('status', 'Status', LEAD_STATUSES.map((s): [string, string] => [s, s]), 'contacted'), txt('reason', 'Reason (needed for lost)')], a('lead_status', 'Save status', { id }, 'primary'))]),
+    section('Update status', [!l.mine && role !== 'admin' ? { t: 'quiet', text: canClaim(role, l.status) && !l.owner_id ? 'Claim this lead to change its status.' : 'The person who holds this lead or an Admin changes its status.' } : form('status', [sel('status', 'Status', LEAD_STATUSES.map((s): [string, string] => [s, s]), 'contacted'), txt('reason', 'Reason (needed for lost)')], a('lead_status', 'Save status', { id }, 'primary'))]),
     section('Notes', [form('note', [txt('body', 'Note', { kind: 'long', required: true, hint: 'What was said, what happens next' }), txt('next_step', 'Next step (optional)')], a('lead_note', 'Add note', { id }, 'primary')),
       list(l.notes.map((n) => ({ id: n.id, title: n.body, detail: [when(n.at), n.author].filter(Boolean).join(' ') })), 'No notes yet.')]),
     ...l.enquiries.flatMap((e) => (e.plan ? [section('Plan from our tools', [{ t: 'p', text: `${e.plan.title} (${e.number})` }, { t: 'bullets', items: e.plan.lines }, go('Open it in the tool', `/tools/${e.plan.tool}?${e.plan.query}`)])] : [])),
@@ -510,6 +513,7 @@ export function project(p: Project, role: string, one?: string | null): ViewDoc 
   if (change && !['closed', 'cancelled'].includes(p.status)) return milestone(p, change);
   const id = p.id;
   const money_ = ['admin', 'finance'].includes(role), delivery = ['admin', 'delivery'].includes(role), closed = ['closed', 'cancelled'].includes(p.status);
+  const openMs = p.milestones.some((x) => x.status !== 'done'), openInv = p.invoices.some((x) => x.status === 'open');
   const m = (c: number | null) => money(c ?? 0, p.currency);
   const cur = p.currency.toUpperCase();
   return doc(`${p.number} ${p.project_name}`, `/staff/projects/${id}`, [
@@ -520,9 +524,11 @@ export function project(p: Project, role: string, one?: string | null): ViewDoc 
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Invoiced on delivery', p.later_cents ? m(p.later_cents) : ''], ['To send back', p.back_cents ? m(p.back_cents) : ''], ['Signed', when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
       role === 'admin' && !closed ? form('assign', [sel('staff_id', 'Delivery lead', p.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`]), p.delivery_id ?? '')], a('project_assign', 'Assign', { id })) : null,
       !closed && delivery && p.can_start ? btn(a('project_status', 'Start the work', { id, status: 'live' }, 'primary')) : null,
-      !closed && delivery && p.status === 'live' ? btn(a('project_status', 'Mark delivered (issues the balance invoice)', { id, status: 'delivered' }, 'primary', 'Mark this project delivered? The balance invoice goes to the client.')) : null,
+      !closed && delivery && p.status === 'live' && openMs ? { t: 'quiet', text: 'Finish or remove the open milestones, then mark the project delivered here.' } : null,
+      !closed && delivery && p.status === 'live' && !openMs ? btn(a('project_status', 'Mark delivered (issues the balance invoice)', { id, status: 'delivered' }, 'primary', 'Mark this project delivered? The balance invoice goes to the client.')) : null,
       !closed && delivery && p.status === 'delivered' ? btn(a('project_status', 'Back to live', { id, status: 'live' })) : null,
-      !closed && money_ && p.status === 'delivered' ? btn(a('project_status', 'Close the project', { id, status: 'closed' }, 'primary', 'Close this project?')) : null,
+      !closed && money_ && p.status === 'delivered' && openInv ? { t: 'quiet', text: 'An invoice is still open. Once it is paid or voided you can close the project here.' } : null,
+      !closed && money_ && p.status === 'delivered' && !openInv ? btn(a('project_status', 'Close the project', { id, status: 'closed' }, 'primary', 'Close this project?')) : null,
       !closed && (p.status === 'delivered' || p.status === 'closed') && role !== 'finance' ? btn(a('review_ask', 'Ask for a review', { project_id: id })) : null,
       role === 'admin' && !closed && p.status !== 'delivered' ? form('cancel', [txt('reason', 'Why it is cancelled (the client sees it)')], a('project_status', 'Cancel the project', { id, status: 'cancelled' }, 'danger', 'Cancel this project? Open invoices are voided.')) : null,
       role === 'admin' && !closed && p.status !== 'delivered' ? { t: 'quiet', text: `Open invoices are voided. Before work starts the statement of work refunds ${p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.` } : null,
@@ -555,7 +561,7 @@ export function project(p: Project, role: string, one?: string | null): ViewDoc 
       ...(p.refunds.length ? [list(p.refunds.map((x) => ({ id: x.id, title: `${m(x.amount_cents)} to ${x.to_address}`, detail: [x.reason, x.asked_by, when(x.created_at), x.decided_by].filter(Boolean).join(', '), trailing: x.status === 'done' ? 'sent' : x.status === 'approved' ? 'approved, to send' : x.status })), '')] : [])]),
     section('Changes to the scope', [
       ...(p.changes.length ? p.changes.map((s): Block => card([{ t: 'p', text: s.body }, { t: 'quiet', text: `${s.asked_by === 'client' ? 'Asked by the client' : 'Proposed by us'}, ${when(s.created_at)}: ${s.status}${s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ''}` },
-        ['asked', 'quoted'].includes(s.status) && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
+        ['asked', 'quoted'].includes(s.status) && !closed && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
           a('change_quote', s.status === 'quoted' ? 'Price again' : 'Send the price', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax (a minus lowers the price)'), TELL], a('change_quote', 'Send to the client', { project_id: id })) : null]),
     section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
@@ -594,13 +600,15 @@ export interface PriceItem { id: string; service_slug: string | null; kind: stri
 export interface Prop { id: string; status: string; version: number; currency: string; canadian: boolean; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
   sent_at: string | null; expires_at: string | null; accepted_at: string | null; created_by_name: string | null; project_id: string | null; start_by?: string | null; launch_on?: string | null; quiet?: boolean | null; email_id?: string | null
   lines: Array<{ price_item_id: string | null; name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }> }
-export interface Editor { enquiry: { id: string; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
+export interface Editor { enquiry: { id: string; may: boolean; number: string; status: string; project_name: string; services: string[]; budget_band: string | null; chain: string | null; timeline: string | null; lead_id: string | null; assignee_name: string | null }
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: PriceItem[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
 /** Same rows as the website editor: 8 lines and 6 milestones, or one more than it has (src/server/actions/projects.ts reads up to 40). */
 export const LINE_ROWS = 8, MS_ROWS = 6;
 const proposalForm = (fields: Field[], submit: Act, edit: Prop | null): Block => form('proposal', fields, submit,
   [rowsOf(fields, 'line_', 'Add a line', edit?.lines.length ?? 0), rowsOf(fields, 'ms_', 'Add a milestone', edit?.milestones.length ?? 0)]);
+const WRITES = 'The person in Sales who holds the enquiry, or an Admin, writes and changes its proposal.';
 export function proposal(e: Editor, id: string): ViewDoc {
+  const may = e.enquiry.may;
   const live = e.proposals.find((p) => ['draft', 'sent', 'accepted'].includes(p.status)) ?? null;
   const draft = live?.status === 'draft' ? live : null, startLine = live ? staffStartLine(live) : null;
   const sent = live?.status === 'sent' ? live : null, edit = draft ?? sent;
@@ -614,10 +622,13 @@ export function proposal(e: Editor, id: string): ViewDoc {
       { t: 'p', text: [`Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}`, live.sent_at ? `sent ${when(live.sent_at)}` : '', live.status === 'sent' ? `open until ${when(live.expires_at)}` : '', live.accepted_at ? `accepted ${when(live.accepted_at)}` : ''].filter(Boolean).join(', ').concat('.').replace('m..', 'm.') },
       startLine ? { t: 'note', tone: 'warn', text: startLine } : null,
       live.quiet ? { t: 'note', tone: 'warn', text: 'The client was not emailed about this version. Their link shows it already.' } : null,
-      live.quiet && live.email_id ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,
+      live.quiet && live.email_id && may ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
-      live.status === 'sent' ? form('withdraw', [txt('reason', 'Why (the client sees it)')], a('proposal_withdraw', 'Withdraw the proposal', { id: live.id }, 'danger', 'Withdraw this proposal?')) : null]) : null,
-    !live || edit ? section(draft ? `Draft v${draft.version}` : sent ? 'Change the proposal' : 'Write the proposal', [
+      live.status === 'sent' && may ? form('withdraw', [txt('reason', 'Why (the client sees it)')], a('proposal_withdraw', 'Withdraw the proposal', { id: live.id }, 'danger', 'Withdraw this proposal?')) : null]) : null,
+    !may ? (live ? section('What it holds', [
+      live.summary ? { t: 'p', text: live.summary } as Block : null, kv([...live.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, live.currency)]), ['Total', money(live.total_cents, live.currency)], ...live.milestones.map((x): [string, string] => [`Week ${x.week}`, x.title])]),
+      { t: 'quiet', text: WRITES }]) : { t: 'quiet', text: `No proposal is open. ${WRITES}` })
+    : !live || edit ? section(draft ? `Draft v${draft.version}` : sent ? 'Change the proposal' : 'Write the proposal', [
       ...(sent ? [{ t: 'p', text: `Change what you need and save. The client keeps the same link: it shows the new version at once, and the old total can no longer be accepted. A line you do not touch keeps its price. The proposal is open for ${e.defaults.valid_days} more days.` } as Block] : []),
       ...(e.prices.length === 0 ? [{ t: 'note', tone: 'warn', text: 'The price list is empty. An Admin adds our real prices in Admin, Prices; until then write each line by hand.' } as Block] : []),
       proposalForm([
@@ -640,7 +651,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
         { t: 'quiet', text: `It goes to ${e.client.email ?? 'the client'}.` } as Block,
         { t: 'quiet', text: `The client has ${e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.` } as Block] : [])]) : null,
     old.length ? section('Earlier proposals', old.map((p) => card([{ t: 'h3', text: `v${p.version}: ${p.status}` }, kv([['Total', money(p.total_cents, p.currency)], ['Sent', when(p.sent_at)]]),
-      !live ? btn(a('proposal_reopen', 'Reopen as a new draft', { id: p.id })) : null]))) : null,
+      !live && may ? btn(a('proposal_reopen', 'Reopen as a new draft', { id: p.id })) : null]))) : null,
     !e.proposals.length && !draft ? { t: 'quiet', text: 'Nothing sent yet for this enquiry.' } : null
   ].filter(Boolean) as Block[]);
 }
@@ -663,9 +674,10 @@ export interface Ref { money: boolean; default_client_bp: number
   ready: Array<{ project_id: string; number: string; project: string; partner: string; reward_bp: number; paid_cents: number; currency: string }>
   rewards: Array<{ id: string; partner: string; project: string; number: string; currency: string; base_cents: number; reward_bp: number; amount_cents: number; status: string; created_at: string; paid_at: string | null; pay_note: string | null }> }
 const pct = (bp: number) => `${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%`;
-export function referrals(r: Ref, admin: boolean): ViewDoc {
+export function referrals(r: Ref, role: string): ViewDoc {
+  const admin = role === 'admin';
   return doc('Referrals', '/staff/referrals', [
-    section('Add a referral partner', [form('partner', [txt('name', 'Name', { required: true }), txt('email', 'Email (to tell them about rewards)', { kind: 'email' }),
+    section(sells(role) ? 'Add a referral partner' : 'Referral partners', [!sells(role) ? { t: 'quiet', text: 'Sales or an Admin adds a partner.' } : form('partner', [txt('name', 'Name', { required: true }), txt('email', 'Email (to tell them about rewards)', { kind: 'email' }),
       ...(admin ? [txt('reward_pct', 'Reward, percent of what the new client pays (0 to 30)', { kind: 'number', value: '0' })] : [])], a('referral_partner_add', 'Add partner', {}, 'primary')),
       { t: 'quiet', text: `A client gets their own link automatically on Account > Rewards at ${r.default_client_bp ? pct(r.default_client_bp) : 'no reward yet (set referral.client_reward_bp in Settings)'}. Share a partner link as tokenrocket.ca/r/CODE.` }]),
     section('Partners and clients who refer', r.partners.length ? r.partners.map((p) => card([{ t: 'h3', text: p.name }, ...(p.active ? [] : [{ t: 'badges', items: [{ text: 'off', tone: 'warn' }] } as Block]),

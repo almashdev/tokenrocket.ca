@@ -16,17 +16,17 @@ const pct = (bp: number) => `${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%`
 // each sent; Finance and Admin record a reward once the referred client has paid, and mark it sent (the transfer itself is done by hand).
 export default async function Referrals({ searchParams }: { searchParams: Q }) {
   const [r, q] = await Promise.all([door<Ref>("staff_read", "referrals"), searchParams])
-  const admin = (await door<{ role: string }>("staff_read", "whoami")).role === "admin"
+  const role = (await door<{ role: string }>("staff_read", "whoami")).role, admin = role === "admin", sells = admin || role === "sales"
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Referrals</h1>
     <Notice q={q} />
-    <Card title="Add a referral partner">
-      <Do name="referral_partner_add" back="/staff/referrals" className="grid md:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
+    <Card title={sells ? "Add a referral partner" : "Referral partners"}>
+      {!sells ? <p className="text-sm font-mono text-white/70">Sales or an Admin adds a partner.</p> : <Do name="referral_partner_add" back="/staff/referrals" className="grid md:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
         <label className="text-xs font-mono text-white/50">Name<input name="p.name" required minLength={2} maxLength={120} className={INPUT} /></label>
         <label className="text-xs font-mono text-white/50">Email (to tell them about rewards)<input type="email" name="p.email" className={INPUT} /></label>
         {admin ? <label className="text-xs font-mono text-white/50">Reward, percent of what the client pays<input name="p.reward_bp:percent" type="number" min={0} max={30} step={0.5} defaultValue={0} className={INPUT} /></label> : <span />}
         <button data-bm="primary" className={BTN}>Add partner</button>
-      </Do>
+      </Do>}
       <p className="text-sm font-mono text-white/60">A client gets their own link automatically on Account &gt; Rewards at {r.default_client_bp ? pct(r.default_client_bp) : "no reward yet (set it in Settings, Referrals and reviews)"}. Share a partner link as tokenrocket.ca/r/CODE.</p>
     </Card>
     <Card title="Partners and clients who refer">

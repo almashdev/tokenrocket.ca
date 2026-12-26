@@ -155,6 +155,7 @@ To change a proposal that is with the client:
 | A to-do and an alert for you to get the proposal signed | The same days. The alert comes back until you close the to-do or the client signs |
 | The proposal closes and the lead comes back to you with a to-do | On its last day, if nobody accepted |
 | **Reopen as a new draft** | Any time after it closed or was withdrawn |
+| The proposal closes without an email | You mark the lead lost or spam, or the enquiry lost or cancelled. The client can still press **Ask for a fresh proposal**, which is an urgent to-do for you |
 | The project is booked | The moment the client accepts |
 
 ## Run a project {#projects}
@@ -178,6 +179,8 @@ To change a proposal that is with the client:
 | delivered | Every milestone is done; the balance is invoiced |
 | closed | Every invoice is settled |
 | cancelled | Ended by an Admin, with the reason |
+
+A closed or cancelled project leaves nothing open: a change that waited for a price or an answer is withdrawn, and its to-dos close. Money that must go back to the client keeps its to-do for Finance.
 
 > Good to know: Delivery takes live projects. Sales keep new enquiries, proposals and pricing.
 

@@ -111,7 +111,7 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 ## Holiday greetings {#greetings}
 > blurb: One email to each client on a holiday.
 
-On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is off until you switch it on.
+On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is on.
 
 1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
 2. Open **Marketing email** and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.

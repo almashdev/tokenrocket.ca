@@ -1,5 +1,17 @@
 [
   {
+    "id": "r2-14",
+    "title": "Holiday greetings are on (2026-12-26)",
+    "date": "2026-12-26",
+    "summary": "Clients who agreed to our emails now get a greeting on each holiday.",
+    "points": [
+      "Clients who agreed to our emails get one greeting on each holiday, in words only. The next one is January 1, 2027.",
+      "Nothing goes out while our mailing address in Settings is empty. An Admin stops all greetings with one switch.",
+      "The Admin guide says that greetings are on (0122).",
+      "Change record: docs/changes/0121_greetings_on.md."
+    ]
+  },
+  {
     "id": "r2-13",
     "title": "Release 2.13: documents to sign",
     "date": "2026-12-26",

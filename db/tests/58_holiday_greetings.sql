@@ -14,7 +14,8 @@ insert into app.staff (id, email, name, role) values ('00000000-0000-4000-8000-0
 insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on)
 select 'INV-GREET', (select id from app.project limit 1), id, 'other', 'Late work', 'usd', 100, 100, '2026-01-02' from app.client where email = 'greetowes@example.test';
 
-select test.ok('it ships switched off', not (select enabled from app.greeting_settings));
+select test.ok('it is on (0121)', (select enabled from app.greeting_settings));
+update app.greeting_settings set enabled = false where id;
 select test.eq('no mailing address: not run at all', app.greeting_room(), null);
 select test.throws('Sales cannot switch it on', $$select app.door('00000000-0000-4000-8000-0000000058a1', 'aal2', 'admin_do', 'greeting_save', '{"enabled":true}')$$, '%administrators%');
 select app.door('00000000-0000-4000-8000-0000000058a2', 'aal2', 'admin_do', 'greeting_save', '{"enabled":true}');

@@ -1,15 +1,14 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
-import { redirectIfRetired } from "@almash/kit/src/seo/removed-pages-next.ts"
-import { retiredSlug } from "@/lib/seo-grid/retired"
+import { notFound, permanentRedirect } from "next/navigation"
+import { coinMoved } from "@/lib/seo-grid/retired"
 import { faq } from "@almash/kit/seo"
 import { EnquiryForm } from "@/features/site/enquiry-form"
 import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
-import { FEATURES, REASONS, coinBySlug, coinIndexable, coinRows, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
-import { inCoinGrid, isCore, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
+import { FEATURES, REASONS, coinBySlug, coinRows, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
+import { inCoinGrid, nearby, placeBySlug, placeCtx } from "@/lib/seo-grid/places"
 import { regionSources } from "@/lib/seo-grid/rules"
 import { PLAYBOOKS, playbookForReason, playbookPath, playbooksForService } from "@/features/playbooks"
 import { seoSitemap } from "@/server/seo-pages"
@@ -18,22 +17,21 @@ import { VizBoard, VizFaq } from "@almash/kit/seo-viz"
 import { servicesSection } from "@/features/site/services"
 import { factsSection, linkSection, textSection } from "./viz"
 
-// The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Indexable only
-// when the coin passes the list gate and its place (if any) is in the core; every other address is served with noindex, follow.
+// The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Every page that
+// answers is offered to search (platform REQ-134); a coin the list names twice and a place outside the grid redirect (retired.ts).
 function build(slug: string, rest: string[]) {
   const coin = coinBySlug(slug), m = parseCrypto(rest); if (!coin || !m) return null
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && (!row || !inCoinGrid(row))) return null
   const reason = reasonBySlug(m.reason), feature = featureBySlug(m.feature), place = row ? placeCtx(row) : null
-  const indexable = coinIndexable(coin.slug) && (!place || isCore(place.slug))
-  return { coin, m, reason, feature, place, row, path: cryptoPath(coin.slug, m), indexable }
+  return { coin, m, reason, feature, place, row, path: cryptoPath(coin.slug, m) }
 }
 export async function cryptoMetadata(slug: string, rest: string[]): Promise<Metadata> {
   const x = build(slug, rest)
   if (!x) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
-  return meta({ title: cryptoTitle(x.coin, x, x.place), description: cryptoDescription(x.coin, x, x.place), path: x.path, noindex: !x.indexable })
+  return meta({ title: cryptoTitle(x.coin, x, x.place), description: cryptoDescription(x.coin, x, x.place), path: x.path, rawTitle: true })
 }
 export async function CryptoView({ slug, rest }: { slug: string; rest: string[] }) {
-  const x = build(slug, rest); if (!x) { redirectIfRetired(`/crypto/${slug}/${rest.join("/")}`, retiredSlug); notFound() }
+  const x = build(slug, rest); if (!x) { const to = coinMoved(slug, rest); if (to) permanentRedirect(to); notFound() }
   const { coin, reason, feature, place, m } = x
   const s = await site(), t = cryptoText(coin, reason, feature, place), blocks = safeBlocks(t.blocks)
   const passing = new Set((await seoSitemap().catch(() => [])).map((r) => r.path))

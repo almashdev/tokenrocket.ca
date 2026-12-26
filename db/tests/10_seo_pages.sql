@@ -7,14 +7,14 @@ select test.ok('a page on a switched-off chain does not exist', app.seo_page('tr
 select test.ok('an unknown service or chain does not exist', app.seo_page('tr1', 'nope', 'solana') is null and app.seo_page('tr1', 'token-launch-strategy', 'nope') is null and app.seo_page('tr9', 'token-launch-strategy', 'solana') is null);
 select test.eq('the sitemap has no programmatic page', app.seo_sitemap(), '[]'::jsonb);
 
--- switched on: the page exists for people, below the gate
+-- switched on: the page exists and is offered to search at once (0115); what is missing is listed
 select app.door(:admin, 'aal2', 'admin_do', 'seo_chain_save', '{"slug":"solana","delivers":"on"}');
 create temp table t_p as select app.seo_page('tr1', 'token-launch-strategy', 'solana') d;
-select test.ok('the page exists and is not indexable', (select d #>> '{score,indexable}' = 'false' and d ->> 'path' = '/services/token-launch-strategy/solana' from t_p));
-select test.ok('it says why in plain words', (select d #> '{score,reasons}' @> '["Our price and timeline for this service are not entered.", "The chain has no live data yet."]' from t_p));
+select test.ok('the page exists and is offered', (select d #>> '{score,indexable}' = 'true' and d ->> 'path' = '/services/token-launch-strategy/solana' from t_p));
+select test.ok('it says in plain words what is missing', (select d #> '{score,reasons}' @> '["Our price and timeline for this service are not entered.", "The chain has no live data yet."]' from t_p));
 select test.ok('no price appears before one is typed', (select d -> 'price' = 'null'::jsonb and d -> 'facts' = '{}'::jsonb from t_p));
-select test.eq('twelve pages are tracked, none indexable', (select count(*) || '/' || count(*) filter (where indexable) from app.seo_page_state), '12/0');
-select test.eq('below the gate: not in the sitemap, not queued for IndexNow', app.seo_sitemap()::text || (select count(*) from app.indexnow_queue where path like '/services/%/%' or path like '/cost/%'), '[]0');
+select test.eq('twelve pages are tracked, every one offered', (select count(*) || '/' || count(*) filter (where indexable) from app.seo_page_state), '12/12');
+select test.eq('all twelve are in the sitemap and queued for IndexNow', jsonb_array_length(app.seo_sitemap()) || '/' || (select count(*) from app.indexnow_queue where path like '/services/%/%' or path like '/cost/%'), '12/12');
 
 -- synonyms answer with a redirect in one hop
 select test.eq('a chain synonym redirects to the group page', app.seo_page('tr1', 'token-launch-strategy', 'sol') ->> 'redirect', '/services/token-launch-strategy/solana');
@@ -34,52 +34,43 @@ select test.eq('the feed stores what is valid and refuses the rest', app.seo_fee
   {"slug":"solana","facts":{"median_fee_usd":{"value":-1,"source":"Test","as_of":"' || current_date || '"},"block_time_s":{"value":0.4,"as_of":"' || current_date || '"},"tvl_usd":{"value":5,"source":"Old source","as_of":"2020-01-01"}}}]}')::jsonb)::text,
   '{"stored": 5, "refused": 5}');
 select test.eq('a switched-off chain takes no data', (select count(*) from app.seo_chain_fact where chain = 'base'), 0::bigint);
-select test.ok('still not indexable without our price', not (app.seo_page('tr1', 'token-launch-strategy', 'solana') #>> '{score,indexable}')::boolean);
+select test.eq('without our price only the price is missing', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}', '["Our price and timeline for this service are not entered."]'::jsonb);
 
 -- our price: typed by an Admin, never seeded
 select test.throws('a price needs sane weeks', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","price_from":"15000","weeks_min":"8","weeks_max":"4"}')$$, '%shortest and the longest%');
 select test.throws('Sales cannot set a price', $$select app.door('00000000-0000-4000-8000-0000000000a2', 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","price_from":"15000","weeks_min":"4","weeks_max":"8"}')$$, '%administrators%');
 select test.lives('an Admin types the price and timeline', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","price_from":"15000","weeks_min":"4","weeks_max":"8"}')$$);
 create temp table t_q as select app.seo_page('tr1', 'token-launch-strategy', 'solana') d;
-select test.ok('now the page passes: 11 facts, fresh, priced', (select d #>> '{score,indexable}' = 'true' and (d #>> '{score,facts}')::int = 11 and d #> '{score,reasons}' = '[]'::jsonb from t_q));
+select test.ok('now nothing is missing: 11 facts, fresh, priced', (select d #>> '{score,indexable}' = 'true' and (d #>> '{score,facts}')::int = 11 and d #> '{score,reasons}' = '[]'::jsonb from t_q));
 select test.ok('every live fact carries its source and date', (select bool_and(f.value ? 'source' and f.value ? 'as_of') and count(*) = 5 from t_q, jsonb_each(d -> 'facts') f));
 select test.eq('the price is the one typed', (select (d #>> '{price,from_cents}') || ' ' || (d #>> '{price,currency}') || ' ' || (d #>> '{price,weeks_min}') || '-' || (d #>> '{price,weeks_max}') from t_q), '1500000 USD 4-8');
-select test.eq('the service page and its cost page pass; the other services wait for their prices', (select string_agg(path, ',' order by path) from app.seo_page_state where indexable), '/cost/token-launch-strategy/solana,/services/token-launch-strategy/solana');
-select test.ok('both are in the sitemap and queued for IndexNow', jsonb_array_length(app.seo_sitemap()) = 2 and (select count(*) from app.indexnow_queue where path in ('/cost/token-launch-strategy/solana', '/services/token-launch-strategy/solana') and sent_at is null) = 2);
+select test.eq('two pages are complete, the other services still miss their prices', (select string_agg(path, ',' order by path) from app.seo_page_state where cardinality(reasons) = 0), '/cost/token-launch-strategy/solana,/services/token-launch-strategy/solana');
 select test.ok('Search Console knows them as wanted pages', '/cost/token-launch-strategy/solana' in (select app.seo_paths()));
-select test.ok('links go only to pages that pass', (select d -> 'related' = '[{"path": "/cost/token-launch-strategy/solana", "label": "Cost of token launch strategy on Solana"}]'::jsonb from t_q));
-select test.ok('the service hub lists its passing chain pages', jsonb_array_length(app.seo_spokes('token-launch-strategy')) = 2 and app.seo_spokes('community-growth') = '[]'::jsonb);
-select test.ok('a page below the gate is linked from nowhere', not exists (select 1 from app.seo_page_state st, jsonb_array_elements(app.seo_page(st.family, st.service, st.chain) -> 'related') r where r ->> 'path' in (select path from app.seo_page_state where not indexable)));
+select test.ok('the cost page is the first link of the service page', (select d #>> '{related,0,path}' = '/cost/token-launch-strategy/solana' and jsonb_array_length(d -> 'related') = 6 from t_q));
+select test.ok('every service hub lists its chain pages', jsonb_array_length(app.seo_spokes('token-launch-strategy')) = 2 and jsonb_array_length(app.seo_spokes('community-growth')) = 2);
 
 -- a chain-specific price wins over the general one
 select app.door(:admin, 'aal2', 'admin_do', 'seo_price_save', '{"service":"token-launch-strategy","chain":"solana","price_from":"12000","weeks_min":"3","weeks_max":"6"}');
 select test.eq('the chain price is used on that chain', app.seo_page('tr1', 'token-launch-strategy', 'solana') #>> '{price,from_cents}', '1200000');
 
--- stale data: 49 hours without a refresh turns the chain's pages noindex and takes them out of the sitemap
+-- stale data: after 49 hours the page stays offered, and Admin sees that the figures are old
 update app.seo_chain_fact set fetched_at = now() - interval '49 hours' where chain = 'solana' and key = 'tvl_usd';
 select app.seo_refresh();
-select test.ok('stale chain data turns the pages noindex', not (app.seo_page('tr1', 'token-launch-strategy', 'solana') #>> '{score,indexable}')::boolean and app.seo_sitemap() = '[]'::jsonb);
-select test.ok('and the reason is given', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}' @> '["The chain data is older than 48 hours."]');
-select test.eq('the waiting IndexNow pings are withdrawn', (select count(*) from app.indexnow_queue where path like '%/solana' and sent_at is null), 0::bigint);
+select test.ok('old chain data keeps the pages in search', jsonb_array_length(app.seo_sitemap()) = 12);
+select test.ok('and Admin sees it', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}' @> '["The chain data is older than 48 hours."]');
 -- an Admin may type a figure, with its source and date
 select test.throws('a typed figure needs its source', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', '', 'as_of', current_date))$$, '%where the figure comes from%');
 select test.throws('and a recent date', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', 'Chain explorer', 'as_of', '2020-01-01'))$$, '%date the figure describes%');
 select test.throws('a price forecast is not a fact this table takes', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'token_price', 'value', '5', 'source', 'Chain explorer', 'as_of', current_date))$$, '%from the list%');
 select test.lives('a typed figure refreshes the page', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', 'Chain explorer', 'as_of', current_date))$$);
-select test.ok('the page passes again', (app.seo_page('tr1', 'token-launch-strategy', 'solana') #>> '{score,indexable}')::boolean);
+select test.eq('nothing is missing again', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}', '[]'::jsonb);
 
--- the gate's numbers are settings; the cost page needs the fee
-select app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.min_facts","value":12}');
-select test.eq('raising the fewest facts takes effect at once', app.seo_sitemap(), '[]'::jsonb);
-select app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.min_facts","value":8}');
+-- the cost page needs the fee: it says so and stays offered; no gate setting is left
 delete from app.seo_chain_fact where chain = 'solana' and key = 'median_fee_usd';
 select app.seo_refresh();
-select test.eq('without the live fee the cost page waits; the service page still passes', (select string_agg(path, ',' order by path) from app.seo_page_state where indexable), '/services/token-launch-strategy/solana');
-select app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.index_tr1","value":false}');
-select test.eq('a family switch turns its pages noindex', app.seo_sitemap(), '[]'::jsonb);
-select app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.quality_gate","value":false}');
-select test.ok('with the gate off a page still needs its price and data, and a switched-off family stays off', app.seo_sitemap() = '[]'::jsonb and not (app.seo_page('tr1', 'community-growth', 'solana') #>> '{score,indexable}')::boolean);
-select app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.quality_gate","value":true}'), app.door(:admin, 'aal2', 'admin_do', 'setting_set', '{"key":"seo.index_tr1","value":true}');
+select test.ok('without the live fee the cost page is not complete, and stays offered', (select indexable and reasons = array['The live transaction fee is missing.'] from app.seo_page_state where path = '/cost/token-launch-strategy/solana'));
+select test.eq('no gate setting is left', (select count(*) from app.setting where key in ('seo.quality_gate', 'seo.min_facts', 'seo.index_tr1', 'seo.index_tr4')), 0::bigint);
+select test.ok('Admin reads how many pages are complete', (select d ->> 'complete' = '1' and d ->> 'pages' = '12' from (select app.admin_seo_pages('{}') -> 'totals' d) x));
 select test.throws('the feed address must be https', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'setting_set', '{"key":"seo.chain_feed_url","value":"http://feed.example.test/x"}')$$, '%https%');
 select app.seo_feed_save('{"ok":false}'), app.seo_feed_save('{"ok":false}');
 select test.eq('a failed feed raises one site alert', (select count(*) from app.site_alert where code = 'chain_feed' and cleared_at is null), 1::bigint);

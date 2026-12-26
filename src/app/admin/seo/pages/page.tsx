@@ -11,15 +11,15 @@ interface Chain { slug: string; name: string; delivers: boolean; delivered_count
 interface Price { id: number; service: string; chain: string | null; price_from_cents: number; weeks_min: number; weeks_max: number; updated_at: string }
 interface Pages {
   chains: Chain[]; services: Array<{ slug: string; title: string }>; prices: Price[]
-  pages: Array<{ path: string; indexable: boolean; facts: number; reasons: string[]; changed_at: string }>
-  totals: { pages: number; indexable: number }; feed_url: string | null; currency: string; gate: boolean; min_facts: number; max_age_h: number
+  pages: Array<{ path: string; facts: number; reasons: string[]; changed_at: string }>
+  totals: { pages: number; complete: number }; feed_url: string | null; currency: string; max_age_h: number
 }
 const FACT_LABEL: Record<string, string> = { median_fee_usd: "Median fee (US$, 7 days)", block_time_s: "Block time (seconds)", tvl_usd: "Total value locked (US$)", dex_volume_30d_usd: "DEX volume, 30 days (US$)", top_dexes: "Main exchanges" }
 const show = (v: unknown) => (Array.isArray(v) ? v.map((x) => (x as { name?: string }).name ?? "").join(", ") : String(v))
 const today = () => new Date().toISOString().slice(0, 10)
 
 // Admin > Search pages: which chains we deliver on, the chain figures (from the feed or typed with a source), our own
-// prices, and every programmatic page with the reason it is or is not indexable. Admin only (app.door checks the role).
+// prices, and every programmatic page with what it still misses. Admin only (app.door checks the role).
 export default async function SearchPages({ searchParams }: { searchParams: Q }) {
   const d = await door<Pages>("admin_read", "seo_pages")
   const title = (slug: string) => d.services.find((s) => s.slug === slug)?.title ?? slug
@@ -28,12 +28,11 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Search pages</h1>
     <Notice q={await searchParams} />
-    <p className="text-sm font-mono text-white/70 max-w-3xl">A page for each service on each chain we deliver on, and its cost page. A page is indexable only when the chain is switched on, its figures are fresh (under {d.max_age_h} hours), our price is entered and the page has at least {d.min_facts} facts of its own. Until then people can open it, search engines are told not to index it, and nothing links to it. The gate and these numbers are in <Link href="/admin/settings?section=seo" className="underline">Settings, Search engines</Link>.</p>
+    <p className="text-sm font-mono text-white/70 max-w-3xl">Every service on every chain we deliver on has a page and a cost page, all offered to Google. Fill in what a page still misses.</p>
     <div className={TILE_PAIRS}>
       <Tile label="Chains we deliver on" value={on.length} />
       <Tile label="Pages" value={d.totals.pages} />
-      <Tile label="Indexable pages" value={d.totals.indexable} />
-      <Tile label="Quality gate" value={d.gate ? "On" : "Off"} />
+      <Tile label="Complete pages" value={d.totals.complete} />
     </div>
     <Card title="Chain data feed">
       <p className="text-sm font-mono text-white/70">{d.feed_url ? `Read every hour from ${d.feed_url}.` : env.dataMode === "fake" ? "Test fixtures are used on this machine (they say so on every page)." : "No feed address is set, so figures are typed below with their source and date. Set the address in Settings, Search engines."}</p>
@@ -62,13 +61,13 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
           <label className="text-xs font-mono text-white/50">Date it describes<input name="p.as_of" type="date" required max={today()} defaultValue={today()} className={INPUT} /></label>
           <button data-bm="primary" className={BTN}>Save figure</button>
         </Do>
-        <p className="text-xs font-mono text-white/40">A typed figure ages like feed data: after {d.max_age_h} hours the chain&apos;s pages turn noindex until it is refreshed.</p>
+        <p className="text-xs font-mono text-white/40">A typed figure ages like feed data: after {d.max_age_h} hours it counts as old until it is refreshed.</p>
       </>}
     </Card>
     <Card title={`Our prices (${d.currency})`}>
       {d.prices.length ? <Table head={["Service", "Chain", "From", "Weeks", "Updated", ""]} rows={d.prices.map((p) => [title(p.service), chainName(p.chain), Math.round(p.price_from_cents / 100).toLocaleString("en-CA"), p.weeks_min === p.weeks_max ? p.weeks_min : `${p.weeks_min} to ${p.weeks_max}`, when(p.updated_at),
         <Do key="d" admin name="seo_price_delete" back="/admin/seo/pages" params={{ id: String(p.id) }}><button data-bm="ghost" className={BTN_QUIET} aria-label={`Remove the price for ${title(p.service)} on ${chainName(p.chain)}`}>Remove</button></Do>])} />
-        : <Empty>No price is entered. Pages show no price until one is, and stay noindex.</Empty>}
+        : <Empty>No price is entered. Pages show no price until one is.</Empty>}
       <Do admin name="seo_price_save" back="/admin/seo/pages" className="grid md:grid-cols-[1.5fr_1fr_1fr_0.7fr_0.7fr_auto] gap-3 items-end">
         <label className="text-xs font-mono text-white/50">Service<select name="p.service" required className={INPUT}>{d.services.map((s) => <option key={s.slug} value={s.slug} className="bg-gray-900">{s.title}</option>)}</select></label>
         <label className="text-xs font-mono text-white/50">Chain<select name="p.chain" className={INPUT}><option value="" className="bg-gray-900">Every chain</option>{d.chains.map((c) => <option key={c.slug} value={c.slug} className="bg-gray-900">{c.name}</option>)}</select></label>
@@ -79,9 +78,9 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
       </Do>
       <p className="text-xs font-mono text-white/40">The price shown is the smallest scope we take on; a price for one chain wins over the price for every chain.</p>
     </Card>
-    <Card title={`Pages (${d.totals.indexable} of ${d.totals.pages} indexable)`}>
-      {d.pages.length ? <Table head={["Page", "State", "Facts", "Why not indexable", "Changed"]} rows={d.pages.map((p) => [<Link key="l" href={p.path} className="underline">{p.path}</Link>,
-        p.indexable ? <Badge key="s" tone="ok">indexable</Badge> : <Badge key="s">noindex</Badge>, p.facts, p.reasons.join(" "), when(p.changed_at)])} />
+    <Card title={`Pages (${d.totals.complete} of ${d.totals.pages} complete)`}>
+      {d.pages.length ? <Table head={["Page", "State", "Facts", "Still missing", "Changed"]} rows={d.pages.map((p) => [<Link key="l" href={p.path} className="underline">{p.path}</Link>,
+        p.reasons.length ? <Badge key="s">incomplete</Badge> : <Badge key="s" tone="ok">complete</Badge>, p.facts, p.reasons.join(" "), when(p.changed_at)])} />
         : <Empty>No page yet. Pages appear when a chain is switched on.</Empty>}
     </Card>
   </>)

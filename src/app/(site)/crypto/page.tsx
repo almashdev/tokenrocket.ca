@@ -3,7 +3,7 @@ import Link from "next/link"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph } from "@/lib/site-seo"
-import { LETTERS, REASONS, coinBySlug, findCoins, indexableCoins } from "@/lib/seo-grid/crypto"
+import { LETTERS, REASONS, coinBySlug, findCoins, allCoins } from "@/lib/seo-grid/crypto"
 
 // The front door of the coin grid (REQ-080): the coins by first letter, so every coin page is two clicks from here.
 const info = pageInfo("/crypto")
@@ -18,7 +18,7 @@ export default async function CryptoIndex({ searchParams }: Props) {
   return (
     <InnerPage title="Crypto marketing and launch help, by coin" kicker="Crypto" crumbs={trail.map(([n, h]) => [n, h] as [string, string?])}>
       <JsonLd json={pageGraph({ path: "/crypto", trail: trail as never })} />
-      <p className="text-lg text-white/80 font-mono leading-relaxed">TokenRocket plans marketing, community growth and launches for crypto projects of any network. Pick your coin to see the work we do for it, by reason: {REASONS.length} reasons, from a first launch plan to a restart after a quiet period. We cover {indexableCoins().length.toLocaleString("en-CA")} coins and tokens from the open token lists.</p>
+      <p className="text-lg text-white/80 font-mono leading-relaxed">TokenRocket plans marketing, community growth and launches for crypto projects of any network. Pick your coin to see the work we do for it, by reason: {REASONS.length} reasons, from a first launch plan to a restart after a quiet period. We cover {allCoins().length.toLocaleString("en-CA")} coins and tokens from the open token lists.</p>
       <form action="/crypto" role="search" className="space-y-2">
         <label htmlFor="coin-q" className="block text-sm font-mono text-white/70">Find your coin</label>
         <div className="flex gap-2 max-w-md"><input id="coin-q" name="q" type="search" defaultValue={q} maxLength={60} placeholder="A name or a symbol" autoComplete="off" className="min-w-0 flex-1 h-12 px-4 rounded-lg bg-white/5 border border-white/20 text-white font-mono text-base placeholder:text-white/50" />

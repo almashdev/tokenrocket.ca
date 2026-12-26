@@ -108,6 +108,7 @@ Won or lost | The client said yes or no.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
 3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts, and says how many are late. On an iPhone, hold the widget, press Edit Widget and pick one part of your list under Show, such as **Waiting replies** or **Tasks**. A long press on the app's icon opens your main pages.
 4. Something broken? Press **Report a bug** at the end of any page. It takes a picture, sends it while you write, and adds what the browser saw. You can go to another page once you press Send. In the phone app press the three dots at the top of any page, then **Report a bug**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
+5. In the phone app press **Speak instead of typing** under a long box to say it instead of typing, or **Fill by voice** on a long form. Read the words before you save. Staff pages need a signal: they are never kept on the phone.
 
 ## If something goes wrong {#problems}
 > kind: reference

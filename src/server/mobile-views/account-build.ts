@@ -17,6 +17,11 @@ import { owedBlocks } from '@almash/kit/payments/owed';
 const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act => ({ act: a, label, ...o });
 const note = (text: string, tone: 'ok' | 'warn' | 'bad' | 'accent' = 'accent'): Block => ({ t: 'note', tone, text });
 const card = (...blocks: Block[]): Block => ({ t: 'card', blocks });
+/** Money, papers, messages and links with a key: on the page, never in the copy the app keeps for no signal (apps/tokenrocket-native/src/kept.ts). */
+const LIVE: object = { live_only: true };
+const live = (b: Block): Block => ({ ...b, ...LIVE });
+/** Updates that name an amount or a transaction. */
+const WITH_MONEY = new Set(['proposal_updated', 'crypto_awaiting', 'crypto_underpaid', 'project_price_changed', 'referral_reward_owed', 'refund_issued']);
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' });
 const withNumber = (text: string, n: unknown) => (n && !text.includes(String(n)) ? `${text} (${String(n)})` : text);
 /** Still to pay: the kit's blocks. A row with a page opens it (sign first); the others press the pay act, which makes a fresh pay link. */
@@ -45,20 +50,20 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
     { t: 'button', label: 'Read the terms', to: '/terms', kind: 'quiet' },
     { t: 'button', label: 'I accept the updated terms', act: act('terms', 'I accept the updated terms') })] };
   const waiting = h.projects.flatMap((p) => p.waiting.map((w) => ({ p, w })));
-  const blocks: Block[] = [...checkBlocks(checks), ...owedDocs(h.owed, h.projects.length > 1)];
-  if (waiting.length) blocks.push({ t: 'list', title: 'Waiting for you', items: waiting.map(({ p, w }, i) => ({ id: String(i), title: `${WAITING_WORDS[w.kind] ?? 'Answer'}: ${w.title}`, detail: p.project_name, trailing: 'Open', to: waitingUrl(w, p.id).split('#')[0]! })) });
-  if (h.proposals.length) blocks.push({ t: 'list', title: 'Proposals waiting for you', items: h.proposals.map((p) => ({ id: p.token, title: `${p.number} ${p.project_name}`, detail: `${money(p.total_cents, p.currency)}, open until ${longDate(p.expires_at)}`, trailing: 'Open', to: `/proposal/${p.token}` })) });
+  const blocks: Block[] = [...checkBlocks(checks), ...owedDocs(h.owed, h.projects.length > 1).map(live)];
+  if (waiting.length) blocks.push(live({ t: 'list', title: 'Waiting for you', items: waiting.map(({ p, w }, i) => ({ id: String(i), title: `${WAITING_WORDS[w.kind] ?? 'Answer'}: ${w.title}`, detail: p.project_name, trailing: 'Open', to: waitingUrl(w, p.id).split('#')[0]! })) }));
+  if (h.proposals.length) blocks.push(live({ t: 'list', title: 'Proposals waiting for you', items: h.proposals.map((p) => ({ id: p.token, title: `${p.number} ${p.project_name}`, detail: `${money(p.total_cents, p.currency)}, open until ${longDate(p.expires_at)}`, trailing: 'Open', to: `/proposal/${p.token}` })) }));
   blocks.push({ t: 'h2', text: 'Your projects' });
   if (h.projects.length) for (const p of h.projects) blocks.push({ t: 'card', to: `/account/projects/${p.id}`, blocks: [
     { t: 'h3', text: p.project_name }, { t: 'quiet', text: `${p.number} · ${STATUS[p.status] ?? p.status}` },
     ...(p.milestones ? [{ t: 'bars', max: p.milestones, items: [{ label: 'Milestones', value: p.done, text: `${p.done} of ${p.milestones} done` }] } as Block] : []),
     ...(p.next ? [{ t: 'p', text: `Next: ${p.next.title}${p.next.due_on ? `, ${longDate(p.next.due_on)}` : ''}` } as Block] : []),
     ...(p.report ? [{ t: 'quiet', text: `Latest results: week of ${longDate(p.report.week_start)}` } as Block] : []),
-    ...(p.message ? [{ t: 'quiet', text: `${p.message.author === 'client' ? 'You' : p.message.from ?? 'The team'}: ${p.message.body}` } as Block] : []),
+    ...(p.message ? [live({ t: 'quiet', text: `${p.message.author === 'client' ? 'You' : p.message.from ?? 'The team'}: ${p.message.body}` })] : []),
   ] });
   else blocks.push({ t: 'quiet', text: 'Your projects appear here once you accept a proposal.' });
-  if (h.invoices.length) blocks.push({ t: 'button', label: 'Statement of account (PDF)', act: act('file', 'Statement', { params: { kind: 'statement' } }), kind: 'quiet' });
-  blocks.push({ t: 'list', title: 'Latest updates', items: h.updates.slice(0, 5).map((u, i) => ({ id: String(i), title: updateText(u), detail: longDate(u.at) })), empty: 'Nothing yet.' },
+  if (h.invoices.length) blocks.push(live({ t: 'button', label: 'Statement of account (PDF)', act: act('file', 'Statement', { params: { kind: 'statement' } }), kind: 'quiet' }));
+  blocks.push({ t: 'list', title: 'Latest updates', items: h.updates.slice(0, 5).map((u, i) => ({ id: String(i), title: updateText(u), detail: longDate(u.at), ...(WITH_MONEY.has(u.code) ? LIVE : {}) })), empty: 'Nothing yet.' },
     { t: 'button', label: 'See every update', to: '/account/updates', kind: 'quiet' }, { t: 'button', label: 'Client guide', to: '/guide', kind: 'quiet' }, FOOT);
   return { title: `Hello ${c.name.split(/\s+/)[0]}`, path: '/account', blocks };
 }
@@ -81,10 +86,14 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   const open = !['closed', 'cancelled'].includes(p.status);
   const b: Block[] = [{ t: 'button', label: 'Projects', to: '/account', kind: 'quiet' },
     { t: 'p', text: `${p.number} · ${STATUS[p.status] ?? p.status}${p.lead ? ` · Your lead: ${p.lead}` : ''}${p.starts_on ? ` · Started ${longDate(p.starts_on)}` : ''}` }];
+  /** Everything added since `from` is only for a page that came from the site. */
+  const liveFrom = (from: number) => { for (let i = from; i < b.length; i++) b[i] = live(b[i]!); };
+  let mark = b.length;
   b.push(...owedDocs(p.owed));
   if (p.proposal.token) b.push(card(note('Next: sign the statement of work and pay the deposit.', 'warn'), { t: 'button', label: 'Sign and pay', to: `/proposal/${p.proposal.token}` }));
   if (p.case_study) b.push(p.case_study.status === 'sent' ? card(note('We wrote a case study about this project. Nothing is published without your approval.', 'warn'), { t: 'button', label: 'Read it and answer', to: `/approve/${p.case_study.token}` })
     : { t: 'button', label: 'Your case study: see it or withdraw it', to: `/approve/${p.case_study.token}`, kind: 'quiet' });
+  liveFrom(mark);
   if (p.report) b.push({ t: 'h2', text: 'Results' }, card({ t: 'quiet', text: `Week of ${longDate(p.report.week_start)}` }, { t: 'p', text: p.report.summary }, { t: 'button', label: 'Open the results', to: `/account/projects/${p.id}/reports` }));
   b.push({ t: 'h2', text: 'Milestones' }, { t: 'button', label: 'Add the dates to my calendar', act: act('file', 'Add the dates to my calendar', { params: { kind: 'calendar', id: p.id } }), kind: 'quiet' });
   if (walletOn) b.push({ t: 'button', label: 'Add to Apple Wallet', act: act('file', 'Add to Apple Wallet', { params: { kind: 'wallet', id: p.id } }), kind: 'quiet' });
@@ -95,6 +104,7 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
     b.push(card(...inner));
   } else b.push({ t: 'quiet', text: 'Your lead adds the milestones and their dates here.' });
 
+  mark = b.length;
   if (p.money) b.push({ t: 'h2', text: 'The money' }, { t: 'kv', rows: moneyRows(p.money, p.owed ?? [], p.currency) }, ...(p.money.back_cents > 0 ? [{ t: 'quiet', text: BACK } as Block] : []), ...p.money.extras.map((x): Block => ({ t: 'quiet', text: extraLine(x) })));
   b.push({ t: 'h2', text: 'Invoices' });
   if (p.invoices.length) for (const i of p.invoices) b.push(card({ t: 'p', text: `${i.number} ${i.label}: ${money(i.total_cents, p.currency)} · ${invoiceLine(i, p.status, p.currency)}` },
@@ -116,7 +126,9 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
 
   b.push({ t: 'h2', text: 'What we agreed' }, ...(p.proposal.summary ? [{ t: 'p', text: p.proposal.summary } as Block] : []),
     { t: 'kv', rows: p.proposal.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, p.currency)]) },
-    { t: 'p', text: `Total when you accepted: ${money(p.proposal.total_cents, p.currency)}${p.proposal.tax_cents > 0 ? ' with HST' : ''}` }, FOOT);
+    { t: 'p', text: `Total when you accepted: ${money(p.proposal.total_cents, p.currency)}${p.proposal.tax_cents > 0 ? ' with HST' : ''}` });
+  liveFrom(mark);
+  b.push(FOOT);
   return { title: p.project_name, path: `/account/projects/${p.id}`, blocks: b };
 }
 
@@ -156,7 +168,7 @@ export function caseDoc(v: CaseView | null, token: string): ViewDoc {
 }
 
 export const updatesDoc = (updates: Home['updates']): ViewDoc => ({ title: 'Updates', path: '/account/updates', blocks: [{ t: 'list',
-  items: updates.map((u, i) => ({ id: String(i), title: withNumber(updateText(u), u.vars.number), detail: longDate(u.at) })),
+  items: updates.map((u, i) => ({ id: String(i), title: withNumber(updateText(u), u.vars.number), detail: longDate(u.at), ...(WITH_MONEY.has(u.code) ? LIVE : {}) })),
   empty: 'Nothing yet. Each step of your project shows here and arrives by email.' }] });
 
 export interface Rewards { code: string; active: boolean; reward_bp: number; sent: number; won: number; rewards: Array<{ id: string; project: string; currency: string; amount_cents: number; status: string; created_at: string; paid_at: string | null }> }

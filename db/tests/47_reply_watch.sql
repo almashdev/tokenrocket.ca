@@ -60,7 +60,7 @@ select test.ok('answered: every To do about it closes by itself', not exists (se
 insert into app.chat_conversation (id, name, email, status, closed_at, closed_reason) values (test.id('rw-left'), 'Left', 'rw-left@example.test', 'closed', :'at', 'follow_up'), (test.id('rw-gone'), 'Gone', null, 'closed', :'at', 'visitor_left');
 insert into app.chat_message (conversation_id, sender, body, at) select id, 'visitor', 'Hello, do you do quests?', :'at'::timestamptz - interval '1 hour' from app.chat_conversation where id in (test.id('rw-left'), test.id('rw-gone'));
 select app.reply_watch(:'at'::timestamptz);
-select test.ok('the one with an email waits, for Sales', (pg_temp.open('chat:' || test.id('rw-left'))).role = 'sales' and (pg_temp.open('chat:' || test.id('rw-left'))).detail like '%goes to their email.');
+select test.ok('the one with an email waits, for Sales', (pg_temp.open('chat:' || test.id('rw-left'))).role = 'sales' and (pg_temp.open('chat:' || test.id('rw-left'))).detail like '%goes to their email. They wrote: Hello, do you do quests?');
 select test.ok('the one without is not chased', pg_temp.open('chat:' || test.id('rw-gone')) is null);
 select test.ok('the hand-off asks for an email, not a phone number', exists (select 1 from app.chat_message where conversation_id = test.id('rw-ask') and body like '%leave your email%' and body not ilike '%phone%'));
 

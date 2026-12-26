@@ -78,11 +78,11 @@ async function ask(what, seconds = 20) {
   throw new Error(`the app did not answer to ${what}`);
 }
 const signIn = async (who) => { await fetch(`${demo}/__person?who=${who}`); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
-/** The lowest field of a long form and the chat, with the keyboard up. */
+/** The lowest field of a long form, the chat and a box of several lines low on a page, with the keyboard up. */
 async function typing(shape) {
-  for (const [who, page] of [['visitor', 'contact'], ['visitor', 'chat'], ['admin', 'admin/settings']]) await step(`typing in ${page} ${shape}`, async () => {
+  for (const [who, page] of [['visitor', 'contact'], ['visitor', 'chat'], ['admin', 'admin/settings'], ['delivery', people.delivery.find((p) => /^staff\/projects\/./.test(p))]]) await step(`typing in ${page} ${shape}`, async () => {
     await signIn(who); await ask('mark'); sim('openurl', id, `${SCHEME}://${page}`); await sleep(5000);
-    const s = await ask('type'); await picture(`typing-${shape}-${page.replace('/', '_')}`); console.log(`typing ${shape} ${page}`, JSON.stringify(s));
+    const s = await ask('type'); await picture(`typing-${shape}-${page.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/, 'one').replaceAll('/', '_')}`); console.log(`typing ${shape} ${page}`, JSON.stringify(s));
     if (!s.bottom) fault(`no field to type in on ${page} ${shape}: ${JSON.stringify(s)}`);
     else if (!s.keyboard) fault(`no keyboard on ${page} ${shape}`);
     else if (s.bottom > s.keyboard) fault(`the keyboard covers the field of ${page} ${shape}: field ends at ${s.bottom}, keyboard starts at ${s.keyboard}`);

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import type { GameThemeValue } from '@almash/kit/games/theme'
 import './game.css'
 
@@ -16,9 +17,10 @@ const THEME: GameThemeValue = {
 }
 const COLOURS = ['#dc2626', '#f5f5f5', '#f59e0b', '#7f1d1d']
 const SEEN = 'tr_jar_seen'
-// never over a page where somebody decides, pays or writes to us
-const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe)(\/|$)/
-export const gameMayOpen = (path: string) => !KEEP_OFF.test(path)
+// never over a page where somebody decides, pays or writes to us, and never while a form is being filled in
+const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe|p)(\/|$)/
+const writing = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea')].some((e) => e === document.activeElement || e.value.trim() !== '')
+const mayOpen = () => !KEEP_OFF.test(window.location.pathname) && !writing()
 type Play = { token: string; prize: string; valid_days: number }
 
 async function call(body: Record<string, unknown>) {
@@ -27,6 +29,7 @@ async function call(body: Record<string, unknown>) {
 }
 
 export function JarGame() {
+  const path = usePathname()
   const [play, setPlay] = useState<Play | null>(null)
   const [revealed, setRevealed] = useState(false)
   const [code, setCode] = useState<string | null>(null)
@@ -36,20 +39,20 @@ export function JarGame() {
   useEffect(() => {
     let off = false
     const t = window.setInterval(async () => {
-      if (!gameMayOpen(window.location.pathname)) return
+      if (!mayOpen()) return
       window.clearInterval(t)
       try {
         if (window.localStorage.getItem(SEEN)) return
         const visitor = window.localStorage.getItem('tr_vid')
         if (!visitor) return
         const r = await call({ action: 'start', visitor })
-        if (!off && r.ok && r.token && r.prize && gameMayOpen(window.location.pathname)) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
+        if (!off && r.ok && r.token && r.prize && mayOpen()) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
       } catch { /* the game is optional */ }
     }, 12000)
     return () => { off = true; window.clearInterval(t) }
   }, [])
 
-  if (!play) return null
+  if (!play || KEEP_OFF.test(path)) return null
   const close = () => { try { window.localStorage.setItem(SEEN, '1') } catch { /* private mode */ } setPlay(null) }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? '')
   const word = { key: 'prize', short: play.prize, label: play.prize }

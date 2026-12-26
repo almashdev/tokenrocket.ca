@@ -10,7 +10,7 @@ type Field = HostInstance & { focus(): void };
 type Box = { y: number; h: number };
 const DEMO = 'http://127.0.0.1:3403';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const { default: State } = require('react-native/Libraries/Components/TextInput/TextInputState') as { default: { registerInput(f: Field): void; unregisterInput(f: Field): void } };
+const { default: State } = require('react-native/Libraries/Components/TextInput/TextInputState') as { default: { registerInput(f: Field): void; unregisterInput(f: Field): void; currentlyFocusedInput(): Field | null } };
 const { Commands } = require('react-native/Libraries/Components/TextInput/RCTSingelineTextInputNativeComponent') as { Commands: { setTextAndSelection(f: Field, events: number, text: string, start: number, end: number): void } };
 const fields = new Set<Field>();
 let before = new Set<Field>();
@@ -28,7 +28,7 @@ async function type() {
   Commands.setTextAndSelection(low.f, 0, 'Typed on the Simulator', 22, 22);
   await wait(1000);
   const { y, h } = await box(low.f);
-  return { fields: own.length, bottom: Math.round(y + h), keyboard: Math.round(Keyboard.metrics()?.screenY ?? 0) };
+  return { fields: own.length, focused: State.currentlyFocusedInput() === low.f, top: h > 0 ? Math.round(y) : null, bottom: Math.round(y + h), keyboard: Math.round(Keyboard.metrics()?.screenY ?? 0) };
 }
 async function upload() {
   const { uploads } = require('../../src/uploads') as typeof import('../../src/uploads');

@@ -83,12 +83,13 @@ async function typing(shape) {
   for (const [who, page] of [['visitor', 'contact'], ['visitor', 'chat'], ['admin', 'admin/settings'], ['delivery', people.delivery.find((p) => /^staff\/projects\/./.test(p))]]) await step(`typing in ${page} ${shape}`, async () => {
     await signIn(who); await ask('mark'); sim('openurl', id, `${SCHEME}://${page}`); await sleep(5000);
     const s = await ask('type'); await picture(`typing-${shape}-${page.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/, 'one').replaceAll('/', '_')}`); console.log(`typing ${shape} ${page}`, JSON.stringify(s));
-    if (!s.bottom) fault(`no field to type in on ${page} ${shape}: ${JSON.stringify(s)}`);
+    if (typeof s.top !== 'number' || !s.focused) fault(`no field to type in on ${page} ${shape}: ${JSON.stringify(s)}`);
     else if (!s.keyboard) fault(`no keyboard on ${page} ${shape}`);
+    else if (s.top < 0) fault(`the field of ${page} ${shape} is above the screen: ${s.top}`);
     else if (s.bottom > s.keyboard) fault(`the keyboard covers the field of ${page} ${shape}: field ends at ${s.bottom}, keyboard starts at ${s.keyboard}`);
   });
 }
-/** Pages opened before, opened again in a fresh start with the site switched off. */
+/** Pages opened before, opened again in a fresh start with the site switched off. The app cannot be asked what it shows: these pictures are looked at by eye. */
 async function noSignal(shape) {
   for (const [who, pages] of [['visitor', ['services', 'how-we-work', 'faq']], ['client', people.client.slice(0, 4)]]) await step(`no signal ${who} ${shape}`, async () => {
     const open = async (p) => { sim('openurl', id, `${SCHEME}://${p}`); await sleep(5000); };

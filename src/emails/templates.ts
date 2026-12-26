@@ -1,4 +1,4 @@
-import { defineTemplates } from '@almash/kit/email';
+import { defineTemplates, markTogether } from '@almash/kit/email';
 import { bullets, button, esc, layout, para, rows, short, subjectLine, textFooter, type EmailContext, type Rendered } from './theme.ts';
 import { R2_CATEGORIES, R2_TEMPLATES } from './r2-templates.ts';
 
@@ -147,7 +147,10 @@ export const CATALOGUE = defineTemplates({
 });
 const TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = { ...R1_TEMPLATES, ...R2_TEMPLATES };
 export const EMAIL_CODES = Object.keys(TEMPLATES);
+/** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function renderEmail(code: string, data: Data, ctx: EmailContext): Rendered | null {
   const t = TEMPLATES[code];
-  return t ? t(data, ctx) : null;
+  if (!t) return null;
+  const r = t(data, ctx);
+  return { ...r, html: markTogether(r.html, code, (CATALOGUE as Record<string, { category: string }>)[code]!.category) };
 }

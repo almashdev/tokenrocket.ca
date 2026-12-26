@@ -1,5 +1,7 @@
 // The TokenRocket email theme: one layout for every email this business sends. Dark space background, red accent,
 // the brand name as the header, the compliance line and address in the footer. No other brand appears here.
+import { CONTENT_END, CONTENT_START, contentRange } from '@almash/kit/email';
+
 export interface EmailContext {
   appUrl: string;
   legalName?: string;
@@ -48,7 +50,7 @@ export function frame(o: { title: string; preview: string; content: string; ctx:
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BRAND.bg}" style="background:${BRAND.bg}"><tr><td align="center" style="padding:32px 16px">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left">`
     + `<tr><td style="padding:0 0 20px"><a href="${esc(c.appUrl)}" style="font-family:${BRAND.font};font-size:24px;line-height:36px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:0.5px"><img src="${esc(c.appUrl)}/apple-icon.png" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px;margin-right:10px">Token<span style="color:${BRAND.accent}">Rocket</span></a></td></tr>`
-    + `<tr><td bgcolor="${BRAND.panel}" style="background:${BRAND.panel};border:1px solid #3a1a2a;border-top:3px solid ${BRAND.accent};border-radius:12px;padding:32px 24px;font-family:${BRAND.font};font-size:16px;line-height:1.6;color:${BRAND.text}">${o.content}</td></tr>`
+    + `<tr><td bgcolor="${BRAND.panel}" style="background:${BRAND.panel};border:1px solid #3a1a2a;border-top:3px solid ${BRAND.accent};border-radius:12px;padding:32px 24px;font-family:${BRAND.font};font-size:16px;line-height:1.6;color:${BRAND.text}">${CONTENT_START}${o.content}${CONTENT_END}</td></tr>`
     + `<tr><td style="padding:20px 4px 0">${footer.map((f) => `<p style="margin:0 0 8px;font-family:${BRAND.font};font-size:12px;line-height:1.5;color:${BRAND.muted}">${f}</p>`).join('')}</td></tr>`
     + `</table></td></tr></table></body></html>`;
 }
@@ -56,7 +58,7 @@ export const layout = (o: { title: string; preview: string; body: string; ctx: E
   frame({ ...o, content: `<h1 style="margin:0 0 20px;font-family:${BRAND.font};font-size:22px;line-height:1.3;color:#ffffff;overflow-wrap:anywhere">${esc(o.title)}</h1>${o.body}` });
 /** The kit's investor emails in this frame: their own words and button (between the kit's content marks), our look. */
 export function investorHtml(html: string, title: string, ctx: EmailContext): string {
-  const m = /<!--almash:content-->([\s\S]*?)<!--\/almash:content-->/.exec(html);
-  return m ? frame({ title, preview: title, content: m[1]!, ctx }) : html;
+  const r = contentRange(html);
+  return r ? frame({ title, preview: title, content: html.slice(r[0] + CONTENT_START.length, r[1] - CONTENT_END.length), ctx }) : html;
 }
 export const textFooter = (c: EmailContext): string => ['', '--', [c.legalName || BRAND.name, c.mailingAddress].filter(Boolean).join(', '), c.complianceNote ?? '', c.deskEmail ? `Questions: ${c.deskEmail}` : '', c.unsubscribeUrl ? `Unsubscribe: ${c.unsubscribeUrl}` : ''].filter((l, i) => i < 2 || l).join('\n');

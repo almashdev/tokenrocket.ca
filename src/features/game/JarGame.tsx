@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import type { GameThemeValue } from '@almash/kit/games/theme'
 import './game.css'
 
@@ -16,6 +17,10 @@ const THEME: GameThemeValue = {
 }
 const COLOURS = ['#dc2626', '#f5f5f5', '#f59e0b', '#7f1d1d']
 const SEEN = 'tr_jar_seen'
+// never over a page where somebody decides, pays or writes to us, and never while a form is being filled in
+const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe|p|sign)(\/|$)/
+const writing = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea')].some((e) => e === document.activeElement || e.value.trim() !== '')
+const mayOpen = () => !KEEP_OFF.test(window.location.pathname) && !writing()
 type Play = { token: string; prize: string; valid_days: number }
 
 async function call(body: Record<string, unknown>) {
@@ -24,6 +29,7 @@ async function call(body: Record<string, unknown>) {
 }
 
 export function JarGame() {
+  const path = usePathname()
   const [play, setPlay] = useState<Play | null>(null)
   const [revealed, setRevealed] = useState(false)
   const [code, setCode] = useState<string | null>(null)
@@ -32,19 +38,22 @@ export function JarGame() {
 
   useEffect(() => {
     let off = false
-    const t = window.setTimeout(async () => {
+    const t = window.setInterval(async () => {
+      if (!mayOpen()) return
       try {
-        if (window.localStorage.getItem(SEEN) || window.location.pathname.startsWith('/sign/')) return   // never over a document to sign
+        if (window.localStorage.getItem(SEEN)) { window.clearInterval(t); return }
+        // the visitor id is kept only after OK on the cookie bar: until then, look again
         const visitor = window.localStorage.getItem('tr_vid')
         if (!visitor) return
+        window.clearInterval(t)
         const r = await call({ action: 'start', visitor })
-        if (!off && r.ok && r.token && r.prize) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
+        if (!off && r.ok && r.token && r.prize && mayOpen()) setPlay({ token: r.token, prize: r.prize, valid_days: r.valid_days ?? 30 })
       } catch { /* the game is optional */ }
     }, 12000)
-    return () => { off = true; window.clearTimeout(t) }
+    return () => { off = true; window.clearInterval(t) }
   }, [])
 
-  if (!play) return null
+  if (!play || KEEP_OFF.test(path)) return null
   const close = () => { try { window.localStorage.setItem(SEEN, '1') } catch { /* private mode */ } setPlay(null) }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? '')
   const word = { key: 'prize', short: play.prize, label: play.prize }

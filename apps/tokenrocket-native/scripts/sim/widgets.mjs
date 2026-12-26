@@ -8,7 +8,7 @@ const P = '00000000-0000-4000-8000-0000000000b1';
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
 const client = (paying) => ({ paying, invoices: [{ number: 'TR-1204-3', project_id: P, due_on: inDays(6), late: false }], answers: [{ number: 'TR-1204', project_id: P }], to_sign: [], proposals: [], next: { due_on: inDays(9), project_id: P, number: 'TR-1204' }, projects: 1 });
-const staff = (role) => staffView(needsFor(role, { today: inDays(0), waiting: { leads: [{ late: true }, { late: false }], messages: [{ late: false }] }, tasks: [{ priority: 1, due: null }], late_milestones: 1, money: null }), Date.now());
+const staff = (role) => staffView(role, needsFor(role, { today: inDays(0), waiting: { leads: [{ late: true }, { late: false }], messages: [{ late: false }] }, tasks: [{ priority: 1, due: null }], late_milestones: 1, money: null }), Date.now());
 const DAYS = {
   confirming: () => ['client', clientView(client([{ id: '00000000-0000-4000-8000-0000000000c1', invoice: 'TR-1204-2', project_id: P, seen_at: ago(3), expires_at: ago(-17) }]), Date.now())],
   held: () => ['client', clientView(client([{ id: '00000000-0000-4000-8000-0000000000c2', invoice: 'TR-1204-2', project_id: P, seen_at: null, expires_at: ago(-18) }]), Date.now())],

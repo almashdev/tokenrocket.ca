@@ -2,6 +2,15 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-stay", date: "2026-12-26", summary: "A page stays where you are, and forms keep your words.",
+    items: [
+      "Press Save low on a page and the page stays there. A form that is refused keeps what you typed.",
+      "Speak instead of typing now stands inside the text box, so it never covers Send, Save or Publish.",
+      "Phone app, Sales: a proposal starts with one line and one milestone. Press Add a line or Add a milestone for the next one.",
+      "Phone app, Delivery: the weekly report shows the figures in use. Press Add a figure for the next one.",
+      "Phone app: a message leaves its box once it is sent.",
+      "Sales, Delivery: a chat or a project message with no answer opens one to-do and reminds you until somebody answers. It closes by itself."
+      ] },
   { release: "p2026-12-26-lists", date: "2026-12-26", summary: "Find, filter and sort every list.",
     items: [
       "A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.",

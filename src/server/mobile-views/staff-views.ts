@@ -3,7 +3,7 @@
 // Text is the website page's own text. Every button names the same door action the page's Do form names; the database
 // decides who may do it (app.door), the role checks here only mirror the page so nobody sees a button the page hides.
 import { changePrice, refundLine } from '../../features/proposal/words.ts';
-import type { Act, Block, Field, Item, PullAct, Tone, ViewDoc } from '@almash/kit/native-app/view';
+import type { Act, Block, Field, Item, PullAct, Repeat, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import type { Visual } from '@almash/kit/learn';
@@ -35,7 +35,13 @@ const go = (label: string, to: string, kind: 'primary' | 'quiet' = 'quiet'): Blo
 const card = (blocks: Array<Block | null | false | undefined>, to?: string): Block => ({ t: 'card', blocks: blocks.filter(Boolean) as Block[], ...(to ? { to } : {}) });
 const section = (title: string, blocks: Array<Block | null | false | undefined>): Block => card([{ t: 'h2', text: title }, ...blocks]);
 const list = (items: Item[], empty: string, title?: string): Block => ({ t: 'list', items, empty, ...(title ? { title } : {}) });
-const form = (id: string, fields: Field[], submit: Act): Block => ({ t: 'form', id, fields, submit });
+const form = (id: string, fields: Field[], submit: Act, repeat?: Repeat[]): Block => ({ t: 'form', id, fields, submit, ...(repeat ? { repeat } : {}) });
+/** The rows of a form (`line_name_0`, `line_amount_0`, then `line_name_1`): the app shows the used ones and opens the next with a press. */
+const rowsOf = (fields: Field[], prefix: string, add: string, used: number): Repeat => {
+  const rows: string[][] = [];
+  for (const { id } of fields) if (id.startsWith(prefix)) (rows[Number(id.slice(id.lastIndexOf('_') + 1))] ??= []).push(id);
+  return { add, open: Math.max(1, used), rows };
+};
 const kv = (rows: Array<[string, unknown]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)]) });
 const sel = (id: string, label: string, options: Array<[string, string]>, value?: string): Field => ({ id, kind: 'select', label, value, options: options.map(([v, l]) => ({ value: v, label: l })) });
 const txt = (id: string, label: string, o: { value?: string; required?: boolean; hint?: string; kind?: 'text' | 'number' | 'long' | 'email' } = {}): Field => ({ id, kind: o.kind ?? 'text', label, value: o.value, required: o.required, hint: o.hint });
@@ -575,6 +581,8 @@ export interface Editor { enquiry: { id: string; number: string; status: string;
   client: { name: string | null; email: string | null; country: string | null }; proposals: Prop[]; prices: PriceItem[]; defaults: { deposit_pct: number; canadian: boolean; tax_bp_ca: number; valid_days: number } }
 /** Same rows as the website editor: 8 lines and 6 milestones, or one more than it has (src/server/actions/projects.ts reads up to 40). */
 export const LINE_ROWS = 8, MS_ROWS = 6;
+const proposalForm = (fields: Field[], submit: Act, edit: Prop | null): Block => form('proposal', fields, submit,
+  [rowsOf(fields, 'line_', 'Add a line', edit?.lines.length ?? 0), rowsOf(fields, 'ms_', 'Add a milestone', edit?.milestones.length ?? 0)]);
 export function proposal(e: Editor, id: string): ViewDoc {
   const live = e.proposals.find((p) => ['draft', 'sent', 'accepted'].includes(p.status)) ?? null;
   const draft = live?.status === 'draft' ? live : null, startLine = live ? staffStartLine(live) : null;
@@ -595,7 +603,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
     !live || edit ? section(draft ? `Draft v${draft.version}` : sent ? 'Change the proposal' : 'Write the proposal', [
       ...(sent ? [{ t: 'p', text: `Change what you need and save. The client keeps the same link: it shows the new version at once, and the old total can no longer be accepted. A line you do not touch keeps its price. The proposal is open for ${e.defaults.valid_days} more days.` } as Block] : []),
       ...(e.prices.length === 0 ? [{ t: 'note', tone: 'warn', text: 'The price list is empty. An Admin adds our real prices in Admin, Prices; until then write each line by hand.' } as Block] : []),
-      form('proposal', [
+      proposalForm([
         txt('summary', 'What we will do (the client reads this first)', { kind: 'long', value: edit?.summary ?? '' }),
         sel('currency', 'Currency', [['usd', 'USD'], ['cad', 'CAD']], cur),
         txt('deposit_pct', 'Deposit percent', { kind: 'number', value: String(edit?.deposit_pct ?? e.defaults.deposit_pct) }),
@@ -609,7 +617,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
           ...(l?.detail && !l.price_item_id ? [txt(`line_detail_${i}`, `Line ${i + 1} detail`, { value: l.detail })] : [])]; }).flat(),
         ...Array.from({ length: Math.max(MS_ROWS, (edit?.milestones.length ?? 0) + 1) }, (_, i): Field[] => { const ms = edit?.milestones[i]; return [txt(`ms_title_${i}`, `Milestone ${i + 1}`, { value: ms?.title ?? '' }), txt(`ms_week_${i}`, `Milestone ${i + 1} week`, { kind: 'number', value: ms ? String(ms.week) : '', hint: 'Week' })]; }).flat(),
         ...(sent ? [txt('message', 'Message to the client (goes in the email)', { kind: 'long' }), TELL] : [])
-      ], sent ? a('update', 'Save the new version', {}, 'primary') : a('save', 'Save the draft', {}, 'primary')),
+      ], sent ? a('update', 'Save the new version', {}, 'primary') : a('save', 'Save the draft', {}, 'primary'), edit),
       ...(draft ? [{ t: 'p', text: `Draft total: ${money(draft.total_cents, draft.currency)} (${money(draft.subtotal_cents, draft.currency)}${draft.tax_cents > 0 ? ` plus ${money(draft.tax_cents, draft.currency)} HST` : ''}). Deposit ${draft.deposit_pct} percent.` } as Block,
         btn(a('send', 'Send the proposal', { id: draft.id }, 'primary', `It goes to ${e.client.email ?? 'the client'}.`)),
         { t: 'quiet', text: `It goes to ${e.client.email ?? 'the client'}.` } as Block,
@@ -676,8 +684,9 @@ export interface ProjectReportsData { project: { id: string; number: string; pro
 function reportForm(id: string, r: Report | null, carried: Report | null, submit: Act): Block {
   const have = r?.figures ?? carried?.figures ?? [], rows = Math.min(have.length + (have.length ? 2 : 3), MAX_FIGURES), params: Record<string, string> = { ...(submit.params as Record<string, string>) };
   have.forEach((f, i) => { if (r) params[`fig_id_${i}`] = f.id; else params[`fig_carried_${i}`] = '1'; });
-  return form(id, [...Array.from({ length: rows }, (_, i): Field[] => { const f = have[i]; return [txt(`fig_label_${i}`, `Figure ${i + 1}`, { value: f?.label ?? '' }), txt(`fig_value_${i}`, 'Number', { value: r ? f?.value ?? '' : '' }), txt(`fig_unit_${i}`, 'Unit', { value: f?.unit ?? '' }), txt(`fig_source_${i}`, 'Where it comes from (https link or a short note)', { value: f?.source_url ?? f?.source_note ?? '' })]; }).flat(),
-    txt('summary', 'What happened this week', { kind: 'long', value: r?.summary ?? '' }), txt('next_steps', 'What is next', { kind: 'long', value: r?.next_steps ?? '' }), ...(r?.status === 'published' ? [txt('note', 'What you corrected and why (the client sees this)', { required: true })] : [])], { ...submit, params });
+  const fields = [...Array.from({ length: rows }, (_, i): Field[] => { const f = have[i]; return [txt(`fig_label_${i}`, `Figure ${i + 1}`, { value: f?.label ?? '' }), txt(`fig_value_${i}`, 'Number', { value: r ? f?.value ?? '' : '' }), txt(`fig_unit_${i}`, 'Unit', { value: f?.unit ?? '' }), txt(`fig_source_${i}`, 'Where it comes from (https link or a short note)', { value: f?.source_url ?? f?.source_note ?? '' })]; }).flat(),
+    txt('summary', 'What happened this week', { kind: 'long', value: r?.summary ?? '' }), txt('next_steps', 'What is next', { kind: 'long', value: r?.next_steps ?? '' }), ...(r?.status === 'published' ? [txt('note', 'What you corrected and why (the client sees this)', { required: true })] : [])];
+  return form(id, fields, { ...submit, params }, [rowsOf(fields, 'fig_', 'Add a figure', have.length)]);
 }
 export function projectReports(d: ProjectReportsData): ViewDoc {
   const drafts = d.reports.filter((r) => r.status === 'draft'), published = d.reports.filter((r) => r.status === 'published'), open = ['deposit_paid', 'live', 'delivered'].includes(d.project.status);

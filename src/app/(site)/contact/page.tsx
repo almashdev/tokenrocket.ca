@@ -7,6 +7,7 @@ import { PriceFrom, TrustFacts } from "@/features/site/ui"
 import { planFrom, planOf } from "@/features/tools/plan"
 import { pageInfo } from "@/lib/pages"
 import { rpc } from "@/lib/db/repo"
+import { currentClient } from "@/server/client-session"
 import { list, setting, site, telegramUrl } from "@/lib/site"
 import { meta, pageGraph } from "@/lib/site-seo"
 
@@ -20,6 +21,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
   const one = (k: string) => (typeof q[k] === "string" ? q[k] : undefined)
   const token = one("continue")
   const draft = token && /^[0-9a-f]{64}$/.test(token) ? await rpc<Record<string, unknown> | null>("draft_read", { p_token: token }).catch(() => null) : null
+  const me = draft ? null : await currentClient().catch(() => null)   // a signed-in client does not type their name and email again
   const plan = planFrom(one("plan"), one("inputs")) ?? planOf(draft?.plan)
   const slug = typeof draft?.service_slug === "string" ? draft.service_slug : s.services.find((v) => v.slug === one("service"))?.slug
   const chain = list(s, "form.chains").find((c) => c === one("chain"))
@@ -31,7 +33,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
       <div className="grid lg:grid-cols-5 gap-10 lg:gap-12 items-start">
         <div id="contact" className="lg:col-span-3 grid gap-4 min-w-0">
           {token && <p role="status" className="rounded-md border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-mono text-white/80">{draft ? "Welcome back. Your saved answers are in the form below." : "That link has expired or was already used up. Please fill in the form again."}</p>}
-          <EnquiryForm {...formProps(s, "contact", slug, draft ?? (chain ? { chain } : undefined), plan)} />
+          <EnquiryForm {...formProps(s, "contact", slug, draft ?? { ...(me && { name: me.name, email: me.email }), ...(chain && { chain }) }, plan)} />
         </div>
         <div className="lg:col-span-2 space-y-5 min-w-0">
           <PriceFrom s={s} />

@@ -11,7 +11,7 @@ on:
     inputs:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       runner: { description: 'macos-26 (iphone, ipad) or xcode-27 (also duo)', type: string, default: macos-26 }
-      only: { description: 'Roles with commas, empty for all: visitor,client,investor,sales,delivery,finance,admin', type: string, default: '' }
+      only: { description: 'Roles with commas, empty for all: visitor,client,investor,sales,delivery,finance,admin, and checks (typing, no signal, a photo)', type: string, default: '' }
   # the same look for a change to the tour itself
   pull_request:
     paths: ['.github/workflows/simulator-look.yml', 'apps/tokenrocket-native/scripts/sim/**']
@@ -42,7 +42,7 @@ jobs:
           # this build talks to the demo stack on this Mac and signs its made-up people in; no phone build does either
           rm index.ts && cp scripts/sim/index.tsx index.tsx
           node -e '
-            const fs = require("fs"); const j = JSON.parse(fs.readFileSync("app.json")); j.expo.extra.apiBase = "http://127.0.0.1:3105/api/m/v1";
+            const fs = require("fs"); const j = JSON.parse(fs.readFileSync("app.json")); j.expo.extra.apiBase = "http://127.0.0.1:3106/api/m/v1";
             j.expo.ios.infoPlist = { ...j.expo.ios.infoPlist, NSAppTransportSecurity: { NSAllowsLocalNetworking: true } }; fs.writeFileSync("app.json", JSON.stringify(j));
             const p = JSON.parse(fs.readFileSync("package.json")); p.main = "index.tsx"; fs.writeFileSync("package.json", JSON.stringify(p));'
           cat > GoogleService-Info.plist <<'P'

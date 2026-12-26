@@ -2,6 +2,20 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-25-top-bar", date: "2026-12-25", summary: "One bar at the top of every page in the phone app.",
+    items: [
+      "Phone app: Alerts is at the top of every page. The three dots hold Tasks, Guide and Report a bug. Lists have their search at the top.",
+      "Report a bug on the website: press Send and go on. The pictures are sent in the background, and a picture that did not go says why.",
+      "Admin and Sales: the live map checks every few seconds who is on the site, also in the phone app."
+    ] },
+  { release: "p2026-12-25-owed", date: "2026-12-25", summary: "Change a sent proposal, and lower a price.",
+    items: [
+      "Sales: change a proposal that is with the client and press Save the new version. The link stays, and the old total can no longer be accepted.",
+      "Changes to the scope: a minus lowers the price. What the client already paid above it becomes one to-do for Finance.",
+      "Finance: a refund now says if it is for the lower price or for something else.",
+      "Tell the client by email can be switched off for a proposal, a price or an extra invoice. The page says it was not emailed, with Email it now.",
+      "Clients see every open amount in one list, Still to pay, with a pay button for each."
+    ] },
   { release: "p2026-12-25-start", date: "2026-12-25", summary: "A proposal nobody signed is chased before the work must start.",
     items: [
       "Sales and Admin: when a proposal is not signed near the day the work must start, the client gets a reminder and you get a To do.",

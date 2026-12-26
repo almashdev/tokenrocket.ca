@@ -8,7 +8,7 @@ sort: 1
 > kind: start
 > blurb: Sign in and find your pages.
 
-You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**.
+You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**. In the phone app the top of every page has the way back, **Alerts** and three dots with Tasks, Guide and **Report a bug**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
 2. **Today** starts with **Needs you now**: what waits for your role. Below it are the people waiting for an answer, your to-dos and your numbers. Press a number to open its list.
@@ -104,7 +104,7 @@ Won or lost | The client said yes or no.
 1. Open **Alerts**. An alert also counts as read once you open it, or the page it is about, on the site or in the app. When a colleague opens a live chat, its alerts go away for everybody and come back when the visitor writes again. A To do counts until it is done. **Mark all read** clears the list.
 2. Set your quiet hours under My quiet hours and press **Save**. Only urgent alerts reach you then.
 3. With the phone app, add the TokenRocket widget to your Home Screen. It counts what waits for your role, the same list as **Today**, with no names or amounts, and says how many are late. On an iPhone, hold the widget, press Edit Widget and pick one part of your list under Show, such as **Waiting replies** or **Tasks**. A long press on the app's icon opens your main pages.
-4. Something broken? Press **Report a bug** at the end of any page. It takes a picture and sends what the browser saw. In the phone app open **Bug reports**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
+4. Something broken? Press **Report a bug** at the end of any page. It takes a picture, sends it while you write, and adds what the browser saw. You can go to another page once you press Send. In the phone app press the three dots at the top of any page, then **Report a bug**, choose up to 6 pictures at once and write while they are sent. Your reports and where they stand are under **Bug reports**.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -130,12 +130,21 @@ Won or lost | The client said yes or no.
 6. Press **Save the draft**. Check the total, then press **Send the proposal**.
 7. The client gets one email with the link. They accept, sign and pay the deposit on one page.
 
-> Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. To change a sent proposal, press **Withdraw the proposal**, then write a new one.
+> Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. A sent proposal is changed in the same place: see the next steps.
+
+To change a proposal that is with the client:
+
+1. Open it, change what you need under Change the proposal, and write a message to the client.
+2. Leave **Tell the client by email** on, or switch it off for a small correction.
+3. Press **Save the new version**. The client keeps the same link. It shows the new version at once, and the old total can no longer be accepted.
+4. A line you do not touch keeps the price the client was shown, also when the price list changed.
+5. Saved without an email? The page says so. Press **Email it now** when you are ready.
 
 > Good to know: the day the work must start is the client's launch day less the weeks in the proposal. Fill in **Weeks in all**, so the day is right. The proposal page shows it. Close the to-do when you are writing with the client: that stops the alerts.
 
 | What happens | When |
 | --- | --- |
+| A to-do: a client asks for a fresh proposal | They pressed the button on a closed one. Send the new one and the to-do closes |
 | One reminder email to the client | Two days before the proposal closes (a setting) |
 | One reminder to the client that the start day is near, and one on the day | Three days before the work must start (a setting), if it is not signed |
 | A to-do and an alert for you to get the proposal signed | The same days. The alert comes back until you close the to-do or the client signs |
@@ -198,9 +207,11 @@ Won or lost | The client said yes or no.
 > blurb: Price a change; the client accepts it in their account.
 
 1. A change the client asks for shows under Changes to the scope, with an alert and a to-do.
-2. Write the price before tax (0 for no charge), any extra weeks and a note, then press **Send the price**.
+2. Write the price before tax, any extra weeks and a note, then press **Send the price**. Write 0 for no charge, or a minus for a lower price, for example -300.
 3. To suggest a change yourself, write it under Propose a change and press **Send to the client**.
-4. The client accepts or declines it in their account. An accepted change with a price gets its own invoice.
+4. The client accepts or declines it in their account. A higher price gets its own invoice.
+5. A lower price comes off by itself: first off the balance on delivery, then off open invoices. Before the client signs, it is also in the statement of work they sign. What the client already paid above the new price becomes one to-do for Finance, and it follows later changes up and down.
+6. Switch **Tell the client by email** off to save a price without an email. What the client was sent lists it as not emailed, with **Email it now**.
 
 ## Money for Finance {#money}
 > blurb: Crypto payments, transfers to match, refunds and approvals.
@@ -209,9 +220,9 @@ Won or lost | The client said yes or no.
 2. Clients pay in crypto on the invoice's payment page. The site watches our wallets and marks the invoice paid once the transfer has its confirmations. You do nothing for a normal payment.
 3. A transfer that matched no invoice shows under Transfers that matched no invoice, with a to-do. Find the client, pick the invoice, type what it is worth and press **Link**. If it is not ours, write why and press **Ignore**.
 4. A payment the site could not see (an old address, a coin switched off): open the project, type the credit, pick the coin, paste the transaction hash and press **Record by hand**. Your role has a limit per payment.
-5. To charge something extra, write what it is for and the amount, then press **Issue invoice**.
-6. To void an unpaid invoice, write why and press **Void**.
-7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask.
+5. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
+6. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project, and the message names the amount. Was it only for the work you voided? Propose a change of that amount to put it back.
+7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting. A refund on an invoice that is still open is owed again once it is sent.
 8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
 9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
 10. When every invoice is settled, press **Close the project**.
@@ -247,7 +258,7 @@ Won or lost | The client said yes or no.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red.
 4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
-6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
+6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The map checks every few seconds who is on the site, also in the phone app. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
 

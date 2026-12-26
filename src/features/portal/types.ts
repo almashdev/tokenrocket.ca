@@ -7,4 +7,4 @@ export interface LeadRow {
 export interface Todo { id: string; kind: string; title: string; detail: string | null; priority: number; url: string | null; created_at: string; role: string | null; due?: string | null }
 export interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
 export interface SiteAlert { id: string; code: string; severity: string; title: string; detail: string | null; url: string | null; raised_at: string }
-export type Q = Promise<{ error?: string; done?: string; tab?: string; status?: string; q?: string }>
+export type Q = Promise<{ error?: string; done?: string; note?: string; tab?: string; status?: string; q?: string }>

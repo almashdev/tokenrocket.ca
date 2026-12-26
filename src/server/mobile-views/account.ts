@@ -15,7 +15,7 @@ import type { ProjectReports } from '@/features/account/reports';
 import { answerCase } from '../case-studies';
 import { CLIENT_COOKIE } from '../client-session';
 import { walletReady } from '../wallet';
-import { acceptAndSign, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
+import { acceptAndSign, askAgain, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
 import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult } from '@almash/kit/native-app/view';
@@ -40,6 +40,7 @@ function post(kind: string) {
     const p: Record<string, unknown> = { kind };
     for (const k of ['id', 'body', 'company', 'second_name', 'second_email', 'country']) if (typeof c.body[k] === 'string') p[k] = str(c.body[k], 4000);
     if (c.params.id) p.project_id = c.params.id;
+    if (Number.isInteger(c.body.amount_cents)) p.amount_cents = c.body.amount_cents;
     if ('accept' in c.body) p.accept = yes(c.body.accept);
     if ('approve' in c.body) p.approve = yes(c.body.approve);
     await rpc('client_post', { p_client: me(c), p });
@@ -149,13 +150,14 @@ view({ route: '/proposal/:token', auth: 'public',
       const t = token(c);
       const v = await rpc<B.Proposal | null>('proposal_view', { p_token_sha256: await linkTokenHash(t) });
       if (!v) return refuse('not_found', 'This proposal link is not valid.', 404);
-      const f = form({ token: t, signer_name: v.client.name, signed_name: str(c.body.signed_name, 120), content_sha256: str(c.body.content_sha256, 64) });
+      const f = form({ token: t, signer_name: v.client.name, signed_name: str(c.body.signed_name, 120), content_sha256: str(c.body.content_sha256, 64), version: String(Number(c.body.version) || '') });
       if (yes(c.body.terms)) f.set('terms', 'on');
       if (yes(c.body.consent)) f.set('consent', 'on');
       // signing proves the address, as on the website: the session it starts there (its cookie's value) signs the app in too
       const done = said(await acceptAndSign({ ok: true, message: '' }, f)), session = (await cookies()).get(CLIENT_COOKIE)?.value;
       return session ? Object.assign(done, { token: session }) : done;
     },
+    ask: async (c) => said(await askAgain({ ok: true, message: '' }, form({ token: token(c) }))),
     pay: async (c) => said(await payDeposit({ ok: true, message: '' }, form({ token: token(c), invoice_id: str(c.body.invoice_id, 36) })))
   } });
 

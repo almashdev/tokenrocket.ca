@@ -5,11 +5,11 @@ import Link from 'next/link'
 import { acceptAndSign, type PayState } from '@/server/actions/pay'
 
 /** Accept the proposal and sign the statement of work shown above, in one step (typed signature, no paper). */
-export function AcceptSign({ token, signer, contentSha256, consentText, signOnly }: { token: string; signer: string; contentSha256: string; consentText: string; signOnly: boolean }) {
+export function AcceptSign({ token, version, signer, contentSha256, consentText, signOnly }: { token: string; version: number; signer: string; contentSha256: string; consentText: string; signOnly: boolean }) {
   const [s, run, pending] = useActionState(acceptAndSign, { ok: true, message: '' } as PayState)
   return (
     <form action={run} className="space-y-4" data-testid="accept-form">
-      <input type="hidden" name="token" value={token} /><input type="hidden" name="signer_name" value={signer} /><input type="hidden" name="content_sha256" value={contentSha256} />
+      <input type="hidden" name="token" value={token} /><input type="hidden" name="version" value={version} /><input type="hidden" name="signer_name" value={signer} /><input type="hidden" name="content_sha256" value={contentSha256} />
       <div className="space-y-2">
         <label htmlFor="signed_name" className="block text-sm font-mono text-white/80">Type your full name to sign: <strong className="text-white">{signer}</strong></label>
         <input id="signed_name" name="signed_name" required autoComplete="name" className="min-h-11 w-full rounded-md bg-white/5 border border-white/15 px-3 text-white font-mono" />

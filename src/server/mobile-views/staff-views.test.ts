@@ -134,6 +134,11 @@ test('projects and one project', () => {
 test('proposal editor', () => {
   const e: V.Editor = { enquiry: { id: ID, number: 'E-1', status: 'new', project_name: 'Moon', services: [], budget_band: null, chain: null, timeline: null, lead_id: ID, assignee_name: null }, client: { name: 'Ex', email: 'ex@example.test', country: null }, proposals: [], prices: [], defaults: { deposit_pct: 50, canadian: false, tax_bp_ca: 1300, valid_days: 14 } };
   const d = V.proposal(e, ID); shape(d, '/staff/proposals/' + ID); assert.deepEqual(acts(d), ['save']);
+  const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
+    lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
+  const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update']);
+  assert.ok(JSON.stringify(s).includes('Old pack (no longer in the list)') && JSON.stringify(s).includes('Tell the client by email') && JSON.stringify(s).includes('not emailed'));
+  assert.equal(V.proposalParams(ID, { tell: false, message: 'Hi' }).tell, false); assert.equal('tell' in V.proposalParams(ID, {}), false);
   assert.deepEqual(V.proposalParams(ID, { summary: 'S', line_name_0: 'Audit', line_amount_0: '100', ms_title_0: 'Kickoff', canadian: true, currency: 'usd' }),
     { enquiry_id: ID, summary: 'S', weeks: '', deposit_pct: '', canadian: true, currency: 'usd', lines: [{ item_id: '', name: 'Audit', amount: '100', qty: '1', detail: '' }], milestones: [{ title: 'Kickoff', week: '0' }] });
 });

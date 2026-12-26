@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from './account-build.ts';
+import type { Owed } from '../../features/pay/owed.ts';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 
 // One test per view builder: the ViewDoc shape from fake data (REQ-094).
-const flat = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' ? b.blocks : [b]));
+const flat = (d: ViewDoc): Block[] => d.blocks.flatMap((b) => (b.t === 'card' || b.t === 'panel' ? b.blocks : [b]));
 const acts = (d: ViewDoc): string[] => flat(d).flatMap((b) => (b.t === 'form' ? [b.submit.act] : b.t === 'button' && b.act ? [b.act.act] : []));
 const text = (d: ViewDoc) => JSON.stringify(d);
 const clean = (d: ViewDoc) => assert.ok(!new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`).test(text(d)) && !/undefined|\[object/.test(text(d)), 'no long dashes, no undefined');
 
 const me: B.Me = { id: 'c1', name: 'Ada Example', email: 'ada@example.test', company: null, country: null, second_name: null, second_email: null, terms_ok: true, terms_version: '2', delete_asked_at: null };
+const owed: Owed = { invoice_id: 'i1', project_id: 'p1', number: 'TR-1-1', label: 'Deposit', project_name: 'Orbit', currency: 'usd', cents: 500, paid_cents: 0, due_on: '2026-12-01', overdue: true, seen: null, offered: true, asked: false };
 const empty: B.Home = { projects: [], proposals: [], invoices: [], updates: [] };
 
 test('home: hello, empty states, invoices to pay, the terms gate', () => {
@@ -19,9 +21,9 @@ test('home: hello, empty states, invoices to pay, the terms gate', () => {
   const h: B.Home = { ...empty, projects: [{ id: 'p1', number: 'TR-1', project_name: 'Orbit', status: 'live', currency: 'usd', next: null, open_cents: 500, to_answer: 1, done: 1, milestones: 3, waiting: [{ kind: 'milestone', title: 'Strategy' }, { kind: 'case_study', title: 'Our story', token: 'ctok' }],
     report: { week_start: '2026-11-30', published_at: '2026-12-04T15:00:00Z', summary: 'Good week.' }, message: { author: 'staff', from: 'Sam', body: 'Hello.', at: '2026-12-04T15:00:00Z' } }],
     invoices: [{ id: 'i1', number: 'TR-1-1', label: 'Deposit', status: 'open', total_cents: 1000, paid_cents: 0, currency: 'usd', due_on: '2026-12-01', project_id: 'p1', overdue: true }],
-    proposals: [{ number: 'TR-2', project_name: 'Nova', expires_at: '2026-12-20T00:00:00Z', token: 'tok', total_cents: 100, currency: 'usd' }] };
+    owed: [owed, { ...owed, invoice_id: 'i2', number: 'TR-1-2', label: 'Extra', cents: 250, overdue: false }], proposals: [{ number: 'TR-2', project_name: 'Nova', expires_at: '2026-12-20T00:00:00Z', token: 'tok', total_cents: 100, currency: 'usd' }] };
   const d2 = B.homeDoc(me, h, [{ code: 'x', severity: 'block', message: 'Add your company.', fix: '/account/profile' }]);
-  assert.ok(acts(d2).includes('pay') && text(d2).includes('(overdue)') && text(d2).includes('/proposal/tok') && text(d2).includes('Fix it now'));
+  assert.ok(acts(d2).includes('pay') && text(d2).includes('Still to pay: USD 7.50') && text(d2).includes('Overdue since December 1, 2026') && text(d2).includes('"invoice_id":"i2"') && text(d2).includes('/proposal/tok') && text(d2).includes('Fix it now'));
   assert.ok(text(d2).includes('1 of 3 done') && text(d2).includes('/approve/ctok') && text(d2).includes('Approve: Strategy') && text(d2).includes('Sam: Hello.') && acts(d2).includes('file'));
   assert.ok(d2.blocks.some((b) => b.t === 'card' && b.to === '/account/projects/p1'));
   const g = B.homeDoc({ ...me, terms_ok: false }, empty, []);
@@ -35,10 +37,13 @@ test('project: milestones to approve, invoices with PDF and pay, changes, messag
     proposal: { summary: 'Launch.', lines: [{ name: 'Plan', detail: null, qty: 2, amount_cents: 1000 }], subtotal_cents: 1000, tax_cents: 130, total_cents: 1130, token: null },
     milestones: [{ id: 'm1', title: 'Strategy', due_on: '2026-12-01', status: 'review', note: null, needs_approval: true, done_at: null }],
     invoices: [{ id: 'i1', number: 'TR-1-1', kind: 'balance', label: 'Balance', status: 'open', total_cents: 500, paid_cents: 0, due_on: '2026-12-02', issued_at: '2026-11-02' }],
-    changes: [{ id: 's1', body: 'Add an AMA', status: 'quoted', amount_cents: 100, weeks: 1, answer: null, asked_by: 'client', created_at: '2026-11-03' }],
+    owed: [owed], money: { total_cents: 1130, later_cents: 0, paid_cents: 2000, refunded_cents: 0, back_cents: 870, extras: ['5 USDC'] }, changes: [{ id: 's1', body: 'Add an AMA', status: 'quoted', amount_cents: -100, weeks: 1, answer: null, asked_by: 'client', created_at: '2026-11-03' }],
     messages: [{ author: 'staff', from: 'Sam', body: 'Hi', at: '2026-11-04' }], documents: [] };
   const d = B.projectDoc(p, false);
   for (const a of ['milestone_answer', 'change_answer', 'change', 'message', 'pay', 'file']) assert.ok(acts(d).includes(a), a);
+  assert.ok(text(d).includes('Priced: USD 1.00 less, before tax') && text(d).includes('"amount_cents":-100') && text(d).includes('["Going back to you","USD 8.70"]') && text(d).includes('You sent 5 USDC more than asked'));
+  const way = B.projectDoc({ ...p, owed: [{ ...owed, seen: { amount: '500 USDC', chain: 'base', confirmations: 3, needed: 30 } }] }, false);
+  assert.ok(!acts(way).includes('pay') && text(way).includes('3 of 30 confirmations'), 'a payment on its way takes the button away');
   assert.ok(text(d).includes('Plan x 2') && text(d).includes('with HST') && !text(d).includes('Apple Wallet'));
   assert.ok(B.projectDoc(p, true).blocks.some((b) => b.t === 'button' && b.label === 'Add to Apple Wallet'));
   assert.ok(!acts(B.projectDoc({ ...p, status: 'closed', changes: [] }, false)).includes('change'), 'a closed project takes no new change');
@@ -98,6 +103,11 @@ test('pay: pick a coin, then amount, address and network with copy buttons, a QR
   assert.ok(text(live).includes('Fresh amount: USDC on Base') && acts(live).includes('help'));
   const over = B.payDoc({ ...payv, quote: { ...quote, expires_at: '2026-01-01T00:00:00Z' } }, 'tok', null, false);
   assert.ok(text(over).includes('The time for this amount is over') && !text(over).includes('0xabc') && over.live === 20, 'an amount past its time is not offered, and the page keeps reading');
+  const rest = B.payDoc({ ...payv, paid_cents: 1000, due_cents: 599000, quote: { ...quote, status: 'underpaid', received: '10' } }, 'tok', null, false), late = B.payDoc({ ...payv, moved: 'usdc-base' }, 'tok', null, false);
+  assert.ok(text(rest).includes('We received 10 USDC, less than the 6000.37 USDC asked') && text(rest).includes('Pay the rest in USDC on Base') && text(late).includes('Get a fresh amount in USDC on Base') && text(late).includes('What is due changed'));
+  const more = B.payDoc({ ...payv, status: 'paid', extras: [{ extra: '10 USDC', received: '6010.37 USDC', asked: '6000.37 USDC' }] }, 'tok', null, false);
+  assert.ok(text(more).includes('We received 6010.37 USDC: 10 USDC more than the 6000.37 USDC asked'));
+  assert.ok(text(B.payDoc({ ...payv, status: 'void' }, 'tok', null, false)).includes('Back to my project') && text(B.payDoc({ ...payv, link_expired: true }, 'tok', null, false)).includes('Back to my project'), 'no dead end');
   const seen = B.payDoc({ ...payv, quote: { ...quote, status: 'seen', transfers: [{ tx_hash: '0xfeed', amount: '6000.37', confirmations: 3, status: 'seen' }] } }, 'tok', null, true);
   assert.ok(text(seen).includes('3 of 12 confirmations') && acts(seen).includes('test'));
   assert.ok(flat(seen).some((b) => b.t === 'list' && b.items[0]!.to === 'https://basescan.org/tx/0xfeed'));
@@ -115,12 +125,17 @@ test('proposal: the three steps, sign form, the deposit, booked', () => {
   const f = flat(d).find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
   assert.equal(f.submit.act, 'sign');
   assert.equal(f.submit.params?.content_sha256, 'abc');
+  assert.equal((flat(B.proposalDoc({ ...v, version: 3 }, 'tok', sow, 'x')).find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).submit.params?.version, 3);
   assert.deepEqual(f.fields.map((x) => x.id), ['signed_name', 'terms', 'consent']);
   const pay = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'open', total_cents: 500, currency: 'usd' }, document_id: null } }, 'tok', sow, 'x');
   assert.ok(acts(pay).includes('pay') && !acts(pay).includes('sign'));
   const done = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'live', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'paid', total_cents: 500, currency: 'usd' }, document_id: 'd1' } }, 'tok', sow, 'x');
   assert.ok(text(done).includes('You are booked') && text(done).includes('/account/projects/p1'));
-  assert.ok(text(B.proposalDoc({ ...v, live: false, status: 'withdrawn' }, 'tok', sow, 'x')).includes('This proposal was withdrawn.'));
+  const shut = B.proposalDoc({ ...v, live: false, status: 'withdrawn' }, 'tok', sow, 'x');
+  assert.ok(text(shut).includes('We withdrew this proposal') && acts(shut).includes('ask'));
+  assert.ok(text(B.proposalDoc({ ...v, live: false, status: 'expired', newer: 'tok2' }, 'tok', sow, 'x')).includes('/proposal/tok2'));
+  const part = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'open', total_cents: 500, paid_cents: 200, currency: 'usd' }, document_id: null } }, 'tok', sow, 'x');
+  assert.ok(text(part).includes('Pay USD 3.00 in crypto') && text(part).includes('USD 2.00 of USD 5.00 is paid.'));
   assert.equal(B.proposalDoc(null, 'tok', null, 'x').title, 'This link has no proposal');
   clean(d);
 });

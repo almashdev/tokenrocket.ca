@@ -63,4 +63,8 @@ select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure,
 revoke all on app.chat_taste from service_role;
 revoke all on function app.chat_tastes_json(uuid) from service_role;
 
+-- An agent's second answer within ten minutes reaches a visitor who left too: the key belongs to the answer, not to the clock alone.
+select pg_temp.patch_fn('app._agent_own(uuid, text, jsonb)'::regprocedure, $old$':' || floor(extract(epoch from now()) / 600)::bigint);$old$,
+  $new$':' || floor(extract(epoch from now()) / 600)::bigint || ':' || md5(v_body));$new$);
+
 update app.schema_marker set version = 126, applied_at = now();

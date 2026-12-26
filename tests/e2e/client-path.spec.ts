@@ -227,7 +227,7 @@ test('payment: the exact link and warning, half sent, too late, sent for the fir
 
   // the client's own details keep, the country included
   await page.goto('/account/profile');
-  await page.getByLabel(/^Country/).fill('ca');
+  await page.getByLabel(/^Country/).selectOption({ label: 'Canada' });
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByLabel(/^Country/)).toHaveValue('CA');
 });

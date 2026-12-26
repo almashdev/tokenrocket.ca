@@ -40,8 +40,8 @@ export function gridBlocks(d: SeoPage, c: Ctx): Block[] {
   if (c.place) {
     const q = c.place, pop = q.population !== null && q.population > 0 ? q.population.toLocaleString('en-CA') : null;
     out.push({ id: 'place', heading: `Teams in ${q.say}`, paragraphs: [
-      pick(key, 'online', [`TokenRocket works online, so a project team in ${q.label} works with us the same way as a team anywhere else: a discovery call, a written plan, and reports in your client account.`,
-        `A team in ${q.label} needs no office visit. The work runs online, in your channels, with plans and reports in your client account.`, `We work with teams in ${q.label} remotely: calls, a written proposal you sign online, and milestones you approve in your account.`]),
+      pick(key, 'online', [`TokenRocket works online, so a project team in ${q.label} works with us the same way as a team anywhere else: our questions by email, a written plan, and reports in your client account.`,
+        `A team in ${q.label} needs no office visit. The work runs online, in your channels, with plans and reports in your client account.`, `We work with teams in ${q.label} remotely: questions by email, a written proposal you sign online, and milestones you approve in your account.`]),
       ...(pop ? [pick(key, 'pop', [`${cap(q.say)} has a population of ${pop} (GeoNames).`, `GeoNames lists ${q.say} with a population of ${pop}.`, `Population of ${q.say}: ${pop} (GeoNames).`])] : []),
       ...(placeCensus(q.slug, q.name, key) ? [placeCensus(q.slug, q.name, key)!.paragraph] : []),
       placeRules(q.iso, q.say, key).paragraph] });
@@ -114,7 +114,7 @@ export function compareText(kind: 'chains' | 'services' | 'in-house-vs-agency' |
       blocks: [{ id: 'intro', heading: '', paragraphs: [pick(key, 'i', [`Choosing between ${A} and ${B} for ${sA}${tail} is a planning question, not a verdict. The table sets the figures we hold for each, with their sources.`, `This page puts ${A} and ${B} next to each other for ${sA}${tail}, using only the figures we have on file and the source of each.`, `${A} or ${B}${tail}? Here is what we know about each for ${sA}, and what to weigh before you decide.`])] },
         ...chainContrast(a, b!, key),
         { id: 'weigh', heading: 'What to weigh', paragraphs: [`Look at where your community already holds funds and which wallets it uses, what a transaction costs your users, and which tools you need to be present in. ${A} and ${B} differ on these, and the right answer depends on your project, not on a ranking.`, `We make no claim that one chain gives better prices, listings or returns. We plan the work for whichever chain you choose, and we deliver on both.`] }],
-      faq: [{ q: `Should my project launch on ${A} or ${B}?`, a: `That depends on where your community is and what your product needs. We compare both with you in the discovery call and plan for the one you choose.`, own: false }] };
+      faq: [{ q: `Should my project launch on ${A} or ${B}?`, a: `That depends on where your community is and what your product needs. We compare both with you by email and plan for the one you choose.`, own: false }] };
   }
   if (kind === 'services') {
     const B = b!.service.title; const h1 = `${a.service.title} or ${B} on ${A}${tail}`;

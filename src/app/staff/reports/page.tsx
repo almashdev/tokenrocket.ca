@@ -3,7 +3,7 @@ import type { Q } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
 import { longDate } from "@/lib/dates"
 import { money } from "@/lib/money"
-import { dateWords } from "@/server/mobile-views/tidy"
+import { dateWords } from "@/lib/dates"
 import { door } from "@/server/staff-session"
 
 export const metadata = { title: "Reports" }

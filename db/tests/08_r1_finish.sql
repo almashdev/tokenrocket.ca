@@ -75,7 +75,15 @@ select test.ok('TokenRocket sends no texts: the lead text route is gone', not ex
 
 -- the visitor map: counts by country only
 insert into app.visitor_session (sid, visitor, country, level) values (gen_random_uuid(), gen_random_uuid(), 'NZ', 'hot'), (gen_random_uuid(), gen_random_uuid(), 'NZ', 'cold'), (gen_random_uuid(), gen_random_uuid(), 'IS', 'cold'), (gen_random_uuid(), gen_random_uuid(), null, 'cold');
+insert into app.visit_live (session, visitor, path, pages) select sid::text, visitor::text, '/', 3 from app.visitor_session where country = 'NZ';
+insert into app.visit_live (session, visitor, path, last_seen) select sid::text, visitor::text, '/', now() - interval '3 minutes' from app.visitor_session where country = 'IS';
 select test.ok('the map counts visits by country', (select app.door(:sam, 'aal2', 'staff_read', 'visitors_map', '{}') -> 'rows') @> '[{"country":"NZ","day":2,"live":2,"hot":1},{"country":"IS","day":1}]');
+-- one rule for who is here now (0128): the map, the visits, Today and Live now say the same
+select test.ok('the visit list marks the visits the map shows, and no other', (select bool_and((v ->> 'live')::boolean = (v ->> 'country' is not distinct from 'NZ')) from jsonb_array_elements(app.door(:sam, 'aal2', 'staff_read', 'visitors', '{}') -> 'rows') v where v ->> 'country' in ('NZ', 'IS')));
+select test.ok('a visit without analytics consent shows the pages of the map, never 0', (select bool_and((v ->> 'pages')::integer = case v ->> 'country' when 'NZ' then 3 else 1 end) from jsonb_array_elements(app.door(:sam, 'aal2', 'staff_read', 'visitors', '{}') -> 'rows') v where v ->> 'country' in ('NZ', 'IS')));
+select test.ok('Today and Live now count them too', (app.door(:sam, 'aal2', 'staff_read', 'today', '{}') ->> 'live_visitors')::integer = (app.live_map_now() ->> 'live_now')::integer and jsonb_array_length(app.door(:sam, 'aal2', 'staff_read', 'live', '{}') -> 'visitors') = 2);
+update app.visit_live set ended_at = now() where session in (select sid::text from app.visitor_session where country = 'NZ');
+select test.ok('a closed page is gone from every one of them at once', (app.door(:sam, 'aal2', 'staff_read', 'today', '{}') ->> 'live_visitors')::integer = 0 and app.door(:sam, 'aal2', 'staff_read', 'live', '{}') -> 'visitors' = '[]'::jsonb);
 select test.ok('and carries no visitor id', (select app.door(:sam, 'aal2', 'staff_read', 'visitors_map', '{}')::text) !~ '[0-9a-f]{8}-[0-9a-f]{4}');
 
 -- Search Console

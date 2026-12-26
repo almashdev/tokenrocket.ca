@@ -96,7 +96,8 @@ test('leads and one lead', () => {
   const d = V.leads({ rows: [lead], pool: 1 }, 'pool'); shape(d, '/staff/leads'); assert.deepEqual(acts(d), ['lead_claim']);
   assert.deepEqual(acts(V.leads({ rows: [{ ...lead, status: 'lost' }], pool: 1 }, 'all', 'sales')), [], 'Sales does not claim a closed lead');
   const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
-  shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_status', 'lead_note']);
+  shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_email', 'lead_status', 'lead_note']);
+  assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
 });
 test('live, messages, money', () => {

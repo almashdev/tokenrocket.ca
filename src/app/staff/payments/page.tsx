@@ -1,3 +1,4 @@
+import { shortDate } from "@/lib/dates"
 import Link from "next/link"
 import { Badge, BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import { CopyText } from "@/features/portal/copy"
@@ -44,7 +45,7 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
     <Card title="Being paid now">{p.watching.length ? <Table head={["Invoice", "Client", "Asked", "Received", "Status", "Held until"]} rows={p.watching.map((w) => [<Link key="n" href={`/staff/projects/${w.project_id}`} className="underline">{w.invoice}</Link>, w.client_name, w.amount, w.received,
       <Badge key="s" tone={["underpaid", "overpaid"].includes(w.status) ? "hot" : w.status === "seen" ? "warm" : "muted"}>{w.status}{w.late ? ", late" : ""}</Badge>, when(w.expires_at)])} /> : <Empty>No payment on its way.</Empty>}</Card>
     <Card title="Open invoices">{p.open.length ? <Table head={["Invoice", "Client", "For", "Due", "Still due", "Reminders"]} rows={p.open.map((i) => [<Link key="n" href={`/staff/projects/${i.project_id}`} className="underline">{i.number}</Link>, i.client_name, i.label,
-      <span key="d">{i.due_on}{i.overdue && <> <Badge tone="hot">overdue</Badge></>}</span>, money(i.total_cents - i.paid_cents, i.currency), String(i.chase_count)])} /> : <Empty>Every invoice is paid.</Empty>}</Card>
+      <span key="d">{shortDate(i.due_on)}{i.overdue && <> <Badge tone="hot">overdue</Badge></>}</span>, money(i.total_cents - i.paid_cents, i.currency), String(i.chase_count)])} /> : <Empty>Every invoice is paid.</Empty>}</Card>
     <Card title="Payments and refunds">{p.rows.length ? <Table head={["When", "Invoice", "Client", "Kind", "Credited", "Coin", "Transaction", "Refunded"]} rows={p.rows.map((y) => [when(y.created_at), y.project_id ? <Link key="r" href={`/staff/projects/${y.project_id}`} className="underline">{y.reference}</Link> : y.reference,
       y.client_name ?? "", y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? "refund sent" : "crypto", money(y.kind === "refund" ? -y.amount_cents : y.amount_cents, y.currency), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, tx(y.chain, y.tx_hash),
       y.refunded_cents ? money(y.refunded_cents, y.currency) : ""])} /> : <Empty>No payments yet.</Empty>}</Card>

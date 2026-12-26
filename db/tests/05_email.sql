@@ -21,6 +21,10 @@ select test.eq('a hard bounce suppresses the address', (select reason from app.e
 insert into app.notification_outbox (to_address, subject, html, body_text, category, created_at) values ('slow@example.test', 's', 'h', 't', 'transactional', now() - interval '40 minutes');
 select app.outbox_watch();
 select test.ok('a stale queue raises a site alert', exists (select 1 from app.site_alert where code = 'outbox_stale' and cleared_at is null));
+update app.notification_outbox set attempts = 1, send_after = now() + interval '10 minutes', last_error = 'not verified' where to_address = 'slow@example.test';
+select app.outbox_watch(), app.site_alert_emails();
+select test.ok('waiting for its next try is not "over": the one alert stays open', exists (select 1 from app.site_alert where code = 'outbox_stale' and cleared_at is null) and not exists (select 1 from app.site_alert where code = 'outbox_stale' and cleared_at is not null));
+select test.ok('and no email is written about email that does not leave', not exists (select 1 from app.email_job where code = 'staff_site_alert' and data ->> 'title' = 'Emails are waiting to be sent'));
 update app.notification_outbox set status = 'sent' where to_address = 'slow@example.test';
 update app.notification_outbox set status = 'sent' where status = 'queued';
 select app.outbox_watch();

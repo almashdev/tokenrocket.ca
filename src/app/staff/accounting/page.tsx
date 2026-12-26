@@ -28,6 +28,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     <h1 className="text-2xl font-sans font-extrabold text-white">Accounting</h1>
     <p className="text-sm font-mono text-white/60">Every payment and refund is posted within a minute. Amounts are in {String(d?.currency ?? "CAD")}; a USD payment is booked at the rate in Settings, Accounting. Dates are Toronto dates.</p>
     <Notice q={sp} />
+    {Number(d?.waiting ?? 0) > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100">{String(d?.waiting)} {Number(d?.waiting) === 1 ? "payment or refund is" : "payments and refunds are"} not in the books yet. {d?.no_rate ? "The USD to CAD rate is missing: an Admin sets it in Settings, Accounting." : "They enter within a minute. If this line stays, look in Tasks."}</p>}
     <nav className="flex flex-wrap gap-2" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} href={`${P}?${qs(k)}`} aria-current={k === view ? "page" : undefined} className={k === view ? BTN : BTN_QUIET}>{label}</Link>)}</nav>
     <form className="flex flex-wrap items-end gap-3" method="get" action={P}>
       <input type="hidden" name="view" value={view} />

@@ -66,7 +66,7 @@ export function PhoneBar({ daily, foot }: { daily: MenuItem[]; foot: ReactNode }
   return (<>
     <nav aria-label="Daily pages" data-testid="phone-bar" className="lg:hidden print:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-white/10 bg-[#05070d] pb-[env(safe-area-inset-bottom)]">
       {daily.map((i) => { const Icon = ICONS[i.href] ?? Home, on = i.href === s.current
-        return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={cell(on)}><Icon size={20} aria-hidden="true" className={on ? "text-red-400" : ""} /><span className="max-w-full truncate px-1">{i.label}</span></Link> })}
+        return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={cell(on)}><Icon size={20} aria-hidden="true" className={on ? "text-red-400" : ""} /><span className="max-w-full truncate max-[359px]:text-[0.6875rem] max-[359px]:tracking-tighter">{i.label}</span></Link> })}
       <button type="button" aria-haspopup="dialog" data-testid="portal-menu" onClick={() => sheet.current?.showModal()} className={cell(!onBar)}><Menu size={20} aria-hidden="true" className={onBar ? "" : "text-red-400"} /><span>Menu</span></button>
     </nav>
     <dialog ref={sheet} aria-label="Menu" data-testid="portal-sheet" onClick={(e) => { if (e.target === sheet.current) close() }}

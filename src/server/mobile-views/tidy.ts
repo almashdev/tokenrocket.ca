@@ -4,11 +4,8 @@
 //   2. Staff pages show stored dates (2026-12-24, 2026-12) in words. Form values keep the stored form.
 //   3. Joined texts never end up with "..", ".," or a ": " at the start.
 import type { Block, Field, Item, ViewDoc } from '@almash/kit/native-app/view';
-import { longDate } from '../../lib/dates.ts';
+import { dateWords } from '../../lib/dates.ts';
 
-const DAY = /(?<![\w/=-])(20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?![\w/-]|\.\d)/g;
-const month = (s: string) => longDate(`${s}-15`).replace(' 15,', '');
-export const dateWords = (s: string): string => (/^20\d\d-(0[1-9]|1[0-2])$/.test(s) ? month(s) : s.replace(DAY, (d) => longDate(d)));
 export const joins = (s: string): string => s.replace(/(?<!\.)\.\.(?=\s|$)/g, '.').replace(/(?<!\b(?:[ap]\.m|Inc|Ltd|Corp|Co))\.,/g, ',').replace(/^: /, '');
 
 export function tidyDoc(d: ViewDoc, o: { dates?: boolean } = {}): ViewDoc {

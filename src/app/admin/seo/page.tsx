@@ -1,3 +1,4 @@
+import { longDate } from "@/lib/dates"
 import { coverageShares, emptyBuckets, rewriteReasonText, type Bucket } from "@almash/kit/seo"
 import { BTN, BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
@@ -35,7 +36,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
       {g.last_error && <p role="alert" className="text-sm font-mono text-amber-300">{g.last_error}</p>}
     </Card>
     <div className={TILE_PAIRS}>
-      <Tile label={g.window_start ? `Clicks, ${g.window_start} to ${g.window_end}` : "Clicks (28 days)"} value={connected && g.last_sync_at ? g.clicks : "n/a"} />
+      <Tile label={g.window_start ? `Clicks, ${longDate(g.window_start)} to ${longDate(g.window_end)}` : "Clicks (28 days)"} value={connected && g.last_sync_at ? g.clicks : "n/a"} />
       <Tile label="Times shown in search" value={connected && g.last_sync_at ? g.impressions : "n/a"} />
       <Tile label="Average position" value={connected && g.last_sync_at ? pos(g.position) : "n/a"} />
       <Tile label={`Indexed, of ${share.inspected} checked (${d.wanted} pages wanted)`} value={share.inspected ? b.indexed : "n/a"} />

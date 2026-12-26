@@ -3,6 +3,7 @@
 // No server imports, so node tests run it (account-build.test.ts).
 import type { Act, Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import { longDate, money } from '../../lib/money.ts';
+import { COUNTRY_CHOICES } from '../../lib/countries.ts';
 import { signByLine } from '../../lib/start-by.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
@@ -193,7 +194,7 @@ export function profileDoc(c: Me, d: DeleteState): ViewDoc {
   }
   return { title: 'Profile', path: '/account/profile', blocks: [
     { t: 'h2', text: 'Your details' }, { t: 'p', text: `${c.name}, ${c.email}. To change the name or email on a signed statement of work, write to us on your project page.` },
-    { t: 'form', id: 'profile', fields: [{ id: 'country', kind: 'text', label: 'Country (two letters, for example CA or US)', value: c.country ?? '' }, { id: 'company', kind: 'text', label: 'Company', value: c.company ?? '' }, { id: 'second_name', kind: 'text', label: 'Second contact name', value: c.second_name ?? '' },
+    { t: 'form', id: 'profile', fields: [{ id: 'country', kind: 'select', label: 'Country', value: c.country ?? '', options: [{ value: '', label: 'Choose a country' }, ...COUNTRY_CHOICES] }, { id: 'company', kind: 'text', label: 'Company', value: c.company ?? '' }, { id: 'second_name', kind: 'text', label: 'Second contact name', value: c.second_name ?? '' },
       { id: 'second_email', kind: 'email', label: 'Second contact email', value: c.second_email ?? '' }], submit: act('profile', 'Save profile') },
     { t: 'h2', text: 'Sign out everywhere' }, { t: 'p', text: 'Lost a phone, or used a shared computer? This signs you out on every device, here too. You sign in again with a new emailed link.' },
     { t: 'button', label: 'Sign out on every device', kind: 'quiet', act: act('sign_out_all', 'Sign out on every device', { confirm: 'Sign out on every device, this one too?' }) },

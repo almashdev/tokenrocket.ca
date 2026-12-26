@@ -83,7 +83,7 @@ export function pageText(d: SeoPage, at: string = d.path): Block[] {
     `So far ${d.chain.delivered_count} of our projects ran on ${C}.`,
     `${C} projects delivered by our team to date: ${d.chain.delivered_count}.`]));
   work.push(pick(p, 'how', [
-    `Every engagement starts with a discovery call, then a written plan your team approves before anything is published. We work inside your channels and report what ran and what it returned in reach and sign-ups.`,
+    `Every engagement starts with our questions by email, then a written plan your team approves before anything is published. We work inside your channels and report what ran and what it returned in reach and sign-ups.`,
     `We start by learning the project and the launch date, write the plan, and run it with your team week by week. Reports show what ran on each channel and the actions people took.`,
     `The order is always the same: discovery, a written plan with owners and dates, execution with your team, then a review of what worked. You approve the plan before it runs.`]));
   out.push({ id: 'work', heading: cost ? 'What our fee covers' : `How we run it on ${C}`, paragraphs: [work.join(' ')] });
@@ -94,7 +94,7 @@ export function pageText(d: SeoPage, at: string = d.path): Block[] {
       `Our ${s} work on ${C} starts from ${pr} and usually takes ${wk}.`,
       `With TokenRocket, ${s} on ${C} starts from ${pr}; a typical engagement runs ${wk}.`,
       `The starting price for ${s} on ${C} is ${pr}, over ${wk} for most projects.`]),
-      pick(p, 'scope', [`The proposal sets the exact scope and fee after the discovery call; the starting price is for the smallest scope we take on.`, `That is a starting figure: the proposal you receive fixes the scope, the fee and the dates.`, `Your proposal states the final fee and timeline for your scope before any work begins.`])];
+      pick(p, 'scope', [`The proposal sets the exact scope and fee after our first questions; the starting price is for the smallest scope we take on.`, `That is a starting figure: the proposal you receive fixes the scope, the fee and the dates.`, `Your proposal states the final fee and timeline for your scope before any work begins.`])];
     if (cost && f.median_fee_usd) price.push(pick(p, 'onchain', [
       `On-chain fees are separate and go to the ${C} network: about ${usd(f.median_fee_usd.value)} for each transaction ${cite(f.median_fee_usd)}. A campaign with many small actions multiplies that figure by the number of actions your community takes.`,
       `Network fees are not part of our price. Each ${C} transaction costs about ${usd(f.median_fee_usd.value)} ${cite(f.median_fee_usd)}, paid to the network by whoever sends it.`,
@@ -110,8 +110,8 @@ export function pageText(d: SeoPage, at: string = d.path): Block[] {
     `We work for project teams on marketing, community and launch planning. We never sell tokens, never advise on investing, and never make a statement about a token's price, its listings or its returns.`,
     `Our work is planning, marketing and community for project teams. Selling tokens, investment advice and statements about prices, listings or returns are not part of it.`])] });
   out.push({ id: 'next', heading: 'Next step', paragraphs: [pick(p, 'next', [
-    `Tell us about the project in the form below: its stage, the launch date if there is one, and a budget range. A member of our team reads every enquiry and replies by email with questions or a time for a discovery call.`,
-    `The form below takes a few minutes. Give us the project, its stage and a budget range, and we reply by email to set up a discovery call and, after it, a written proposal for ${C}.`,
+    `Tell us about the project in the form below: its stage, the launch date if there is one, and a budget range. A member of our team reads every enquiry and replies by email with questions or a first plan.`,
+    `The form below takes a few minutes. Give us the project, its stage and a budget range, and we reply by email with our questions and, after them, a written proposal for ${C}.`,
     `To start, send the short form below with your project, stage and budget range. We answer every enquiry by email, and the proposal that follows is written for your ${C} project, not from a template.`])] });
   return out;
 }

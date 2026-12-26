@@ -28,7 +28,7 @@ export function seedPortal(): void {
     insert into app.crypto_transfer (chain, asset_code, tx_hash, to_address, amount_units, status, match, at) values ('bitcoin', 'btc-bitcoin', '${'a7'.repeat(32)}', 'bc1qexampleexampleexampleexampleexampleex', 1000, 'confirmed', 'none', now());
     insert into app.case_study (project_id, title, challenge, work) select id, 'A case study for the crawl', 'The team had a product and no community.', 'We ran a weekly plan with the team.' from app.project where enquiry_id = '00000000-0000-4000-8000-00000000c002';
     ${door('staff_do', 'page_save', `'{"handle":"crawl-example","name":"Crawl Example","headline":"A page for the crawl","items":["community-growth"]}'`)};
-    insert into app.sign_doc (title, desk, file_key, file_sha256, bytes, pages) values ('A crawl document to sign with a longer title', 'sales', 'sign/2026/12/00000000-0000-4000-8000-00000000c00e.pdf', '${'f'.repeat(64)}', 100, 1);
+    insert into app.sign_doc (title, desk, file_key, file_sha256, bytes, pages, status, withdrawn_at, files_gone_at) values ('A crawl document to sign with a longer title', 'sales', 'sign/2026/12/00000000-0000-4000-8000-00000000c00e.pdf', '${'f'.repeat(64)}', 100, 1, 'withdrawn', now(), now());   -- its editor and signed page: to-sign.spec.ts
     insert into app.investor (id, name, email) values ('00000000-0000-4000-8000-00000000c009', 'Ivy Example', 'ivy@example.test')`);
 }
 /** An address that signs the example investor in once. */

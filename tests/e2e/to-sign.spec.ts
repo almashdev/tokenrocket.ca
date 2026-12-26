@@ -10,7 +10,7 @@ test.beforeEach(freshVisitor);
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 /** Its private link, from the email that waits to be sent. */
 const link = (to: string) => /\/sign\/[0-9a-f]{64}/.exec(sql(`select html from app.notification_outbox where to_address = '${to}' and code = 'document_to_sign' order by created_at desc limit 1`))![0];
-const fine = async (page: Page, what: string) => { await noOverflow(page); expect((await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ').slice(0, 300)}`), `${what}: accessibility`).toEqual([]); };
+const fine = async (page: Page, what: string) => { await noOverflow(page); await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null)))); expect((await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ').slice(0, 300)}`), `${what}: accessibility`).toEqual([]); };
 test('a PDF is sent, signed by two people and downloaded', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const w = page.viewportSize()!.width, tag = `doc${w}${Date.now().toString(36)}`, one = `${tag}-one@example.test`, two = `${tag}-two@example.test`, title = `Partner terms ${tag}`;
@@ -77,6 +77,7 @@ test('a PDF is sent, signed by two people and downloaded', async ({ page, browse
 
   await second.goto(`/sign/${'0'.repeat(64)}`);
   await expect(second.getByRole('heading', { level: 1 })).toHaveText('This link does not work');
+  await expect(second.locator('.ckbar')).toBeVisible(); // it fades in, and a half faded button has too little contrast
   await fine(second, 'a link that does not work');
   expect((await second.request.get(`/sign/${'0'.repeat(43)}`)).status()).toBe(404);
   await ctx.close();

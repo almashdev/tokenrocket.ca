@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Card, Notice, Table } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
+import { longDate } from "@/lib/dates"
 
 export const metadata = { title: "KPIs" }
 
@@ -12,7 +13,7 @@ export default async function Kpis({ searchParams }: { searchParams: Promise<Awa
   const q = await searchParams
   const b = await door<Board>("admin_read", "kpis", { week: q.week && /^\d{4}-\d{2}-\d{2}$/.test(q.week) ? q.week : null })
   return (<>
-    <h1 className="text-2xl font-sans font-extrabold text-white">KPIs, week of {b.week}</h1>
+    <h1 className="text-2xl font-sans font-extrabold text-white">KPIs, week of {longDate(b.week)}</h1>
     <Notice q={q} />
     <p className="text-sm font-mono text-white/70"><Link href={`/admin/kpis?week=${b.prev}`} className="underline">Earlier week</Link>{b.next && <> · <Link href={`/admin/kpis?week=${b.next}`} className="underline">Later week</Link></>}. A first reply is on time within {b.target_min} minutes; the target is {b.rate_target_pct}% on time. Change both in <Link href="/admin/settings?section=leads" className="underline">Settings, Leads and replies</Link>.</p>
     <Card>

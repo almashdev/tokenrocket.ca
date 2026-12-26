@@ -28,8 +28,8 @@
       "kind": "chapter",
       "title": "Change a setting",
       "blurb": "",
-      "body_md": "1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section.\n2. The change is in the **Audit** log with the old and the new value.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Pick a section, or type in the search box at the top. Change the values and press <b class=\"gd-ui\">Save</b> once for the section.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The change is in the <b class=\"gd-ui\">Audit</b> log with the old and the new value.</div></li></ol></div>"
+      "body_md": "1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**.\n2. The change is in the **Audit** log with the old and the new value.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Pick a section, or type in the search box at the top. Change the values and press <b class=\"gd-ui\">Save</b> once for the section. In the phone app each value has its own <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The change is in the <b class=\"gd-ui\">Audit</b> log with the old and the new value.</div></li></ol></div>"
     },
     {
       "slug": "search-pages",

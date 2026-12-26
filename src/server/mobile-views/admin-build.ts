@@ -6,7 +6,8 @@ import { money } from '../../lib/money.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
 import { shortWhen as when } from '../../lib/dates.ts';
 import { FULL_PAGE, pageState, type PageRow } from '../../features/personal-page/admin.ts';
-import { emailName } from '../../features/portal/settings-model.ts';
+import type { Desk, Need } from '../../features/portal/needs.ts';
+import { emailName, findSettings, MY_EMAILS, sectionsOf, type Field as Setting, type Filled, type SettingRow } from '../../features/portal/settings-model.ts';
 
 export const KINDS: Array<[string, string]> = [['terms', 'Terms'], ['policy', 'Policy'], ['insurance', 'Insurance'], ['registration', 'Registration'], ['contract', 'Contract'], ['other', 'Other']];
 export const CHAINS = ['bitcoin', 'ethereum', 'base', 'tron', 'solana'];
@@ -39,14 +40,22 @@ export const PAGES: Record<string, Array<[string, string, string]>> = {
   team: [['/admin/team', 'Team', 'People and roles'], ['/admin/pages', 'Personal pages', 'The public page of each person: take one down or give it the full page'], ['/admin/agents', 'Agents', 'One agent for every staff role: what each did, and its switch'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
-const TITLE: Record<string, string> = { overview: 'Overview', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
+const TITLE: Record<string, string> = { overview: 'Admin home', money: 'Money', content: 'Content', team: 'Team', health: 'Health' };
 export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { status?: string } | null; schema: number }
 
-export function hubDoc(group: string, h: Health | null, setup: Array<{ label: string; why: string; href: string }> = []): ViewDoc {
+export type Received = Desk & { aging: Array<{ currency: string; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>; last_close: string | null };
+export function hubDoc(group: string, h: Health | null, setup: Array<{ label: string; why: string; href: string }> = [], home: { decide: Need[]; money: Received | null } | null = null): ViewDoc {
   const pages = PAGES[group] ?? [];
   const blocks: Block[] = [];
+  if (home) {   // the website's Admin home: what only an Admin can decide first, then the money
+    blocks.push(home.decide.length ? list(home.decide.map((x) => ({ id: x.href, title: `${x.count} ${x.label}`, to: x.href })), '', 'Needs your decision') : { t: 'quiet', text: 'Nothing waits for a decision.' });
+    const m = home.money, owed = (cur: string) => (m?.aging ?? []).filter((a) => a.currency === cur).reduce((n, a) => n + a.cents, 0);
+    if (m) blocks.push({ t: 'card', to: '/staff/money', blocks: [{ t: 'h3', text: 'Money' }, ...[...new Set([...m.received, ...m.aging].map((x) => x.currency))].map((cur): Block => { const r = m.received.find((x) => x.currency === cur), u = cur.toUpperCase();
+      return { t: 'kv', rows: [[`${u}, in this month`, money(r?.month_cents ?? 0, cur)], [`${u}, in this year`, money(r?.year_cents ?? 0, cur)], [`${u}, still owed`, money(owed(cur), cur)]] }; }),
+      { t: 'quiet', text: `${m.open_invoices} open ${m.open_invoices === 1 ? 'invoice' : 'invoices'}, ${m.overdue_invoices} overdue. Books closed through ${m.last_close ?? 'no month yet'}.` }] });
+  }
   if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]));
-  if (setup.length) blocks.push({ t: 'h2', text: 'Still to set up' }, list(setup.map((s) => ({ id: s.label, title: s.label, detail: s.why, to: s.href.split('#')[0]! })), ''));
+  if (setup.length) blocks.push({ t: 'h2', text: 'Still to set up' }, list(setup.map((s) => ({ id: s.label, title: s.label, detail: s.why, to: s.href })), ''));
   blocks.push(list(pages.map(([to, title, detail]) => ({ id: to, title, detail, to })), 'Nothing here.'));
   return { title: TITLE[group] ?? 'Admin', blocks, path: group === 'overview' ? '/admin' : undefined };
 }
@@ -171,7 +180,7 @@ export function walletsDoc(w: Wallets): ViewDoc {
     { t: 'quiet', text: `Since ${when(x.created_at)}${x.created_by ? `, ${x.created_by}` : ''}` },
     { t: 'button', label: 'Stop using', kind: 'quiet', act: act('wallet_retire', 'Stop using', { kind: 'danger', params: { id: x.id }, confirm: `Stop using this ${chainName(x.chain)} wallet? Transfers still on their way to it are matched by hand under Payments.` }) }] });
   blocks.push({ t: 'h2', text: 'Add or replace a wallet' },
-    form('wallet-new', [pick('chain', 'Network', 'bitcoin', CHAINS.map((c) => [c, chainName(c)])), txt('address', 'Receiving address'), txt('label', 'Label (optional)'), txt('xpub', 'Bitcoin only: account xpub or zpub', '', { hint: 'Instead of one address. Each invoice gets its own address; set your wallet gap limit to 200.' })], act('wallet_save', 'Save', { confirm: 'Save this receiving wallet? Saving a network that has a wallet replaces it.' })),
+    form('wallet-new', [pick('chain', 'Network', 'bitcoin', CHAINS.map((c) => [c, chainName(c)])), txt('address', 'Receiving address'), txt('label', 'Label (optional)'), txt('xpub', 'Bitcoin only, instead of one address: the account xpub or zpub (each invoice gets its own address; set your wallet gap limit to 200)')], act('wallet_save', 'Save', { confirm: 'Save this receiving wallet? Saving a network that has a wallet replaces it.' })),
     { t: 'quiet', text: 'Saving a network that has a wallet replaces it. The old one is kept on record and transfers still on their way to it are matched by hand under Payments.' },
     { t: 'h2', text: 'Coins' });
   if (!w.assets.length) blocks.push(list([], 'No coin is set up.'));
@@ -224,30 +233,33 @@ export function alertParams(b: Record<string, unknown>): Record<string, unknown>
 }
 
 // ---------------------------------------------------------------- settings
-export interface SettingRow { key: string; value: unknown; grp: string; label: string; is_public: boolean }
+export type { SettingRow };
 export interface EmailRule { template: string; label: string | null; default: 'now' | 'digest' | 'off'; mine: 'now' | 'digest' | 'off' | null; locked: boolean }
 const WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
-export function settingsDoc(rows: SettingRow[], rules: EmailRule[], q: string | null): ViewDoc {
-  const blocks: Block[] = [{ t: 'h2', text: 'Emails to you' }, { t: 'quiet', text: 'Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.' }];
-  if (!rules.length) blocks.push(list([], 'No staff emails yet.'));
-  for (const r of rules) {
+/** One setting as the app asks for it: the website's own label, help and way of typing (settings-model.ts). */
+function settingField(f: Setting): Field {
+  const label = f.unit ? `${f.label} (${f.unit})` : f.label, rows = ['long', 'lines', 'options', 'json'].includes(f.kind);
+  if (f.kind === 'switch') return flag('value', label, f.shown === 'true');
+  if (f.kind === 'choice') return pick('value', label, f.shown, f.choices ?? []);
+  return rows ? long('value', label, f.shown) : txt('value', label, f.shown);
+}
+/** A section at a time (?section=) with a search over all of it (?q=), like the website's page. */
+export function settingsDoc(rows: SettingRow[], rules: EmailRule[], q: string | null, section: string | null = null): ViewDoc {
+  const sections = sectionsOf(rows), all = [...sections, MY_EMAILS], at = (id: string, key = '') => `/admin/settings?section=${encodeURIComponent(id)}${key ? `#s-${key}` : ''}`;
+  const doc = (blocks: Block[], title = 'Settings'): ViewDoc => ({ title, blocks, search: true, path: '/admin/settings' });
+  if (q?.trim()) return doc([list(findSettings(sections, q).map(({ section: s, field: f }) => ({ id: f.key, title: f.label, detail: `${s.title}${f.help ? `. ${f.help}` : ''}`, to: at(s.id, f.key) })), 'No setting matches. Try one word, such as deposit, reply or digest.')]);
+  const open = all.find((s) => s.id === section);
+  if (!open) return doc([list(all.map((s) => ({ id: s.id, title: s.title, detail: s.about, to: at(s.id) })), 'No settings yet.')]);
+  const top: Block[] = [{ t: 'chips', items: [{ label: 'All sections', to: '/admin/settings' }] }, { t: 'h2', text: open.title }, { t: 'quiet', text: open.about }];
+  if ('fields' in open) return doc([...top, ...(open as Filled).fields.map((f): Block => ({ t: 'card', id: `s-${f.key}`, blocks: [
+    form(`set-${f.key}`, [settingField(f)], act('setting_set', 'Save', { params: { key: f.key } })),
+    ...(f.help ? [{ t: 'quiet', text: f.help } as Block] : []), ...(f.isPublic ? [{ t: 'quiet', text: 'Shown on the site.' } as Block] : [])] }))]);
+  if (!rules.length) return doc([...top, list([], 'No staff email has been sent yet, so there is nothing to choose.')]);
+  return doc([...top, ...rules.map((r): Block => {
     const name = emailName(r.template, r.label);
-    blocks.push(r.locked ? { t: 'card', blocks: [{ t: 'p', text: name }, { t: 'quiet', text: 'Always at once' }] }
-      : { t: 'card', blocks: [{ t: 'p', text: name }, form(`mail-${r.template}`, [pick('mode', 'How it comes', r.mine ?? '', [['', `Default (${WORD[r.default]})`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]])], act('email_rule_set', 'Save', { params: { template: r.template } }))] });
-  }
-  const shown = rows.filter((x) => has(q, x.label, x.key, x.grp));
-  const groups = [...new Set(shown.map((x) => x.grp))];
-  if (!groups.length) blocks.push(list([], 'No setting matches that search.'));
-  for (const g of groups) {
-    blocks.push({ t: 'h2', text: g.charAt(0).toUpperCase() + g.slice(1) });
-    for (const x of shown.filter((s) => s.grp === g)) {
-      const scalar = typeof x.value === 'string' || typeof x.value === 'number' || typeof x.value === 'boolean';
-      blocks.push({ t: 'card', blocks: [...(x.is_public ? [{ t: 'badges', items: [{ text: 'shown on the site' }] } as Block] : []),
-        form(`set-${x.key}`, [scalar ? txt('value', x.label, JSON.stringify(x.value)) : long('value', x.label, JSON.stringify(x.value, null, 1))], act('setting_set', 'Save', { params: { key: x.key } }))] });
-    }
-    blocks.push({ t: 'quiet', text: 'Text is written in double quotes, numbers plain, lists in square brackets.' });
-  }
-  return { title: 'Settings', blocks, search: true, path: '/admin/settings' };
+    return { t: 'card', blocks: [{ t: 'p', text: name }, r.locked ? { t: 'quiet', text: 'Always at once.' }
+      : form(`mail-${r.template}`, [pick('mode', 'How it comes', r.mine ?? '', [['', `The usual: ${WORD[r.default].toLowerCase()}`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]])], act('email_rule_set', 'Save', { params: { template: r.template } }))] };
+  })]);
 }
 
 // ---------------------------------------------------------------- company documents

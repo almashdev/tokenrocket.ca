@@ -14,6 +14,7 @@ test('a row to pay: no link, so it gets its own Pay button, and the total comes 
 })
 test('a part payment, a transfer on its way, no coin offered, a transfer Finance looks for', () => {
   assert.equal(owedRows([{ ...o, paid_cents: 20000 }], true)[0]!.note, 'Orbit · USD 200.00 of it is paid.')
+  assert.match(owedRows([{ ...o, paid_cents: 20000, asked: true }])[0]!.note!, /^USD 200.00 of it is paid\. You told us/)
   assert.match(owedRows([{ ...o, seen: { amount: '500.37 USDC', chain: 'base', confirmations: 3, needed: 30 } }])[0]!.how!, /500\.37 USDC on Base: 3 of 30 confirmations/)
   assert.match(owedRows([{ ...o, offered: false }])[0]!.how!, /being set up/)
   const asked = owedRows([{ ...o, asked: true }])[0]!

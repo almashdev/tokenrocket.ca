@@ -93,6 +93,9 @@
 }
 
 @theme inline {
+  /* one red on every button: the brand's, not Tailwind's own brighter one */
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
   --color-background: var(--background);
@@ -288,13 +291,15 @@ button:active:not(:disabled) { transform: scale(0.98); }
 :is(.bg-white\/95, .bg-white\/98) .aksr-btn { color: #111827; --line: #9ca3af; --muted: #4b5563; }
 /* Guide me in the portal's top row: its word shows from a tablet up; on a phone the button is a 44 pixel square. */
 [data-testid="portal-top"] .gm-btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+/* the client's own page has room for the words at every width */
+main .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
 @media (min-width: 40rem) { [data-testid="portal-top"] .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; } }
 
 /* Portal tables with too little room: each row is a card, its first cell the title and every other cell its column name and
    value. The room of the table counts, not the screen, so a tablet or a split window beside the menu gets cards too. In a
-   container query 1em is the box's own font size: a table of many columns (.pt-6, .pt-8) turns to cards at a wider box. */
+   container query 1em is the box's own font size: a table of many columns (.pt-some, .pt-many) turns to cards at a wider box. */
 .pt-box { container-type: inline-size; font-size: 1rem; }
-.pt-box.pt-6 { font-size: 1.25rem; } .pt-box.pt-8 { font-size: 1.5rem; }
+.pt-box.pt-some { font-size: 1.25rem; } .pt-box.pt-many { font-size: 1.5rem; }
 @container (max-width: 35.99em) {
   .pt, .pt tbody { display: block; }
   .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -310,12 +315,12 @@ button:active:not(:disabled) { transform: scale(0.98); }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }
 }
 /* with large text a column name stands above its value, so no word breaks in the middle */
-@container (max-width: 14em) { .pt-box:not(.pt-6, .pt-8) .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 14em) { .pt-box:not(.pt-some, .pt-many) .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
   .dark .rw__row td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
 }
 /* the same 14rem for the boxes whose own font size is larger */
-@container (max-width: 11.2em) { .pt-6 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
-@container (max-width: 9.33em) { .pt-8 .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
+@container (max-width: 11.2em) { .pt-some .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
+@container (max-width: 9.33em) { .pt-many .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } }
 .rw__row { container-type: inline-size; }
 @media (max-width: 39.99rem) { #page .lr-row { flex-wrap: wrap; } #page .lr-row > span:first-child { flex: 1 1 min(100%, 10rem); min-width: 0; } }
 
@@ -360,7 +365,7 @@ main :is(p, li, dt, dd, h1, h2, h3, h4, figcaption) { overflow-wrap: anywhere; }
 /* the search window (kit search.css) keeps to the screen with large text; before, its close button and its words ran off it */
 .aksr__panel { grid-template-columns: minmax(0, 1fr); }
 #page label > span { overflow-wrap: anywhere; }
-#page .lr-toc ol { list-style: decimal; margin: 0; padding-left: 2.75rem; }
+#page .lr-toc ol { list-style: decimal; margin: 0 0 1.5rem; padding-left: 2.75rem; }
 #page .iv-btn-2 { white-space: normal; max-width: 100%; }
 #page .iv-form { grid-template-columns: minmax(0, 1fr); }
 

@@ -1,3 +1,4 @@
+import { Linked } from "@almash/kit/links"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Progress, STATUS, Said } from "@/features/account/ui"
@@ -55,7 +56,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
       {p.milestones.length ? <ol className="space-y-3">{p.milestones.map((m) => (
         <li key={m.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
           <p className="text-white">{m.title} <span className="text-white/60">· {MS[m.status]}{m.due_on ? ` · ${longDate(m.due_on)}` : ""}</span></p>
-          {m.note && <p className="text-white/70 whitespace-pre-line">{m.note}</p>}
+          {m.note && <p className="text-white/70 whitespace-pre-line"><Linked>{m.note}</Linked></p>}
           {m.status === "review" && <div className="flex flex-wrap gap-3 items-start">
             <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "true" }}><button data-bm="primary" className={BTN}>Approve</button></Act>
             <Act kind="milestone_answer" back={back} fields={{ id: m.id, approve: "false" }} className="flex-1 min-w-60 space-y-2">
@@ -97,7 +98,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
         <label htmlFor="message" className="block font-mono text-sm text-white/80">Write to the team</label>
         <textarea id="message" name="body" rows={3} required className={INPUT} /><button data-bm="primary" className={BTN}>Send message</button></Act>
       <ol className="space-y-2 font-mono text-sm">{p.messages.map((m, i) => <li key={i} className={`rounded-lg p-3 ${m.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}>
-        <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line">{m.body}</p></li>)}</ol>
+        <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line"><Linked>{m.body}</Linked></p></li>)}</ol>
     </section>
 
     {p.case_study && p.case_study.status !== "sent" && <p className="font-mono text-sm text-white/70">You approved a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline text-red-400">See it or withdraw it</Link>.</p>}

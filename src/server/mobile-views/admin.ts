@@ -9,6 +9,7 @@ import { refuse, view, type Ctx } from './index';
 import { mobileDoor } from './staff-auth';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
+import { settled } from '@/lib/settle';
 import { freshSite } from '@/lib/site';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { deck } from '@/content/deck';
@@ -20,7 +21,8 @@ import { greetingForm } from '@almash/kit/greetings/model';
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink } from '@almash/kit/investor';
 import { learn } from '@/features/learn/server';
 import { investorDeps } from '@/server/investor';
-import { setupFor } from '@/features/portal/needs';
+import { decisionsFor, setupFor } from '@/features/portal/needs';
+import { fieldOf, parse } from '../../features/portal/settings-model.ts';
 import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
@@ -44,9 +46,14 @@ export function plain(b: Record<string, unknown>): Record<string, unknown> {
   for (const [k, v] of Object.entries(b)) { if (v === true) o[k] = 'on'; else if (v !== false && v !== null && v !== undefined) o[k] = v; }
   return o;
 }
-/** Like the website's setting form: the value is JSON; text in double quotes, numbers plain, lists in square brackets. */
-export function settingParams(b: Record<string, unknown>): Record<string, unknown> {
-  try { return { key: str(b.key), value: JSON.parse(str(b.value)) }; } catch { return refuse('bad_request', 'That value is not valid. Check the format and try again.'); }
+/** Typed as on the website's Settings page and read the same way (settings-model.ts): plain numbers, one per line, words as they are. */
+async function settingSave(c: Ctx): Promise<ActResult> {
+  const key = str(c.body.key), row = (await read<{ rows: B.SettingRow[] }>(c, 'settings')).rows.find((r) => r.key === key);
+  if (!row) return refuse('not_found', 'That setting does not exist.', 404);
+  const f = fieldOf(row), p = parse(f.kind, f.kind === 'switch' ? String(c.body.value === true || c.body.value === 'true') : str(c.body.value), row.value);
+  if (!p.ok) return refuse('bad_request', p.message);
+  await mobileDoor(me(c), 'admin_do', 'setting_set', { key, value: p.value });
+  return { message: 'Saved.' };
 }
 const door = (name: string, fix: (b: Record<string, unknown>) => Record<string, unknown> = plain, message = 'Saved.') => async (c: Ctx): Promise<ActResult> => {
   await mobileDoor(me(c), 'admin_do', name, fix(c.body));
@@ -79,9 +86,16 @@ const plainView = <T>(route: string, load: (c: Ctx) => Promise<T>, build: (d: T,
 
 // ---- overview and the tab hubs
 plainView('/admin', async (c) => {
-  const [h, wallets, prices, set, seo] = await Promise.all([read<B.Health>(c, 'health'), read<{ wallets: Array<{ active: boolean }> }>(c, 'wallets'), read<{ items: Array<{ active: boolean }> }>(c, 'prices'), read<{ rows: Array<{ key: string; value: unknown }> }>(c, 'settings'), read<H.Pages>(c, 'seo_pages')]);
-  return { h, setup: setupFor({ settings: Object.fromEntries(set.rows.map((r) => [r.key, r.value])), wallets: wallets.wallets.filter((w) => w.active).length, prices: prices.items.filter((i) => i.active).length, gsc: h.gsc?.status === 'connected', chains: seo.chains.filter((x) => x.delivers).length, seo_prices: seo.prices.length }) };
-}, (d) => B.hubDoc('overview', d.h, d.setup));
+  // the same reads as the website's Admin home; one that fails leaves its part out, never the whole page
+  const all = <T>(name: string, p: Record<string, unknown> = {}, call: 'admin_read' | 'staff_read' = 'admin_read') => settled(read<T>(c, name, p, call), name).then((r) => r.value);
+  const counts = (name: string, p: Record<string, unknown> = {}) => all<{ counts: Record<string, number> }>(name, p, 'staff_read').then((r) => r?.counts);
+  const [h, wallets, prices, set, seo, m, heal, reviews, bugs, social, clients, projects] = await Promise.all([read<B.Health>(c, 'health'), all<{ wallets: Array<{ active: boolean }> }>('wallets'), all<{ items: Array<{ active: boolean }> }>('prices'), all<{ rows: Array<{ key: string; value: unknown }> }>('settings'), all<H.Pages>('seo_pages'),
+    all<B.Received>('money', {}, 'staff_read'), settled(rpc<{ counts: Record<string, number> }>('heal_status', { p_by: me(c).id }), 'heal').then((r) => r.value), counts('reviews'), counts('bug_reports', { limit: 1 }), counts('social'),
+    all<{ rows: Array<{ delete_asked_at: string | null; closed_at: string | null }> }>('clients', { limit: 200 }), all<{ rows: Array<{ asks: number }> }>('projects', { status: 'now', limit: 200 }, 'staff_read')]);
+  const decide = decisionsFor({ money: m, reviews, bugs, drafts: social?.draft, closing: clients?.rows.filter((x) => x.delete_asked_at && !x.closed_at).length, asks: projects?.rows.filter((p) => p.asks > 0).length, failed_emails: h.outbox_failed, escalated: heal?.counts.escalated });
+  const setup = setupFor({ settings: Object.fromEntries((set?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h.gsc?.status === 'connected', chains: seo ? seo.chains.filter((x) => x.delivers).length : null, seo_prices: seo ? seo.prices.length : null });
+  return { h, setup, home: { decide, money: m ?? null } };
+}, (d) => B.hubDoc('overview', d.h, d.setup, d.home));
 plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
 
 // ---- clients, money, content, team
@@ -103,8 +117,8 @@ plainView('/admin/wallets', (c) => read<B.Wallets>(c, 'wallets', {}), (w) => B.w
 plainView('/admin/prices', (c) => read<Parameters<typeof B.pricesDoc>[0]>(c, 'prices'), (r) => B.pricesDoc(r), { price_save: door('price_save') });
 plainView('/admin/sow', (c) => read<Parameters<typeof B.sowDoc>[0]>(c, 'sow'), (a) => B.sowDoc(a), { sow_publish: door('sow_publish', (b) => ({ title: str(b.title), body: str(b.body) }), 'Published as a new version.') });
 plainView('/admin/alerts', (c) => read<{ rows: B.Rule[] }>(c, 'alert_rules'), (r) => B.alertsDoc(r), { alert_rule_save: door('alert_rule_save', B.alertParams) });
-plainView('/admin/settings', async (c) => ({ r: await read<{ rows: B.SettingRow[] }>(c, 'settings'), rules: await rpc<B.EmailRule[]>('admin_email_rules_read', { p_by: me(c).id }) }), (d, c) => B.settingsDoc(d.r.rows, d.rules, q(c)), {
-  setting_set: door('setting_set', settingParams),
+plainView('/admin/settings', async (c) => ({ r: await read<{ rows: B.SettingRow[] }>(c, 'settings'), rules: await rpc<B.EmailRule[]>('admin_email_rules_read', { p_by: me(c).id }) }), (d, c) => B.settingsDoc(d.r.rows, d.rules, q(c), c.query.get('section')), {
+  setting_set: settingSave,
   email_rule_set: async (c) => { await rpc('admin_email_rule_set', { p_by: me(c).id, p: { template: str(c.body.template), mode: str(c.body.mode) || null } }); return { message: 'Saved.' }; } });
 plainView('/admin/company-documents', (c) => read<{ documents: B.CompanyDoc[] }>(c, 'company_documents', { archived: c.query.get('status') === 'archived' }), (r, c) => B.companyDocsDoc(r.documents, c.query.get('status') === 'archived', q(c)), { company_document_upload: companyUpload });
 plainView('/admin/company-documents/:id', async (c) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return read<B.CompanyDocFull>(c, 'company_documents', { id }).catch(() => refuse('not_found', 'That does not exist.', 404)); }, (d) => B.companyDocDoc(d), {

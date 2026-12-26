@@ -1,3 +1,4 @@
+import { Linked } from "@almash/kit/links"
 import { cache } from "react"
 import Link from "next/link"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
@@ -12,7 +13,7 @@ import { ProjectDataChecks } from "@/features/portal/DataChecks"
 interface Pj {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
-  client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
+  client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; email_ok: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   proposal: { summary: string | null; deposit_pct: number; lines: Array<{ name: string; qty: number; amount_cents: number }> }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
@@ -38,6 +39,20 @@ const MONEY_ROLES = ["admin", "finance"]
 
 // One project for staff: status and history, milestones, invoices and payments, refunds, changes, messages, documents
 // and every notice sent. What a role may do is decided by app.door; the buttons only mirror it.
+function ChangeMilestone({ ms, back }: { ms: Pj["milestones"][number]; back: string }) {
+  const label = "block text-sm font-mono text-white/70"
+  if (ms.status === "review") return <Do name="milestone_change" back={back} params={{ id: ms.id, do: "take_back" }}><button data-bm="ghost" className={BTN_QUIET}>Take it back</button></Do>
+  return <details><summary className="cursor-pointer text-sm font-mono text-white/80 underline">Change or remove</summary><div className="mt-3 space-y-4 min-w-64">
+    <Do name="milestone_change" back={back} params={{ id: ms.id, do: "save" }} className="space-y-2">
+      <label className={label}>Milestone<input name="p.title" defaultValue={ms.title} required className={INPUT} /></label>
+      <label className={label}>New date<input type="date" name="p.due_on" defaultValue={ms.due_on ?? ""} required={!!ms.due_on} className={INPUT} /></label>
+      <label className={`${label} flex items-center gap-2`}><input type="checkbox" role="switch" className="switch" name="p.needs_approval" value="true" defaultChecked={ms.needs_approval} />Client approves it</label>
+      <label className={label}>Why the date moves (the client reads it)<input name="p.why" maxLength={500} className={INPUT} /></label>
+      <button data-bm="ghost" className={BTN_QUIET}>Save</button></Do>
+    <Do name="milestone_change" back={back} params={{ id: ms.id, do: "remove" }} className="space-y-2 border-t border-white/10 pt-3">
+      <label className={label}>Why it is taken out (the client reads it)<input name="p.why" required minLength={3} maxLength={500} className={INPUT} /></label>
+      <button data-bm="ghost" className={BTN_QUIET}>Remove it</button></Do></div></details>
+}
 export default async function StaffProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q, me] = await Promise.all([params, searchParams, requireStaff()])
   const p = await read(id)
@@ -79,8 +94,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Milestones">
-      {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Client", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
-        ms.client_note ?? "", delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note to the client" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null])} />
+      {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Notes", "", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
+        [ms.note && <span key="u" className="block">We sent: <Linked>{ms.note}</Linked></span>, ms.client_note && <span key="c" className="block">Client: <Linked>{ms.client_note}</Linked></span>], delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note to the client, with the link to the work" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null, delivery && !closed && ms.status !== "done" ? <ChangeMilestone key="c" ms={ms} back={back} /> : null])} />
         : <Empty>No milestones yet.</Empty>}
       {delivery && !closed && <Do name="milestone_save" back={back} params={{ project_id: id }} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto] items-end">
         <label className="text-sm font-mono text-white/70">New milestone<input name="p.title" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Date<input type="date" name="p.due_on" className={INPUT} /></label>
@@ -119,7 +134,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
 
     <Card title="Changes to the scope">
       {p.changes.length ? p.changes.map((s) => <div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 text-sm font-mono">
-        <p className="text-white whitespace-pre-line">{s.body}</p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ""}</p>
+        <p className="text-white whitespace-pre-line"><Linked>{s.body}</Linked></p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ""}</p>
         {["asked", "quoted"].includes(s.status) && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" defaultValue={s.amount_cents !== null ? String(s.amount_cents / 100) : ""} className={`${INPUT} w-32`} /></label>
           <label className="text-white/70">Extra weeks<input name="p.weeks" inputMode="numeric" defaultValue={s.weeks ? String(s.weeks) : ""} className={`${INPUT} w-24`} /></label>
@@ -130,8 +145,9 @@ export default async function StaffProject({ params, searchParams }: { params: P
     </Card>
 
     <Card title="Messages with the client">
-      <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client (emailed to them, signed with your first name)<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
-      {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/50 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line">{x.body}</p></div>)}
+      {!p.client.email_ok && <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 p-3 text-sm font-mono text-red-200">Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.</p>}
+      <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client {p.client.email_ok ? "(emailed to them, signed with your first name)" : "(in their account only)"}<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
+      {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/50 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
     </Card>
 
     <div className="grid gap-6 lg:grid-cols-2">

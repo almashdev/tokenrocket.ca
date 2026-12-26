@@ -40,10 +40,15 @@ test('marketing email: the switch and each holiday save through one door name; a
   assert.equal(d.blocks[0]!.t, 'note'); assert.deepEqual(acts(d), ['greeting_save', 'greeting_save']);
   assert.ok(!/points|% off/.test(JSON.stringify(d)), 'words only'); noDash(d);
 });
-test('settings: scalar is one line, list is a long field, email rules listed', () => {
-  const d = B.settingsDoc([{ key: 'a', value: 'x', grp: 'seo', label: 'A', is_public: true }, { key: 'b', value: [1], grp: 'seo', label: 'B', is_public: false }], [{ template: 'staff_x', label: null, default: 'digest', mine: null, locked: false }], null);
-  const f = forms(d).map((b) => (b as Extract<Block, { t: 'form' }>).fields[0]!.kind);
-  assert.deepEqual(f, ['select', 'text', 'long']); assert.equal(d.search, true);
+test('settings: sections first, one section open, search finds a setting by its plain name, like the website', () => {
+  const rows = [{ key: 'ledger.usd_cad', value: '', grp: 'ledger', label: 'usd', is_public: false }, { key: 'ledger_on', value: true, grp: 'ledger', label: 'on', is_public: false }, { key: 'social.topics', value: ['a'], grp: 'social', label: 't', is_public: true }];
+  const rules = [{ template: 'staff_x', label: null, default: 'digest' as const, mine: null, locked: false }];
+  const lists = (d: ViewDoc) => d.blocks.flatMap((b) => (b.t === 'list' ? b.items : []));
+  assert.deepEqual(lists(B.settingsDoc(rows, rules, null)).map((x) => x.title), ['Accounting', 'Social plan', 'Emails to you']);
+  assert.deepEqual(lists(B.settingsDoc(rows, rules, 'canadian')).map((x) => x.to), ['/admin/settings?section=accounting#s-ledger.usd_cad']);
+  const kinds = (s: string) => forms(B.settingsDoc(rows, rules, null, s)).map((b) => (b as Extract<Block, { t: 'form' }>).fields[0]!.kind);
+  assert.deepEqual(kinds('accounting'), ['text', 'switch']); assert.deepEqual(kinds('social'), ['long']); assert.deepEqual(kinds('my-emails'), ['select']);
+  assert.equal(B.settingsDoc(rows, rules, null, 'accounting').search, true);
 });
 test('kpis: bars carry the target tone, week chips', () => {
   const b: H.Board = { week: '2026-11-30', prev: '2026-11-23', next: null, target_min: 5, rate_target_pct: 80, people: [{ id: '1', name: 'A', role: 'sales', claimed: 4, replied: 4, replied_on_time: 2, won: 1, messages_sent: 3, milestones_delivered: 0 }] };
@@ -102,6 +107,13 @@ test('deck and academy build native blocks', () => {
 });
 test('hubs list the pages of each tab', () => {
   for (const g of ['money', 'content', 'team', 'health']) assert.ok((B.hubDoc(g, null).blocks[0] as Extract<Block, { t: 'list' }>).items.length >= 2);
+});
+test('Admin home starts with what only an Admin decides, then the money, as on the website', () => {
+  const home = { decide: [{ count: 1, label: 'transfer matches no invoice', href: '/staff/payments' }], money: { refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 1, open_invoices: 3, overdue_invoices: 0, last_close: null, received: [{ currency: 'usd', month_cents: 61728, year_cents: 61728 }], aging: [{ currency: 'usd', cents: 100000 }, { currency: 'usd', cents: 481729 }] } };
+  const d = B.hubDoc('overview', null, [], home), l = d.blocks[0] as Extract<Block, { t: 'list' }>, m = d.blocks[1] as Extract<Block, { t: 'card' }>;
+  assert.deepEqual([d.title, l.title, l.items[0]!.title, l.items[0]!.to], ['Admin home', 'Needs your decision', '1 transfer matches no invoice', '/staff/payments']);
+  assert.deepEqual((m.blocks[1] as Extract<Block, { t: 'kv' }>).rows[2], ['USD, still owed', 'USD 5,817.29']);
+  assert.equal((B.hubDoc('overview', null, [], { decide: [], money: null }).blocks[0] as { text: string }).text, 'Nothing waits for a decision.'); noDash(d);
 });
 test('reply channels: a card a channel with the kit words, late rows warn', () => {
   const row = { channel: 'chat', label: 'Live chat', on: true, connected: true, missing: null, window_minutes: 10, last_in: '2026-12-19T06:00:00Z', last_reply: null, code_7d: 0, assistant_7d: 1, person_7d: 2, unanswered: 1 };

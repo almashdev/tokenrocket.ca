@@ -178,7 +178,8 @@ export function accounting(x: Accounting): ViewDoc {
   const asOf = view === 'tb' || view === 'bs';
   const acct: Array<[string, string]> = [['', 'None'], ...accounts.map((c): [string, string] => [c.code, `${c.code} ${c.name}`])];
   return doc('Accounting', P, [
-    { t: 'quiet', text: `TokenRocket keeps its own books. Every payment and refund is posted as a balanced entry within a minute, once. Amounts are in ${String(d?.currency ?? 'CAD')}; a USD payment is booked at the rate in Settings (ledger.usd_cad). Dates are Toronto dates.` },
+    { t: 'quiet', text: `Every payment and refund is posted within a minute. Amounts are in ${String(d?.currency ?? 'CAD')}; a USD payment is booked at the rate in Settings, Accounting. Dates are Toronto dates.` },
+    ...(Number(d?.waiting ?? 0) > 0 && d ? [{ t: 'note', tone: 'warn', text: `${d.waiting} ${Number(d.waiting) === 1 ? 'payment or refund is' : 'payments and refunds are'} not in the books yet. ${d.no_rate ? 'The USD to CAD rate is missing: an Admin sets it in Settings, Accounting.' : 'They enter within a minute. If this line stays, look in Tasks.'}` } as Block] : []),
     { t: 'chips', items: Object.entries(x.views).map(([k, label]) => ({ label, to: qs(k), on: k === view })) },
     form('range', [...(asOf ? [] : [{ id: 'from', kind: 'date' as const, label: 'From', value: from }]), { id: 'to', kind: 'date', label: asOf ? 'As of' : 'To', value: to },
       ...(view === 'gl' ? [txt('account', 'Account (blank: all)', { value: x.account ?? '', kind: 'number', hint: '2100' })] : [])], a('show', 'Show', { view }, 'primary')),
@@ -359,6 +360,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
+    l.email && (l.mine || role === 'admin') ? section(`Email ${l.email}`, [form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('lead_email', 'Send email', { id }, 'primary'))]) : null,
     !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
     l.phone && l.phone_people ? section('Who sees the phone', [{ t: 'quiet', text: "Sales see a lead's contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else." },
       ...unlocks.flatMap((u): Block[] => [{ t: 'quiet', text: `Shown to ${u.name} since ${when(u.since)}${u.by ? ` by ${u.by}` : ''}${u.reason ? `: ${u.reason}` : ''}` }, btn(a('lead_phone_hide', 'Hide it again', { id, to: u.staff_id }))]),
@@ -478,7 +480,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
 export interface Project {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; data_checks?: CheckIssue[]
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
-  client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
+  client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; /** false when email to them came back */ email_ok?: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
   payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null }>
@@ -494,7 +496,18 @@ export interface Project {
 }
 /** On unless switched off: then the client gets no email about the change. */
 const TELL: Field = { id: 'tell', kind: 'switch', label: 'Tell the client by email', value: true };
-export function project(p: Project, role: string): ViewDoc {
+/** One open milestone on its own screen: a new date or title, or out of the plan. */
+function milestone(p: Project, ms: Project['milestones'][number]): ViewDoc {
+  return doc(ms.title, `/staff/projects/${p.id}?milestone=${ms.id}`, [
+    { t: 'quiet', text: `${p.number} ${p.project_name}. ${p.client.name} gets a message when the date moves or the milestone is taken out.` },
+    section('Change it', [form(`change-${ms.id}`, [txt('title', 'Milestone', { value: ms.title, required: true }), { id: 'due_on', kind: 'date', label: 'Date', value: ms.due_on ?? '', required: !!ms.due_on }, { id: 'needs_approval', kind: 'switch', label: 'Client approves it', value: ms.needs_approval }, txt('why', 'Why the date moves (the client reads it)', { kind: 'long' })],
+      a('milestone_change', 'Save', { id: ms.id, do: 'save' }, 'primary'))]),
+    section('Take it out of the plan', [form(`remove-${ms.id}`, [txt('why', 'Why (the client reads it)', { required: true, kind: 'long' })], a('milestone_change', 'Remove it', { id: ms.id, do: 'remove' }, 'danger', 'Take this milestone out of the plan?'))]),
+    { t: 'button', label: 'Back to the project', to: `/staff/projects/${p.id}` }]);
+}
+export function project(p: Project, role: string, one?: string | null): ViewDoc {
+  const change = ['admin', 'delivery'].includes(role) && one ? p.milestones.find((x) => x.id === one && x.status === 'open') : undefined;
+  if (change && !['closed', 'cancelled'].includes(p.status)) return milestone(p, change);
   const id = p.id;
   const money_ = ['admin', 'finance'].includes(role), delivery = ['admin', 'delivery'].includes(role), closed = ['closed', 'cancelled'].includes(p.status);
   const m = (c: number | null) => money(c ?? 0, p.currency);
@@ -516,8 +529,10 @@ export function project(p: Project, role: string): ViewDoc {
       p.cancel_reason ? { t: 'quiet', text: `Cancelled: ${p.cancel_reason}` } : null]),
     section('Milestones', [
       ...(p.milestones.length ? p.milestones.map((ms): Block => card([{ t: 'h3', text: ms.title }, { t: 'badges', items: [{ text: ms.status === 'review' ? 'with the client' : ms.status, tone: ms.status === 'done' ? 'ok' : ms.status === 'review' ? 'warn' : undefined }] },
-        kv([['Date', ms.due_on ?? ''], ['Client', ms.client_note ?? '']]),
-        delivery && ms.status === 'open' && ['deposit_paid', 'live'].includes(p.status) ? form(`deliver-${ms.id}`, [txt('note', 'Note to the client')], a('milestone_deliver', 'Deliver', { id: ms.id })) : null])) : [{ t: 'quiet', text: 'No milestones yet.' } as Block]),
+        kv([['Date', ms.due_on ?? '']]), ms.note ? { t: 'quiet', text: `We sent: ${ms.note}` } : null, ms.client_note ? { t: 'p', text: `Client: ${ms.client_note}` } : null,
+        delivery && ms.status === 'open' && ['deposit_paid', 'live'].includes(p.status) ? form(`deliver-${ms.id}`, [txt('note', 'Note to the client, with the link to the work', { kind: 'long' })], a('milestone_deliver', 'Deliver', { id: ms.id }, 'primary')) : null,
+        delivery && !closed && ms.status === 'review' ? btn(a('milestone_change', 'Take it back', { id: ms.id, do: 'take_back' }, 'quiet', 'Take it back from the client? You can change it and deliver it again.')) : null,
+        delivery && !closed && ms.status === 'open' ? { t: 'button', label: 'Change or remove', to: `/staff/projects/${id}?milestone=${ms.id}` } : null])) : [{ t: 'quiet', text: 'No milestones yet.' } as Block]),
       delivery && !closed ? form('milestone', [txt('title', 'New milestone', { required: true }), { id: 'due_on', kind: 'date', label: 'Date' }, { id: 'needs_approval', kind: 'switch', label: 'Client approves it', value: false }], a('milestone_save', 'Add', { project_id: id })) : null]),
     section('Invoices and payments', [
       p.back_cents ? { t: 'note', tone: 'warn', text: `The price went down after the client paid: ${m(p.back_cents)} goes back to them. Finance asks the client for an address, then asks for the refund beside the payment and picks The lower price. It is approved like every refund.` } : null,
@@ -543,7 +558,7 @@ export function project(p: Project, role: string): ViewDoc {
         ['asked', 'quoted'].includes(s.status) && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
           a('change_quote', s.status === 'quoted' ? 'Price again' : 'Send the price', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax (a minus lowers the price)'), TELL], a('change_quote', 'Send to the client', { project_id: id })) : null]),
-    section('Messages with the client', [form('message', [txt('body', 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
+    section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
       ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
     section('Documents', p.documents.length ? p.documents.map((d): Block => {
       const title = d.kind === 'signed_sow' ? 'Signed statement of work' : d.kind;
@@ -620,7 +635,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
         ...Array.from({ length: Math.max(MS_ROWS, (edit?.milestones.length ?? 0) + 1) }, (_, i): Field[] => { const ms = edit?.milestones[i]; return [txt(`ms_title_${i}`, `Milestone ${i + 1}`, { value: ms?.title ?? '' }), txt(`ms_week_${i}`, `Milestone ${i + 1} week`, { kind: 'number', value: ms ? String(ms.week) : '', hint: 'Week' })]; }).flat(),
         ...(sent ? [txt('message', 'Message to the client (goes in the email)', { kind: 'long' }), TELL] : [])
       ], sent ? a('update', 'Save the new version', {}, 'primary') : a('save', 'Save the draft', {}, 'primary'), edit),
-      ...(draft ? [{ t: 'p', text: `Draft total: ${money(draft.total_cents, draft.currency)} (${money(draft.subtotal_cents, draft.currency)}${draft.tax_cents > 0 ? ` plus ${money(draft.tax_cents, draft.currency)} HST` : ''}). Deposit ${draft.deposit_pct} percent.` } as Block,
+      ...(draft ? [{ t: 'p', text: `Draft total: ${money(draft.total_cents, draft.currency)}${draft.tax_cents > 0 ? ` (${money(draft.subtotal_cents, draft.currency)} plus ${money(draft.tax_cents, draft.currency)} HST)` : ''}. Deposit ${draft.deposit_pct} percent.` } as Block,
         btn(a('send', 'Send the proposal', { id: draft.id }, 'primary', `It goes to ${e.client.email ?? 'the client'}.`)),
         { t: 'quiet', text: `It goes to ${e.client.email ?? 'the client'}.` } as Block,
         { t: 'quiet', text: `The client has ${e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.` } as Block] : [])]) : null,
@@ -790,7 +805,7 @@ export function visitorMap(m: { rows: Array<{ country: string; live: number; day
   if (!m.rows.length && !map) return [{ t: 'quiet', text: `No visits with a known country in the last 24 hours.${m.unknown ? ` ${m.unknown} came without one.` : ''}` }];
   const { dots: d, unplaced } = dots(m.rows);
   const total = m.rows.reduce((n, r) => n + r.day, 0), live = m.rows.reduce((n, r) => n + r.live, 0);
-  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, ...(map ? { live: { site: map.site, home: WORLD, area: 'World', data: map.data, ask: '/live-map' } } : {}), alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
+  return [{ t: 'map', w: MAP_W, h: MAP_H, dots: d, ...(map ? { live: { site: map.site, home: WORLD, area: 'World', words: { lead: 'Lead', order: 'Project' }, data: map.data, ask: '/live-map' } } : {}), alt: `Visitor map: ${total} visits from ${m.rows.length} countries in the last 24 hours, ${live} on the site now`,
     caption: `Red dots have someone on the site now. A thicker ring marks strong interest. Dot size follows the visits in the last 24 hours. Tap a dot for its numbers.${m.unknown ? ` ${m.unknown} visits came without a country.` : ''}` },
   list([...m.rows].sort((x, y) => y.day - x.day).map((c) => ({ id: c.country, title: nameOf(c.country), detail: `${c.live} on the site now, ${c.day} in the last 24 hours, ${c.hot} strong interest`, ...(c.live ? { badge: { text: `${c.live} live`, tone: 'ok' as Tone } } : {}) })), ''),
   ...(unplaced.length ? [{ t: 'quiet', text: `Listed above but not drawn: ${unplaced.map((r) => r.country).join(', ')}.` } as Block] : [])];

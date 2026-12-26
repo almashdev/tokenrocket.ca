@@ -49,7 +49,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 4. On **Referrals** you set each partner's reward and turn a partner off or on.
 
 ## Change a setting {#settings}
-1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section.
+1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**.
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}

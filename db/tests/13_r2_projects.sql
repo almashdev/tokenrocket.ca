@@ -31,7 +31,7 @@ select test.eq('Canadian client: CAD prices and HST', (select currency || ':' ||
 select test.throws('a second proposal on the same enquiry is refused', format($$insert into app.proposal (enquiry_id, deposit_pct) values (%L, 50)$$, :'enq'), '%proposal_one_live%');
 select test.throws('send needs a link token', format($$select app.door(%L, 'aal2', 'staff_do', 'proposal_send', '{"id":"%s"}')$$, :'s1', :'prop'), '%did not work%');
 select app.door(:'s1', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', :'prop', 'token', 'tokentokentokentokentoken01', 'token_sha256', repeat('c', 64)));
-select test.ok('sent: the client account exists, the enquiry and lead move on', exists (select 1 from app.client where email = 'nova@example.test')
+select test.ok('sent: the client account exists with the name the lead gave, the enquiry and lead move on', exists (select 1 from app.client where email = 'nova@example.test' and company = 'Nova')
   and (select status from app.enquiry where id = :'enq') = 'proposal' and (select status from app.lead where id = :'lead') = 'quoted');
 select test.eq('proposal_ready is emailed to the client with the link', (select data ->> 'token' from app.email_job where code = 'proposal_ready' and to_address = 'nova@example.test'), 'tokentokentokentokentoken01');
 select test.throws('a sent proposal cannot be edited', format($$select app.door(%L, 'aal2', 'staff_do', 'proposal_save', '{"enquiry_id":"%s","lines":[{"item_id":"%s"}]}')$$, :'s1', :'enq', :'item'), '%already has a proposal%');
@@ -94,6 +94,31 @@ select test.ok('an account that was never opened, or is closed, stays shut', app
 select test.throws('Sales do not deliver milestones', format($$select app.door(%L, 'aal2', 'staff_do', 'milestone_deliver', '{"id":"%s"}')$$, :'s1', (select id from app.milestone where project_id = :'proj' order by sort limit 1)), '%Delivery or an Admin%');
 select app.door(:'del', 'aal2', 'staff_do', 'milestone_deliver', jsonb_build_object('id', id, 'note', 'Plan attached')) from app.milestone where project_id = :'proj';
 select test.ok('a delivered milestone that needs approval waits for the client, and the project is live', (select bool_and(status = 'review') from app.milestone where project_id = :'proj') and (select status from app.project where id = :'proj') = 'live');
+-- staff see that a client's email comes back (0128)
+select test.eq('email to the client arrives', app.door(:'del', 'aal2', 'staff_read', 'project', jsonb_build_object('id', :'proj')) #>> '{client,email_ok}', 'true');
+select app.email_suppress('nova@example.test', 'bounce');
+select test.eq('and says so when it came back', app.door(:'del', 'aal2', 'staff_read', 'project', jsonb_build_object('id', :'proj')) #>> '{client,email_ok}', 'false');
+delete from app.email_suppression where address = 'nova@example.test';
+-- a plan that moves (0128): the client hears of a new date and of a milestone taken out, with the reason
+select id as ms1 from app.milestone where project_id = :'proj' order by sort limit 1 \gset
+select test.throws('Sales do not change milestones', format($$select app.door(%L, 'aal2', 'staff_do', 'milestone_change', '{"id":"%s","do":"take_back"}')$$, :'s1', :'ms1'), '%Delivery or an Admin%');
+select test.throws('one that is with the client is not removed under their hands', format($$select app.door(%L, 'aal2', 'staff_do', 'milestone_change', '{"id":"%s","do":"remove","why":"Not needed"}')$$, :'del', :'ms1'), '%back from the client%');
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_change', jsonb_build_object('id', :'ms1', 'do', 'take_back'));
+select test.ok('taken back: open again, without the note', (select status = 'open' and note is null and sent_at is null from app.milestone where id = :'ms1'));
+select test.throws('a moved date needs a reason', format($$select app.door(%L, 'aal2', 'staff_do', 'milestone_change', '{"id":"%s","do":"save","title":"Strategy","due_on":"2031-03-05","needs_approval":true}')$$, :'del', :'ms1'), '%why the date moves%');
+insert into app.project_message (project_id, author, body, at) values (:'proj', 'client', 'Why does the plan take longer?', now() - interval '1 second');
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_change', jsonb_build_object('id', :'ms1', 'title', 'Strategy', 'due_on', '2031-03-05', 'needs_approval', true, 'why', 'The brand files came late.'));
+select test.ok('news of a date is no answer: the client still waits', app.door((select id from app.staff where role = 'admin' and active limit 1), 'aal2', 'staff_read', 'unanswered', '{}') -> 'messages' @> jsonb_build_array(jsonb_build_object('excerpt', 'Why does the plan take longer?'))
+  and exists (select 1 from app.reply_event where channel = 'project' and ref = :'proj' and replied_at is null));
+select app.door(:'del', 'aal2', 'staff_do', 'project_message', jsonb_build_object('project_id', :'proj', 'body', 'We waited for your brand files.'));
+select test.ok('the answer itself ends the wait', not exists (select 1 from app.reply_event where channel = 'project' and ref = :'proj' and replied_at is null));
+select test.ok('the client is told the new date and why', exists (select 1 from app.project_message where project_id = :'proj' and author = 'staff' and body like 'The date of "Strategy" moves from % to March 5, 2031. The brand files came late.'));
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_change', jsonb_build_object('id', :'ms1', 'title', 'Strategy plan', 'due_on', '2031-03-05', 'needs_approval', true));
+select test.eq('a new title alone sends nothing', (select count(*) from app.project_message where project_id = :'proj' and author = 'staff'), 2::bigint);
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_save', jsonb_build_object('project_id', :'proj', 'title', 'Extra week'));
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_change', jsonb_build_object('id', (select id from app.milestone where project_id = :'proj' and title = 'Extra week'), 'do', 'remove', 'why', 'Not needed any more.'));
+select test.ok('a removed one is gone and the client knows', not exists (select 1 from app.milestone where project_id = :'proj' and title = 'Extra week') and exists (select 1 from app.project_message where project_id = :'proj' and body like '%"Extra week" out of your plan. Not needed any more.'));
+select app.door(:'del', 'aal2', 'staff_do', 'milestone_deliver', jsonb_build_object('id', :'ms1', 'note', 'Plan attached'));
 select test.throws('delivered needs the milestones done', format($$select app.door(%L, 'aal2', 'staff_do', 'project_status', '{"id":"%s","status":"delivered"}')$$, :'del', :'proj'), '%open milestones%');
 select app.client_post(:'cl', jsonb_build_object('kind', 'milestone_answer', 'id', id, 'approve', true)) from app.milestone where project_id = :'proj';
 select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'proj', 'status', 'delivered'));

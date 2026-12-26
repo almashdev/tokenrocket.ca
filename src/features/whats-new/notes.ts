@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2026-12-26-one-rule", date: "2026-12-26", summary: "Move a milestone, email a lead from the app, and pick dates from a calendar.",
+    items: [
+      "Delivery, Admin: open a project and press Change or remove beside a milestone. Say why, and the client gets the new date at once. Sent the wrong link? Press Take it back.",
+      "Sales: the phone app has the Email box on a lead, like the website.",
+      "Phone app: a date opens a calendar, and a web address in a note or a message opens when you tap it.",
+      "Phone app, Admin: the home page starts with what needs your decision and the money, like the website. Settings open by section, and the search finds one by its name.",
+      "Admin, Sales: a visitor counts as on the site until the page closes, or 2 minutes after the last sign of life. The map and every list use that rule."
+    ] },
   { release: "p2026-12-26-chat-cards", date: "2026-12-26", summary: "The live chat shows services as cards, and you see what a visitor liked.",
     items: [
       "A visitor who asks what we have gets cards with View, Ask about this, I like it and Not for me.",

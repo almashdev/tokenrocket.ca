@@ -81,7 +81,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
           : <button data-bm="primary" className={BTN} data-guide="proposal-save">Save the draft</button>}
       </form>
       {draft && <div className="space-y-2 border-t border-white/10 pt-3">
-        <p className="text-sm font-mono text-white">Draft total: {money(draft.total_cents, draft.currency)} ({money(draft.subtotal_cents, draft.currency)}{draft.tax_cents > 0 ? ` plus ${money(draft.tax_cents, draft.currency)} HST` : ""}). Deposit {draft.deposit_pct} percent.</p>
+        <p className="text-sm font-mono text-white">Draft total: {money(draft.total_cents, draft.currency)}{draft.tax_cents > 0 ? ` (${money(draft.subtotal_cents, draft.currency)} plus ${money(draft.tax_cents, draft.currency)} HST)` : ""}. Deposit {draft.deposit_pct} percent.</p>
         <form action={sendProposal}><input type="hidden" name="id" value={draft.id} /><input type="hidden" name="back" value={back} />
           <button data-bm="primary" className={BTN} data-guide="proposal-send">Send the proposal</button></form>
         <p className="text-xs font-mono text-white/50">It goes to {e.client.email ?? "the client"}.</p>

@@ -3,7 +3,7 @@ import { Badge, BTN_QUIET, Card, Do, Empty, Failed, Needs, Notice, Table, TILE_G
 import { needsFor, nextFor, type Desk } from "@/features/portal/needs"
 import type { Q, SiteAlert, Todo } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
-import { torontoToday } from "@/lib/dates"
+import { longDate, torontoToday } from "@/lib/dates"
 import { door, requireStaff } from "@/server/staff-session"
 import { settled } from "@/lib/settle"
 
@@ -38,7 +38,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
     <Card title="To do" action={<Link href="/staff/tasks" className="text-sm font-mono underline text-white/80">{tasks.length > 10 ? `See all ${tasks.length}` : "Add a task"}</Link>}>
       {soon.length ? <Table list={{ tools: false }} head={["Task", "Due", "Opened", ""]} rows={soon.map((d) => [
         <span key="t">{d.priority === 1 && <Badge tone="hot">urgent</Badge>} {d.url ? <Link href={d.url} className="underline text-white">{d.title}</Link> : d.title}{d.detail && <span className="block text-white/60">{d.detail}</span>}</span>,
-        d.due ? <span key="u">{d.due} {late(d) && <Badge tone="hot">late</Badge>}</span> : "", when(d.created_at),
+        d.due ? <span key="u">{longDate(d.due)} {late(d) && <Badge tone="hot">late</Badge>}</span> : "", when(d.created_at),
         <div key="a" className="flex gap-2"><Do name="todo_close" back="/staff" params={{ id: d.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>No open tasks.</Empty>}
     </Card>
     <section aria-label="Numbers" className={TILE_GRID}>

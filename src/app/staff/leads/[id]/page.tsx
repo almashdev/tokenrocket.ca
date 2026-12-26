@@ -1,3 +1,4 @@
+import { Linked } from "@almash/kit/links"
 import { cache, type ReactNode } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -62,7 +63,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </Do></Card>
     <Card title="Notes">
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
-      {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap">{n.body}</span></li>)}</ul> : <Empty>No notes yet.</Empty>}
+      {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap"><Linked>{n.body}</Linked></span></li>)}</ul> : <Empty>No notes yet.</Empty>}
     </Card>
     {l.enquiries.filter((e) => e.plan).map((e) => <Card key={e.id} title="Plan from our tools">
       <p className="text-sm font-mono text-white">{e.plan!.title} <span className="text-white/60">({e.number})</span></p>

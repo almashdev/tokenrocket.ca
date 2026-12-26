@@ -33,10 +33,14 @@ select app.door(:'fin', 'aal2', 'staff_do', 'invoice_record_payment', jsonb_buil
 select id as pay from app.payment where reference = :'invno' and kind = 'manual' \gset
 
 select test.eq('a USD payment does not post without a rate', (app.ledger_sweep(100) ->> 'failed')::int >= 1, true);
-select test.ok('the failure is one to-do for Finance', exists (select 1 from app.todo where kind = 'ledger_failed' and role = 'finance' and done_at is null and subject = 'ledger:pay:' || :'pay'));
+select test.ok('however many wait, the missing rate is one to-do for the Admins', (select count(*) from app.todo where kind = 'ledger_rate' and role = 'admin' and done_at is null) = 1 and not exists (select 1 from app.todo where subject = 'ledger:pay:' || :'pay'));
+select test.ok('and Accounting says how many wait and why', (select (r ->> 'waiting')::int >= 1 and (r ->> 'no_rate')::boolean from app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{}') r));
+select test.throws('a rate with a comma is refused', format($$select app.door(%L, 'aal2', 'admin_do', 'setting_set', '{"key":"ledger.usd_cad","value":"1,38"}')$$, (select id from app.staff where role = 'admin' and active limit 1)), '%number with a point%');
+update app.setting set value = '"$1.38"' where key = 'ledger.usd_cad';
+select test.lives('an old bad value stops neither the sweep nor the Accounting page', format($$select app.ledger_sweep(100), app.door(%L, 'aal2', 'staff_read', 'accounting', '{}')$$, :'fin'));
 update app.setting set value = '"1.5"' where key = 'ledger.usd_cad';
-update app.todo set done_at = now() where kind = 'ledger_failed';
 select test.eq('with the rate set the payment posts', (app.ledger_sweep(100) ->> 'posted')::int >= 1, true);
+select test.ok('the to-do closes by itself and nothing waits', not exists (select 1 from app.todo where kind = 'ledger_rate' and done_at is null) and app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{}') ->> 'waiting' = '0');
 select test.eq('the payment is in the books in CAD at the rate (50.00 USD at 1.5)', (select sum(l.debit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'pay:' || :'pay' and l.account_code = '1100'), 7500::bigint);
 select test.ok('the entry pays for its invoice: tax to 2100, the rest to 4010', (select sum(credit_cents) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'pay:' || :'pay' and l.account_code in ('2100', '4010')) = 7500);
 select test.eq('the sweep posts it once', (select count(*) from app.journal where source_key = 'pay:' || :'pay'), 1::bigint);

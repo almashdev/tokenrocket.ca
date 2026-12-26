@@ -1,4 +1,4 @@
-import { type BrandChat, type Faq } from '@almash/kit/chat';
+import { browseWords, matching, type BrandChat, type Faq } from '@almash/kit/chat';
 import type { SiteData } from '../../lib/site-types.ts';
 import { HOLD } from './topics.ts';
 
@@ -24,6 +24,14 @@ export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): Bra
     // Instant reply (REQ-103): a payment, contract or legal question reads a fixed answer at once, then a person replies.
     hold: HOLD,
     faqs,
+    // the services as cards (REQ-136). No price: each project is priced from its scope.
+    async items({ text, passed }) {
+      const words = browseWords(text);
+      if (!words) return null;
+      const cards = (words.length ? matching(s.services, words, (v) => v.title) : s.services).map((v) => ({ id: v.slug, name: v.title, meta: v.summary, href: `/services/${v.slug}` }));
+      const left = cards.filter((c) => !passed.includes(c.id));
+      return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `We run ${shown.map((c) => c.name.toLowerCase()).join(', ')}. Tap View to read more, or ask for a person here.` } : null;
+    },
     tools: {
       services: { description: 'Lists the services with a one line summary. No args.', run: async () => ({ ok: true, note: services }) }
     },

@@ -314,6 +314,9 @@ An agent works in one staff role: Sales, Delivery, Finance or Admin. An Admin sw
 3. When an agent gives something to a person, a To do opens for that role with what it found. Do the To do as you would any other.
 4. A proposal an agent wrote is a draft. Read it, correct it and send it yourself.
 5. In a live chat you always go first. The Sales agent answers a chat nobody has after about 2 minutes. It stays out while you type, and a chat you took is yours for 10 minutes after the visitor writes. After that the agent answers for you. The assistant shows services as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
+6. An email to one of our desks becomes a lead. From somebody you already talk to, it is yours for an hour. After that the agent answers.
+7. The Sales agent writes again to a lead who does not answer, about 1, 2 and 4 days later, four messages in all. It stops when they answer, when you take the lead, and for two days after an email of yours.
+8. For two hours after you wrote to somebody no agent writes to them, until they write again.
 
 > Watch out: an agent never moves money, never sends a wallet address, never sends a proposal and never gives investment, legal or tax advice. Do not ask it to.
 

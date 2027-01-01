@@ -12,4 +12,4 @@ const agentAct = (action: string, message: string) => async (c: Ctx): Promise<Ac
   return r.ok ? { message } : refuse('refused', r.message, 422);
 };
 export const agentActs = { agent_ask: agentAct('ask', 'Asked. The agent takes it next.'), agent_cancel: agentAct('cancel', 'Cancelled.'), agent_retry: agentAct('retry', 'It runs again.'), agent_undo: agentAct('undo', 'Put back.'),
-  agent_switch: agentAct('switch', 'Saved.'), agent_note: agentAct('note', 'Saved.') };
+  agent_switch: agentAct('switch', 'Saved.'), agent_note: agentAct('note', 'Saved.'), agent_forget: agentAct('forget', 'Removed.') };

@@ -22,7 +22,7 @@ export function needsFor(role: string, d: NeedsIn): Need[] {
     m ? { count: m.refunds_approved, label: many(m.refunds_approved, "approved refund to send", "approved refunds to send"), brief: many(m.refunds_approved, "refund to send", "refunds to send"), href: "/staff/approvals" } : null,
     m ? { count: m.transfers_to_match, label: many(m.transfers_to_match, "transfer matches no invoice", "transfers match no invoice"), brief: many(m.transfers_to_match, "transfer to match", "transfers to match"), href: "/staff/payments" } : null,
     m ? { count: m.overdue_invoices, label: many(m.overdue_invoices, "invoice is overdue", "invoices are overdue"), brief: many(m.overdue_invoices, "overdue invoice", "overdue invoices"), href: "/staff/payments", ...lates(m.overdue_invoices) } : null,
-    role !== "finance" && d.late_projects != null ? { count: d.late_projects, label: many(d.late_projects, "project is late", "projects are late"), href: "/staff/projects?status=late", ...lates(d.late_projects) } :
+    role !== "finance" && d.late_projects != null ? { count: d.late_projects, label: many(d.late_projects, "project is late", "projects are late"), href: "/staff/projects?status=late", late: d.late_projects > 0 } :
     role !== "finance" ? { count: d.late_milestones ?? 0, label: many(d.late_milestones ?? 0, "milestone is past its date", "milestones are past their date"), brief: many(d.late_milestones ?? 0, "late milestone", "late milestones"), href: "/staff/projects?status=late", ...lates(d.late_milestones ?? 0) } : null
   ])
 }

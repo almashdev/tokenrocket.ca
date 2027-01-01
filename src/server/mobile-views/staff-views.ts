@@ -636,7 +636,7 @@ export function proposal(e: Editor, id: string): ViewDoc {
   return doc(`Proposal for ${e.enquiry.project_name}`, `/staff/proposals/${id}`, [
     section('The enquiry', [kv([['Client', e.client.name], ['Country', countryName(e.client.country)], ['Budget', e.enquiry.budget_band], ['Chain', e.enquiry.chain], ['Timeline', e.enquiry.timeline], ['Services', e.enquiry.services.join(', ')], ['Owner', e.enquiry.assignee_name ?? 'Open pool']]), leadLink(e.enquiry.lead_id)]),
     live && live.status !== 'draft' ? section(`Proposal v${live.version}`, [{ t: 'badges', items: [{ text: live.status, tone: live.status === 'accepted' ? 'ok' : 'warn' }] },
-      { t: 'p', text: [`Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}`, live.sent_at ? `sent ${when(live.sent_at)}` : '', live.status === 'sent' ? `open until ${when(live.expires_at)}` : '', live.accepted_at ? `accepted ${when(live.accepted_at)}` : ''].filter(Boolean).join(', ').concat('.') },
+      { t: 'p', text: stop([`Total ${money(live.total_cents, live.currency)}${live.tax_cents > 0 ? ' with HST' : ''}`, live.sent_at ? `sent ${when(live.sent_at)}` : '', live.status === 'sent' ? `open until ${when(live.expires_at)}` : '', live.accepted_at ? `accepted ${when(live.accepted_at)}` : ''].filter(Boolean).join(', ')) },
       startLine ? { t: 'note', tone: 'warn', text: startLine } : null,
       live.quiet ? { t: 'note', tone: 'warn', text: 'The client was not emailed about this version. Their link shows it already.' } : null,
       live.quiet && live.email_id && may ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,

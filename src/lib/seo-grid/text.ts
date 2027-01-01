@@ -72,7 +72,7 @@ export function gridFaq(d: SeoPage, c: Ctx): Qa[] {
 export interface Side { name: string; page: SeoPage }
 export interface Compared { h1: string; title: string; description: string; blocks: Block[]; rows: Array<[string, string, string]>; head: [string, string]; faq: Qa[] }
 const fact = (d: SeoPage | null, f: 'median_fee_usd' | 'block_time_s' | 'tvl_usd' | 'dex_volume_30d_usd'): string => { const x = d?.facts[f]; return x ? `${f === 'block_time_s' ? `${x.value} s` : usd(x.value)} ${cite(x)}` : 'not on file'; };
-const price = (d: SeoPage) => (d.price ? `from ${money(d.price.from_cents, d.price.currency)}, ${weeks(d.price.weeks_min, d.price.weeks_max)}` : 'set in the proposal');
+const price = (d: SeoPage) => (d.price ? `from ${money(d.price.from_cents, d.price.currency)}, ${weeks(d.price.weeks_min, d.price.weeks_max)}` : 'Set in the proposal');
 
 /** What the two chains' own figures say next to each other: only facts on file, only arithmetic on them. */
 function chainContrast(a: SeoPage, b: SeoPage, key: string): Block[] {
@@ -126,7 +126,7 @@ export function compareText(kind: 'chains' | 'services' | 'in-house-vs-agency' |
         { id: 'weigh', heading: 'How to choose', paragraphs: [`Start from the problem: if people do not yet know the project, reach comes first; if they know it but do not stay, retention does. Many projects run both, one after the other.`, `We do not promise results from either. Your proposal names the scope, the fee and the dates for the services you choose.`] }],
       faq: [{ q: `Can I buy both ${inSentence(a.service.title)} and ${inSentence(B)}?`, a: `Yes. The proposal sets the scope, fee and dates for each.`, own: false }] };
   }
-  if (kind === 'in-house-vs-agency') return { h1: `${a.service.title} on ${A}: in-house or agency${tail}`, title: compareTitle([a.service.title, shortName(a.service.title), firstWord(a.service.title)].map((x) => `${x} on ${A}: In-house or Agency`), c), head: ['Your own team', 'TokenRocket'],
+  if (kind === 'in-house-vs-agency') return { h1: `${a.service.title} on ${A}: your own team or an agency${tail}`, title: compareTitle([a.service.title, shortName(a.service.title), firstWord(a.service.title)].map((x) => `${x} on ${A}: In-house or Agency`), c), head: ['Your own team', 'TokenRocket'],
     description: `Doing ${sA} on ${A} with your own team or with TokenRocket${tail}: what each takes, what we cost and how long our work usually runs.`.slice(0, 158),
     rows: ([['What the work includes', 'Everything in the plan, done by your people', a.service.includes.slice(0, 3).join('; ') || a.service.summary], ['Our price and timeline', 'Your salaries and tools', price(a)], ['Who writes the plan', 'Your team', 'TokenRocket, with your approval before anything is published']] as Array<[string, string, string]>),
     blocks: [{ id: 'intro', heading: '', paragraphs: [pick(key, 'i', [`Some teams run ${sA} themselves and some hire an agency${tail}. Neither is wrong; this page sets out what each takes on ${A}.`, `Should your own team do ${sA} on ${A}, or an agency${tail}? Here is what each choice involves.`, `In-house or agency for ${sA} on ${A}${tail}: the work is the same, the question is who has the time and the experience.`])] },

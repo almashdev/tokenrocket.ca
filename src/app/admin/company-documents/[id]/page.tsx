@@ -39,7 +39,7 @@ export default async function CompanyDocument({ params, searchParams }: { params
       <form method="post" action="/api/admin/company-documents" encType="multipart/form-data" className="space-y-2">
         <input type="hidden" name="id" value={id} />
         <label className="block text-sm font-mono text-white/70">What changed (optional)<input name="note" maxLength={500} className={INPUT} /></label>
-        <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={INPUT} /></label>
+        <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={`${INPUT} py-2`} /></label>
         <button data-bm="primary" className={BTN}>Upload new version</button>
       </form>
     </Card>}

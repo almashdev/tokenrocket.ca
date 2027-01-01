@@ -20,7 +20,7 @@ export default async function CompanyDocuments({ searchParams }: { searchParams:
         <label className="block text-sm font-mono text-white/70">Title<input name="title" required minLength={2} maxLength={160} className={INPUT} /></label>
         <label className="block text-sm font-mono text-white/70">Kind<select name="kind" className={INPUT} defaultValue="other">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="block text-sm font-mono text-white/70">Notes (optional)<textarea name="notes" rows={2} maxLength={1000} className={`${INPUT} py-2`} /></label>
-        <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={INPUT} /></label>
+        <label className="block text-sm font-mono text-white/70">PDF file, up to 20 MB<input name="file" type="file" accept="application/pdf" required className={`${INPUT} py-2`} /></label>
         <button data-bm="primary" className={BTN}>Upload</button>
       </form>
     </Card>

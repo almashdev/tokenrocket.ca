@@ -39,6 +39,6 @@ test('a server that never answers ends as a failure, not a wait for ever', async
 });
 
 test('only a page document is checked: the live map gets its figures as the site sent them', () => {
-  assert.ok(isPage('/v/staff/visitors?q=a'));
+  assert.ok(isPage('/v/staff/visitors?q=a') && isPage('/v/') && isPage('/v') && isPage('/v?ref=a') && !isPage('/visits'));
   assert.ok(!isPage('/live-map') && !isPage('/live-map?now=1'));
 });

@@ -2,6 +2,7 @@
 // for the Simulator has it. look.mjs says what to do on the demo stack (/__do?what=), the app asks for it and answers (/__did):
 //   type     put the cursor in the lowest field of the page on top, write in it, and say where the keyboard and the field are
 //   chat     the same in the live chat with a question, sent as its Send button does; answers once the reply is there, the keyboard still up
+//   words    what stands in the fields of the page on top
 //   hide     put the keyboard away
 //   upload   send one photo through the app's own queue
 import { File, Paths } from 'expo-file-system';
@@ -56,6 +57,11 @@ async function chat() {
   const b = await box(f);
   return { ...was, answers: answers(), top: Math.round(b.y), bottom: Math.round(b.y + b.h), keyboard: Math.round(Keyboard.metrics()?.screenY ?? 0) };
 }
+async function words() {
+  const { navRef } = require('../../src/nav') as typeof import('../../src/nav');
+  const top = navRef.getCurrentRoute()?.key;
+  return { page: navRef.getCurrentRoute()?.name, words: [...fields].filter((f) => routeOf(f) === top).map((f) => above(f, (p) => (typeof p.value === 'string' ? p.value : undefined)) ?? '').filter(Boolean) };
+}
 async function upload() {
   const { uploads } = require('../../src/uploads') as typeof import('../../src/uploads');
   const to = new File(Paths.cache, 'sim-photo.png');
@@ -69,7 +75,7 @@ export async function startSimCheck(): Promise<void> {
     try {
       const { what } = await (await fetch(`${DEMO}/__do`)).json() as { what: string | null };
       if (!what) continue;
-      const run = async (): Promise<object> => { if (what === 'type') { const { f: _f, ...said } = await type() as Awaited<ReturnType<typeof type>> & { f?: Field }; return said; } if (what === 'chat') return chat(); if (what === 'upload') return upload(); Keyboard.dismiss(); return { hidden: true }; };
+      const run = async (): Promise<object> => { if (what === 'type') { const { f: _f, ...said } = await type() as Awaited<ReturnType<typeof type>> & { f?: Field }; return said; } if (what === 'chat') return chat(); if (what === 'upload') return upload(); if (what === 'words') return words(); Keyboard.dismiss(); return { hidden: true }; };
       const said = await run().catch((e: unknown) => ({ failed: String(e) }));
       await fetch(`${DEMO}/__did`, { method: 'POST', body: JSON.stringify({ what, ...said }) });
     } catch { /* the demo stack is starting */ }

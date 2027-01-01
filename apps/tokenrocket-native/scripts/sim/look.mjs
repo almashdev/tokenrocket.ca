@@ -5,8 +5,9 @@
 // The app has one look, dark, so there is no second tour. duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped or reported an
 // error, a fold was refused, a picture is missing, the keyboard lay over a field or a photo did not reach the site.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const [kind, app, demo, out] = ['kind', 'app', 'demo', 'out'].map((n) => arg(n)); const only = arg('only', '').split(',').filter(Boolean);
@@ -16,7 +17,7 @@ const BUNDLE = 'ca.tokenrocket.app'; const SCHEME = 'tokenrocket';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'], ...o });
 const sim = (...a) => sh('xcrun', ['simctl', ...a]);
-const faults = []; const pictures = [];
+const started = Date.now(); const faults = []; const pictures = [];
 const fault = (m) => { faults.push(m); console.log(`::error::${kind}: ${m}`); };
 
 /** The newest Simulator of this kind on the Mac, made when there is none. */
@@ -121,6 +122,16 @@ async function noSignal(shape) {
 if (!only.length || only.includes('checks')) {
   if (kind === 'duo') {
     await step('folded', async () => { duo('close'); await sleep(2000); }); await typing('folded');
+    // words in an open form stay, and the app stays open, when the phone is opened and folded again and again
+    await step('a form while the phone folds', async () => {
+      await signIn('visitor'); sim('openurl', id, `${SCHEME}://contact`); await sleep(5000); await ask('type', 45);
+      for (const [i, move] of ['open', 'close', 'open', 'close', 'open'].entries()) {
+        duo(move, ...(move === 'open' ? ['--duration', 1] : [])); await sleep(3000); await picture(`form-fold-${i + 1}-${move}`);
+        const s = await ask('words'); console.log(`form after ${i + 1} ${move}`, JSON.stringify(s));
+        if (!s.words?.includes('Typed on the Simulator')) fault(`the form lost its words after step ${i + 1} (${move}): ${JSON.stringify(s)}`);
+      }
+      await ask('hide');
+    });
     await step('open tall', async () => { duo('open', '--duration', 1); duo('rotate', 'portrait'); await sleep(2500); }); await typing('opentall');
     for (const w of Object.keys(people)) await step(`${w} open tall and half open`, async () => {
       await signIn(w); for (const p of people[w].slice(0, 3)) { sim('openurl', id, `${SCHEME}://${p}`); await sleep(4500); const n = p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/[^a-z0-9]+/gi, '_'); await picture(`${w}-opentall-${n}`); duo('half', '--duration', 1); await sleep(2000); await picture(`${w}-half-${n}`); duo('open', '--duration', 1); await sleep(1500); }
@@ -141,5 +152,8 @@ if (!only.length || only.includes('checks')) {
     if (there) console.log('photo: the site has every byte'); else fault(`the photo did not reach the site: ${JSON.stringify(s)}`);
   });
 }
+// the iPhone writes a report when an app closes by itself; the walk may not have noticed it
+const reports = join(homedir(), 'Library/Logs/DiagnosticReports'), ours = basename(app, '.app');
+for (const f of existsSync(reports) ? readdirSync(reports) : []) if (f.startsWith(ours) && f.endsWith('.ips') && statSync(join(reports, f)).mtimeMs > started) { copyFileSync(join(reports, f), join(out, f)); fault(`the app closed by itself: ${f}`); }
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

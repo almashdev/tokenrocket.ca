@@ -141,10 +141,12 @@ staff('/staff/guide', async (c) => V.guide(await learn.guides(me(c).id) as unkno
 
 const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${String(c.body.id ?? '')}` }) };
 staff('/staff/leads', async (c) => {
-  const tab = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') });
+  const asked = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') }), quiet = ['admin', 'sales'].includes(me(c).role);
+  if (asked === 'quiet' && quiet) return V.leadsQuiet(await read(c, 'leads_quiet', {}), me(c).role);
+  const tab = asked === 'quiet' ? 'pool' : asked;
   const status = c.query.get('status') ?? '';
   return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab, me(c).role);
-}, leadActs);
+}, { ...leadActs, leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);
   return V.leadOrigins(o, d);
@@ -155,6 +157,7 @@ staff('/staff/leads/:id', async (c) => {
 }, {
   ...leadActs, lead_release: act('lead_release'), lead_hold: act('lead_hold', { ints: ['minutes'] }), lead_phone_ask: act('lead_phone_ask'),
   lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
+  enquiry_answer: act('enquiry_answer'), lead_finish_link: act('lead_finish_link'),
   lead_status: act('lead_status'), lead_note: act('lead_note'),
   lead_email: async (c) => {   // the website's Email box (LeadEmailBox): made in our look on the server, then the same door call
     const by = await read<{ name: string }>(c, 'whoami');

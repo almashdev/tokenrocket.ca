@@ -16,7 +16,7 @@ interface P {
   proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; note: string | null; needs_approval: boolean; done_at: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; issued_at: string }>
-  changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; asked_by: string; created_at: string }>
+  changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>
   messages: Array<{ author: string; from: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null
@@ -83,7 +83,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <section className={BOX} aria-labelledby="chg"><h2 id="chg" className={H2}>Changes to the scope</h2>
       {p.changes.map((s) => (<div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 font-mono text-sm">
         <p className="text-white whitespace-pre-line">{s.body}</p>
-        <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${changePrice(s.amount_cents, p.currency)}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.` : s.status === "accepted" ? `Accepted: ${changePrice(s.amount_cents, p.currency)}.` : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
+        <p className="text-white/60">{s.status === "asked" ? "We are pricing it." : s.status === "quoted" ? `Priced: ${changePrice(s.amount_cents, p.currency)}${s.weeks ? `, ${s.weeks} week(s) more` : ""}.${s.answer_by ? ` Answer by ${longDate(s.answer_by)}.` : ""}` : s.status === "expired" ? "The price closed with no answer. Still want it? Write to us below." : s.status === "accepted" ? `Accepted: ${changePrice(s.amount_cents, p.currency)}.` : s.status === "declined" ? "Declined." : "Withdrawn."}</p>
         {s.answer && <p className="text-white/80">{s.answer}</p>}
         {s.status === "quoted" && <div className="flex gap-3"><Act kind="change_answer" back={back} fields={{ id: s.id, accept: "true", amount_cents: String(s.amount_cents ?? 0) }}><button data-bm="primary" className={BTN}>Accept the change</button></Act>
           <Act kind="change_answer" back={back} fields={{ id: s.id, accept: "false" }}><button data-bm="ghost" className={BTN_QUIET}>Decline</button></Act></div>}

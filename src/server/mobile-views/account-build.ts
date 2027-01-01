@@ -74,15 +74,15 @@ export interface Project {
   proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null };
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; note: string | null; needs_approval: boolean; done_at: string | null }>;
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; issued_at: string }>;
-  changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; asked_by: string; created_at: string }>;
+  changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>;
   messages: Array<{ author: string; from: string | null; body: string; at: string }>;
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null;
   owed?: Owed[]; money?: Money;
 }
 const MS: Record<string, string> = { open: 'Planned', review: 'Waiting for your approval', done: 'Done' };
-const changeLine = (s: Project['changes'][number], cur: string) => s.status === 'asked' ? 'We are pricing it.' : s.status === 'quoted' ? `Priced: ${changePrice(s.amount_cents, cur)}${s.weeks ? `, ${s.weeks} week(s) more` : ''}.`
-  : s.status === 'accepted' ? `Accepted: ${changePrice(s.amount_cents, cur)}.` : s.status === 'declined' ? 'Declined.' : 'Withdrawn.';
+const changeLine = (s: Project['changes'][number], cur: string) => s.status === 'asked' ? 'We are pricing it.' : s.status === 'quoted' ? `Priced: ${changePrice(s.amount_cents, cur)}${s.weeks ? `, ${s.weeks} week(s) more` : ''}.${s.answer_by ? ` Answer by ${longDate(s.answer_by)}.` : ''}`
+  : s.status === 'expired' ? 'The price closed with no answer. Still want it? Write to us below.' : s.status === 'accepted' ? `Accepted: ${changePrice(s.amount_cents, cur)}.` : s.status === 'declined' ? 'Declined.' : 'Withdrawn.';
 export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   const open = !['closed', 'cancelled'].includes(p.status);
   const b: Block[] = [{ t: 'button', label: 'Projects', to: '/account', kind: 'quiet' },
@@ -222,13 +222,14 @@ export function reviewDoc(v: { ok: boolean; done?: boolean; project?: string }, 
   { t: 'quiet', text: 'We read every review. We publish only ones you wrote, and only after we check them.' }] };
 }
 
-export interface Req { number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; timeline: string | null; chain: string | null; services: string[]; created_at: string }
+export interface Req { number: string; status: string; project_name: string; stage: string | null; budget_band: string | null; timeline: string | null; chain: string | null; services: string[]; created_at: string; question?: string | null }
 const REQ: Record<string, string> = { new: 'Received. A team member will reply by email.', reviewing: 'In review. We are preparing our reply.', proposal: 'A proposal has been sent. Check your email.', won: 'Accepted. Welcome aboard.', lost: 'Closed.', cancelled: 'Closed.' };
 export function myRequestDoc(r: Req | null, label: (key: string, id: string | null) => string | null): ViewDoc {
   if (!r) return { title: 'This link has no request', blocks: [{ t: 'p', text: 'The link may be incomplete. Open it again from your confirmation email, or send a new enquiry.' }, { t: 'button', label: 'Send a new enquiry', to: '/contact', kind: 'quiet' }] };
   const rows: Array<[string, string | null]> = [['Reference', r.number], ['Project', r.project_name], ['Stage', label('form.stages', r.stage)], ['Budget range', label('form.budget_bands', r.budget_band)], ['Chain', r.chain], ['Timeline', r.timeline],
     ['Services', r.services.join(', ') || null], ['Sent', new Date(r.created_at).toLocaleDateString('en-CA', { dateStyle: 'long' })]];
-  return { title: `Request ${r.number}`, blocks: [{ t: 'p', text: REQ[r.status] ?? 'Received.' }, { t: 'kv', rows: rows.filter((x): x is [string, string] => !!x[1]) }, { t: 'quiet', text: 'Need to change something? Reply to your confirmation email.' }] };
+  return { title: `Request ${r.number}`, blocks: [{ t: 'p', text: REQ[r.status] ?? 'Received.' },
+    ...(r.question ? [card({ t: 'h2', text: 'We have a question' }, { t: 'p', text: r.question }, { t: 'form', id: 'answer', fields: [{ id: 'body', kind: 'long', label: 'Your answer', required: true }], submit: act('answer', 'Send my answer') })] : []), { t: 'kv', rows: rows.filter((x): x is [string, string] => !!x[1]) }, { t: 'quiet', text: 'Need to change something? Reply to your confirmation email.' }] };
 }
 
 export type Quote = PayQuote;

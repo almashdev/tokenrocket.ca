@@ -27,7 +27,34 @@ function mail(d: Data, c: EmailContext, m: Mail): Rendered {
 }
 const num = (d: Data) => s(d.number), name = (d: Data) => s(d.project_name) || 'your project';
 
+const myRequest = (d: Data, c: EmailContext) => `${c.appUrl}/my-request/${encodeURIComponent(s(d.token))}`;
+
 export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
+  // ---- the enquiry and the chat (0141): to the person who wrote to us
+  chat_received: (d, c) => mail(d, c, { subject: 'We have your chat with TokenRocket', title: 'We have your chat', preview: 'We can now reach you at this address.',
+    lines: ['This email address was left in the chat on our site, so our team can reach you when you are away.', 'Open the site in the same browser to read our answers and keep talking. You can also reply to this email.'],
+    facts: [['Reference', d.number]], cta: ['Open the chat', c.appUrl], after: ['Was it not you? You can ignore this email. We add you to no mailing list.'] }),
+  game_code: (d, c) => mail(d, c, { subject: 'Your TokenRocket prize code', title: 'Your prize code', preview: 'Keep this email: the code is in it.',
+    lines: ['Thanks for playing. Here is your code. Write it in the message of your enquiry and we apply it to your proposal.'],
+    facts: [['Prize', d.prize], ['Code', d.code], ['Valid until', longDate(d.valid_until)]], cta: ['Start a project', `${c.appUrl}/contact`] }),
+  enquiry_unfinished: (d, c) => mail(d, c, { subject: 'Your TokenRocket enquiry is still saved', title: 'Your enquiry is still saved', preview: `The link works until ${longDate(d.until)}.`,
+    lines: [`You saved ${s(d.project_name) ? `your enquiry about ${s(d.project_name)}` : 'your enquiry'} to finish it later. Your answers are still there. Nothing has been sent to our team yet.`],
+    cta: ['Finish my enquiry', `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`], after: [`The link works until ${longDate(d.until)}. This is the only reminder.`] }),
+  enquiry_finish: (d, c) => mail(d, c, { subject: 'Would you like to finish your enquiry?', title: 'Finish your enquiry', preview: 'A few questions, then a person on our team reads it.',
+    lines: ['This address was left in a form on our site, and the form was not sent. Was something unclear? Reply to this email and we help you.', 'Or finish it from this link. A person on our team reads every enquiry and replies by email.'],
+    cta: ['Finish my enquiry', `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`], after: [`The link works until ${longDate(d.until)}. Was it not you? You can ignore this email.`] }),
+  enquiry_needs_info: (d, c) => mail(d, c, { subject: `A question about your enquiry ${num(d)}`, title: 'We have a question', preview: 'Your answer lets us go on.',
+    lines: [`Thanks for your enquiry about ${name(d)}. Before we go on, we need to know:`, s(d.words)], facts: [['Reference', num(d)]], cta: ['Answer the question', myRequest(d, c)], after: ['You can also reply to this email.'] }),
+  enquiry_declined: (d, c) => mail(d, c, { subject: `About your enquiry ${num(d)}`, title: 'We cannot take this project on', preview: 'Why, and what you can do next.',
+    lines: [`Thank you for your enquiry about ${name(d)}. We read it, and we cannot take it on.`, s(d.words), 'You owe nothing. If your plans change, send us a new enquiry and we look at it again.'], facts: [['Reference', num(d)]], cta: ['View my request', myRequest(d, c)] }),
+  lead_follow_up: (d, c) => mail(d, c, { subject: `Are you still planning ${short(name(d))}?`, title: 'Are you still planning this?', preview: 'One line from you is enough.',
+    lines: [`We wrote to you about ${name(d)} and did not hear back. Are you still planning it?`, 'Tell us where you are. If it is over, say so and we close it.'], facts: [['Reference', num(d)]],
+    cta: s(d.token) ? ['Tell us where you are', myRequest(d, c)] : ['Send us an enquiry', `${c.appUrl}/contact`], after: ['You can also reply to this email. We do not remind you again.'] }),
+  // ---- marketing (0141): only to people who agreed to it, with an unsubscribe link in the footer
+  game_code_ending: (d, c) => mail(d, c, { subject: `Your prize code ends on ${longDate(d.valid_until)}`, title: 'Your prize code ends soon', preview: `Use it before ${longDate(d.valid_until)}.`,
+    lines: ['Your prize code from our game is still unused. Write it in the message of your enquiry and we apply it to your proposal.'], facts: [['Prize', d.prize], ['Code', d.code], ['Valid until', longDate(d.valid_until)]], cta: ['Start a project', `${c.appUrl}/contact`] }),
+  client_next_project: (d, c) => mail(d, c, { subject: 'What is next after ' + short(name(d)) + '?', title: 'What is next?', preview: 'Tell us your next step and we plan it with you.',
+    lines: [`It has been a while since we delivered ${name(d)}. Are you planning a next step: a new campaign, more community work or another launch?`, 'Tell us what you have in mind. A person on our team replies with a plan and a price.'], cta: ['Start my next project', `${c.appUrl}/contact`], after: ['We ask this once.'] }),
   // ---- the client: proposals
   proposal_ready: (d, c) => mail(d, c, { subject: `Your TokenRocket proposal for ${short(name(d))}`, title: 'Your proposal is ready', preview: `Open it, sign it and pay the deposit on one page.`,
     lines: [`Here is our proposal for ${name(d)}: what we will do, in what order, and the price.`, 'Read it, then accept, sign the statement of work and pay the deposit in crypto from the same page. It takes a few minutes.'],
@@ -100,8 +127,15 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   // ---- the client: the project's moments
   scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${short(name(d))} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
     lines: [`We priced the change to ${name(d)}: "${s(d.change)}"`, ...(s(d.answer) ? [s(d.answer)] : []), Number(d.amount_cents) < 0 ? 'Nothing changes until you accept it. Then the price goes down: it comes off what is still open, and what you already paid above the new price goes back to you once a person approves it.' : 'Nothing changes until you accept it. Accepting adds the change to the price.'],
+    facts: [['Price', Number(d.amount_cents) ? changePrice(Number(d.amount_cents), s(d.currency)) : 'No charge'], ['Effect on dates', d.weeks ? `${s(d.weeks)} week(s) more` : 'None'], ['Answer by', s(d.answer_by) ? longDate(d.answer_by) : '']],
+    cta: ['Answer the change', projectUrl(d, c)] }),
+  scope_change_reminder: (d, c) => mail(d, c, { subject: `Answer the change to ${short(name(d))} by ${longDate(d.answer_by)}`, title: 'The price waits for your answer', preview: `It closes after ${longDate(d.answer_by)}.`,
+    lines: [`We priced a change to ${name(d)}: "${s(d.change)}"`, `The price holds until ${longDate(d.answer_by)}. After that day it closes and nothing changes in your project.`],
     facts: [['Price', Number(d.amount_cents) ? changePrice(Number(d.amount_cents), s(d.currency)) : 'No charge'], ['Effect on dates', d.weeks ? `${s(d.weeks)} week(s) more` : 'None']],
     cta: ['Answer the change', projectUrl(d, c)] }),
+  scope_change_expired: (d, c) => mail(d, c, { subject: `The price of a change to ${short(name(d))} has closed`, title: 'The price has closed', preview: 'Your project goes on as it was.',
+    lines: [`We had no answer on the change to ${name(d)}: "${s(d.change)}"`, 'The price has closed. Your project goes on as it was and you owe nothing for it. Still want it? Write to us on your project page and we price it again.'],
+    cta: ['Open my project', projectUrl(d, c)] }),
   project_price_changed: (d, c) => mail(d, c, { subject: `The price of ${short(name(d))} has changed`, title: 'The price has changed', preview: `It is now ${money(d.price_cents, d.currency)}.`,
     lines: [`You accepted a change to ${name(d)}: "${s(d.change)}"`, Number(d.back_cents) > 0 ? `You paid more than the new price, so ${money(d.back_cents, d.currency)} goes back to you. We write to you to ask for your address, and a person approves it first.`
       : Number(d.due_cents) > 0 ? 'What is still due is below. Pay it from your project.' : 'There is nothing to pay now.'],
@@ -207,4 +241,5 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   }
 };
 
-export const R2_CATEGORIES: Record<string, 'transactional' | 'staff'> = Object.fromEntries(Object.keys(R2_TEMPLATES).map((k) => [k, k.startsWith('staff_') ? 'staff' : 'transactional']));
+const MARKETING = new Set(['game_code_ending', 'client_next_project']);
+export const R2_CATEGORIES: Record<string, 'transactional' | 'staff' | 'marketing'> = Object.fromEntries(Object.keys(R2_TEMPLATES).map((k) => [k, MARKETING.has(k) ? 'marketing' : k.startsWith('staff_') ? 'staff' : 'transactional']));

@@ -2,6 +2,15 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-01-emails-and-leads", date: "2027-01-01", summary: "Ask or decline by email from a lead, and write to leads gone quiet in one press.",
+    items: [
+      "Sales, Admin: open a lead and press Ask for more details or Decline by email. The person answers on their request page, and you get an alert.",
+      "Sales, Admin: Leads has Gone quiet: who never answered our last email. Look in the desk mailbox for an answer first, switch on who to write to, then send one short email.",
+      "Sales, Admin: on an Unfinished form, press Send the link to finish.",
+      "Sales, Admin: the alert for an enquiry nobody takes comes back after 30 minutes, 3 times at most. A hot enquiry, or your lead back on the site, is urgent.",
+      "Sales, Delivery, Admin: the price of a change closes after 14 days, with one reminder. You get a to-do when it closes.",
+      "Admins: the hours and days are in Settings."
+    ] },
   { release: "p2027-01-01-street-map", date: "2027-01-01", summary: "Visitors has its street map in the phone app, and evenings count as today.",
     items: [
       "Sales, Admin: Visitors in the phone app shows the same street map as the website.",

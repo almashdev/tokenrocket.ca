@@ -138,10 +138,10 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <Card title="Changes to the scope">
       {p.changes.length ? p.changes.map((s) => <div key={s.id} className="rounded-lg border border-white/10 p-3 space-y-2 text-sm font-mono">
         <p className="text-white whitespace-pre-line"><Linked>{s.body}</Linked></p><p className="text-white/60">{s.asked_by === "client" ? "Asked by the client" : "Proposed by us"}, {when(s.created_at)}: {s.status}{s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ""}</p>
-        {["asked", "quoted"].includes(s.status) && !closed && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
+        {["asked", "quoted", "expired"].includes(s.status) && !closed && me.role !== "finance" && <Do name="change_quote" back={back} params={{ id: s.id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" defaultValue={s.amount_cents !== null ? String(s.amount_cents / 100) : ""} className={`${INPUT} w-32`} /></label>
           <label className="text-white/70">Extra weeks<input name="p.weeks" inputMode="numeric" defaultValue={s.weeks ? String(s.weeks) : ""} className={`${INPUT} w-24`} /></label>
-          <label className="text-white/70 flex-1 min-w-48">Note to the client<input name="p.answer" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>{s.status === "quoted" ? "Price again" : "Send the price"}</button></Do>}
+          <label className="text-white/70 flex-1 min-w-48">Note to the client<input name="p.answer" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>{s.status === "asked" ? "Send the price" : "Price again"}</button></Do>}
       </div>) : <Empty>No changes asked.</Empty>}
       {!closed && me.role !== "finance" && <Do name="change_quote" back={back} params={{ project_id: id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Propose a change<input name="p.body" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" className={`${INPUT} w-32`} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Send to the client</button></Do>}

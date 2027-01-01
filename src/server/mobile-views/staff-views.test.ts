@@ -101,6 +101,14 @@ test('leads and one lead', () => {
   assert.deepEqual(acts(V.leads({ rows: [{ ...lead, status: 'lost' }], pool: 1 }, 'all', 'sales')), [], 'Sales does not claim a closed lead');
   const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
   shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_email', 'lead_status', 'lead_note']);
+  const open = V.lead({ ...lead, mine: true, enquiries: [{ id: ID, number: 'E-1', status: 'new', created_at: AT }], notes: [], visits: [] } as unknown as V.Lead, 'sales');
+  assert.equal(acts(open).filter((x) => x === 'enquiry_answer').length, 2, 'an open enquiry can be asked for more or declined');
+  assert.ok(!acts(V.lead({ ...lead, mine: false, enquiries: [{ id: ID, number: 'E-1', status: 'new', created_at: AT }], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('enquiry_answer'), 'not on the lead of a colleague');
+  assert.ok(acts(V.lead({ ...lead, mine: true, source: 'unfinished_form', enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('lead_finish_link'));
+  const q = V.leadsQuiet({ days: 4, rows: [{ id: ID, name: 'Ann', project_name: 'Moon', email: 'a@example.test', last_contact_at: AT, owner: 'Sam' }] }, 'sales'); shape(q, '/staff/leads'); assert.deepEqual(acts(q), ['leads_follow_up']);
+  assert.ok(text(q).includes('desk mailbox') && !text(q).includes('"value":true'), 'nobody is ticked before a person looked in the mailbox');
+  assert.deepEqual(V.quietIds({ [`lead:${ID}`]: true, 'lead:b': false, other: true }), { ids: ID }, 'only the ticked leads are sent');
+  assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Gone quiet'));
   assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
 });

@@ -120,6 +120,15 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 
 > Good to know: nobody gets a greeting while an invoice is due or a refund is waiting, and nobody who unsubscribed. Greetings use at most half of the day's email limit in **Settings**. Who does not fit in that day is not greeted late.
 
+## Emails that go out by themselves {#auto-emails}
+> blurb: What the site sends, and where you change it.
+
+1. An email address left in the chat gets a short note that we have it. A prize code goes to the player who claimed it.
+2. A saved enquiry gets one reminder after a day. Change the hours in **Settings**, or write 0 to stop it.
+3. The price of a change closes after 14 days, with one reminder 3 days before.
+4. Two emails are marketing: a prize code that ends soon, and one question about the next project 60 days after delivery. They go only to people who agreed to marketing email, while greetings are on and the **Mailing address** in **Settings** is filled in.
+5. **Settings** also holds how often the alert comes back while nobody takes an enquiry, and after how many days a lead stands under Gone quiet.
+
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
 

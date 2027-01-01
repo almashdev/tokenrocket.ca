@@ -113,12 +113,7 @@ select test.eq('who wrote in the chat, sent the form again or saved one since is
 -- the Sales agent leaves a lead alone who got the Gone quiet email
 insert into app.enquiry (number, lead_id, project_name, token_hash) select 'TR-998' || right(k, 1), id, k, app.sha(k) from (select id, name as k from app.lead where id in (test.id('el-y4'), test.id('el-y5'))) q;
 update app.lead set owner_id = null, followed_up_at = case when id = test.id('el-y5') then now() end where id in (test.id('el-y4'), test.id('el-y5'));
-create function pg_temp.agent_recs() returns text language sql as $$ select coalesce(string_agg(detail, ' '), '') from app._agent_work('sales') where source = 'routine' $$;
-select (pg_get_functiondef('app._agent_work(text)'::regprocedure)) as agent_def \gset
-select replace(:'agent_def', '>= 9 as day_on', '>= 0 as day_on') as agent_day \gset
-:agent_day;
-select test.ok('the agent follows up the one and not the other', pg_temp.agent_recs() like '%TR-9984%' and pg_temp.agent_recs() not like '%TR-9985%');
-:agent_def;
+select test.ok('the agent follows up the one and not the other', (select app._agent_follow_ok(l) from app.lead l where id = test.id('el-y4')) and not (select app._agent_follow_ok(l) from app.lead l where id = test.id('el-y5')));
 
 -- an enquiry nobody takes
 update app.lead set hold_until = now() + interval '30 days' where owner_id is null;   -- those of the tests before are not in this one

@@ -36,11 +36,12 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   },
   enquiry_reply(d, c) {
     const hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,';
-    const about = s(d.project_name) ? `your enquiry ${s(d.number)} about ${s(d.project_name)}` : `your enquiry ${s(d.number)}`;
-    const title = 'About your enquiry';
+    // somebody who wrote an email has no enquiry number
+    const about = !s(d.number) ? 'your message' : s(d.project_name) ? `your enquiry ${s(d.number)} about ${s(d.project_name)}` : `your enquiry ${s(d.number)}`;
+    const title = s(d.number) ? 'About your enquiry' : 'About your message';
     const tail = 'Reply to this email and our team gets your answer.';
     return {
-      subject: subjectLine(`About your enquiry ${s(d.number)}`),
+      subject: subjectLine(s(d.number) ? `About your enquiry ${s(d.number)}` : title),
       html: layout({ title, preview: `A message from our team about ${about}.`, ctx: c, body: para(esc(hello)) + para(esc(`We are writing about ${about}.`)) + para(esc(s(d.message))) + para(tail) }),
       text: [hello, '', `We are writing about ${about}.`, '', s(d.message), '', tail, textFooter(c)].join('\n')
     };

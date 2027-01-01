@@ -101,6 +101,7 @@ export interface RpcFunctions {
   health: [];
   hub_catalog: [];
   hub_door: ['p_staff', 'p_call', 'p_name', 'p', 'p_request'];
+  inbound_mail_take: ['p'];
   indexnow_done: ['p_paths', 'p_status'];
   indexnow_take: ['p_limit'];
   int_action: ['p_key', 'p_staff', 'p_action', 'p_target', 'p_params'];

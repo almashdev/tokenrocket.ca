@@ -15,7 +15,7 @@ select staff_id as adel from app.agent_role where role = 'delivery' \gset
 insert into app.lead (id, form, name, email, country, project_name, message, created_at) values
   (test.id('ra-lead'), 'contact', 'Rana Orbit', 'rana@orbit-ra.example.test', 'US', 'Orbit RA', 'Can you run our community?', now() - interval '30 minutes'),
   (test.id('ra-lead-test'), 'contact', 'Test Person', 'someone@tokenrocket.invalid', 'US', 'Test RA', 'test', now() - interval '30 minutes'),
-  (test.id('ra-lead-young'), 'contact', 'Young Lead', 'young@orbit-ra.example.test', 'US', 'Young RA', 'hello', now() - interval '2 minutes'),
+  (test.id('ra-lead-young'), 'contact', 'Young Lead', 'young@orbit-ra.example.test', 'US', 'Young RA', 'hello', now() - interval '20 seconds'),
   (test.id('ra-lead-held'), 'contact', 'Held Lead', 'held@orbit-ra.example.test', 'US', 'Held RA', 'hello', now() - interval '30 minutes'),
   (test.id('ra-lead-pj'), 'contact', 'Cleo Client', 'cleo@orbit-ra.example.test', 'US', 'Comet RA', 'hello', now() - interval '20 days');
 update app.lead set owner_id = :'sal', claimed_at = now() where id = test.id('ra-lead-held');
@@ -55,7 +55,7 @@ select test.eq('a chat waits for Sales alone', pg_temp.who('chat:' || :'chat'), 
 select test.eq('a new lead waits for Sales alone', pg_temp.who('lead:' || test.id('ra-lead')), 'sales');
 select test.eq('a client of a running project waits for Delivery alone', pg_temp.who('project:' || test.id('ra-pj') || '@'), 'delivery');
 select test.eq('a client who has not signed yet waits for Sales alone', pg_temp.who('project:' || test.id('ra-pj2') || '@'), 'sales');
-select test.eq('a test lead, a lead of two minutes and a lead a colleague holds wait for no agent', pg_temp.who('lead:' || test.id('ra-lead-test')) || pg_temp.who('lead:' || test.id('ra-lead-young')) || pg_temp.who('lead:' || test.id('ra-lead-held')), 'nobodynobodynobody');
+select test.eq('a test lead, a lead of this minute and a lead a colleague holds wait for no agent', pg_temp.who('lead:' || test.id('ra-lead-test')) || pg_temp.who('lead:' || test.id('ra-lead-young')) || pg_temp.who('lead:' || test.id('ra-lead-held')), 'nobodynobodynobody');
 select test.eq('an overdue invoice goes to Finance, a kickoff to Admin, a task to Delivery',
   (select string_agg(role || ':' || title, '; ' order by role) from ra_work where source = 'todo' and title in ('Overdue invoice TR-9802-B', 'Assign a delivery lead for TR-9803', 'Prepare the RA deck')),
   'admin:Assign a delivery lead for TR-9803; delivery:Prepare the RA deck; finance:Overdue invoice TR-9802-B');

@@ -30,6 +30,7 @@ function device() {
   if (!rt || !type) throw new Error(`this Mac has no ${kind} Simulator (the iPhone Duo needs Xcode 27.1, runner xcode-27)`);
   return sim('create', `look-${kind}`, type, rt.identifier).trim();
 }
+sh('xcrun', ['simctl', 'list', 'devices', '-j'], { timeout: 900_000 }); // the first call on a fresh Mac starts its Simulator service, which once took over 3 minutes
 const id = device(); const duoctl = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
 /** A busy Mac turns and folds late: the second try finds it done. */
 const duo = (...a) => { try { return duoctl(...a); } catch { spawnSync('sleep', ['3']); return duoctl(...a); } };

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { isoDay } from "@almash/kit/time"
 import { BTN, BTN_QUIET, Badge, Card, Do, Empty, INPUT, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { env } from "@/lib/env"
@@ -16,7 +17,6 @@ interface Pages {
 }
 const FACT_LABEL: Record<string, string> = { median_fee_usd: "Median fee (US$, 7 days)", block_time_s: "Block time (seconds)", tvl_usd: "Total value locked (US$)", dex_volume_30d_usd: "DEX volume, 30 days (US$)", top_dexes: "Main exchanges" }
 const show = (v: unknown) => (Array.isArray(v) ? v.map((x) => (x as { name?: string }).name ?? "").join(", ") : String(v))
-const today = () => new Date().toISOString().slice(0, 10)
 
 // Admin > Search pages: which chains we deliver on, the chain figures (from the feed or typed with a source), our own
 // prices, and every programmatic page with what it still misses. Admin only (app.door checks the role).
@@ -58,7 +58,7 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
           <label className="text-xs font-mono text-white/50">Figure<select name="p.key" required className={INPUT}>{Object.entries(FACT_LABEL).filter(([k]) => k !== "top_dexes").map(([k, v]) => <option key={k} value={k} className="bg-gray-900">{v}</option>)}</select></label>
           <label className="text-xs font-mono text-white/50">Value<input name="p.value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={INPUT} /></label>
           <label className="text-xs font-mono text-white/50">Source<input name="p.source" required minLength={3} maxLength={120} placeholder="Who measured it" className={INPUT} /></label>
-          <label className="text-xs font-mono text-white/50">Date it describes<input name="p.as_of" type="date" required max={today()} defaultValue={today()} className={INPUT} /></label>
+          <label className="text-xs font-mono text-white/50">Date it describes<input name="p.as_of" type="date" required max={isoDay()} defaultValue={isoDay()} className={INPUT} /></label>
           <button data-bm="primary" className={BTN}>Save figure</button>
         </Do>
         <p className="text-xs font-mono text-white/40">A typed figure ages like feed data: after {d.max_age_h} hours it counts as old until it is refreshed.</p>

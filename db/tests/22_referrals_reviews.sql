@@ -35,7 +35,7 @@ select test.throws('a reward waits for the deposit', format($$select app.door(%L
 update app.project set status = 'signed' where id = test.id('rrpj');
 update app.project set status = 'deposit_paid' where id = test.id('rrpj');
 select test.throws('a reward needs money in', format($$select app.door(%L, 'aal2', 'staff_do', 'referral_reward_add', '{"project_id":"%s"}')$$, :'fin', test.id('rrpj')), '%not paid anything%');
-insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, paid_cents, status, due_on) values ('TR-9801-1', test.id('rrpj'), test.id('rrn'), 'deposit', 'Deposit', 'usd', 600000, 600000, 600000, 'paid', current_date);
+insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, paid_cents, status, due_on) values ('TR-9801-1', test.id('rrpj'), test.id('rrn'), 'deposit', 'Deposit', 'usd', 600000, 600000, 600000, 'paid', (now() at time zone 'America/Toronto')::date);
 select test.throws('Sales cannot record a reward', format($$select app.door(%L, 'aal2', 'staff_do', 'referral_reward_add', '{"project_id":"%s"}')$$, :'sal', test.id('rrpj')), '%Finance or an Admin%');
 -- the reward counts what was paid for our work: no tax, and less after a refund (0086)
 begin;

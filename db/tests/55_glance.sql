@@ -6,8 +6,8 @@ insert into app.client (id, email, name, lead_id, activated_at) values (test.id(
 insert into app.enquiry (number, lead_id, project_name, token_hash) values ('TR-9871', :'lead', 'Glance', md5('gl') || md5('gl2'));
 insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status) select test.id('gl-pr'), id, test.id('gl-c'), 50, 'accepted' from app.enquiry where number = 'TR-9871';
 insert into app.project (id, number, proposal_id, enquiry_id, client_id, status, project_name, currency, signed_at) select test.id('gl-pj'), 'TR-9871', test.id('gl-pr'), id, test.id('gl-c'), 'live', 'Glance', 'usd', now() from app.enquiry where number = 'TR-9871';
-insert into app.milestone (project_id, title, due_on, status, sort) values (test.id('gl-pj'), 'Strategy', current_date + 9, 'open', 1), (test.id('gl-pj'), 'Community', current_date - 1, 'review', 2);
-insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on) values (test.id('gl-inv'), 'TR-9871-1', test.id('gl-pj'), test.id('gl-c'), 'balance', 'Balance', 'usd', 1000, 1000, current_date + 3);
+insert into app.milestone (project_id, title, due_on, status, sort) values (test.id('gl-pj'), 'Strategy', (now() at time zone 'America/Toronto')::date + 9, 'open', 1), (test.id('gl-pj'), 'Community', (now() at time zone 'America/Toronto')::date - 1, 'review', 2);
+insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on) values (test.id('gl-inv'), 'TR-9871-1', test.id('gl-pj'), test.id('gl-c'), 'balance', 'Balance', 'usd', 1000, 1000, (now() at time zone 'America/Toronto')::date + 3);
 insert into app.crypto_wallet (id, chain, label, address, active) select test.id('gl-w'), chain, 'Glance test', '0x' || repeat('c', 40), false from app.crypto_asset where code = 'usdc-base';
 create function pg_temp.g() returns jsonb language sql as $$ select app.client_glance(test.id('gl-c')) $$;
 

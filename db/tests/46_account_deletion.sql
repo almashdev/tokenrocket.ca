@@ -11,7 +11,7 @@ insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status) select
 insert into app.project (id, number, proposal_id, enquiry_id, client_id, status, project_name, currency)
   select test.id('del-pj'), 'TR-9761', test.id('del-pr'), id, test.id('del-c'), 'live', 'Gone', 'usd' from app.enquiry where number = 'TR-9761';
 insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on)
-  values (test.id('del-inv'), 'TR-9761-1', test.id('del-pj'), test.id('del-c'), 'deposit', 'Deposit', 'usd', 1000, 1000, current_date);
+  values (test.id('del-inv'), 'TR-9761-1', test.id('del-pj'), test.id('del-c'), 'deposit', 'Deposit', 'usd', 1000, 1000, (now() at time zone 'America/Toronto')::date);
 select app.client_session_start(test.id('del-c')) as sid \gset
 select app.client_native_push_put(test.id('del-c'), 'push-token-for-the-deleted-client-0001', 'ios');
 insert into app.chat_conversation (name, email) values ('Del Client', 'del@example.test');

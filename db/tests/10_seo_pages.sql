@@ -26,12 +26,12 @@ select test.ok('the page lists what it is also searched as', (select d -> 'also_
 
 -- the feed: only known keys, sane values, a source and a date, for switched-on chains
 select test.eq('the feed stores what is valid and refuses the rest', app.seo_feed_save(('{"chains":[
-  {"slug":"solana","facts":{"median_fee_usd":{"value":0.0012,"source":"Test RPC sample","as_of":"' || current_date || '"},"block_time_s":{"value":0.4,"source":"Test RPC sample","as_of":"' || current_date || '"},
-    "tvl_usd":{"value":9100000000,"source":"Test data set","as_of":"' || current_date || '"},"dex_volume_30d_usd":{"value":88000000000,"source":"Test data set","as_of":"' || current_date || '"},
-    "top_dexes":{"value":[{"name":"Dex One","volume_30d_usd":30000000000},{"name":"Dex Two"}],"source":"Test data set","as_of":"' || current_date || '"},
-    "price_target":{"value":100,"source":"x source","as_of":"' || current_date || '"},"tvl_usd_2":{"value":1,"source":"abc","as_of":"2020-01-01"}}},
-  {"slug":"base","facts":{"tvl_usd":{"value":1,"source":"Test data set","as_of":"' || current_date || '"}}},
-  {"slug":"solana","facts":{"median_fee_usd":{"value":-1,"source":"Test","as_of":"' || current_date || '"},"block_time_s":{"value":0.4,"as_of":"' || current_date || '"},"tvl_usd":{"value":5,"source":"Old source","as_of":"2020-01-01"}}}]}')::jsonb)::text,
+  {"slug":"solana","facts":{"median_fee_usd":{"value":0.0012,"source":"Test RPC sample","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},"block_time_s":{"value":0.4,"source":"Test RPC sample","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},
+    "tvl_usd":{"value":9100000000,"source":"Test data set","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},"dex_volume_30d_usd":{"value":88000000000,"source":"Test data set","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},
+    "top_dexes":{"value":[{"name":"Dex One","volume_30d_usd":30000000000},{"name":"Dex Two"}],"source":"Test data set","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},
+    "price_target":{"value":100,"source":"x source","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},"tvl_usd_2":{"value":1,"source":"abc","as_of":"2020-01-01"}}},
+  {"slug":"base","facts":{"tvl_usd":{"value":1,"source":"Test data set","as_of":"' || (now() at time zone 'America/Toronto')::date || '"}}},
+  {"slug":"solana","facts":{"median_fee_usd":{"value":-1,"source":"Test","as_of":"' || (now() at time zone 'America/Toronto')::date || '"},"block_time_s":{"value":0.4,"as_of":"' || (now() at time zone 'America/Toronto')::date || '"},"tvl_usd":{"value":5,"source":"Old source","as_of":"2020-01-01"}}}]}')::jsonb)::text,
   '{"stored": 5, "refused": 5}');
 select test.eq('a switched-off chain takes no data', (select count(*) from app.seo_chain_fact where chain = 'base'), 0::bigint);
 select test.eq('without our price only the price is missing', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}', '["Our price and timeline for this service are not entered."]'::jsonb);
@@ -59,10 +59,10 @@ select app.seo_refresh();
 select test.ok('old chain data keeps the pages in search', jsonb_array_length(app.seo_sitemap()) = 12);
 select test.ok('and Admin sees it', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}' @> '["The chain data is older than 48 hours."]');
 -- an Admin may type a figure, with its source and date
-select test.throws('a typed figure needs its source', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', '', 'as_of', current_date))$$, '%where the figure comes from%');
+select test.throws('a typed figure needs its source', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', '', 'as_of', (now() at time zone 'America/Toronto')::date))$$, '%where the figure comes from%');
 select test.throws('and a recent date', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', 'Chain explorer', 'as_of', '2020-01-01'))$$, '%date the figure describes%');
-select test.throws('a price forecast is not a fact this table takes', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'token_price', 'value', '5', 'source', 'Chain explorer', 'as_of', current_date))$$, '%from the list%');
-select test.lives('a typed figure refreshes the page', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', 'Chain explorer', 'as_of', current_date))$$);
+select test.throws('a price forecast is not a fact this table takes', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'token_price', 'value', '5', 'source', 'Chain explorer', 'as_of', (now() at time zone 'America/Toronto')::date))$$, '%from the list%');
+select test.lives('a typed figure refreshes the page', $$select app.door('00000000-0000-4000-8000-0000000000a1', 'aal2', 'admin_do', 'seo_fact_save', jsonb_build_object('chain', 'solana', 'key', 'tvl_usd', 'value', '9200000000', 'source', 'Chain explorer', 'as_of', (now() at time zone 'America/Toronto')::date))$$);
 select test.eq('nothing is missing again', app.seo_page('tr1', 'token-launch-strategy', 'solana') #> '{score,reasons}', '[]'::jsonb);
 
 -- the cost page needs the fee: it says so and stays offered; no gate setting is left

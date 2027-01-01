@@ -31,7 +31,7 @@ select test.ok('a money approval is never decided in the hub', not exists (selec
 select test.throws('an unknown approval is refused', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'nothing:00000000-0000-0000-0000-000000000000', true, null)$$, 'not found');
 
 -- TokenRocket: social posts are decided in the hub; scope changes and refunds stay in the portal
-insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', current_date + 3)::date, 'linkedin', current_date + 3, 'Hub check post', 'photo', 'Shipping a token launch, week by week.');
+insert into app.social_plan_post (month, channel, day, pillar, format, caption) values (date_trunc('month', (now() at time zone 'America/Toronto')::date + 3)::date, 'linkedin', (now() at time zone 'America/Toronto')::date + 3, 'Hub check post', 'photo', 'Shipping a token launch, week by week.');
 select test.ok('a draft post waits for approval', exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'social_post' and a ->> 'decide' = 'hub'));
 select test.throws('a decline needs a reason', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check post'), false, null)$$, 'why');
 select test.eq('approving from the hub approves it', (select app.internal_approval_decide(test.id('staff:hubowner'), 'social_post:' || (select id from app.social_plan_post where pillar = 'Hub check post'), true, null) ->> 'ok'), 'true');

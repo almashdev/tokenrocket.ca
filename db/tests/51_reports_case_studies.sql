@@ -136,7 +136,7 @@ select test.eq('18 decimals print exactly', app.units_text(1000000000000000001, 
 select test.eq('6 decimals', app.units_text(4000120000, 6), '4000.12');
 select test.eq('8 decimals, small', app.units_text(1, 8), '0.00000001');
 select test.eq('a whole number', app.units_text(5000000, 6), '5');
-insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, status, due_on) values (test.id('rcinv'), 'TR-6101-9', :'p1', :'c1', 'other', 'Extra', 'usd', 10000, 10000, 'open', current_date);
+insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, status, due_on) values (test.id('rcinv'), 'TR-6101-9', :'p1', :'c1', 'other', 'Extra', 'usd', 10000, 10000, 'open', (now() at time zone 'America/Toronto')::date);
 select app.crypto_pay_begin(jsonb_build_object('invoice_id', test.id('rcinv'), 'client_id', :'c1', 'token_sha256', repeat('7', 64)));
 insert into app.crypto_wallet (chain, address, label) values ('ethereum', '0x52908400098527886E0F7030069857D2E4169EE7', 'rc') on conflict do nothing;
 select id as wal from app.crypto_wallet where chain = 'ethereum' and active \gset

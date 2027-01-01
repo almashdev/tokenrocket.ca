@@ -1,6 +1,7 @@
 // Admin pages as view documents (REQ-094), part 2: health, KPIs, bug reports, SEO and self-healing. Pure, see admin-build.ts.
 // Chart data is a list block whose item ids start with bar:, spark: or part:. The app draws those as bars, sparklines and a
 // split bar (src/screens/AdminChart.tsx); any other reader still sees a plain list.
+import { stop } from '@almash/kit/time';
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { rewriteReasonText } from '@almash/kit/seo';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch/model';
@@ -88,7 +89,7 @@ export function seoDoc(d: Seo, fake: boolean, q: string | null): ViewDoc {
   const blocks: Block[] = [{ t: 'h2', text: 'Google Search Console' }];
   if (connected) {
     blocks.push({ t: 'badges', items: [{ text: g.status === 'connected' ? 'connected' : 'needs reconnecting', tone: g.status === 'connected' ? 'ok' : 'bad' }] },
-      { t: 'p', text: `${g.account_email ?? ''}${g.property ? `, property ${g.property}` : ''}. ${g.last_sync_at ? `Last sync ${when(g.last_sync_at)}.` : 'The first sync runs within the hour.'} ${g.sitemap_at ? `Sitemap submitted ${when(g.sitemap_at)}.` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ''}${fake ? ' These are test fixtures, not real figures.' : ''}`.replaceAll('m..', 'm.') },
+      { t: 'p', text: `${g.account_email ?? ''}${g.property ? `, property ${g.property}` : ''}. ${g.last_sync_at ? `Last sync ${stop(when(g.last_sync_at))}` : 'The first sync runs within the hour.'} ${g.sitemap_at ? `Sitemap submitted ${stop(when(g.sitemap_at))}` : g.sitemap_error ? `Sitemap not accepted: ${g.sitemap_error}` : ''}${fake ? ' These are test fixtures, not real figures.' : ''}`.replaceAll('m..', 'm.') },
       { t: 'button', label: 'Sync on the next tick', kind: 'quiet', act: act('gsc_sync_now', 'Sync on the next tick') },
       { t: 'button', label: 'Disconnect', kind: 'quiet', act: act('gsc_disconnect', 'Disconnect', { kind: 'danger', confirm: 'Disconnect Search Console?' }) });
   } else blocks.push({ t: 'p', text: 'Not connected. Connect with the Google account that owns the Search Console property for this domain. Once a day the site then reads the last 28 days of searches, submits the sitemap and checks which pages Google has indexed.' },
@@ -106,7 +107,7 @@ export function seoDoc(d: Seo, fake: boolean, q: string | null): ViewDoc {
     { t: 'button', label: 'Written', kind: 'quiet', act: act('rewrite_done', 'Written', { params: { id: String(x.id), status: 'written' } }) }, { t: 'button', label: 'Drop', kind: 'quiet', act: act('rewrite_done', 'Drop', { params: { id: String(x.id), status: 'dropped' }, confirm: 'Drop this page from the list?' }) }] });
   blocks.push(list(d.pages.filter((x) => has(q, x.path)).map((x, i) => ({ id: `p${i}`, title: x.path, detail: `Clicks ${x.clicks}, shown ${x.impressions}, click rate ${pct(x.ctr)}`, trailing: `Position ${pos(x.position)}` })), 'No search figures yet.', 'Top pages in search'),
     list(d.queries.filter((x) => has(q, x.query)).map((x, i) => ({ id: `q${i}`, title: x.query, trailing: `${x.clicks} clicks, ${x.impressions} shown` })), 'No search figures yet.', 'Top searches'),
-    { t: 'h2', text: 'IndexNow and scope' }, { t: 'p', text: `${d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ''}${d.indexnow.last_sent ? `, last sent ${when(d.indexnow.last_sent)}` : ''}.` : 'IndexNow is off until a key is typed in Settings > Seo.'} Search scope is ${d.scope || 'core'}.` },
+    { t: 'h2', text: 'IndexNow and scope' }, { t: 'p', text: `${d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ''}${d.indexnow.last_sent ? `, last sent ${stop(when(d.indexnow.last_sent))}` : '.'}` : 'IndexNow is off until a key is typed in Settings > Seo.'} Search scope is ${d.scope || 'core'}.` },
     list(d.runs.map((x, i) => ({ id: `r${i}`, title: x.ok ? 'Synced' : 'Failed', detail: `${x.pages} pages read, ${x.inspected} checked${x.note ? `, ${x.note}` : ''}`, trailing: when(x.at), badge: { text: x.ok ? 'ok' : 'failed', tone: x.ok ? 'ok' : 'bad' } })), 'No sync has run yet.', 'Sync history'));
   return { title: 'SEO', blocks, search: true, path: '/admin/seo' };
 }

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from "next/link"
 import { HALF_HOURS, clock, groupPerson } from "@almash/kit/alerts"
 import { AlertList } from "@almash/kit/alerts/list"
@@ -22,7 +23,7 @@ export default async function Alerts({ searchParams }: { searchParams: Q }) {
       <OpenedSeen cards={groupPerson(r.rows).map((g) => g.lines.map((l) => l.id))} seen={seeAlerts}><AlertList items={r.rows} empty="No alerts yet." /></OpenedSeen>
     </Card>
     <Card title="My quiet hours">
-      <p className="text-sm font-mono text-white/70">During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are {pr.timezone.replace(/_/g, " ")} time.{pr.held ? ` ${pr.held} alert${pr.held === 1 ? " is" : "s are"} waiting now.` : ""}{prefs.focus_until ? ` Focus time is on until ${when(prefs.focus_until)}.` : ""}</p>
+      <p className="text-sm font-mono text-white/70">During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are {pr.timezone.replace(/_/g, " ")} time.{pr.held ? ` ${pr.held} alert${pr.held === 1 ? " is" : "s are"} waiting now.` : ""}{prefs.focus_until ? ` Focus time is on until ${stop(when(prefs.focus_until))}` : ""}</p>
       <Do name="alert_prefs_save" back="/staff/alerts" className="grid sm:grid-cols-[auto_1fr_1fr_1fr_auto] gap-3 items-end">
         <label className="flex items-center gap-2 text-sm font-mono text-white/80 min-h-10"><input type="checkbox" role="switch" className="switch" name="p.quiet_on" defaultChecked={prefs.quiet_on} />Quiet hours on</label>
         <label className="text-xs font-mono text-white/50">From<select name="p.quiet_from:int" defaultValue={String(prefs.quiet_from)} className={INPUT}>{HALF_HOURS.map((m) => <option key={m} value={m} className="bg-gray-900">{clock(m)}</option>)}</select></label>

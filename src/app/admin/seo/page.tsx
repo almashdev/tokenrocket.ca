@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { longDate } from "@/lib/dates"
 import { coverageShares, emptyBuckets, rewriteReasonText, type Bucket } from "@almash/kit/seo"
 import { BTN, BTN_QUIET, Badge, Card, Do, Empty, Notice, Table, Tile, TILE_PAIRS, when } from "@/features/portal/ui"
@@ -53,7 +54,7 @@ export default async function SeoAdmin({ searchParams }: { searchParams: Q }) {
     <Card title="Top pages in search">{d.pages.length ? <Table head={["Page", "Clicks", "Shown", "Click rate", "Position"]} rows={d.pages.map((x) => [x.path, x.clicks, x.impressions, pct(x.ctr), pos(x.position)])} /> : <Empty>No search figures yet.</Empty>}</Card>
     <Card title="Top searches">{d.queries.length ? <Table head={["Search", "Clicks", "Shown"]} rows={d.queries.map((x) => [x.query, x.clicks, x.impressions])} /> : <Empty>No search figures yet.</Empty>}</Card>
     <Card title="IndexNow and scope">
-      <p className="text-sm font-mono text-white/70">{d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ""}${d.indexnow.last_sent ? `, last sent ${when(d.indexnow.last_sent)}` : ""}.` : "IndexNow is off until a key is typed in Settings, Search engines."} Search scope is {d.scope || "core"}.</p>
+      <p className="text-sm font-mono text-white/70">{d.indexnow.key_set ? `IndexNow is on: ${d.indexnow.waiting} waiting, ${d.indexnow.sent} sent${d.indexnow.failed ? `, ${d.indexnow.failed} gave up after five tries` : ""}${d.indexnow.last_sent ? `, last sent ${stop(when(d.indexnow.last_sent))}` : "."}` : "IndexNow is off until a key is typed in Settings, Search engines."} Search scope is {d.scope || "core"}.</p>
     </Card>
     <Card title="Sync history">{d.runs.length ? <Table head={["When", "Result", "Pages read", "Pages checked", "Note"]} rows={d.runs.map((x) => [when(x.at), x.ok ? "Synced" : "Failed", x.pages, x.inspected, x.note])} /> : <Empty>No sync has run yet.</Empty>}</Card>
   </>)

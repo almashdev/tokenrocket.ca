@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from "next/link"
 import { readIssues } from "@almash/kit/data-checks"
 import { Badge, Card, Empty, Notice, when } from "@/features/portal/ui"
@@ -17,7 +18,7 @@ function Rows({ rows, subject }: { rows: Row[]; subject: CheckSubject }) {
     const href = subject === "project" ? `/staff/projects/${r.id}` : r.project_id ? `/staff/projects/${r.project_id}` : null
     const title = subject === "project" ? `${r.number} ${r.name}` : [r.name, r.company].filter(Boolean).join(", ")
     return (<li key={r.id} className="space-y-2">
-      <p className="text-white">{href ? <Link href={href} className="underline font-semibold">{title}</Link> : <b>{title}</b>}{r.reminded_at ? <span className="text-white/60 text-sm"> Last reminder {when(r.reminded_at)}.</span> : null}</p>
+      <p className="text-white">{href ? <Link href={href} className="underline font-semibold">{title}</Link> : <b>{title}</b>}{r.reminded_at ? <span className="text-white/60 text-sm"> Last reminder {stop(when(r.reminded_at))}</span> : null}</p>
       <ul className="space-y-3">{readIssues(r.issues).map((i) => (<li key={i.key} data-check={i.key} className="text-sm text-white/90 space-y-2">
         <p><Badge tone={i.severity === "blocking" ? "hot" : "warm"}>{i.severity === "blocking" ? "must fix" : "check"}</Badge> {i.message} <span className="text-white/60">{i.fix}</span></p>
         {i.severity !== "blocking" ? <div className="flex flex-wrap items-end gap-3"><AnswerForms issue={i} subjectId={r.id} back={BACK} /></div> : null}</li>))}</ul>

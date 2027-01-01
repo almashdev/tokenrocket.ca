@@ -6,6 +6,8 @@ import { R2_CATEGORIES, R2_TEMPLATES } from './r2-templates.ts';
 // a visitor typed is escaped in the HTML and stripped of line breaks in the subject.
 type Data = Record<string, unknown>;
 const s = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+/** A stored code as words: pre-launch is "Pre-launch", 50k-100k "50k to 100k", community-growth "Community growth". */
+const inWords = (v: unknown): string => { const t = s(v).replace(/(\d\w*)-(\d)/g, '$1 to $2').replace(/_/g, ' ').replace(/(?<!^pre)-(?=[a-z])/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 const firstName = (v: unknown): string => s(v).split(/\s+/)[0] ?? '';
 
 const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
@@ -72,7 +74,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   staff_enquiry_new(d, c) {
     const url = `${c.appUrl}/staff/leads/${encodeURIComponent(s(d.lead_id))}`;
     const title = `New enquiry ${s(d.number)}`;
-    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', d.stage], ['Budget', d.budget_band], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.join(', ') : ''], ['Plan attached', d.plan], ['Intent', d.intent_level]];
+    const facts: Array<[string, unknown]> = [['Project', d.project_name], ['Stage', inWords(d.stage)], ['Budget', inWords(d.budget_band)], ['Chain', d.chain], ['Services', Array.isArray(d.services) ? d.services.map(inWords).join(', ') : ''], ['Plan attached', d.plan], ['Intent', inWords(d.intent_level)]];
     return {
       subject: subjectLine(`New enquiry ${s(d.number)}: ${short(d.project_name)}`),
       html: layout({ title, preview: 'Claim it in the staff portal.', ctx: c, body: para('A new project enquiry is waiting in the open pool.') + rows(facts) + button('Open the lead', url) + para('Contact details are in the portal, not in this email.') }),

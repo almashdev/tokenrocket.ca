@@ -1,0 +1,7 @@
+{
+  "ignore": {
+    "/cost/*": "the page path a search page is stored under, not a link",
+    "/reports": "the end of /account/projects/<id>/reports, put on by the line before it"
+  },
+  "datesAfter": "0151"
+}

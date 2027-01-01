@@ -33,6 +33,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build   # with the map's own files, as on the server
+          bash scripts/prepare-standalone.sh   # public/ goes along as on the server: without it the visitors map was an empty box
+          test -s .next/standalone/public/live-map/world.geojson
           mkdir -p "$RUNNER_TEMP/parts"
           tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static
       - name: The app, for the Simulator

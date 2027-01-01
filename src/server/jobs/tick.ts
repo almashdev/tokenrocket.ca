@@ -38,6 +38,11 @@ const pageDomains = () => { const dns = new Resolver({ timeout: 3000, tries: 1 }
 export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
   { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
+  // REQ-150 (0140): a lead nobody takes is told again, a hot one at once; saved enquiries and prices of changes are brought back once
+  { name: 'lead_alerts', every: 1, run: () => rpc('lead_alerts') },
+  { name: 'enquiry_remind', every: 15, run: () => rpc('enquiry_remind') },
+  { name: 'change_answers', every: 15, run: () => rpc('change_answers') },
+  { name: 'offers', every: 60, run: () => rpc('offers_run') },
   { name: 'alert_emails', every: 1, run: () => rpc('site_alert_emails') },
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email

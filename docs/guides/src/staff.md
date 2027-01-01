@@ -60,9 +60,14 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 5. Set the status and next step under Update status and press **Save status**.
 6. **Why now** on the lead says what makes the person likely to act today.
 7. If you cannot work it, press **Release to the pool**.
-8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+8. Need to know more first? Write the question under Answer the enquiry and press **Ask for more details**. They answer on their request page. You get an alert and a to-do, and the answer is in the notes.
+9. We do not take it? Write why and press **Decline by email**. They read your words, and the lead closes.
+10. Open **Gone quiet** at the top of Leads to see who never answered our last email. Switch off who you want to leave out, then press **Send: are you still planning it?** Each lead gets this email once.
+11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
-> Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
+> Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later, and the site writes nothing to them. Reach out once: claim the lead and press **Send the link to finish**, or write in the Email box. A person who pressed Save and finish later is different: they get one reminder with their link after a day.
+
+> Good to know: while nobody takes a new enquiry, Sales and Admin get the alert again every 30 minutes between 8:00 and 21:00, 12 times at most. A hot enquiry is urgent, and so is a lead of yours who is back on the site and very active.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 
@@ -234,7 +239,8 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 3. To suggest a change yourself, write it under Propose a change and press **Send to the client**.
 4. The client accepts or declines it in their account. A higher price gets its own invoice.
 5. A lower price comes off by itself: first off the balance on delivery, then off open invoices. Before the client signs, it is also in the statement of work they sign. What the client already paid above the new price becomes one to-do for Finance, and it follows later changes up and down.
-6. Switch **Tell the client by email** off to save a price without an email. What the client was sent lists it as not emailed, with **Email it now**.
+6. The client has 14 days to answer a price and gets one reminder 3 days before the end. With no answer the price closes and you get a to-do: ask the client, then press **Price again**. A price saved without an email does not close.
+7. Switch **Tell the client by email** off to save a price without an email. What the client was sent lists it as not emailed, with **Email it now**.
 
 ## Money for Finance {#money}
 > blurb: Crypto payments, transfers to match, refunds and approvals.

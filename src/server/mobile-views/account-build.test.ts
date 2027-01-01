@@ -83,6 +83,8 @@ test('unsubscribe, review and my request: valid, used and broken links', () => {
   assert.equal(B.reviewDoc({ ok: false }, 'tok').title, 'This review link does not work');
   const q = B.myRequestDoc({ number: 'TR-1', status: 'new', project_name: 'Orbit', stage: 'pre', budget_band: null, timeline: null, chain: 'Base', services: [], created_at: '2026-11-01T12:00:00Z' }, (_k, id) => (id === 'pre' ? 'Pre-launch' : id));
   assert.ok(text(q).includes('Pre-launch') && !text(q).includes('Budget range'));
+  assert.deepEqual(acts(q), [], 'no answer box without a question');
+  assert.deepEqual(acts(B.myRequestDoc({ number: 'TR-1', status: 'reviewing', project_name: 'Orbit', stage: null, budget_band: null, timeline: null, chain: null, services: [], created_at: '2026-11-01T12:00:00Z', question: 'Which chain?' }, () => null)), ['answer']);
   assert.equal(B.myRequestDoc(null, () => null).title, 'This link has no request');
 });
 

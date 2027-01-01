@@ -16,6 +16,15 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0110) |
+| `client_next_project` | client | marketing | 60 days after a delivered project (setting), once, to clients who agreed to marketing email and have nothing open | yes |
+| `game_code_ending` | visitor | marketing | Three days before a prize code ends (setting), once, to people who agreed to marketing email | yes |
+| `lead_follow_up` | visitor | transactional | Staff tick leads under Gone quiet and press Send, once for each lead | yes |
+| `enquiry_declined` | visitor | transactional | Staff decline an enquiry | yes |
+| `enquiry_needs_info` | visitor | transactional | Staff ask a question about an enquiry | yes |
+| `enquiry_finish` | visitor | transactional | Staff press Send the link to finish on an unfinished form, once | yes |
+| `enquiry_unfinished` | visitor | transactional | A day after an enquiry was saved and not sent (setting), once | yes |
+| `game_code` | visitor | transactional | A player gives an email address for the prize of the game | yes |
+| `chat_received` | visitor | transactional | A visitor leaves an email address in the live chat, once a day for one address | yes |
 | `staff_enquiry_new` | staff | staff | A new enquiry arrives | yes |
 | `staff_enquiry_waiting` | staff | staff | A lead has no owner after the setting's minutes | yes |
 | `staff_site_alert` | staff | staff | A site alert is raised | yes |
@@ -44,6 +53,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
+| `scope_change_expired` | client | transactional | The price of a change passes its last day without an answer | yes |
+| `scope_change_reminder` | client | transactional | Three days before the price of a change closes (setting), once | yes |
 | `project_price_changed` | client | transactional | The client accepts a change that lowers the price, or that uses up money on its way back | yes |
 | `milestone_done` | client | transactional | Delivery marks a milestone done | yes |
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |

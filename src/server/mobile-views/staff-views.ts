@@ -16,7 +16,7 @@ import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
-import { canClaim } from '../../features/portal/lead-claim.ts';
+import { canAnswer, canClaim, unfinished } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { WORLD } from '@almash/kit/live-map';
@@ -333,9 +333,20 @@ export function guide(guides: GuideRead[], portal?: string): ViewDoc {
 
 // ---- Leads ---------------------------------------------------------------------------------------------------------------------
 const leadTitle = (l: { project_name: string | null; source: string }) => l.project_name ?? (l.source === 'missed_call' ? 'Missed call' : l.source === 'unfinished_form' ? 'Unfinished form' : 'Lead');
-export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' { return q.tab === 'mine' || q.tab === 'all' ? q.tab : q.status ? 'all' : 'pool'; }
+export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' | 'quiet' { return q.tab === 'mine' || q.tab === 'all' || q.tab === 'quiet' ? q.tab : q.status ? 'all' : 'pool'; }
+export interface Quiet { days: number; rows: Array<{ id: string; name: string | null; project_name: string | null; email: string; last_contact_at: string; owner: string | null }> }
+const leadTabs = (role: string): Array<[string, string]> => [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads'], ...(role === 'admin' || role === 'sales' ? [['quiet', 'Gone quiet'] as [string, string]] : [])];
+/** Leads we wrote to who never answered: tick and send one short email. The switches arrive as one comma list, as on the website. */
+export function leadsQuiet(r: Quiet, role = 'admin'): ViewDoc {
+  return doc('Leads', '/staff/leads', [
+    { t: 'chips', items: leadTabs(role).map(([id, label]) => ({ label, to: `/staff/leads?tab=${id}`, on: id === 'quiet' })) },
+    r.rows.length ? form('quiet', r.rows.map((l): Field => ({ id: `lead:${l.id}`, kind: 'switch', label: [l.project_name, l.name, l.email, `last email ${when(l.last_contact_at)}`, l.owner].filter(Boolean).join(', '), value: true })), a('leads_follow_up', 'Send: are you still planning it?', {}, 'primary', 'Send one email to each lead that is ticked?'))
+      : { t: 'quiet', text: `No lead has been quiet for ${r.days} days or more.` }
+  ]);
+}
+export const quietIds = (b: Record<string, unknown>) => ({ ids: Object.keys(b).filter((k) => k.startsWith('lead:') && (b[k] === true || b[k] === 'true' || b[k] === 'on')).map((k) => k.slice(5)).join(',') });
 export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all', role = 'admin'): ViewDoc {
-  const TABS: Array<[string, string]> = [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads']];
+  const TABS = leadTabs(role);
   return doc('Leads', '/staff/leads', [
     { t: 'chips', items: TABS.map(([id, label]) => ({ label: `${label}${id === 'pool' ? ` (${r.pool})` : ''}`, to: `/staff/leads?tab=${id}`, on: tab === id })) },
     ...(r.rows.length ? r.rows.map((l) => card([{ t: 'h3', text: leadTitle(l) },
@@ -364,6 +375,9 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     l.email && (l.mine || role === 'admin') ? section(`Email ${l.email}`, [form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('lead_email', 'Send email', { id }, 'primary'))]) : null,
+    l.email && (l.mine || role === 'admin') && canAnswer(l) ? section('Answer the enquiry', [form('ask', [txt('body', 'Your question', { kind: 'long', required: true, hint: 'They answer it on their request page' })], a('enquiry_answer', 'Ask for more details', { id, do: 'ask' }, 'primary')),
+      form('decline', [txt('body', 'Why we decline', { kind: 'long', required: true, hint: 'They read this' })], a('enquiry_answer', 'Decline by email', { id, do: 'decline' }, 'quiet', 'Send this and close the lead?'))]) : null,
+    l.email && (l.mine || role === 'admin') && unfinished(l) ? section('Help them finish', [btn(a('lead_finish_link', 'Send the link to finish', { id }, 'primary'))]) : null,
     !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
     l.phone && l.phone_people ? section('Who sees the phone', [{ t: 'quiet', text: "Sales see a lead's contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else." },
       ...unlocks.flatMap((u): Block[] => [{ t: 'quiet', text: `Shown to ${u.name} since ${when(u.since)}${u.by ? ` by ${u.by}` : ''}${u.reason ? `: ${u.reason}` : ''}` }, btn(a('lead_phone_hide', 'Hide it again', { id, to: u.staff_id }))]),
@@ -561,8 +575,8 @@ export function project(p: Project, role: string, one?: string | null): ViewDoc 
       ...(p.refunds.length ? [list(p.refunds.map((x) => ({ id: x.id, title: `${m(x.amount_cents)} to ${x.to_address}`, detail: [x.reason, x.asked_by, when(x.created_at), x.decided_by].filter(Boolean).join(', '), trailing: x.status === 'done' ? 'sent' : x.status === 'approved' ? 'approved, to send' : x.status })), '')] : [])]),
     section('Changes to the scope', [
       ...(p.changes.length ? p.changes.map((s): Block => card([{ t: 'p', text: s.body }, { t: 'quiet', text: `${s.asked_by === 'client' ? 'Asked by the client' : 'Proposed by us'}, ${when(s.created_at)}: ${s.status}${s.amount_cents !== null ? `, ${changePrice(s.amount_cents, p.currency)}` : ''}` },
-        ['asked', 'quoted'].includes(s.status) && !closed && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
-          a('change_quote', s.status === 'quoted' ? 'Price again' : 'Send the price', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
+        ['asked', 'quoted', 'expired'].includes(s.status) && !closed && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
+          a('change_quote', s.status === 'asked' ? 'Send the price' : 'Price again', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax (a minus lowers the price)'), TELL], a('change_quote', 'Send to the client', { project_id: id })) : null]),
     section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
       ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),

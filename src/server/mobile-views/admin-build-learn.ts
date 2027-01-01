@@ -34,10 +34,10 @@ export function investorsDoc(d: InvestorAdmin): ViewDoc {
 // ---------------------------------------------------------------- academy setup
 const scenesText = (scenes: Array<{ caption: string; points?: string[]; say?: string }>): string => scenes.map((s) => [s.caption, ...(s.points ?? []).map((p) => `- ${p}`), ...(s.say ? [`Say: ${s.say}`] : [])].join('\n')).join('\n\n');
 export function academyDoc(d: AcademyAdminData): ViewDoc {
-  const blocks: Block[] = [{ t: 'quiet', text: 'The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here.' },
+  const blocks: Block[] = [{ t: 'quiet', text: 'The lessons and quizzes come with each release. An edit here is kept when new content arrives; the section then shows Edited here.' },
     { t: 'h2', text: 'Pass mark and gate' }, form('settings', [num('pass_pct', 'Pass mark (%)', Math.round(d.settings.pass_bps / 100), { required: true }), flag('gate', 'Gate: staff open only the academy and the guide until they pass their path', d.settings.gate)], act('academy_save', 'Save settings', { params: { op: 'settings' } })),
     list(d.progress.map((p) => ({ id: p.staff_id, title: p.name, detail: p.role, trailing: `${p.passed} of ${p.total} passed, ${p.attempts} tries${p.last_at ? `, ${isoDay(p.last_at)}` : ''}` })), 'No staff yet.', 'Progress'),
-    list(d.paths.map((p) => ({ id: p.code, title: p.title, detail: `for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })), 'No path yet. Paths come from docs/academy/paths.json.', 'Paths')];
+    list(d.paths.map((p) => ({ id: p.code, title: p.title, detail: `for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })), 'No path yet. Paths come with each release.', 'Paths')];
   for (const s of d.sections) {
     const inner: Block[] = [{ t: 'h2', text: s.title }, ...(s.edited ? [{ t: 'badges', items: [{ text: 'Edited here', tone: 'accent' }] } as Block] : []),
       form(`sec-${s.slug}`, [txt('title', 'Title', s.title, { required: true }), txt('blurb', 'Blurb', s.blurb)], act('academy_save', 'Save section', { params: { op: 'section', slug: s.slug } }))];

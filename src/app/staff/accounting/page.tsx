@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Card, Do, Empty, INPUT, BTN, BTN_QUIET, Notice, Table } from "@/features/portal/ui"
+import { isoDay } from "@almash/kit/time"
 import { VIEWS, isDay, isView, ledgerTables } from "@almash/kit/ledger"
 import { door, requireStaff } from "@/server/staff-session"
 import { DbError } from "@/lib/db/repo"
@@ -56,7 +57,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <Card title="Close a month">
         <p className="text-sm font-mono text-white/60">A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Finance closes a month once the wallet and bank records match; only an Admin reopens one.</p>
         <Do name="ledger_period" back={`${P}?view=journal`} className="flex flex-wrap gap-2"><input className={`${INPUT} w-44`} type="date" name="p.month" required aria-label="Any day in the month" /><button data-bm="primary" className={BTN}>Close the month</button></Do>
-        {periods.length ? <Table list={{ tools: false }} head={["Month", "Closed", "By"]} rows={periods.map((p) => [String(p.month).slice(0, 7), String(p.closed_at).slice(0, 10), p.by ?? ""])} /> : <Empty>No month is closed yet.</Empty>}
+        {periods.length ? <Table list={{ tools: false }} head={["Month", "Closed", "By"]} rows={periods.map((p) => [String(p.month).slice(0, 7), isoDay(p.closed_at), p.by ?? ""])} /> : <Empty>No month is closed yet.</Empty>}
         {periods.length ? <Do name="ledger_period" back={`${P}?view=journal`} params={{ action: "reopen" }} className="flex flex-wrap gap-2"><select className={`${INPUT} w-44`} name="p.month" aria-label="Month to reopen">{periods.map((p) => <option key={p.month} value={p.month} className="bg-gray-900">{String(p.month).slice(0, 7)}</option>)}</select><button data-bm="ghost" className={BTN_QUIET}>Reopen (Admin)</button></Do> : null}
       </Card>
     </> : null}

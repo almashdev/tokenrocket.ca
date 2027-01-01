@@ -299,6 +299,7 @@
         }
       ],
       "expo-quick-actions",
+      "@maplibre/maplibre-react-native",
       [
         "expo-notifications",
         {

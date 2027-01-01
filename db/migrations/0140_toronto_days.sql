@@ -1,4 +1,4 @@
--- 0140 Every day and week in the database is a Toronto day and a Toronto week (REQ-046).
+-- 0140 Every day and week in the database is a Toronto day and a Toronto week (REQ-047).
 -- 0086 did this for the money desk, projects and the live page. The rest still took the day from current_date, which is tomorrow from
 -- 7 or 8 in the evening: the days to launch, the day of a To do from a bug report, the "send it once a day" keys, the dates of search facts.
 -- One loop over every function, so none is forgotten; db/tests/61_toronto_days.sql refuses a new one.

@@ -1,4 +1,5 @@
 import type { EntityFacts } from "@almash/kit/seo"
+import { isoDay } from "@almash/kit/time"
 import { FIXED_PAGES, teamPages, workPages } from "./pages"
 import { TOOLS } from "@/features/tools/plan"
 import { PLAYBOOKS, playbookPath } from "@/features/playbooks"
@@ -8,7 +9,7 @@ import { options, setting, type SiteData } from "./site-types"
 export function facts(s: SiteData): EntityFacts {
   return {
     name: "TokenRocket", url: SITE.origin, summary: `${ORG_DESCRIPTION} ${setting(s, "compliance.footer_note")}`, email: setting(s, "contact.desk_email") || null,
-    serviceArea: "Worldwide, except regions on the sanctions lists we follow", updated: s.content_at?.slice(0, 10) ?? null,
+    serviceArea: "Worldwide, except regions on the sanctions lists we follow", updated: s.content_at ? isoDay(s.content_at) : null,
     sections: [
       { title: "Services", links: s.services.map((v) => ({ name: v.title, path: `/services/${v.slug}`, note: v.summary })) },
       { title: "Free tools", links: TOOLS.map((t) => ({ name: t.name, path: `/tools/${t.slug}`, note: t.blurb })) },

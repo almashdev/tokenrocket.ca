@@ -28,7 +28,9 @@ Scale | We keep what works going after launch.
 
 1. A person from our team replies by the channel you chose.
 2. Your request page shows what you sent. Open it from the link in your email.
-3. Need to change something? Reply to your confirmation email.
+3. Do we have a question? It is in an email and on your request page. Write your answer there and press **Send my answer**.
+4. Saved the form to finish it later? You get one reminder with your link after a day.
+5. Need to change something? Reply to your confirmation email.
 
 > Important: we never promise token prices, exchange listings or returns. We are not financial advisers.
 
@@ -68,7 +70,7 @@ Scale | We keep what works going after launch.
 3. **Still to pay** lists every open amount with its due day and its own pay button, and the total when there are two or more. **Waiting for you** lists what needs your answer: a proposal, a deliverable, a price. Below it, each project shows its progress and its latest results.
 4. On a project, approve a deliverable with **Approve**, or write what to change and press **Ask for changes**.
 5. On a project, **The money** shows the price now, what is paid, what goes back to you and what is still to come. Each invoice has its PDF.
-6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline**. A higher price adds an invoice. A lower price comes off what is still open; what you already paid above it goes back to you once a person approves it.
+6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline** before the day shown. We remind you once; after that day the price closes and your project goes on as it was. A higher price adds an invoice. A lower price comes off what is still open; what you already paid above it goes back to you once a person approves it.
 7. Write to the team under Messages and press **Send message**.
 8. **Download my statement of account (PDF)** lists every invoice and payment.
 

@@ -18,6 +18,7 @@ export interface RpcFunctions {
   case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
   case_public: ['p_slug'];
   case_view: ['p_token_sha256'];
+  change_answers: ['p_at'];
   chat_ai_reply: ['p_token', 'p'];
   chat_contact: ['p_token', 'p'];
   chat_handoff: ['p_token', 'p_reason', 'p_message'];
@@ -74,6 +75,7 @@ export interface RpcFunctions {
   email_job_skip: ['p_job'];
   email_jobs_pending: ['p_limit'];
   email_suppress: ['p_address', 'p_reason'];
+  enquiry_remind: ['p_at'];
   game_claim: ['p', 'p_rate_key'];
   game_start: ['p', 'p_rate_key'];
   glance_card_put: ['p'];
@@ -123,6 +125,7 @@ export interface RpcFunctions {
   job_chat_auto_close: ['p_now'];
   job_heal: ['p_now'];
   job_report: ['p_name', 'p_ok', 'p_error'];
+  lead_alerts: ['p_at'];
   lead_follow: ['p_now'];
   lead_forget: ['p'];
   lead_form_done: ['p'];
@@ -161,10 +164,12 @@ export interface RpcFunctions {
   local_admin_step: ['p_step'];
   message_is_closing: ['p_body'];
   my_request: ['p_token'];
+  my_request_answer: ['p_token', 'p_body', 'p_rate_key'];
   note_get: ['p_slug'];
   note_list: [];
   note_save: ['p'];
   notify_digest_sweep: [];
+  offers_run: ['p_at'];
   outbox_due: ['p_limit'];
   outbox_result: ['p'];
   page_domain_result: ['p'];

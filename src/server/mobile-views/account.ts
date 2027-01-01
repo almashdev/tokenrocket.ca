@@ -110,7 +110,10 @@ const caseAnswer = (what: string, message: string) => async (c: Ctx): Promise<Ac
 view({ route: '/approve/:token', auth: 'public',
   get: async (c) => { const t = c.params.token ?? ''; return B.caseDoc(isLinkToken(t) ? await rpc<B.CaseView | null>('case_view', { p_token_sha256: await linkTokenHash(t) }) : null, t); },
   acts: { approve: caseAnswer('approve', 'Thank you. The text is approved.'), decline: caseAnswer('decline', 'Thank you. Nothing is published.'), withdraw: caseAnswer('withdraw', 'Withdrawn. It is off the site.') } });
-view({ route: '/my-request/:token', auth: 'public', get: async (c) => {
+view({ route: '/my-request/:token', auth: 'public', acts: { answer: async (c) => {
+  await rpc('my_request_answer', { p_token: c.params.token ?? '', p_body: str(c.body.body, 1901), p_rate_key: c.ip });
+  return { message: 'Thank you. We have your answer.' };
+} }, get: async (c) => {
   const t = c.params.token ?? '';
   const [r, s] = await Promise.all([/^[0-9a-f]{64}$/.test(t) ? rpc<B.Req | null>('my_request', { p_token: t }) : null, site()]);
   return B.myRequestDoc(r, (key, id) => options(s, key).find((o) => o.id === id)?.label ?? id);

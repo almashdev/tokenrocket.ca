@@ -23,6 +23,8 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   refund_issued: (v) => `A refund was sent for ${String(v.invoice ?? "")}${v.tx_hash ? `, transaction ${String(v.tx_hash).slice(0, 12)}...` : ""}.`,
   balance_overdue: (v) => `Invoice ${String(v.invoice ?? "")} is past its due date.`,
   scope_change_quoted: () => "A change is priced and waits for your answer.",
+  scope_change_reminder: () => "The price of a change closes soon. Answer it on your project.",
+  scope_change_expired: () => "The price of a change closed with no answer. Your project goes on as it was.",
   project_price_changed: (v) => `${Number(v.change_cents) < 0 ? "The price went down" : "The price changed"}: it is now ${money(v.price_cents, v.currency)}.${Number(v.back_cents) > 0 ? ` ${money(v.back_cents, v.currency)} goes back to you.` : ""}`,
   milestone_done: (v) => `Done: ${String(v.milestone ?? "a milestone")}.`,
   deliverable_ready: (v) => `Ready for your approval: ${String(v.milestone ?? "a deliverable")}.`,

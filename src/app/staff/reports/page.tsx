@@ -1,3 +1,4 @@
+import { sourceName } from "@/lib/source-words";
 import { Card, Empty, Notice, Table } from "@/features/portal/ui"
 import type { Q } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
@@ -19,7 +20,7 @@ export default async function Reports({ searchParams }: { searchParams: Q }) {
     <Card title="Funnel by week">
       <Table list={{ tools: false }} head={["Week of", "New leads", "Won", "Proposals sent", "Proposals accepted", "Median first reply"]} rows={r.weeks.map((w) => [longDate(w.week), w.leads, w.won, w.proposals_sent, w.proposals_accepted, w.median_reply_min === null ? "no replies" : waitWords(w.median_reply_min)])} />
     </Card>
-    <Card title="Where leads came from (90 days)">{r.sources.length ? <Table list={{ tools: false }} head={["Source", "Leads", "Won"]} rows={r.sources.map((s) => [s.source, s.leads, s.won])} /> : <Empty>No leads in the last 90 days.</Empty>}</Card>
+    <Card title="Where leads came from (90 days)">{r.sources.length ? <Table list={{ tools: false }} head={["Source", "Leads", "Won"]} rows={r.sources.map((s) => [sourceName(s.source), s.leads, s.won])} /> : <Empty>No leads in the last 90 days.</Empty>}</Card>
     {r.money.length > 0 && <Card title="Money received by month (after refunds)"><Table list={{ tools: false }} head={["Month", "Currency", "Received"]} rows={r.money.map((m) => [dateWords(m.month), m.currency.toUpperCase(), money(m.cents, m.currency)])} /></Card>}
   </>)
 }

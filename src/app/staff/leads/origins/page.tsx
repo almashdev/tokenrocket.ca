@@ -1,3 +1,4 @@
+import { sourceName } from "@/lib/source-words";
 import { BTN_QUIET, Card, Do, Empty, INPUT, Notice, Table } from "@/features/portal/ui"
 import { door } from "@/server/staff-session"
 
@@ -13,7 +14,7 @@ export default async function LeadOrigins({ searchParams }: { searchParams: Prom
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Lead origins</h1>
     <Notice q={q} />
-    <Card title="Where leads came from (90 days)">{o.rows.length ? <Table head={["Source", "Page", "Leads", "Won"]} rows={o.rows.map((r) => [r.source, r.path || "(none)", String(r.leads), String(r.won)])} /> : <Empty>No leads yet.</Empty>}</Card>
+    <Card title="Where leads came from (90 days)">{o.rows.length ? <Table head={["Source", "Page", "Leads", "Won"]} rows={o.rows.map((r) => [sourceName(r.source), r.path || "No page known", String(r.leads), String(r.won)])} /> : <Empty>No leads yet.</Empty>}</Card>
     <Card title="Possible duplicates">{d.rows.length ? d.rows.map((g) => (
       <Do key={g.key} name="lead_merge" back="/staff/leads/origins" className="flex flex-wrap items-end gap-2 py-2">
         <span className="font-mono text-sm text-white/80 w-full">{g.key}</span>

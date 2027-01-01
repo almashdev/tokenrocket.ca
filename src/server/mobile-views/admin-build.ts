@@ -84,7 +84,7 @@ export function emailsDoc(r: { rows: Outbox[]; suppressed: number }, q: string |
   const rows = r.rows.filter((o) => has(q, o.code, o.subject, o.to, o.status));
   return { title: 'Emails', search: true, live: 60, path: '/admin/emails', blocks: [
     { t: 'h2', text: 'Outbox' }, { t: 'quiet', text: `${r.suppressed} suppressed addresses (bounces, complaints, unsubscribes).` },
-    list(rows.map((o) => ({ id: o.id, title: `${o.code ?? ''}${o.code ? ': ' : ''}${o.subject}`, detail: [`To ${o.to}`, o.provider ? `sender ${o.provider}` : '', `${o.attempts} ${o.attempts === 1 ? 'try' : 'tries'}`, o.last_error ?? ''].filter(Boolean).join(', '), trailing: when(o.created_at), badge: { text: o.status, tone: o.status === 'sent' ? 'ok' : o.status === 'failed' ? 'bad' : 'accent' } })), q ? 'No email matches that search.' : 'No email has been queued yet.')] };
+    list(rows.map((o) => ({ id: o.id, title: o.subject, detail: [(o.code ?? '').replace(/_/g, ' '), `To ${o.to}`, o.provider === 'ses' ? 'by Amazon SES' : o.provider ? `by ${o.provider}` : '', `${o.attempts} ${o.attempts === 1 ? 'try' : 'tries'}`, o.last_error ?? ''].filter(Boolean).join(', '), trailing: when(o.created_at), badge: { text: o.status, tone: o.status === 'sent' ? 'ok' : o.status === 'failed' ? 'bad' : 'accent' } })), q ? 'No email matches that search.' : 'No email has been queued yet.')] };
 }
 
 // ---------------------------------------------------------------- stats

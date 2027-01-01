@@ -15,6 +15,8 @@ select test.ok('sign out everywhere ends every device at once', app.client_sessi
 select app.client_session_start(test.id('sec-client')) as sid2 \gset
 update app.client set closed_at = now() where id = test.id('sec-client');
 select test.eq('closing the account ends its sessions at once', app.client_session_client(:'sid2'), null::uuid);
+select test.eq('four sign-ins on one day, one email about it (0151)', (select count(*) from app.notice where client_id = test.id('sec-client') and code = 'account_security_notice' and vars ->> 'event' = 'sign_in'), 1::bigint);
+select test.eq('no phone title is the name of a code (0151)', (select string_agg(code, ',') from app.notice_topic where label = initcap(replace(code, '_', ' '))), null);
 select test.eq('a closed account gets no new session', app.client_session_start(test.id('sec-client')), null::uuid);
 select test.eq('a made-up session names nobody', app.client_session_client(gen_random_uuid()), null::uuid);
 

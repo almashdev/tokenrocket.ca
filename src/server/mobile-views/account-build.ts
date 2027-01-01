@@ -1,6 +1,7 @@
 // The client portal, the investor portal and the emailed-link pages as view documents (REQ-094). Pure: each function takes
 // the data the website page reads (the same database call) and returns a ViewDoc with the page's own words, in its order.
 // No server imports, so node tests run it (account-build.test.ts).
+import { stop } from '@almash/kit/time';
 import type { Act, Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import { longDate, money } from '../../lib/money.ts';
 import { COUNTRY_CHOICES } from '../../lib/countries.ts';
@@ -188,7 +189,7 @@ export function profileDoc(c: Me, d: DeleteState): ViewDoc {
     { t: 'p', text: 'We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.' }];
   if (d.blocker) del.push(note(d.blocker, 'warn'));
   else {
-    if (d.sent_at) del.push(note(`We emailed a link to ${d.email} at ${time(d.sent_at)}. Open it to delete the account. It works once, for ${d.minutes} minutes.`, 'ok'));
+    if (d.sent_at) del.push(note(`We emailed a link to ${d.email} at ${stop(time(d.sent_at))} Open it to delete the account. It works once, for ${d.minutes} minutes.`, 'ok'));
     del.push({ t: 'form', id: 'delete', fields: [{ id: 'typed', kind: 'text', label: 'Type DELETE to confirm', required: true, hint: 'DELETE' }],
       submit: act('delete_begin', d.sent_at ? 'Email me a new link' : 'Email me the link to delete', { kind: 'danger' }) });
   }
@@ -259,7 +260,7 @@ export function payDoc(v: PayView, token: string, qr: string[] | null, test: boo
     const seen = q.transfers.filter((t) => t.status === 'seen').map((t) => t.confirmations);
     const inner: Block[] = [{ t: 'h2', text: q.status === 'seen' ? 'Your transfer is on its way' : `Send ${q.amount} ${q.symbol} on ${chainName(q.chain)}` },
       q.status === 'seen' ? note(`We see your transfer. Do not send it again. It is confirming on the network: ${Math.min(...seen, q.confirmations)} of ${q.confirmations} confirmations. This page updates by itself.`, 'ok')
-        : { t: 'p', text: `Send exactly this amount${q.derived ? '' : ': its last digits tell us the payment is yours'}. The amount is held until ${time(q.expires_at)}.` },
+        : { t: 'p', text: `Send exactly this amount${q.derived ? '' : ': its last digits tell us the payment is yours'}. The amount is held until ${stop(time(q.expires_at))}` },
       ...(q.status === 'seen' ? [] : [note(networkWarning(q), 'warn'),
       ...(qr ? [{ t: 'qr', rows: qr, alt: `QR code for ${chainName(q.chain)}${q.chain === 'tron' ? ': the address' : ': the address and the exact amount'}` } as Block] : []),
       ...(uri ? [{ t: 'button', label: 'Open in my wallet', to: uri, kind: 'primary' } as Block] : []),

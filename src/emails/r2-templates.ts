@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { chainName } from '../lib/crypto/chains.ts';
 import { changePrice } from '../features/proposal/words.ts';
 import { longDate, money } from '../lib/money.ts';
@@ -97,7 +98,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Paid', money(d.amount_cents, d.currency)], ...paidLines(d)], cta: ['Open my project', projectUrl(d, c)],
     after: ['A PDF of the invoice is in your account any time you need it.'] }),
   crypto_awaiting: (d, c) => mail(d, c, { subject: `How to pay ${s(d.invoice)}: ${s(d.amount)} ${s(d.coin)}`, title: 'Your payment details', preview: `Send ${s(d.amount)} ${s(d.coin)} on ${chainName(d.chain)}.`,
-    lines: [`To pay invoice ${s(d.invoice)} for ${name(d)}, send exactly the amount below to the address below, on the network shown.`, `The amount is held until ${timeOf(d.expires_at)}. After that, open the invoice again for a fresh amount.`],
+    lines: [`To pay invoice ${s(d.invoice)} for ${name(d)}, send exactly the amount below to the address below, on the network shown.`, `The amount is held until ${stop(timeOf(d.expires_at))} After that, open the invoice again for a fresh amount.`],
     facts: [['Amount', `${s(d.amount)} ${s(d.coin)}`], ['Network', chainName(d.chain)], ['Address', s(d.address)], ['Invoice', s(d.invoice)], ['Invoice amount', money(d.amount_cents, d.currency)]],
     cta: ['Open the payment page', projectUrl(d, c)], after: ['Only send this coin on this network: a transfer on another network can be lost. Check the address in the payment page before you send.', 'We email you as soon as we see the transfer, and again when it is confirmed.'] }),
   crypto_seen: (d, c) => mail(d, c, { subject: `We see your transfer for ${s(d.invoice)}`, title: 'Transfer on its way', preview: 'It is confirming on the network.',
@@ -167,7 +168,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     after: [`The link works once, for ${s(d.minutes) || '20'} minutes. If you did not ask for it, ignore this email: nobody can sign in without it.`] }),
   account_security_notice: (d, c) => {
     const what = s(d.event) === 'second_contact' ? 'The second contact on your account was changed.' : s(d.event) === 'delete_asked' ? 'Someone asked to delete your account.' : 'Someone signed in to your account.';
-    return mail(d, c, { subject: 'Security notice for your TokenRocket account', title: 'A change on your account', preview: what, lines: [what, `It happened on ${timeOf(d.at)}.`,
+    return mail(d, c, { subject: 'Security notice for your TokenRocket account', title: 'A change on your account', preview: what, lines: [what, `It happened on ${stop(timeOf(d.at))}`,
       'If this was you, nothing more to do. If it was not, reply to this email at once and we lock the account.'], cta: ['Open my account', `${c.appUrl}/account`] });
   },
   client_delete_confirm: (d, c) => mail(d, c, { subject: 'Confirm: delete your TokenRocket account', title: 'Delete your account', preview: `The link works once, for ${s(d.minutes) || '20'} minutes.`,

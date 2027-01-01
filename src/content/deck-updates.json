@@ -1,5 +1,18 @@
 [
   {
+    "id": "r2-23",
+    "title": "Release 2.23: two questions get two answers, and nobody is written to at night",
+    "date": "2027-01-01",
+    "summary": "The live chat answers every question of a message, and our assistants and our team no longer write over each other.",
+    "points": [
+      "A chat message with two questions gets two answers, and what is still open goes to a person.",
+      "An email that waits for a colleague is on that colleague's own list at once.",
+      "An assistant stays silent while a colleague is already writing to the same person.",
+      "No follow-up leaves at night.",
+      "In the phone app, letters typed fast stay in order, and a phone number field opens the number keys."
+    ]
+  },
+  {
     "id": "r2-22",
     "title": "Release 2.22: every email gets an answer, and every enquiry is followed up",
     "date": "2027-01-01",

@@ -10,11 +10,11 @@ export const subjectOf = (key: string): CheckSubject => (key.startsWith("project
 
 export function AnswerForms({ issue, subjectId, back }: { issue: DataIssue; subjectId: string; back: string }) {
   return (<>
-    <Do name="data_check_answer" back={back} params={{ key: issue.key, subject_id: subjectId, answer: "later" }}><button className={BTN_QUIET}>Remind me later</button></Do>
     <Do name="data_check_answer" back={back} params={{ key: issue.key, subject_id: subjectId, answer: "correct" }} className="flex flex-wrap items-end gap-2">
       <label className="text-sm font-semibold">Why it is correct<input name="p.reason" required minLength={5} maxLength={300} className={`${INPUT} mt-1 block`} /></label>
       <button className={BTN_QUIET}>It is correct</button>
     </Do>
+    <Do name="data_check_answer" back={back} params={{ key: issue.key, subject_id: subjectId, answer: "later" }}><button className={BTN_QUIET}>Remind me later</button></Do>
   </>)
 }
 

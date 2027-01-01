@@ -67,6 +67,7 @@ select app._agent_handbacks_tick(now() + interval '2 seconds');
 select test.eq('until a person answers it', pg_temp.all_todos(), '000');
 -- a promise is refused, an answer goes out
 update app.chat_message set at = now() - interval '40 minutes' where conversation_id = test.id('aa:chat');
+update app.chat_message set at = now() - interval '45 minutes' where conversation_id = test.id('aa:chat') and sender = 'staff'; -- before the new question, so the clock cannot overtake it
 insert into app.chat_message (conversation_id, sender, body, at) values (test.id('aa:chat'), 'visitor', 'And a launch plan?', now() - interval '10 minutes');
 update app.chat_conversation set assigned_to = null, status = 'waiting' where id = test.id('aa:chat');
 delete from app.reply_event where ref = test.id('aa:chat')::text;

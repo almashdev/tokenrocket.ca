@@ -69,7 +69,7 @@ update app.setting set value = '1' where key = 'pages.items';
 select test.throws('the free page has a limit', format($$select pg_temp.door(%L, 'staff_do', 'page_save', pg_temp.pg())$$, :'sal'), '%Choose at most 1 %');
 select test.ok('and shows the first ones, with the TokenRocket line', (select jsonb_array_length(x -> 'items') = 1 and (x ->> 'badge')::boolean from app.page_public('{"handle":"sam-example"}') x));
 select test.throws('no own domain without the grant', format($$select pg_temp.door(%L, 'staff_do', 'page_domain', '{"domain":"www.sam.example"}')$$, :'sal'), '%Ask an Admin%');
-select pg_temp.door(:'adm', 'admin_do', 'plan_grant', jsonb_build_object('subject', :'sal', 'until', (current_date + 30)::text));
+select pg_temp.door(:'adm', 'admin_do', 'plan_grant', jsonb_build_object('subject', :'sal', 'until', ((now() at time zone 'America/Toronto')::date + 30)::text));
 select test.ok('granted: every service, no TokenRocket line', (select jsonb_array_length(x -> 'items') = 2 and not (x ->> 'badge')::boolean from app.page_public('{"handle":"sam-example"}') x));
 select test.ok('still no own domain while the server is not ready', not (pg_temp.door(:'sal', 'staff_read', 'my_page') ->> 'own_domain')::boolean);
 update app.setting set value = '"pages.example.test"' where key = 'pages.domain_target';

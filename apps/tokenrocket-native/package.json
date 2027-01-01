@@ -22,6 +22,7 @@
   "dependencies": {
     "@almash/kit": "github:almashdev/almash#kit-v0.116.2",
     "@expo/ui": "~58.1.2",
+    "@maplibre/maplibre-react-native": "^11.5.3",
     "@react-native-firebase/app": "^27.1.1",
     "@react-native-firebase/messaging": "^27.1.1",
     "@react-navigation/bottom-tabs": "7.4.7",

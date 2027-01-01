@@ -204,7 +204,7 @@ select test.ok('Finance reads unmatched transfers, watched quotes and wallets', 
 select test.lives('the project page reads quotes and payments', format($$select app.door(%L, 'aal2', 'staff_read', 'project', '{"id":"%s"}')$$, :'fin', :'proj'));
 update app.crypto_quote set watch_until = now() - interval '1 minute', expires_at = now() - interval '2 minutes' where asset_code = 'btc-bitcoin';
 select test.ok('the watcher list holds only what is still watched', not exists (select 1 from jsonb_array_elements(app.crypto_watch_list()) x where x ->> 'asset_code' = 'btc-bitcoin'));
-select test.ok('the money summary reads coins', (app.int_money(current_date - 1, current_date + 1) -> 'by_method') ? 'usdc-base');
+select test.ok('the money summary reads coins', (app.int_money((now() at time zone 'America/Toronto')::date - 1, (now() at time zone 'America/Toronto')::date + 1) -> 'by_method') ? 'usdc-base');
 select test.ok('data health runs clean on this data', jsonb_array_length(app.data_health(true)) = 0);
 select app.door(:'adm', 'aal2', 'admin_do', 'asset_save', '{"code":"eth-base","enabled":false,"confirmations":"40"}');
 select test.ok('an Admin switches a coin off and sets its confirmations', not exists (select 1 from jsonb_array_elements(app.crypto_offered()) x where x ->> 'code' = 'eth-base')

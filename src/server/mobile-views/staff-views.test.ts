@@ -58,6 +58,9 @@ test('accounting', () => {
   const dl = flat(d.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
   assert.deepEqual(dl.map((b) => [b.label, b.act?.params?.format, b.act?.params?.kind, b.act?.params?.from]), [['Download CSV', 'csv', 'ledger', '2026-11-01'], ['Download PDF', 'pdf', 'ledger', '2026-11-01']]);
   assert.ok(!acts(V.accounting({ d: null, error: 'No', view: 'tb', views: {}, tables: [] })).includes('file'));
+  // closed at 9 p.m. in Toronto: the day there, not the next one
+  const shut = V.accounting({ d: { view: 'journal', from: '2026-11-01', to: '2026-11-30', currency: 'CAD', accounts: [], periods: [{ month: '2026-11-01', closed_at: '2026-12-02T02:00:00+00:00', by: 'Ana' }], problems: 0 }, error: '', view: 'journal', views: { journal: 'Manual entries' }, tables: [] });
+  assert.match(JSON.stringify(shut), /Closed 2026-12-01, Ana/);
 });
 test('alerts', () => {
   const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);

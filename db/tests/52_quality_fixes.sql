@@ -150,7 +150,7 @@ select pg_temp.save('usdc-base', 'qf-4', (:'u2'::numeric / 2)::bigint::text, 40)
 select app.door(:'adm', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'proj', 'status', 'cancelled', 'reason', 'Stopped'));
 select test.ok('Finance is asked to settle what was paid', exists (select 1 from app.todo where subject = 'project_cancelled_money:' || :'proj' and done_at is null));
 select test.throws('a cancelled project takes no new payment, also with an old link', format($$select app.crypto_quote_prepare(%L, 'usdc-base')$$, repeat('7', 63) || 'b'), '%was cancelled%');
-update app.invoice set due_on = current_date - 9 where id = :'i2';
+update app.invoice set due_on = (now() at time zone 'America/Toronto')::date - 9 where id = :'i2';
 select app.r2_jobs();
 select test.eq('and sends no reminder', (select chase_count from app.invoice where id = :'i2'), 0);
 select test.throws('its proposal cannot be signed any more', format($$select app.proposal_accept(%L, '{"terms":true}')$$, repeat('8', 63) || '1'), '%was cancelled%');

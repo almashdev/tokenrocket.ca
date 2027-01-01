@@ -1,5 +1,15 @@
 [
   {
+    "id": "r2-20",
+    "title": "Release 2.20: the street map in the app, and evenings count as today",
+    "date": "2027-01-01",
+    "summary": "The phone app shows visitors on a real street map, and every daily and weekly figure follows Toronto time.",
+    "points": [
+      "The Visitors page in the phone app has the same street map as the website.",
+      "Weekly figures, due days and launch days change at midnight in Toronto. Before, they changed at 7 or 8 in the evening."
+    ]
+  },
+  {
     "id": "r2-19",
     "title": "Release 2.19: holiday greetings are on",
     "date": "2026-12-26",

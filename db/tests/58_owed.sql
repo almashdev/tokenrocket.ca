@@ -90,7 +90,7 @@ select id as d1 from app.invoice where project_id = :'j1' \gset
 select test.ok('an accepted proposal that is not signed: its deposit is not owed yet, the page asks for the signature', app.client_owed(:'c1') = '[]' and app.client_home(:'c1') -> 'projects' @> '[{"waiting":[{"kind":"sign"}]}]');
 update app.project set signed_at = now(), status = 'signed' where id = :'j1';
 select app.invoice_add(:'j1', 'other', 'Extra work', 20000) as o1 \gset
-update app.invoice set due_on = current_date - 5 where id = :'o1';
+update app.invoice set due_on = (now() at time zone 'America/Toronto')::date - 5 where id = :'o1';
 select test.eq('every open amount, the oldest due day first', pg_temp.owed(:'c1'), 'TR-9601-2=20000 TR-9601-1=50000');
 select test.ok('the late one says so, the others do not', (select string_agg(x ->> 'overdue', ',' order by x ->> 'number') from jsonb_array_elements(app.client_owed(:'c1')) x) = 'false,true');
 select test.ok('the home page and the project page read the same list', app.client_home(:'c1') -> 'owed' = app.client_owed(:'c1') and app.client_project(:'c1', :'j1') -> 'owed' = app.client_owed(:'c1', :'j1'));
@@ -209,12 +209,12 @@ select app.door(:'fin', 'aal2', 'staff_do', 'invoice_other', jsonb_build_object(
 select test.ok('a quiet invoice is not emailed', not exists (select 1 from app.email_job where code = 'invoice_ready' and data ->> 'label' = 'Quiet invoice'));
 select app.door(:'fin', 'aal2', 'staff_read', 'project', jsonb_build_object('id', :'j3')) -> 'notices' as n3 \gset
 select test.eq('only the last quiet price and the quiet invoice can be emailed', (select string_agg(x ->> 'code', ',' order by x ->> 'code') from jsonb_array_elements(:'n3'::jsonb) x where (x ->> 'can_email')::boolean), 'invoice_ready,scope_change_quoted');
-update app.invoice set due_on = current_date - 3 where label = 'Quiet invoice';
+update app.invoice set due_on = (now() at time zone 'America/Toronto')::date - 3 where label = 'Quiet invoice';
 select app.r2_jobs();
 select test.ok('a client who was not told gets no overdue email: Finance has the To do', not exists (select 1 from app.email_job where code = 'balance_overdue' and data ->> 'label' = 'Quiet invoice')
   and exists (select 1 from app.todo where subject = 'invoice_overdue:' || (select id from app.invoice where label = 'Quiet invoice') and done_at is null));
 select app.door(:'fin', 'aal2', 'staff_do', 'notice_email', jsonb_build_object('id', (select x ->> 'id' from jsonb_array_elements(:'n3'::jsonb) x where x ->> 'code' = 'invoice_ready' and (x ->> 'can_email')::boolean)));
-select test.ok('emailed later, and its due day did not pass before the client knew', exists (select 1 from app.email_job where code = 'invoice_ready' and data ->> 'label' = 'Quiet invoice') and (select due_on > current_date from app.invoice where label = 'Quiet invoice'));
+select test.ok('emailed later, and its due day did not pass before the client knew', exists (select 1 from app.email_job where code = 'invoice_ready' and data ->> 'label' = 'Quiet invoice') and (select due_on > (now() at time zone 'America/Toronto')::date from app.invoice where label = 'Quiet invoice'));
 select test.throws('Finance does not send the price of a change', format($$select app.door(%L, 'aal2', 'staff_do', 'notice_email', '{"id":"%s"}')$$, :'fin', (select x ->> 'id' from jsonb_array_elements(:'n3'::jsonb) x where x ->> 'code' = 'scope_change_quoted' and (x ->> 'can_email')::boolean)), '%price a change%');
 
 -- a deposit that Finance waived: staff can go on
@@ -298,7 +298,7 @@ select pg_temp.proj(:'sal', 'TR-9621', 'ow21', '1000', '100') as o \gset
 select pg_temp.paid(:'fin', pg_temp.inv('TR-9621-1'), 500, 'o21'); select pg_temp.ask(:'fin', 'TR-9621-1', '200', null);
 select pg_temp.change(:'sal', :'o', pg_temp.cl(:'o'), -500, 'Half the work');
 select app.crypto_pay_begin(jsonb_build_object('invoice_id', pg_temp.inv('TR-9621-1'), 'client_id', pg_temp.cl(:'o'), 'token_sha256', pg_temp.hash('pay21')));
-update app.invoice set due_on = current_date - 3 where number = 'TR-9621-1'; select app.r2_jobs();
+update app.invoice set due_on = (now() at time zone 'America/Toronto')::date - 3 where number = 'TR-9621-1'; select app.r2_jobs();
 select test.ok('while the refund waits: the invoice is open and asks for nothing, on the list, the pay page, the phone and by email', (select status = 'open' from app.invoice where number = 'TR-9621-1') and pg_temp.owed(pg_temp.cl(:'o')) = ''
   and app.crypto_pay_view(pg_temp.hash('pay21')) ->> 'status' = 'covered' and app.client_glance(pg_temp.cl(:'o')) -> 'invoices' = '[]' and not exists (select 1 from app.email_job where code = 'balance_overdue' and to_address = 'tr-9621@example.test')
   and (app.data_health(true)::text is null or app.data_health(true)::text not like '%already covered%') and pg_temp.back(:'o') = 'nothing');

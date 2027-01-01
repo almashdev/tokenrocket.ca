@@ -13,7 +13,7 @@ select app.door(test.id('staff:ld_adm'), 'aal2', 'staff_do', 'proposal_send', js
 select app.proposal_accept(repeat('8', 63) || '7', '{"terms":true}');
 update app.project set status = 'signed', signed_at = now() where enquiry_id = test.id('ld:enq');
 insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, paid_cents, due_on)
-  select 'INV-LD-1', id, client_id, 'other', 'Dashboard test', 'usd', 100000, 100000, 100000, current_date from app.project where enquiry_id = test.id('ld:enq');
+  select 'INV-LD-1', id, client_id, 'other', 'Dashboard test', 'usd', 100000, 100000, 100000, (now() at time zone 'America/Toronto')::date from app.project where enquiry_id = test.id('ld:enq');
 create temp table ld_after as select app.door(test.id('staff:ld_a'), 'aal2', 'staff_read', 'lead_dashboard', '{"range":"today"}') as sales, app.door(test.id('staff:ld_adm'), 'aal2', 'staff_read', 'lead_dashboard', '{"range":"today"}') as adm;
 create function pg_temp.up(p_who text, p_key text) returns bigint language sql as $$
   select case p_who when 'sales' then (a.sales #>> array['totals', p_key])::bigint - (b.sales #>> array['totals', p_key])::bigint else (a.adm #>> array['totals', p_key])::bigint - (b.adm #>> array['totals', p_key])::bigint end from ld_after a, ld_before b $$;

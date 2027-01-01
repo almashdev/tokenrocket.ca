@@ -2,6 +2,7 @@
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import type { AcademyAdminData, Deck, DeckUpdate } from '@almash/kit/learn';
 import type { InvestorAdmin, LibraryItem } from '@almash/kit/investor';
+import { isoDay } from '@almash/kit/time';
 import { longDate } from '../../lib/dates.ts';
 import { act, flag, form, list, long, num, pdfField, pick, txt } from './admin-build.ts';
 
@@ -35,7 +36,7 @@ const scenesText = (scenes: Array<{ caption: string; points?: string[]; say?: st
 export function academyDoc(d: AcademyAdminData): ViewDoc {
   const blocks: Block[] = [{ t: 'quiet', text: 'The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here.' },
     { t: 'h2', text: 'Pass mark and gate' }, form('settings', [num('pass_pct', 'Pass mark (%)', Math.round(d.settings.pass_bps / 100), { required: true }), flag('gate', 'Gate: staff open only the academy and the guide until they pass their path', d.settings.gate)], act('academy_save', 'Save settings', { params: { op: 'settings' } })),
-    list(d.progress.map((p) => ({ id: p.staff_id, title: p.name, detail: p.role, trailing: `${p.passed} of ${p.total} passed, ${p.attempts} tries${p.last_at ? `, ${p.last_at.slice(0, 10)}` : ''}` })), 'No staff yet.', 'Progress'),
+    list(d.progress.map((p) => ({ id: p.staff_id, title: p.name, detail: p.role, trailing: `${p.passed} of ${p.total} passed, ${p.attempts} tries${p.last_at ? `, ${isoDay(p.last_at)}` : ''}` })), 'No staff yet.', 'Progress'),
     list(d.paths.map((p) => ({ id: p.code, title: p.title, detail: `for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}` })), 'No path yet. Paths come from docs/academy/paths.json.', 'Paths')];
   for (const s of d.sections) {
     const inner: Block[] = [{ t: 'h2', text: s.title }, ...(s.edited ? [{ t: 'badges', items: [{ text: 'Edited here', tone: 'accent' }] } as Block] : []),

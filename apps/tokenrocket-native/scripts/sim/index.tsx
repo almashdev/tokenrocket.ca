@@ -15,7 +15,8 @@ const opts = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 async function signIn() {
   (require('./src/lock') as { unlocked: () => void }).unlocked(); // the Simulator's passcode question would lie over every staff page
   const { token } = (await (await fetch('http://127.0.0.1:3403/__person')).json()) as { token: string | null };
-  await SecureStore.deleteItemAsync('tokenrocket.roles', opts);
+  // somebody else: what the app knows about the last person goes. The same person keeps it, as on a phone that starts again with no signal
+  if ((await SecureStore.getItemAsync('tokenrocket.token', opts)) !== token) await SecureStore.deleteItemAsync('tokenrocket.roles', opts);
   if (token) await SecureStore.setItemAsync('tokenrocket.token', token, opts); else await SecureStore.deleteItemAsync('tokenrocket.token', opts);
 }
 function Demo() {

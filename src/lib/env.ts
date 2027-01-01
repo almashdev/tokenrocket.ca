@@ -38,6 +38,7 @@ export const env = {
   /** Apple Wallet pass (the five values come from the Apple Developer account, docs/almash-port/wallet-pass-owner-steps.md in the almash repo). */
   get wallet() { return { cert: v('WALLET_PASS_CERT'), key: v('WALLET_PASS_KEY'), wwdr: v('WALLET_WWDR_CERT'), passTypeId: v('WALLET_PASS_TYPE_ID'), teamId: v('WALLET_TEAM_ID') }; },
   get snsTopicArn() { return v('SES_SNS_TOPIC_ARN'); },
+  get mailInSecret() { return v('MAIL_IN_SECRET'); },
   /** `fake` records mail in memory and marks it sent (local and CI). */
   get emailMode() { return v('EMAIL_MODE') ?? (this.isProd ? 'live' : 'fake'); },
   raw: v

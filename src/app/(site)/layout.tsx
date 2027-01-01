@@ -10,7 +10,7 @@ import "@almash/kit/search/search.css"
 import "@almash/kit/chat/chat.css"
 import "@almash/kit/ui/float.css"
 import { KeepPlace } from "@almash/kit/ui/keep-place"
-import { ChatWidget } from "@almash/kit/chat/widget"
+import { PublicChat } from "@/features/site/public-chat"
 import "@/features/site/site.css"
 import { cases, publicReviews, setting, site, telegramUrl } from "@/lib/site"
 
@@ -26,7 +26,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <KeepPlace />
       <Beacon />
       <Lens />
-      <ChatWidget brand="TokenRocket" emailOnly />
+      <PublicChat />
       <CookieNotice />
       <JarGame />
     </>

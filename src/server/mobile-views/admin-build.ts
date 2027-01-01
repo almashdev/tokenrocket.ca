@@ -1,5 +1,6 @@
 // Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
 // the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
+import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { money } from '../../lib/money.ts';
@@ -106,11 +107,9 @@ export function teamDoc(r: { rows: Array<{ id: string; name: string; role: strin
   return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and roles are managed at the Almash hub. Suspending someone there ends their access here at once.' },
     list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
 }
-/** A row's own id means nothing to a reader. */
-const IDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
-  const rows = r.rows.filter((a) => has(q, a.actor, a.action, a.subject));
-  return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.action.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()), detail: [a.actor, a.subject ?? ''].map((x) => x.replace(IDS, '').replace(/[:\s]+$/, '')).filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
+  const rows = r.rows.filter((a) => !auditQuiet(a.action, a.subject)).map((a) => ({ ...a, who: auditWho(a.actor), ...auditWords(a.action, a.subject) })).filter((a) => has(q, a.who, a.what, a.on));
+  return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.what, detail: [a.who, a.on].filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
 }
 
 // ---------------------------------------------------------------- notes (the quiet blog)

@@ -449,3 +449,5 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 .hgr small { color: rgb(255 255 255 / 0.65); }
 .hgr .btn { border-radius: 0.375rem; background: #dc2626; color: #fff; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 600; }
 .hgr .btn:hover { background: #b91c1c; }
+/* an iPhone zooms in on a box whose words are smaller than 16 px, and stays zoomed in */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }

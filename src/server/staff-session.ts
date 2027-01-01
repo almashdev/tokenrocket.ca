@@ -38,7 +38,8 @@ export async function requireStaff(admin = false): Promise<Staff> {
 /** Staff reads and writes: app.door decides. A refusal comes back as plain words. */
 export async function door<T = Record<string, unknown>>(call: 'staff_read' | 'staff_do' | 'admin_read' | 'admin_do', name: string, params: Record<string, unknown> = {}): Promise<T> {
   const s = await requireStaff(call === 'admin_read');   // a page and its layout run together: send others away before the read refuses and counts as a crash
-  const r = await rpc<T>('door', { p_staff: s.id, p_aal: s.aal, p_call: call, p_name: name, p: params });
+  // a page this role may not open is the page that says so, not a crash of ours
+  const r = await rpc<T>('door', { p_staff: s.id, p_aal: s.aal, p_call: call, p_name: name, p: params }).catch((e: unknown) => { if (call === 'staff_read' && e instanceof DbError && e.code === '42501') notFound(); throw e; });
   if (call.endsWith('_do')) clearSharedReads();   // what a save changed is read again by the next visitor
   return r;
 }

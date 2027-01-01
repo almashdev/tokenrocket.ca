@@ -184,7 +184,7 @@ export function coinFacts(c: Coin): CoinFacts {
 export function coinRows(c: Coin): Array<[string, string, string]> {
   const f = coinFacts(c), src = 'Open token lists', own = ownNetwork(c), nets = own ? c.networks.filter((n) => !OWN_NAME.has(`${c.slug}|${n}`)) : c.networks;
   return [['Name', c.name, src], ['Symbol', c.symbol, src], ...(own ? [['Network', 'Its own network', 'TokenRocket'] as [string, string, string]] : []), ...(nets.length ? [[own ? 'Tokens with its name on' : nets.length > 1 ? 'Networks' : 'Network', nets.join(', '), src] as [string, string, string]] : []),
-    [`Other tokens using ${c.symbol}`, f.sameSymbol.length ? String(f.sameSymbol.length) : 'none', src], ...(f.similar.length ? [['Similar names listed', String(f.similar.length), src] as [string, string, string]] : [])];
+    [`Other tokens using ${c.symbol}`, f.sameSymbol.length ? String(f.sameSymbol.length) : 'None', src], ...(f.similar.length ? [['Similar names listed', String(f.similar.length), src] as [string, string, string]] : [])];
 }
 const nameSym = (o: Coin) => `${o.name} (${o.symbol})`;
 function identityBlock(c: Coin, key: string): Block {

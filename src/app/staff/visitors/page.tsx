@@ -21,7 +21,7 @@ export default async function Visitors() {
     <Badge key="i" tone={v.level === "hot" ? "hot" : v.level === "warm" ? "warm" : "muted"}>{v.level} {v.score}</Badge>, v.lead_id ? <Link key="x" href={`/staff/leads/${v.lead_id}`} className="underline">Lead</Link> : ""]
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Visitors</h1>
-    <LiveMap endpoint="/api/staff/live-map" initial={map.value} home={WORLD} homeCountry="" words={{ order: "Project", leads: "Leads and projects" }} />
+    {me.role === "admin" || me.role === "sales" ? <LiveMap endpoint="/api/staff/live-map" initial={map.value} home={WORLD} homeCountry="" words={{ order: "Project", leads: "Leads and projects" }} /> : null}
     <Card title="Visits">{rows.length ? <Table head={["Seen", "Source", "Landed on", "Last page", "Pages", "Device", "Intent", ""]} rows={rows.map(row)} /> : <Empty>No visits recorded yet.</Empty>}</Card>
     {me.role === "admin" || me.role === "sales" ? <Card title="Lens: clicks, replays, heat maps and the Watch page"><LensPanel admin={me.role === "admin"} /></Card> : null}
   </>)

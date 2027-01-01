@@ -246,7 +246,7 @@ button:active:not(:disabled) { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) { .skel, .logo-line path, .logo-line circle { animation: none; } .hero-logo path, .hero-logo circle { animation: none; stroke-dashoffset: 0; } button:active:not(:disabled) { transform: none; } }
 
 /* Kit screens inside the portals: the same headings, cards, fields and buttons as our own (colours come from the tokens above). */
-.dark .lr { max-width: none; }
+.dark .lr { max-width: none; } .dark .lr.iv-main { max-width: 60rem; }
 .dark :is(.lr-lead, .lr-guide, .gd) { max-width: 60rem; }
 .dark .lr-h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 800; margin: 0 0 1.5rem; }
 .dark .lr-h2 { font-size: 1.125rem; }
@@ -449,3 +449,5 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 .hgr small { color: rgb(255 255 255 / 0.65); }
 .hgr .btn { border-radius: 0.375rem; background: #dc2626; color: #fff; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 600; }
 .hgr .btn:hover { background: #b91c1c; }
+/* an iPhone zooms in on a box whose words are smaller than 16 px, and stays zoomed in */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { redirect } from "next/navigation"
+import { redirect, unstable_rethrow } from "next/navigation"
 import { Card, Do, Empty, INPUT, BTN, BTN_QUIET, Notice, Table } from "@/features/portal/ui"
 import { isoDay } from "@almash/kit/time"
 import { VIEWS, isDay, isView, ledgerTables } from "@almash/kit/ledger"
@@ -20,7 +20,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const view = isView(sp.view ?? "") ? sp.view! : "tb"
   const q = { view, ...(isDay(sp.from ?? "") ? { from: sp.from } : {}), ...(isDay(sp.to ?? "") ? { to: sp.to } : {}), ...(sp.account && /^\d{4}$/.test(sp.account) ? { account: sp.account } : {}) }
   let d: R | null = null, error = ""
-  try { d = await door<R>("staff_read", "accounting", q) } catch (e) { error = e instanceof DbError ? e.message : "The books could not be read." }
+  try { d = await door<R>("staff_read", "accounting", q) } catch (e) { unstable_rethrow(e); error = e instanceof DbError ? e.message : "The books could not be read." }
   const qs = (k: string, more: Record<string, string> = {}) => new URLSearchParams({ view: k, from: String(d?.from ?? ""), to: String(d?.to ?? ""), ...more }).toString()
   const accounts = Array.isArray(d?.accounts) ? (d.accounts as Array<{ code: string; name: string }>) : []
   const periods = Array.isArray(d?.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : []

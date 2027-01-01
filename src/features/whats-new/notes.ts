@@ -2,6 +2,12 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-01-plain-words", date: "2027-01-01", summary: "Lead sources and sent emails read in plain words.",
+    items: [
+      "Sales, Admin: Lead origins and Reports name a source in words, for example the own page of a colleague. Lead origins says so when a page is not known.",
+      "Admin: in the phone app, a sent email starts with its subject and says what kind it is and who sent it on.",
+      "Everyone: a second press of a button counts when you changed something in between. A true double press still sends once."
+    ] },
   { release: "p2027-01-01-held-emails", date: "2027-01-01", summary: "An email that waits for you is on your to-do list, and agents write less over you.",
     items: [
       "Sales, Admin: an email from somebody you already talk to opens a to-do on your own list. You have an hour, then the agent answers.",

@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-24",
+    "title": "Release 2.24: lead sources and sent emails in plain words",
+    "date": "2027-01-01",
+    "summary": "Reports name where each lead came from in plain words, and a form that is pressed twice in a hurry is sent once.",
+    "points": [
+      "Lead origins and Reports show a source in words, on the site and in the phone app.",
+      "A sent email in the phone app starts with its subject.",
+      "A double press sends a form once. A second press after a change is always sent."
+    ]
+  },
+  {
     "id": "r2-23",
     "title": "Release 2.23: two questions get two answers, and nobody is written to at night",
     "date": "2027-01-01",

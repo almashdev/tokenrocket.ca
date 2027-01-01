@@ -37,7 +37,7 @@ select test.eq('only an Admin finds client accounts', array[pg_temp.found(:'adm'
 update app.project set status = 'signed', signed_at = now() where id = :'proj';
 update app.project set status = 'deposit_paid' where id = :'proj';
 update app.project set status = 'live' where id = :'proj';
-update app.milestone set due_on = current_date - 3, done_at = null, status = 'open' where project_id = :'proj';
+update app.milestone set due_on = (now() at time zone 'America/Toronto')::date - 3, done_at = null, status = 'open' where project_id = :'proj';
 select test.ok('a project with a milestone past its date is on the late list', app.door(:'del', 'aal2', 'staff_read', 'projects', '{"status":"late"}') -> 'rows' @> jsonb_build_array(jsonb_build_object('id', :'proj')));
 update app.milestone set done_at = now(), status = 'done' where project_id = :'proj';
 select test.ok('and off it once the milestone is done', not app.door(:'del', 'aal2', 'staff_read', 'projects', '{"status":"late"}') -> 'rows' @> jsonb_build_array(jsonb_build_object('id', :'proj')));

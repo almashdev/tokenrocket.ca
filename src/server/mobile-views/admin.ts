@@ -12,6 +12,7 @@ import { env } from '@/lib/env';
 import { settled } from '@/lib/settle';
 import { freshSite } from '@/lib/site';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { isoDay } from '@almash/kit/time';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
 import type { DeckUpdate } from '@almash/kit/learn';
@@ -141,7 +142,7 @@ view({ route: '/admin/bug-reports/:id', auth: 'admin', acts: { bug_report_update
   return H.bugDoc(b, await bugShots(me(c), b.id, b.screenshots?.length ?? 0));
 } });
 charted('/admin/seo', (c) => read<H.Seo>(c, 'seo'), (d, c) => H.seoDoc(d, env.dataMode === 'fake', q(c)), H.seoChart, { gsc_connect: gscConnect, gsc_finish: gscFinishApp, gsc_sync_now: door('gsc_sync_now', () => ({}), 'The next tick will sync.'), gsc_disconnect: door('gsc_disconnect', () => ({}), 'Search Console is disconnected.'), rewrite_done: door('rewrite_done', (b) => ({ id: str(b.id), status: str(b.status) })) });
-plainView('/admin/seo/pages', (c) => read<H.Pages>(c, 'seo_pages'), (d, c) => H.seoPagesDoc(d, env.dataMode === 'fake', new Date().toISOString().slice(0, 10), q(c)), {
+plainView('/admin/seo/pages', (c) => read<H.Pages>(c, 'seo_pages'), (d, c) => H.seoPagesDoc(d, env.dataMode === 'fake', isoDay(), q(c)), {
   seo_chain_save: door('seo_chain_save'), seo_fact_save: door('seo_fact_save'), seo_price_save: door('seo_price_save'), seo_price_delete: door('seo_price_delete', (b) => ({ id: str(b.id) })) });
 charted('/admin/self-healing', (c) => rpc<H.Heal>('heal_status', { p_by: me(c).id }), (s) => H.healDoc(s), H.healChart, {
   heal_resolve: run('heal_resolve', (b) => ({ incident: str(b.incident), note: str(b.note) }), () => 'Resolved.'),

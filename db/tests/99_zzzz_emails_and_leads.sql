@@ -1,4 +1,4 @@
--- REQ-150 (0140): each new email is raised once, at its moment, to the right person, and not when it is switched off, suppressed or refused.
+-- REQ-150 (0141): each new email is raised once, at its moment, to the right person, and not when it is switched off, suppressed or refused.
 select test.suite('emails and leads');
 insert into app.staff (id, email, name, role, owner) values (test.id('el-adm'), 'el-adm@example.test', 'El Admin', 'admin', false), (test.id('el-a'), 'el-a@example.test', 'El Sales', 'sales', false),
   (test.id('el-b'), 'el-b@example.test', 'Ell Sales', 'sales', false), (test.id('el-d'), 'el-d@example.test', 'El Delivery', 'delivery', false);
@@ -39,6 +39,12 @@ update app.greeting_settings set enabled = true where id; select app.offers_run(
 select test.eq('none at night', pg_temp.mails('game_code_ending', 'el-game@example.test'), 0::bigint);
 select app.offers_run(pg_temp.noon()), app.offers_run(pg_temp.noon());
 select test.eq('a code that ends soon is told once, and only to who agreed', pg_temp.mails('game_code_ending', 'el-game@example.test') || '|' || pg_temp.mails('game_code_ending', 'el-game2@example.test'), '1|0');
+
+-- the notes to an address somebody typed: 30 a day in all, chat and game together
+delete from app.rate_limit_hits where true;
+insert into app.chat_conversation (token) select 'el-many-' || n from generate_series(1, 20) n; insert into app.game_play (token, visitor, prize) select 'el-gm-' || n, 'el-gm' || n, '5% off' from generate_series(1, 20) n;
+select app.chat_contact('el-many-' || n, jsonb_build_object('email', 'el-many-' || n || '@example.test')), app.game_claim(jsonb_build_object('token', 'el-gm-' || n, 'name', 'Gm', 'email', 'el-gm-' || n || '@example.test'), 'el-gm' || n) from generate_series(1, 20) n;
+select test.eq('30 a day in all, so the day''s email limit is left for clients', (select count(*) from app.email_job where code in ('chat_received', 'game_code') and to_address ~ '^el-(many|gm)-'), 30::bigint);
 
 -- a saved enquiry
 insert into app.enquiry_draft (email, data, token_hash, created_at) values ('el-d1@example.test', '{"name":"Dee","project_name":"Dune"}', repeat('a1', 32), pg_temp.noon() - interval '25 hours'), ('el-d2@example.test', '{}', repeat('a2', 32), pg_temp.noon() - interval '3 hours'),
@@ -96,17 +102,47 @@ select test.eq('only a ticked lead of mine is written to', pg_temp.say('el-a', '
 update app.lead set last_contact_at = now() - interval '9 days' where id = test.id('el-s1');
 select test.ok('once for each lead', pg_temp.say('el-a', 'staff_do', 'leads_follow_up', jsonb_build_object('ids', test.id('el-s1')::text)) like 'None of these%' and pg_temp.mails('lead_follow_up', 'el-s1@example.test') = 1 and pg_temp.mails('lead_follow_up', 'el-s2@example.test') = 0);
 
--- a lead nobody takes
-insert into app.lead (id, name, email, unassigned_alerted_at, created_at) values (test.id('el-w'), 'Wes', 'el-w@example.test', pg_temp.noon() - interval '31 minutes', pg_temp.noon() - interval '41 minutes');
-select app.lead_alerts(pg_temp.noon()), app.lead_alerts(pg_temp.noon() + interval '10 minutes');
-create function pg_temp.waits() returns text language sql as $$ select count(*) filter (where read_at is null) || ' of ' || count(*) from app.alert where staff_id = test.id('el-a') and code = 'lead_unassigned' and url = '/staff/leads/' || test.id('el-w') $$;
-select test.eq('it is told again after the time in Settings, not before', pg_temp.waits(), '1 of 1');
-select app.lead_alerts(pg_temp.noon() + interval '31 minutes');
-select test.eq('the one before is read, so one stands', pg_temp.waits(), '1 of 2');
+-- they wrote to us since
+insert into app.lead (id, name, email, project_name, owner_id, status, last_contact_at, created_at, visitor) select test.id(k), k, k || '@example.test', k, test.id('el-a'), 'contacted', now() - interval '6 days', now() - interval '9 days', test.id(k || 'v')::text from unnest(array['el-y1', 'el-y2', 'el-y3', 'el-y4', 'el-y5']) k;
+insert into app.chat_conversation (email, last_visitor_at) values ('El-Y1@example.test', now() - interval '2 days');
+insert into app.chat_conversation (visitor_id, last_visitor_at) values (test.id('el-y2v'), now() - interval '2 days');
+insert into app.lead_note (lead_id, body, at) values (test.id('el-y3'), 'Sent again with a new message: hello', now() - interval '2 days');
+insert into app.enquiry_draft (email, data, token_hash, created_at) values ('el-y4@example.test', '{}', repeat('a7', 32), now() - interval '2 days');
+select test.eq('who wrote in the chat, sent the form again or saved one since is not in Gone quiet', (select string_agg(x ->> 'project_name', ',') from jsonb_array_elements(app.door(test.id('el-a'), 'aal2', 'staff_read', 'leads_quiet', '{}') -> 'rows') x where x ->> 'email' like 'el-y%'), 'el-y5');
+
+-- the Sales agent leaves a lead alone who got the Gone quiet email
+insert into app.enquiry (number, lead_id, project_name, token_hash) select 'TR-998' || right(k, 1), id, k, app.sha(k) from (select id, name as k from app.lead where id in (test.id('el-y4'), test.id('el-y5'))) q;
+update app.lead set owner_id = null, followed_up_at = case when id = test.id('el-y5') then now() end where id in (test.id('el-y4'), test.id('el-y5'));
+create function pg_temp.agent_recs() returns text language sql as $$ select coalesce(string_agg(detail, ' '), '') from app._agent_work('sales') where source = 'routine' $$;
+select (pg_get_functiondef('app._agent_work(text)'::regprocedure)) as agent_def \gset
+select replace(:'agent_def', '>= 9 as day_on', '>= 0 as day_on') as agent_day \gset
+:agent_day;
+select test.ok('the agent follows up the one and not the other', pg_temp.agent_recs() like '%TR-9984%' and pg_temp.agent_recs() not like '%TR-9985%');
+:agent_def;
+
+-- an enquiry nobody takes
+update app.lead set hold_until = now() + interval '30 days' where owner_id is null;   -- those of the tests before are not in this one
+insert into app.lead (id, name, email, source, unassigned_alerted_at, created_at) select test.id(k), k, k || '@example.test', s, pg_temp.noon() - interval '31 minutes', pg_temp.noon() - make_interval(mins => m)
+  from (values ('el-w1', 'website', 50), ('el-w2', 'website', 41), ('el-w3', 'game', 41), ('el-w4', 'website', 41)) v(k, s, m);
+insert into app.enquiry (number, lead_id, project_name, token_hash) values ('TR-9971', test.id('el-w1'), 'Wax', repeat('e1', 32)), ('TR-9972', test.id('el-w2'), 'Web', repeat('e2', 32));
+create function pg_temp.waits() returns text language sql as $$ select count(*) || ': ' || coalesce(max(title) filter (where read_at is null), '') from app.alert where staff_id = test.id('el-a') and code = 'lead_unassigned' $$;
+select count(*) as n0 from app.alert where staff_id = test.id('el-a') and code = 'lead_unassigned' \gset
+select app.lead_alerts(pg_temp.noon() - interval '5 minutes');
+select test.eq('not told again before the time in Settings', pg_temp.waits(), :'n0' || ': ' || coalesce((select max(title) from app.alert where staff_id = test.id('el-a') and code = 'lead_unassigned' and read_at is null), ''));
+select app.lead_alerts(pg_temp.noon()), app.lead_alerts(pg_temp.noon() + interval '1 minute');
+select test.eq('two that wait are one alert; a game and a lead without an enquiry are not in it', pg_temp.waits(), (:n0 + 1) || ': 2 enquiries wait for an owner');
+update app.lead set owner_id = test.id('el-b'), claimed_at = now() where id = test.id('el-w1');
+select app.lead_alerts(pg_temp.noon() + interval '40 minutes');
+select test.eq('the second wait is longer', pg_temp.waits(), (:n0 + 1) || ': 2 enquiries wait for an owner');
+select app.lead_alerts(pg_temp.noon() + interval '61 minutes');
+select test.eq('then it comes back, for the one that still waits', pg_temp.waits(), (:n0 + 2) || ': Still waiting for an owner');
 select app.lead_alerts(pg_temp.noon() + interval '11 hours');
-select test.eq('not at night', pg_temp.waits(), '1 of 2');
-update app.lead set owner_id = test.id('el-b'), claimed_at = now() where id = test.id('el-w'); select app.lead_alerts(pg_temp.noon() + interval '3 hours');
-select test.eq('not once somebody has it', pg_temp.waits(), '1 of 2');
+select test.eq('not at night', pg_temp.waits(), (:n0 + 2) || ': Still waiting for an owner');
+select app.lead_alerts(pg_temp.noon() + interval '4 hours'), app.lead_alerts(pg_temp.noon() + interval '8 hours'), app.lead_alerts(pg_temp.noon() + interval '1 day'), app.lead_alerts(pg_temp.noon() + interval '2 days');
+select test.eq('three times at most', pg_temp.waits(), (:n0 + 3) || ': Still waiting for an owner');
+update app.lead set owner_id = test.id('el-a'), claimed_at = now() where id = test.id('el-w2');
+select pg_temp.say('el-a', 'staff_do', 'lead_release', jsonb_build_object('id', test.id('el-w2')));
+select test.ok('a lead given back starts again', (select unassigned_times = 0 and unassigned_last_at is null and unassigned_alerted_at is null from app.lead where id = test.id('el-w2')));
 
 -- a hot lead
 update app.setting set value = '60' where key = 'intent.hot_at';

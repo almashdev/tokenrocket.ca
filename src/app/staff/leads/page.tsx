@@ -24,8 +24,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Aw
     <Tabs label="Lead lists" items={TABS.filter(([id]) => (mayDash || id !== "dashboard") && (mayWrite || id !== "quiet")).map(([id, label]) => ({ label: id === "pool" ? `${label} (${r.pool})` : label, href: `/staff/leads?tab=${id}`, on: tab === id }))} />
     {q.status && tab === "all" && <p className="text-sm font-mono text-white/70">Only leads with the status {q.status}. <Link href="/staff/leads?tab=all" className="underline text-white">Show all leads</Link></p>}
     {stats ? <LeadDashboard d={stats} base="/staff/leads?tab=dashboard" currency="USD" words={{ request: "Proposals", win: "Projects", money: "Paid (USD)" }} /> : quiet ? <Card title="We wrote, and they did not answer">
+      {quiet.rows.length > 0 && <p className="text-sm font-mono text-white/70">Answers by email are in the desk mailbox, not here. Look there first, then switch on who to write to.</p>}
       {quiet.rows.length ? <Do name="leads_follow_up" back="/staff/leads?tab=quiet" className="space-y-3">
-        <ul className="space-y-1">{quiet.rows.map((l) => <li key={l.id} className="flex items-center gap-3 min-h-11 text-sm font-mono text-white/80"><input type="checkbox" role="switch" className="switch" name="p.ids" value={l.id} defaultChecked aria-label={`Write to ${l.project_name ?? l.name ?? l.email}`} />
+        <ul className="space-y-1">{quiet.rows.map((l) => <li key={l.id} className="flex items-center gap-3 min-h-11 text-sm font-mono text-white/80"><input type="checkbox" role="switch" className="switch" name="p.ids" value={l.id} aria-label={`Write to ${l.project_name ?? l.name ?? l.email}`} />
           <span><Link href={`/staff/leads/${l.id}`} className="underline text-white">{l.project_name ?? l.name ?? "Lead"}</Link><span className="block text-white/50">{[l.email, `last email ${when(l.last_contact_at)}`, l.owner].filter(Boolean).join(", ")}</span></span></li>)}</ul>
         <button data-bm="primary" className={BTN}>Send: are you still planning it?</button></Do> : <Empty>{`No lead has been quiet for ${quiet.days} days or more.`}</Empty>}
     </Card> : <Card>

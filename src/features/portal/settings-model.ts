@@ -46,7 +46,7 @@ const PLAIN: Record<string, Plain> = {
   "compliance.refused_countries": { label: "Countries we refuse", help: "Two capital letters per line, for example KP. Review the list with counsel." },
   "leads.first_reply_target_minutes": { label: "First reply within", unit: "minutes" },
   "leads.unassigned_alert_minutes": { label: "Alert when nobody takes a lead for", unit: "minutes" },
-  "leads.unassigned_repeat_minutes": { label: "Alert again while nobody takes it, every", unit: "minutes", help: "Between 8:00 and 21:00, 12 times at most. 0 sends one alert only." },
+  "leads.unassigned_repeat_minutes": { label: "Alert again while nobody takes it, after", unit: "minutes", help: "Between 8:00 and 21:00, 3 times at most, each wait twice the last. 0 sends one alert only." },
   "leads.quiet_days": { label: "A lead stands under Gone quiet after", unit: "days without a word" },
   "leads.claim_minutes": { label: "A claim holds a lead for", unit: "minutes", help: "With no first reply by then the lead goes back to the open pool." },
   "unanswered.message_target_minutes": { label: "Answer a client message within", unit: "minutes" },

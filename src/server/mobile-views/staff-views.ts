@@ -20,6 +20,7 @@ import { canAnswer, canClaim, unfinished } from '../../features/portal/lead-clai
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { WORLD } from '@almash/kit/live-map';
+import { isoDay } from '@almash/kit/time';
 import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
@@ -195,7 +196,7 @@ export function accounting(x: Accounting): ViewDoc {
       section('Reverse a manual entry', [form('reverse', [txt('id', 'Entry number', { required: true, kind: 'number' })], a('ledger_entry', 'Reverse it', { action: 'reverse' }))]),
       section('Close a month', [{ t: 'quiet', text: 'A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Finance closes a month once the wallet and bank records match; only an Admin reopens one.' },
         form('close', [{ id: 'month', kind: 'date', label: 'Any day in the month', required: true }], a('ledger_period', 'Close the month', {}, 'primary')),
-        list(periods.map((p) => ({ id: p.month, title: String(p.month).slice(0, 7), detail: `Closed ${String(p.closed_at).slice(0, 10)}${p.by ? `, ${p.by}` : ''}` })), 'No month is closed yet.'),
+        list(periods.map((p) => ({ id: p.month, title: String(p.month).slice(0, 7), detail: `Closed ${isoDay(p.closed_at)}${p.by ? `, ${p.by}` : ''}` })), 'No month is closed yet.'),
         periods.length ? form('reopen', [sel('month', 'Month to reopen', periods.map((p): [string, string] => [p.month, String(p.month).slice(0, 7)]), periods[0]?.month)], a('ledger_period', 'Reopen (Admin)', { action: 'reopen' })) : null])
     ] : [])
   ]);
@@ -340,7 +341,8 @@ const leadTabs = (role: string): Array<[string, string]> => [['pool', 'Open pool
 export function leadsQuiet(r: Quiet, role = 'admin'): ViewDoc {
   return doc('Leads', '/staff/leads', [
     { t: 'chips', items: leadTabs(role).map(([id, label]) => ({ label, to: `/staff/leads?tab=${id}`, on: id === 'quiet' })) },
-    r.rows.length ? form('quiet', r.rows.map((l): Field => ({ id: `lead:${l.id}`, kind: 'switch', label: [l.project_name, l.name, l.email, `last email ${when(l.last_contact_at)}`, l.owner].filter(Boolean).join(', '), value: true })), a('leads_follow_up', 'Send: are you still planning it?', {}, 'primary', 'Send one email to each lead that is ticked?'))
+    ...(r.rows.length ? [{ t: 'quiet', text: 'Answers by email are in the desk mailbox, not here. Look there first, then switch on who to write to.' } as Block] : []),
+    r.rows.length ? form('quiet', r.rows.map((l): Field => ({ id: `lead:${l.id}`, kind: 'switch', label: [l.project_name, l.name, l.email, `last email ${when(l.last_contact_at)}`, l.owner].filter(Boolean).join(', '), value: false })), a('leads_follow_up', 'Send: are you still planning it?', {}, 'primary', 'Send one email to each lead that is ticked?'))
       : { t: 'quiet', text: `No lead has been quiet for ${r.days} days or more.` }
   ]);
 }

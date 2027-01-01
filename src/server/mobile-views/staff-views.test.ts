@@ -58,6 +58,9 @@ test('accounting', () => {
   const dl = flat(d.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
   assert.deepEqual(dl.map((b) => [b.label, b.act?.params?.format, b.act?.params?.kind, b.act?.params?.from]), [['Download CSV', 'csv', 'ledger', '2026-11-01'], ['Download PDF', 'pdf', 'ledger', '2026-11-01']]);
   assert.ok(!acts(V.accounting({ d: null, error: 'No', view: 'tb', views: {}, tables: [] })).includes('file'));
+  // closed at 9 p.m. in Toronto: the day there, not the next one
+  const shut = V.accounting({ d: { view: 'journal', from: '2026-11-01', to: '2026-11-30', currency: 'CAD', accounts: [], periods: [{ month: '2026-11-01', closed_at: '2026-12-02T02:00:00+00:00', by: 'Ana' }], problems: 0 }, error: '', view: 'journal', views: { journal: 'Manual entries' }, tables: [] });
+  assert.match(JSON.stringify(shut), /Closed 2026-12-01, Ana/);
 });
 test('alerts', () => {
   const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
@@ -103,6 +106,7 @@ test('leads and one lead', () => {
   assert.ok(!acts(V.lead({ ...lead, mine: false, enquiries: [{ id: ID, number: 'E-1', status: 'new', created_at: AT }], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('enquiry_answer'), 'not on the lead of a colleague');
   assert.ok(acts(V.lead({ ...lead, mine: true, source: 'unfinished_form', enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('lead_finish_link'));
   const q = V.leadsQuiet({ days: 4, rows: [{ id: ID, name: 'Ann', project_name: 'Moon', email: 'a@example.test', last_contact_at: AT, owner: 'Sam' }] }, 'sales'); shape(q, '/staff/leads'); assert.deepEqual(acts(q), ['leads_follow_up']);
+  assert.ok(text(q).includes('desk mailbox') && !text(q).includes('"value":true'), 'nobody is ticked before a person looked in the mailbox');
   assert.deepEqual(V.quietIds({ [`lead:${ID}`]: true, 'lead:b': false, other: true }), { ids: ID }, 'only the ticked leads are sent');
   assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Gone quiet'));
   assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');

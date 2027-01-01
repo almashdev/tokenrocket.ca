@@ -1,4 +1,4 @@
--- 0140 Emails and leads (REQ-150). A person who leaves an email in the chat or takes a game code gets a note at once; a saved
+-- 0141 Emails and leads (REQ-150). A person who leaves an email in the chat or takes a game code gets a note at once; a saved
 -- enquiry is brought back once; an enquiry is declined or asked for more details by email; a price that waits for an answer is
 -- brought back and then closes; a lead nobody takes is told again and a hot one at once; leads gone quiet are written to together.
 -- Nothing here moves money, and no switch is turned on.
@@ -12,7 +12,7 @@ begin
 end $$;
 
 insert into app.setting (grp, label, key, value, is_public) values
-  ('leads', 'Minutes between two alerts while nobody takes a new enquiry (0 sends one only)', 'leads.unassigned_repeat_minutes', '30', false),
+  ('leads', 'Minutes before the alert comes back while nobody takes a new enquiry; each wait is twice the last, 3 times at most (0 sends one only)', 'leads.unassigned_repeat_minutes', '30', false),
   ('leads', 'Days without a word before a lead stands under Gone quiet', 'leads.quiet_days', '4', false),
   ('form', 'Hours before a saved enquiry is brought back once (0 turns it off)', 'form.remind_hours', '24', false),
   ('proposals', 'Days a client has to answer the price of a change', 'proposals.change_valid_days', '14', false),
@@ -42,8 +42,8 @@ declare v_to text := lower(btrim(coalesce(p_email, '')));
 begin
   if v_to !~ '^[^@\s,;<>()]+@[^@\s,;<>()]+\.[^@\s,;<>()]{2,}$' or length(v_to) > 254 or not app.email_may_send(v_to, 'transactional')
      or exists (select 1 from app.staff where lower(email) = v_to) then return; end if;
-  -- anyone can type the address of somebody else: one a day to an address, two from a chat, 200 a day in all, and no words of theirs in it
-  if not app.rate_check('chat_received:' || md5(v_to), 1, '1 day') or not app.rate_check('chat_received_chat:' || p_chat, 2, '1 day') or not app.rate_check('chat_received_all', 200, '1 day') then return; end if;
+  -- anyone can type the address of somebody else: one a day to an address, two from a chat, 30 a day in all (game codes too: the day's email limit is for clients), and no words of theirs in it
+  if not app.rate_check('chat_received:' || md5(v_to), 1, '1 day') or not app.rate_check('chat_received_chat:' || p_chat, 2, '1 day') or not app.rate_check('typed_address_all', 30, '1 day') then return; end if;
   insert into app.email_job (code, to_address, category, data, dedupe_key)
   values ('chat_received', v_to, 'transactional', jsonb_build_object('number', 'LC-' || (select number from app.chat_conversation where id = p_chat)), 'chat_received|' || p_chat || '|' || md5(v_to)) on conflict (dedupe_key) do nothing;
 end $$;
@@ -61,7 +61,7 @@ alter table app.game_play add column valid_until timestamptz;
 create index game_play_valid_until on app.game_play (valid_until) where valid_until is not null;
 select pg_temp.patch_fn('app.game_claim(jsonb, text)'::regprocedure, 'set claimed_at = now(), code = v_code, lead_id = v_lead where id = g.id;',
   'set claimed_at = now(), code = v_code, lead_id = v_lead, valid_until = now() + make_interval(days => v_days) where id = g.id;
-  if app.email_may_send(v_email, ''transactional'') and app.rate_check(''game_code_all'', 200, ''1 day'') then
+  if app.email_may_send(v_email, ''transactional'') and app.rate_check(''typed_address_all'', 30, ''1 day'') then
     insert into app.email_job (code, to_address, category, data, dedupe_key)
     values (''game_code'', v_email, ''transactional'', jsonb_build_object(''prize'', g.prize, ''code'', v_code, ''valid_until'', now() + make_interval(days => v_days)), ''game_code|'' || g.id) on conflict (dedupe_key) do nothing;
   end if;');
@@ -194,6 +194,8 @@ grant execute on function app.my_request_answer(text, text, text) to service_rol
 -- ---------------------------------------------------------------- leads gone quiet
 alter table app.lead add column followed_up_at timestamptz, add column hot_alerted_at timestamptz,
   add column unassigned_last_at timestamptz, add column unassigned_times integer not null default 0;
+-- what waits today was told already: it is not told again
+update app.lead set unassigned_times = 3 where unassigned_alerted_at is not null and owner_id is null;
 create index lead_waiting on app.lead (unassigned_alerted_at) where owner_id is null and status = 'new';
 
 -- The leads this person may write to: we wrote last, days ago, and nothing came back. Once for each lead.
@@ -206,6 +208,12 @@ create function app._leads_quiet(p_at timestamptz) returns setof app.lead langua
      and nullif(btrim(l.email), '') is not null and app.email_may_send(l.email, 'transactional') and not app.lead_quiet(l.email, null)
      and not exists (select 1 from app.lead n where lower(n.email) = lower(l.email) and n.id <> l.id and n.created_at > l.last_contact_at)
      and not exists (select 1 from app.lead n where lower(n.email) = lower(l.email) and n.followed_up_at > p_at - interval '30 days')
+     -- they wrote to us since, anywhere we record it. An answer by email is in the desk mailbox: the page says so
+     and not exists (select 1 from app.chat_conversation c where (lower(c.email) = lower(l.email) or c.visitor_id::text = l.visitor) and c.last_visitor_at > l.last_contact_at)
+     and not exists (select 1 from app.lead_note n where n.lead_id = l.id and n.author is null and n.at > l.last_contact_at and (n.body like 'Sent again with a new message%' or n.body like 'They %' or n.body like 'Typed in %'))
+     and not exists (select 1 from app.enquiry_draft d where d.email = lower(l.email) and d.created_at > l.last_contact_at)
+     and not exists (select 1 from app.lead_capture t where lower(t.email) = lower(l.email) and t.typed_at > l.last_contact_at)
+     and not exists (select 1 from app.client c join app.project pj on pj.client_id = c.id join app.project_message pm on pm.project_id = pj.id where c.email = lower(l.email) and pm.author = 'client' and pm.at > l.last_contact_at)
      and not exists (select 1 from app.enquiry e join app.enquiry_link k on k.enquiry_id = e.id where e.lead_id = l.id and k.answered_at > l.last_contact_at)
      and not exists (select 1 from app.enquiry e join app.proposal pr on pr.enquiry_id = e.id where e.lead_id = l.id and pr.status in ('sent', 'accepted'))
      and not exists (select 1 from app.client c join app.project pj on pj.client_id = c.id where c.email = lower(l.email) and pj.status not in ('closed', 'cancelled'))
@@ -253,6 +261,9 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
 
 -- ---------------------------------------------------------------- a lead nobody takes, and a hot lead
 select pg_temp.patch_fn('app.tick_minute()'::regprocedure, 'set owner_id = null, claimed_at = null, unassigned_alerted_at = null,', 'set owner_id = null, claimed_at = null, unassigned_alerted_at = null, unassigned_last_at = null, unassigned_times = 0,');
+select pg_temp.patch_fn('app.lead_release(jsonb)'::regprocedure, 'unassigned_alerted_at = null,', 'unassigned_alerted_at = null, unassigned_last_at = null, unassigned_times = 0,');
+-- Gone quiet wrote to them and said that we do not remind them again: the Sales agent leaves them alone
+select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, 'where l.status in (''contacted'', ''qualified'') and l.merged_into is null', 'where l.status in (''contacted'', ''qualified'') and l.followed_up_at is null and l.merged_into is null');
 select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, 'perform app.alert_raise(''lead_new'', ''New enquiry '' || v_number, case',
   'if v_score >= app.setting_int(''intent.hot_at'', 60) then update app.lead set hot_alerted_at = now() where id = v_lead; end if;
   -- a hot one is urgent; with that alert switched off it is told like every other
@@ -260,23 +271,26 @@ select pg_temp.patch_fn('app.capture_enquiry(jsonb, text, text)'::regprocedure, 
                           ''New enquiry '' || v_number, case when v_score >= app.setting_int(''intent.hot_at'', 60) then ''Hot lead, score '' || v_score || ''. '' else '''' end || case');
 
 create function app.lead_alerts(p_at timestamptz default now()) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare l record; v_every integer := app.setting_int('leads.unassigned_repeat_minutes', 30); v_hour integer := extract(hour from p_at at time zone 'America/Toronto'); n_wait integer := 0; n_hot integer := 0;
+declare l record; v_every integer := app.setting_int('leads.unassigned_repeat_minutes', 30); v_hour integer := extract(hour from p_at at time zone 'America/Toronto'); v_due uuid[]; v_all uuid[]; v_pool constant text := '/staff/leads?tab=pool';
+  n_wait integer := 0; n_hot integer := 0;
 begin
-  -- told again while it waits: 8:00 to 21:00, twelve times at most, and the one before is read so that one line stands in the list
+  -- a real enquiry nobody took is told again: 8:00 to 21:00, three times at most, each wait twice the last. One alert for all that
+  -- wait, and the ones before it are read, so one line stands in the list. A game code or a chat is no enquiry.
   if v_every > 0 and v_hour between 8 and 20 then
-    for l in select ld.id, ld.created_at, (select e.number from app.enquiry e where e.lead_id = ld.id order by e.created_at desc limit 1) as number from app.lead ld
-              where ld.owner_id is null and ld.status = 'new' and ld.source <> 'unfinished_form' and ld.unassigned_alerted_at is not null and ld.unassigned_times < 12
-                and ld.created_at > p_at - interval '7 days' and (ld.hold_until is null or ld.hold_until <= p_at)
-                and coalesce(ld.unassigned_last_at, ld.unassigned_alerted_at) <= p_at - make_interval(mins => greatest(5, v_every))
-              order by ld.created_at limit 50 for update of ld skip locked loop
-      begin
-        update app.alert set read_at = now() where code = 'lead_unassigned' and url = '/staff/leads/' || l.id and read_at is null;
-        perform app.alert_raise('lead_unassigned', 'Still waiting for an owner', coalesce('Enquiry ' || l.number, 'A new lead') || ' came ' ||
-          case when p_at - l.created_at < interval '2 hours' then floor(extract(epoch from p_at - l.created_at) / 60)::integer || ' minutes' else floor(extract(epoch from p_at - l.created_at) / 3600)::integer || ' hours' end || ' ago and nobody has it.', '/staff/leads/' || l.id);
-        update app.lead set unassigned_last_at = p_at, unassigned_times = unassigned_times + 1 where id = l.id;
-        n_wait := n_wait + 1;
-      exception when others then raise warning 'lead_alerts %: %', l.id, sqlerrm; end;
-    end loop;
+    with w as (select ld.id, ld.created_at, ld.unassigned_times < 3 and coalesce(ld.unassigned_last_at, ld.unassigned_alerted_at) <= p_at - make_interval(mins => greatest(5, v_every) * (2 ^ ld.unassigned_times)::integer) as due from app.lead ld
+                where ld.owner_id is null and ld.status = 'new' and ld.source not in ('unfinished_form', 'game') and ld.merged_into is null and ld.unassigned_alerted_at is not null
+                  and ld.created_at > p_at - interval '7 days' and (ld.hold_until is null or ld.hold_until <= p_at) and exists (select 1 from app.enquiry e where e.lead_id = ld.id))
+      select array_agg(id order by created_at) filter (where due), array_agg(id order by created_at) into v_due, v_all from w;
+    if v_due is not null then
+      n_wait := cardinality(v_all);
+      update app.alert set read_at = now() where code = 'lead_unassigned' and read_at is null and (url = v_pool or url in (select '/staff/leads/' || x from unnest(v_all) x));
+      if n_wait = 1 then
+        perform app.alert_raise('lead_unassigned', 'Still waiting for an owner', 'Enquiry ' || (select e.number from app.enquiry e where e.lead_id = v_all[1] order by e.created_at desc limit 1) || ' has nobody on it yet.', '/staff/leads/' || v_all[1]);
+      else
+        perform app.alert_raise('lead_unassigned', n_wait || ' enquiries wait for an owner', 'The oldest is ' || (select e.number from app.enquiry e where e.lead_id = v_all[1] order by e.created_at desc limit 1) || '.', v_pool);
+      end if;
+      update app.lead set unassigned_last_at = p_at, unassigned_times = unassigned_times + 1 where id = any (v_due);
+    end if;
   end if;
   -- an open lead is back on the site and hot, in a later visit than the one it came from
   for l in select distinct on (vs.visitor) ld.id, ld.owner_id, vs.visitor, vs.score, coalesce(ld.project_name, ld.name, 'A lead') as what from app.visitor_session vs join app.lead ld on ld.visitor = vs.visitor::text
@@ -388,4 +402,4 @@ end $$;
 revoke all on function app.offers_run(timestamptz) from public, anon, authenticated;
 grant execute on function app.offers_run(timestamptz) to service_role;
 
-update app.schema_marker set version = 140, applied_at = now();
+update app.schema_marker set version = 141, applied_at = now();

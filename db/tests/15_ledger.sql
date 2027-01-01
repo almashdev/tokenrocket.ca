@@ -13,9 +13,9 @@ select test.eq('the starter chart and TokenRocket accounts exist', (select count
 select test.throws('Sales cannot open the books', format($$select app.door(%L, 'aal2', 'staff_read', 'accounting', '{"view":"tb"}')$$, :'sal'), '%cannot do this%');
 select test.eq('Finance opens the trial balance', app.door(:'fin', 'aal2', 'staff_read', 'accounting', '{"view":"tb"}') ->> 'view', 'tb');
 
-select test.throws('an unbalanced entry is refused', $$select app.ledger_post('t:bad', 'manual', current_date, null, 'bad', '[{"a":"1100","cents":500},{"a":"4010","cents":-400}]')$$, '%balance%');
-select test.ok('a balanced entry posts', app.ledger_post('t:ok', 'manual', current_date, null, 'ok', '[{"a":"1100","cents":500},{"a":"4010","cents":-500}]') is not null);
-select test.eq('the same event posts once', app.ledger_post('t:ok', 'manual', current_date, null, 'ok', '[{"a":"1100","cents":500},{"a":"4010","cents":-500}]'), null::bigint);
+select test.throws('an unbalanced entry is refused', $$select app.ledger_post('t:bad', 'manual', (now() at time zone 'America/Toronto')::date, null, 'bad', '[{"a":"1100","cents":500},{"a":"4010","cents":-400}]')$$, '%balance%');
+select test.ok('a balanced entry posts', app.ledger_post('t:ok', 'manual', (now() at time zone 'America/Toronto')::date, null, 'ok', '[{"a":"1100","cents":500},{"a":"4010","cents":-500}]') is not null);
+select test.eq('the same event posts once', app.ledger_post('t:ok', 'manual', (now() at time zone 'America/Toronto')::date, null, 'ok', '[{"a":"1100","cents":500},{"a":"4010","cents":-500}]'), null::bigint);
 select test.throws('an entry cannot be changed', $$update app.journal set memo = 'changed' where source_key = 't:ok'$$, '%reversing%');
 
 -- a USD project with an open invoice

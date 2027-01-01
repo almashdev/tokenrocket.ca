@@ -19,7 +19,7 @@ select app.door(:'adm', 'aal2', 'staff_do', 'proposal_save', jsonb_build_object(
 select app.door(:'adm', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = test.id('sge')), 'token', 'tokentokentokentokensg01', 'token_sha256', repeat('8', 62) || '54'));
 select app.proposal_accept(repeat('8', 62) || '54', '{"terms":true}');
 select i.id as dep, i.project_id as proj from app.invoice i join app.project pj on pj.id = i.project_id where pj.enquiry_id = test.id('sge') and i.kind = 'deposit' \gset
-update app.invoice set due_on = current_date - 3 where id = :'dep';
+update app.invoice set due_on = (now() at time zone 'America/Toronto')::date - 3 where id = :'dep';
 select app.r2_jobs();
 select test.eq('no reminder while the statement of work waits for a signature', (select chase_count from app.invoice where id = :'dep'), 0);
 update app.project set status = 'signed', signed_at = now() where id = :'proj';

@@ -21,8 +21,8 @@ do $$ begin for i in 1..10 loop perform app.capture_enquiry('{}', 'k-flood'); en
 select test.eq('the eleventh try in an hour is rate limited', app.capture_enquiry('{"name":"B","email":"f@example.test","project_name":"P","stage":"idea","budget_band":"10k-25k"}', 'k-flood') ->> 'code', 'rate');
 -- intent rules
 select test.eq('budget band points', app.lead_intent('100k+', null, '{}', null), 40);
-select test.eq('near launch and services add points', app.lead_intent('100k+', current_date + 30, array['a', 'b'], null), 70);
-select test.eq('a far launch adds none', app.lead_intent('10k-25k', current_date + 400, '{}', null), 10);
+select test.eq('near launch and services add points', app.lead_intent('100k+', (now() at time zone 'America/Toronto')::date + 30, array['a', 'b'], null), 70);
+select test.eq('a far launch adds none', app.lead_intent('10k-25k', (now() at time zone 'America/Toronto')::date + 400, '{}', null), 10);
 select test.eq('levels follow the settings', app.intent_level(70) || app.intent_level(30) || app.intent_level(5), 'hotwarmcold');
 -- beacon
 select test.ok('a beacon batch is stored', (app.track('{"sid":"11111111-1111-4111-8111-111111111111","vid":"21111111-1111-4111-8111-111111111111","consent":"analytics","landing":"/","utm":{"source":"x"},"events":[{"k":"page_view","path":"/services?x=1"},{"k":"contact_click","path":"/contact"},{"k":"form_started","path":"/contact"},{"k":"form_started","path":"/contact"}]}', 'k-v', 'ca') ->> 'ok')::boolean);

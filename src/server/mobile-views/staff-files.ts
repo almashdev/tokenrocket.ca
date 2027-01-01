@@ -1,6 +1,7 @@
 import 'server-only';
 import { checkFileUrl, signFileUrl } from '@almash/kit/storage';
 import { VIEWS, isDay, isView } from '@almash/kit/ledger';
+import { isoDay } from '@almash/kit/time';
 import { adminVersionGet } from '@almash/kit/investor';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
@@ -56,7 +57,7 @@ export async function staffFile(c: Ctx): Promise<ActResult> {
     case 'invoice': if (UUID.test(id)) return out(`/staff/invoices/${id}`, fileName(s(b.name), 'invoice', 'pdf'), PDF); break;
     case 'document': if (UUID.test(id)) return out(`/staff/documents/${id}`, fileName(s(b.name), 'document', 'pdf'), PDF); break;
     case 'sign_doc': if (UUID.test(id)) return out(`/api/staff/sign-doc/${id}?what=signed`, fileName(s(b.name), 'signed-document', 'pdf'), PDF); break;
-    case 'payments': return out('/staff/payments/export', `tokenrocket-payments-${new Date().toISOString().slice(0, 10)}.csv`, CSV);
+    case 'payments': return out('/staff/payments/export', `tokenrocket-payments-${isoDay()}.csv`, CSV);
     case 'ledger': {
       const view = s(b.view, 20), fmt = s(b.format, 3) === 'pdf' ? 'pdf' : 'csv';
       if (!isView(view)) break;

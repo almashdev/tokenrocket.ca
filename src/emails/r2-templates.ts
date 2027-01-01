@@ -30,7 +30,7 @@ const num = (d: Data) => s(d.number), name = (d: Data) => s(d.project_name) || '
 const myRequest = (d: Data, c: EmailContext) => `${c.appUrl}/my-request/${encodeURIComponent(s(d.token))}`;
 
 export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
-  // ---- the enquiry and the chat (0140): to the person who wrote to us
+  // ---- the enquiry and the chat (0141): to the person who wrote to us
   chat_received: (d, c) => mail(d, c, { subject: 'We have your chat with TokenRocket', title: 'We have your chat', preview: 'We can now reach you at this address.',
     lines: ['This email address was left in the chat on our site, so our team can reach you when you are away.', 'Open the site in the same browser to read our answers and keep talking. You can also reply to this email.'],
     facts: [['Reference', d.number]], cta: ['Open the chat', c.appUrl], after: ['Was it not you? You can ignore this email. We add you to no mailing list.'] }),
@@ -50,7 +50,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   lead_follow_up: (d, c) => mail(d, c, { subject: `Are you still planning ${short(name(d))}?`, title: 'Are you still planning this?', preview: 'One line from you is enough.',
     lines: [`We wrote to you about ${name(d)} and did not hear back. Are you still planning it?`, 'Tell us where you are. If it is over, say so and we close it.'], facts: [['Reference', num(d)]],
     cta: s(d.token) ? ['Tell us where you are', myRequest(d, c)] : ['Send us an enquiry', `${c.appUrl}/contact`], after: ['You can also reply to this email. We do not remind you again.'] }),
-  // ---- marketing (0140): only to people who agreed to it, with an unsubscribe link in the footer
+  // ---- marketing (0141): only to people who agreed to it, with an unsubscribe link in the footer
   game_code_ending: (d, c) => mail(d, c, { subject: `Your prize code ends on ${longDate(d.valid_until)}`, title: 'Your prize code ends soon', preview: `Use it before ${longDate(d.valid_until)}.`,
     lines: ['Your prize code from our game is still unused. Write it in the message of your enquiry and we apply it to your proposal.'], facts: [['Prize', d.prize], ['Code', d.code], ['Valid until', longDate(d.valid_until)]], cta: ['Start a project', `${c.appUrl}/contact`] }),
   client_next_project: (d, c) => mail(d, c, { subject: 'What is next after ' + short(name(d)) + '?', title: 'What is next?', preview: 'Tell us your next step and we plan it with you.',

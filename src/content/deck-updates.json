@@ -1,15 +1,25 @@
 [
   {
-    "id": "r2-20",
-    "title": "Release 2.20: nobody waits without an answer",
+    "id": "r2-21",
+    "title": "Release 2.21: nobody waits without an answer",
     "date": "2027-01-01",
     "summary": "People who write to us hear back at once, and no enquiry is left alone.",
     "points": [
       "An email address left in the chat gets a note, and a prize code is emailed to its player.",
       "A saved enquiry is brought back once. Staff send the link to finish to a person who left a form unsent.",
       "Staff ask a question or decline an enquiry by email, and write once to the leads who never answered.",
-      "The alert for an enquiry nobody takes comes back every 30 minutes by day. A hot lead is told at once.",
+      "The alert for an enquiry nobody takes comes back up to 3 times by day. A hot lead is told at once.",
       "A client gets one reminder before our answer to a change in the plan closes, after 14 days."
+    ]
+  },
+  {
+    "id": "r2-20",
+    "title": "Release 2.20: the street map in the app, and evenings count as today",
+    "date": "2027-01-01",
+    "summary": "The phone app shows visitors on a real street map, and every daily and weekly figure follows Toronto time.",
+    "points": [
+      "The Visitors page in the phone app has the same street map as the website.",
+      "Weekly figures, due days and launch days change at midnight in Toronto. Before, they changed at 7 or 8 in the evening."
     ]
   },
   {

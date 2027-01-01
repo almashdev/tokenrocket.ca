@@ -62,12 +62,12 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 7. If you cannot work it, press **Release to the pool**.
 8. Need to know more first? Write the question under Answer the enquiry and press **Ask for more details**. They answer on their request page. You get an alert and a to-do, and the answer is in the notes.
 9. We do not take it? Write why and press **Decline by email**. They read your words, and the lead closes.
-10. Open **Gone quiet** at the top of Leads to see who never answered our last email. Switch off who you want to leave out, then press **Send: are you still planning it?** Each lead gets this email once.
+10. Open **Gone quiet** at the top of Leads to see who never answered our last email. An answer by email is in the desk mailbox, so look there first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later, and the site writes nothing to them. Reach out once: claim the lead and press **Send the link to finish**, or write in the Email box. A person who pressed Save and finish later is different: they get one reminder with their link after a day.
 
-> Good to know: while nobody takes a new enquiry, Sales and Admin get the alert again every 30 minutes between 8:00 and 21:00, 12 times at most. A hot enquiry is urgent, and so is a lead of yours who is back on the site and very active.
+> Good to know: while nobody takes a new enquiry, Sales and Admin get the alert again after 30 minutes, then after 1 and 2 hours more, between 8:00 and 21:00. When several wait, one alert counts them. A hot enquiry is urgent, and so is a lead of yours who is back on the site and very active.
 
 > Watch out: on a lead you do not hold, the email and phone are masked. Press **Ask an Admin to show the number** if you need the number without claiming it. You get an alert when it is shown to you.
 

@@ -38,7 +38,7 @@ const pageDomains = () => { const dns = new Resolver({ timeout: 3000, tries: 1 }
 export const JOBS: Job[] = [
   { name: 'database', every: 1, run: () => rpc('tick_minute') },
   { name: 'lead_follow', every: 5, run: () => rpc('lead_follow') },   // forms left unfinished (0118)
-  // REQ-150 (0140): a lead nobody takes is told again, a hot one at once; saved enquiries and prices of changes are brought back once
+  // REQ-150 (0141): a lead nobody takes is told again, a hot one at once; saved enquiries and prices of changes are brought back once
   { name: 'lead_alerts', every: 1, run: () => rpc('lead_alerts') },
   { name: 'enquiry_remind', every: 15, run: () => rpc('enquiry_remind') },
   { name: 'change_answers', every: 15, run: () => rpc('change_answers') },

@@ -465,3 +465,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0110_live_map_now.sql, src/server/live-map.ts, apps/tokenrocket-native/src/bar-map.ts, src/app/api/bug-report/route.ts, src/server/files.ts
 - Test: db/tests/53_live_map.sql, db/tests/56_uploads.sql, tests/e2e/staff.spec.ts, tests/e2e/app-views.spec.ts, apps/tokenrocket-native/src/bar-map.test.ts
 - Done when: it is live on the server and the bar was looked at on the iPhone, iPad and iPhone Duo Simulator.
+
+### REQ-047 A day is a Toronto day everywhere
+- Status: in progress, built; live with release 2.20
+- Asked: Jan 1 2027, by the thread that checks every business app: a time cut to its first ten characters, and current_date in the database, show the next day from 7 or 8 in the evening. Owner, Dec 24 2026: "These bugs in the app. I mean, you should be spotting them out yourself."
+- Rule: a day or a week shown, stored or counted is Toronto's: isoDay from the kit in code, (now() at time zone 'America/Toronto')::date in the database. Not for the daily email limits and the month of an agent's allowance.
+- Proof: db/migrations/0140_toronto_days.sql, src/server/mobile-views/staff-views.ts, src/app/staff/accounting/page.tsx, src/app/admin/seo/pages/page.tsx
+- Test: db/tests/61_toronto_days.sql, src/server/mobile-views/staff-views.test.ts
+- Done when: it is live on the server.

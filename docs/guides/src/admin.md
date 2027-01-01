@@ -104,7 +104,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 3. Open **Extra instructions** to add rules for one agent, then press **Save**. They add to its brief and never lift a limit.
 4. **What the agents did** lists each piece of work with its steps. Press **Run again** on one that failed or was given to a person.
 5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
-6. The Admin agent only prepares changes. A person makes them.
+6. Once a day each agent reads where one of you answered after it, and keeps up to three short rules for its next answers. Open the line Learned from your team on its card to read them, and remove one that is wrong.
+7. The Admin agent only prepares changes. A person makes them.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 

@@ -35,6 +35,8 @@ async function type(words = 'Typed on the Simulator') {
   low.f.focus();
   await wait(1500);
   Commands.setTextAndSelection(low.f, 0, words, words.length, words.length);
+  // words set from inside reach the box but not the page: it is told as the keys would tell it, or its button stays grey
+  above(low.f, (p) => p.onChangeText as ((t: string) => void) | undefined)?.(words);
   // the row of suggested words makes the keyboard higher once there is text, and the page moves up again after it
   let b = low as Box, keyboard = 0;
   for (let i = 0; i < 6; i++) { await wait(500); b = await box(low.f); keyboard = Math.round(Keyboard.metrics()?.screenY ?? 0); if (i > 1 && b.h > 0 && keyboard && b.y + b.h <= keyboard) break; }

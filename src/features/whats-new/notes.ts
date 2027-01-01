@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-01-agents-learn", date: "2027-01-01", summary: "An email becomes a lead, leads are followed up, and agents learn from your answers.",
+    items: [
+      "Sales, Admin: an email to one of our desks becomes a lead. From somebody you already talk to, it is yours for an hour, then the agent answers.",
+      "Sales: once the Sales agent is on, it writes again to a lead who does not answer, four messages in all. It stops when they answer or when you take the lead.",
+      "Everyone: for two hours after you wrote to somebody, no agent writes to them.",
+      "Admin: Agents shows what each agent learned from your team. Remove a rule that is wrong, on the site or in the phone app.",
+      "Sales, Admin: the live chat on the site speaks first with a line about the page."
+    ] },
   { release: "p2027-01-01-emails-and-leads", date: "2027-01-01", summary: "Ask or decline by email from a lead, and write to leads gone quiet in one press.",
     items: [
       "Sales, Admin: open a lead and press Ask for more details or Decline by email. The person answers on their request page, and you get an alert.",

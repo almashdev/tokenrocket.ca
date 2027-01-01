@@ -13,6 +13,8 @@ const acts = (d: AgentOverview, path: '/admin/agents' | '/staff/agents') => flat
 
 test('agents: an Admin switches, instructs and runs again; staff only ask and cancel', () => {
   assert.deepEqual(acts({ admin: true, roles: [role], items: [item] }, '/admin/agents'), ['agent_switch', 'agent_note', 'agent_retry']);
+  const taught = agentsDoc({ admin: true, roles: [{ ...role, lessons: [{ id: 'l1', lesson: 'Say which form to fill in.', at: '2027-01-01T15:00:00Z' }] }], items: [] }, '/admin/agents');
+  assert.match(JSON.stringify(taught), /Say which form to fill in.*agent_forget/, 'an Admin reads and removes what an agent learned');
   const did = { id: '12', at: '2026-12-24T15:00:00Z', number: 'AG-1', role: 'sales', tool: 'lead_lost', label: 'Sam', path: null, before: { status: 'new' }, after: { status: 'lost' }, why: null, undone: null };
   assert.deepEqual(acts({ admin: true, roles: [], items: [], did: [did, { ...did, id: '13', why: 'Already sent' }] }, '/admin/agents'), ['agent_undo'], 'an undo only where there is one');
   assert.deepEqual(acts({ admin: false, roles: [], items: [], did: [did] }, '/staff/agents'), []);

@@ -10,7 +10,8 @@ export function agentsDoc(d: AgentOverview, path: '/admin/agents' | '/staff/agen
     { t: 'h3', text: r.label }, { t: 'badges', items: [{ text: agentState(r), tone: r.enabled && r.academy.trained ? 'ok' : undefined }] },
     { t: 'quiet', text: `Last 7 days: ${r.done_7d} done, ${r.handed_back_7d} given to a person, ${r.failed_7d} failed.${r.waiting !== null ? ` Waiting now: ${r.waiting}.` : ''}${r.preview_only ? ' It prepares changes and never makes them.' : ''}` },
     ...(d.admin && (r.enabled || (r.has_key && r.academy.trained)) ? [button('switch', r.enabled ? 'Switch off' : 'Switch on', { role: r.role, on: String(!r.enabled) })] : []),
-    ...(d.admin ? [{ t: 'form', id: `note-${r.role}`, fields: [{ id: 'note', kind: 'long', label: `Extra instructions for the ${r.label} agent`, value: r.note ?? '' }], submit: { act: 'agent_note', label: 'Save', params: { role: r.role } } } as Block] : [])] });
+    ...(d.admin ? [{ t: 'form', id: `note-${r.role}`, fields: [{ id: 'note', kind: 'long', label: `Extra instructions for the ${r.label} agent`, value: r.note ?? '' }], submit: { act: 'agent_note', label: 'Save', params: { role: r.role } } } as Block] : []),
+    ...(r.lessons?.length ? [{ t: 'quiet', text: `Learned from your team: ${r.lessons.length}` } as Block, ...r.lessons.flatMap((l): Block[] => [{ t: 'p', text: `${l.lesson} (${when(l.at)})` }, button('forget', 'Remove this rule', { id: l.id })])] : [])] });
   const item = (i: AgentItem): Block => ({ t: 'card', blocks: [
     { t: 'quiet', text: `${i.number}, ${label(i.role)}, ${SOURCE_WORDS[i.source]}${i.asked_by ? ` (${i.asked_by})` : ''}, ${when(i.finished_at ?? i.created_at)}` },
     { t: 'h3', text: i.title }, { t: 'badges', items: [{ text: STATUS_WORDS[i.status], tone: i.status === 'done' ? 'ok' : i.status === 'failed' || i.status === 'handed_back' ? 'bad' : undefined }] },

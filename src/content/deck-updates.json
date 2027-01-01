@@ -1,5 +1,18 @@
 [
   {
+    "id": "r2-22",
+    "title": "Release 2.22: every email gets an answer, and every enquiry is followed up",
+    "date": "2027-01-01",
+    "summary": "Every email and every enquiry is answered and followed up, and our assistants learn from the team.",
+    "points": [
+      "An email to one of our desks becomes an enquiry and is answered like a form.",
+      "A lead who does not answer hears from us up to four times in all, and it stops when they answer.",
+      "No assistant writes over a person, and each one keeps short rules from what the team answered.",
+      "The live chat speaks first with a line about the page, and one press ends it.",
+      "In the phone app, labels and typed letters stay whole on every iPhone, also the iPhone Duo."
+    ]
+  },
+  {
     "id": "r2-21",
     "title": "Release 2.21: nobody waits without an answer",
     "date": "2027-01-01",

@@ -372,7 +372,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the full checks pass and the open list holds only points the owner has seen.
 
 ### REQ-035 The phone app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
-- Status: in progress: every main page of every role was looked at on the iPhone, the iPad and the iPhone Duo (folded, open, half open) on Dec 27 2026, pages good, a photo reached the test site; open: the chat and the forms with the keyboard up, in the next Simulator run
+- Status: in progress: on Jan 1 2027 every main page of every role was looked at again on the iPhone, the iPad and the iPhone Duo (folded, open, half open), with a form above the keyboard, no signal and a photo that reached the test site; a label that broke inside a word on the folded iPhone Duo is fixed with kit 0.120.4; open: the chat answer with the keyboard up and the visitors street map, in the next Simulator run
 - Asked: Dec 24 2026 21:58 UTC
 - Owner: "please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: layouts follow the window width, never the device; folding keeps the screen, the scroll and the typed text; nothing sits under a side bar or in the fold. The website is checked at the same window sizes.
@@ -467,7 +467,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: it is live on the server and the bar was looked at on the iPhone, iPad and iPhone Duo Simulator.
 
 ### REQ-047 A day is a Toronto day everywhere
-- Status: in progress, built; live with release 2.20
+- Status: done, live on the server Jan 1 2027 with release 2.20
 - Asked: Jan 1 2027, by the thread that checks every business app: a time cut to its first ten characters, and current_date in the database, show the next day from 7 or 8 in the evening. Owner, Dec 24 2026: "These bugs in the app. I mean, you should be spotting them out yourself."
 - Rule: a day or a week shown, stored or counted is Toronto's: isoDay from the kit in code, (now() at time zone 'America/Toronto')::date in the database. Not for the daily email limits and the month of an agent's allowance.
 - Proof: db/migrations/0140_toronto_days.sql, src/server/mobile-views/staff-views.ts, src/app/staff/accounting/page.tsx, src/app/admin/seo/pages/page.tsx

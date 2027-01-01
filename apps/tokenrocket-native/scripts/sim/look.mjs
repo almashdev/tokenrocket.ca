@@ -69,7 +69,8 @@ sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged',
 async function tour(who, shape) {
   const go = await fetch(`${demo}/__person?who=${who}`); if (!go.ok) { fault(`no demo person ${who}`); return; }
   sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); await picture(`${who}-${shape}-home`);
-  for (const p of people[who]) { sim('openurl', id, `${SCHEME}://${p}`); await sleep(4500); await picture(`${who}-${shape}-${p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/[^a-z0-9]+/gi, '_')}`); }
+  // a Mac without a graphics card draws the map slowly
+  for (const p of people[who]) { sim('openurl', id, `${SCHEME}://${p}`); await sleep(p === 'staff/visitors' ? 15_000 : 4500); await picture(`${who}-${shape}-${p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/[^a-z0-9]+/gi, '_')}`); }
   // the client has a payment that confirms: behind another app the Dynamic Island shows it
   if (who === 'client' && kind !== 'ipad') { sim('launch', id, 'com.apple.Preferences'); await sleep(4000); await picture(`${who}-${shape}-island`); sim('launch', id, BUNDLE); await sleep(3000); }
 }

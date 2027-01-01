@@ -28,7 +28,7 @@ $$;
 
 create function app._agent_person_has(p_target text, p_now timestamptz default now()) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  with who as (select lower(l.email) as email from app.lead l where l.id::text = p_target union select lower(c.email) from app.chat_conversation c where c.id::text = p_target)
+  with who as (select lower(l.email) as email from app.lead l where l.id::text = p_target union select lower(c.email) from app.chat_conversation c where c.id::text = p_target union select lower(k.email) from app.project o join app.client k on k.id = o.client_id where o.id::text = p_target)
   select coalesce((select t.ours from app._agent_talk(p_now - interval '2 hours') t
                     where t.at <= p_now and (t.ref = p_target or t.email in (select w.email from who w where w.email <> '')) order by t.at desc, t.ours limit 1), false)
 $$;

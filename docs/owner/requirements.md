@@ -372,7 +372,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the full checks pass and the open list holds only points the owner has seen.
 
 ### REQ-035 The phone app is right on iPhone Duo, iPhone and iPad (platform REQ-120)
-- Status: in progress
+- Status: in progress: every main page of every role was looked at on the iPhone, the iPad and the iPhone Duo (folded, open, half open) on Dec 27 2026, pages good, a photo reached the test site; open: the chat and the forms with the keyboard up, in the next Simulator run
 - Asked: Dec 24 2026 21:58 UTC
 - Owner: "please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone, all of the modes, so that they're all thoroughly tested and working properly. Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: layouts follow the window width, never the device; folding keeps the screen, the scroll and the typed text; nothing sits under a side bar or in the fold. The website is checked at the same window sizes.
@@ -459,7 +459,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: it is live, the mailing address is filled in, an Admin has switched it on, and the first holiday after that shows its people under Marketing email.
 
 ### REQ-046 The CarmaCars improvements of Dec 25: live map, one top bar, bug pictures (platform REQ-112)
-- Status: in progress
+- Status: done, live on the server; the bar was looked at on the iPhone, iPad and iPhone Duo Simulator (run of Dec 27 2026)
 - Asked: Dec 24 2026: "do all of the ideas that I've previously noted, implement them all right now." and the platform's REQ-112 (every improvement reaches every business)
 - Rule: the live map asks every few seconds only who is on the site; every page of the app has one bar from one table, without a Call button; bug pictures go in the background, a refused report takes its pictures away, and pictures no report names go after 8 days.
 - Proof: db/migrations/0110_live_map_now.sql, src/server/live-map.ts, apps/tokenrocket-native/src/bar-map.ts, src/app/api/bug-report/route.ts, src/server/files.ts

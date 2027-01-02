@@ -20,3 +20,5 @@ export const list = (xs: readonly string[]): string => (xs.length <= 1 ? xs.join
 export const weeks = (a: number, b: number): string => (a === b ? `${a} week${a === 1 ? '' : 's'}` : `${a} to ${b} weeks`);
 /** "(source, November 13, 2026)": every live figure names where it came from and the day it describes. */
 export const cite = (f: { source: string; as_of: string }): string => `(${f.source}, ${day(f.as_of)})`;
+/** The first sentence that fits a description; the last one is cut at a word when none does. */
+export const fit = (forms: readonly string[], max = 158): string => forms.find((f) => f.length <= max) ?? `${forms[forms.length - 1]!.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[.,;:]$/, '')}.`;

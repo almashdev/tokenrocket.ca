@@ -20,7 +20,8 @@ export function placeHub(row: WorldPlace, services: Array<{ slug: string; title:
   return { p, neighbourhood: row.feature === 'neighbourhood', census: c?.paragraph ?? null, where, cities: big.map((q) => ({ href: `/in/${q.slug}`, label: q.name })), rules: placeRules(p.iso, p.say, key), sources: regionSources(p.iso),
     intro: `TokenRocket works online, so a project team in ${p.label} works with us like a team anywhere: our questions by email, a written plan and reports in your client account.`,
     stats: [...(p.population ? [['Population (GeoNames)', p.population.toLocaleString('en-CA')] as [string, string]] : []), ...(c?.stats ?? [])],
-    services: onChain.length ? onChain.slice(0, 60).map((m) => ({ href: inServiceGrid(row) ? `${m[0]}/in/${row.slug}` : m[0], label: `${title.get(m[1]!)} on ${chainName(m[2]!)}` })) : services.map((s) => ({ href: `/services/${s.slug}`, label: s.title })),
+    // every service first (REQ-012), then the pages of the chains that are on
+    services: [...services.map((s) => ({ href: `/services/${s.slug}`, label: s.title })), ...onChain.slice(0, 60).map((m) => ({ href: inServiceGrid(row) ? `${m[0]}/in/${row.slug}` : m[0], label: `${title.get(m[1]!)} on ${chainName(m[2]!)}` }))],
     coins: inCoinGrid(row) ? COINS.filter((x) => coinBySlug(x)).map((x) => ({ href: `/crypto/${x}/in/${row.slug}`, label: `${coinBySlug(x)!.name} teams in ${p.say}` })) : [],
     kids: hubs(kids), near: hubs(near) };
 }

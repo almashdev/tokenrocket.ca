@@ -25,7 +25,7 @@
       2560
     ]
   },
-  "how": "Made-up sample data, each picture framed with its caption by the kit's native-store-frame tool. Apple sets: pictures the app took on the iPhone, iPad and iPhone Duo Simulators (the iPhone Duo open and held wide, its two columns), with test suffixes and some sample lines taken out; on iPad and the open iPhone Duo also the country reminder, on iPad the update lines and the empty documents part. iphone-6.9 is scaled from 1206x2622. Android sets: the app's own code in a browser at the store size, against a local test site. Compare with a build on a real phone. Files are 01.png to 07.png in this order.",
+  "how": "Made-up sample data, each picture framed with its caption by the kit's native-store-frame tool. Apple sets: pictures the app took on the iPhone, iPad and iPhone Duo Simulators (the iPhone Duo open and held wide, its two columns), with test suffixes, some sample lines and the word Delivered (a campaign is still planned) taken out, on Android too; on iPad and the open iPhone Duo also the country reminder, on iPad the update lines and the empty documents part. iphone-6.9 is scaled from 1206x2622. Android sets: the app's own code in a browser at the store size, against a local test site. Compare with a build on a real phone. Files are 01.png to 07.png in this order.",
   "shots": [
     {
       "screen": "Results",

@@ -43,6 +43,8 @@ async function investor(email: string): Promise<string> {
   return (await post(`/v/investor/in/${link}?act=exchange`, {})).token!;
 }
 const [project, owner] = sql(`select p.id, c.email from app.project p join app.client c on c.id = p.client_id order by (select count(*) from app.project_report r where r.project_id = p.id) desc, p.created_at desc limit 1`).split('|');
+// it still has a campaign planned, so the pictures must not call it delivered
+sql(`update app.project set status = 'live', delivered_at = null where id = '${project}' and status = 'delivered' and exists (select 1 from app.milestone m where m.project_id = app.project.id and m.status <> 'done')`);
 // a payment of theirs that the network confirms now: the Lock Screen card and the Dynamic Island show it (REQ-044)
 sql(`with i as (insert into app.invoice (number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on)
     select p.number || '-90', p.id, p.client_id, 'other', 'Extra campaign week', 'usd', 120000, 120000, current_date + 7 from app.project p where p.id = '${project}' returning id, client_id),

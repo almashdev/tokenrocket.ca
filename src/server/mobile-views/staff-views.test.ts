@@ -99,8 +99,8 @@ test('leads and one lead', () => {
   assert.equal(V.leadsTab({ status: 'new' }), 'all');
   const d = V.leads({ rows: [lead], pool: 1 }, 'pool'); shape(d, '/staff/leads'); assert.deepEqual(acts(d), ['lead_claim']);
   assert.deepEqual(acts(V.leads({ rows: [{ ...lead, status: 'lost' }], pool: 1 }, 'all', 'sales')), [], 'Sales does not claim a closed lead');
-  const names = V.leads({ rows: [{ ...lead, project_name: 'Won', status: 'won', intent_score: 99 }, { ...lead, project_name: 'Cold', intent_score: 5 }, { ...lead, project_name: 'Hot', intent_score: 80 }], pool: 2 }, 'all').blocks.flatMap((b) => (b.t === 'card' && b.blocks[0]?.t === 'h3' ? [b.blocks[0].text] : []));
-  assert.deepEqual(names, ['Hot', 'Cold', 'Won'], 'the hottest open lead first, closed ones last');
+  // the order is the database's (db/tests/99_zzz_staff_tools.sql)
+  assert.deepEqual(acts(V.leads({ rows: [lead], pool: 1 }, 'all', 'finance')), [], 'Finance does not claim a lead');
   const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
   shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_email', 'lead_status', 'lead_note']);
   const open = V.lead({ ...lead, mine: true, enquiries: [{ id: ID, number: 'E-1', status: 'new', created_at: AT }], notes: [], visits: [] } as unknown as V.Lead, 'sales');

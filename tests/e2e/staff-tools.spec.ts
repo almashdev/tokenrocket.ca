@@ -70,6 +70,7 @@ test('leads: the hottest open lead is first for Admin and Sales, and Finance can
   await expect(page.getByRole('link', { name: /^Open pool/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Gone quiet' })).toHaveCount(0);
   expect(() => sql(`select app.door('${STAFF_ID.finance}', 'aal2', 'staff_do', 'leads_follow_up', '{"ids":"${lead}"}')`)).toThrow(/Sales or an Admin write to leads/);
+  expect(() => sql(`select app.door('${STAFF_ID.finance}', 'aal2', 'staff_do', 'lead_claim', '{"id":"${lead}"}')`)).toThrow(/Your role cannot do this/);
   sql(`delete from app.lead where name = 'Heat Example'`);
 });
 

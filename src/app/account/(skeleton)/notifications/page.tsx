@@ -1,6 +1,5 @@
 import { BOX, BTN, H1, H2, INPUT, Said } from "@/features/account/ui"
-import { rpc } from "@/lib/db/repo"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 import { notifySave } from "@/server/actions/client"
 
 interface Prefs { topics: Array<{ topic: string; label: string; locked: boolean; email: boolean; push: boolean }>; quiet_from: number | null; quiet_to: number | null; frequency: string }
@@ -11,7 +10,7 @@ const hour = (h: number) => `${String(h).padStart(2, "0")}:00`
 // sign-in links are locked: they always arrive.
 export default async function Notifications({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const c = await requireClient("/account/notifications")
-  const [q, p] = await Promise.all([searchParams, rpc<Prefs>("client_notify_get", { p_client: c.id })])
+  const [q, p] = await Promise.all([searchParams, readClient<Prefs>(c, "notify")])
   const sel = `${INPUT} min-w-28`
   return (<>
     <h1 className={H1}>Notifications</h1>

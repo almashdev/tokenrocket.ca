@@ -28,6 +28,7 @@ import { agentsDoc } from './agents-view';
 import { inboxActs, inboxView, mail_customer } from './inbox';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { findInDoc } from './find-in-doc';
+import type { StepFix } from '@/features/projects/step-fix';
 import { isRefusal, signDocs } from '../sign-docs';
 import type { DocRow, DocView } from '@almash/kit/sign-docs';
 import { saveExpense } from '../expense-receipts';
@@ -50,6 +51,12 @@ const act = (name: string, o: { call?: Call; ints?: string[]; to?: (c: Ctx) => s
 };
 const UUID = /^[0-9a-f-]{36}$/;
 const uuid = (c: Ctx) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return id; };
+/** The website's Email box (LeadEmailBox), on a lead and on a client: made in our look on the server, then the same door call. */
+export async function emailAct(c: Ctx, name: 'lead_email' | 'client_email', id: string): Promise<ActResult> {
+  const by = await read<{ name: string }>(c, 'whoami');
+  const r = await sendLeadEmail({ brand: investorDeps().brand, id, subject: String(c.body.subject ?? ''), body: String(c.body.body ?? ''), from: by.name, send: (p) => mobileDoor(me(c), 'staff_do', name, p), refusal: (e) => (e instanceof DbError ? e.message : null) });
+  return r.ok ? { message: r.message } : refuse('refused', r.message, 422);
+}
 const todo = { todo_close: act('todo_close'), todo_snooze: act('todo_snooze', { ints: ['days'] }) };
 
 // the academy gate (src/features/portal/shell.tsx): until a gated person's path is passed, only the academy and the guide open
@@ -167,11 +174,7 @@ staff('/staff/leads/:id', async (c) => {
   lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
   enquiry_answer: act('enquiry_answer'), lead_finish_link: act('lead_finish_link'),
   lead_status: act('lead_status'), lead_note: act('lead_note'),
-  lead_email: async (c) => {   // the website's Email box (LeadEmailBox): made in our look on the server, then the same door call
-    const by = await read<{ name: string }>(c, 'whoami');
-    const r = await sendLeadEmail({ brand: investorDeps().brand, id: uuid(c), subject: String(c.body.subject ?? ''), body: String(c.body.body ?? ''), from: by.name, send: (p) => mobileDoor(me(c), 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbError ? e.message : null) });
-    return r.ok ? { message: r.message } : refuse('refused', r.message, 422);
-  }
+  lead_email: (c) => emailAct(c, 'lead_email', uuid(c))
 });
 staff('/staff/live', async (c) => V.live(await read(c, 'live')));
 staff('/staff/inbox', inboxView, inboxActs);
@@ -209,7 +212,7 @@ staff('/staff/projects/:id', async (c) => {
 }, {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'), milestone_change: act('milestone_change'),
   invoice_link: invoiceLink, invoice_remind: act('invoice_remind'), invoice_stop: act('invoice_stop'), sow_signed_outside: signedOutside,
-  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile,
+  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile, client_email: (c) => emailAct(c, 'client_email', String(c.body.id ?? '')),
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });
 staff('/staff/data-checks', async (c) => V.dataChecks(await read(c, 'data_checks')), { data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind') });
@@ -257,6 +260,9 @@ staff('/staff/expenses', async (c) => V.expenses(await read(c, 'expenses', { lim
   expense_add: expense('expense_add'), expense_receipt_add: expense('expense_receipt_add'), expense_decide: act('expense_decide'), expense_paid_back: act('expense_paid_back'), expense_void: act('expense_void'),
   expense_recurring_add: act('expense_recurring_add'), expense_recurring_stop: act('expense_recurring_stop'), file: staffFile });
 staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
+staff('/staff/projects/:id/fix', async (c) => V.stepFix(await read<StepFix>(c, 'step_fix', { id: uuid(c), step: c.query.get('step') ?? 'project' }).catch((e: unknown) => isRefusal(e) ? refuse('not_found', 'That step was not found.', 404) : Promise.reject(e))), {
+  step_fix: act('step_fix', { to: (c) => `/staff/projects/${uuid(c)}`, params: (c) => ({ ...doorParams(c.body), id: uuid(c) }) })
+});
 staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
   report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),
   report_publish: async (c) => { const r = await act('report_publish')(c); await kickEmail().catch(() => undefined); return r; }, report_discard: act('report_discard') });

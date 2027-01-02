@@ -25,7 +25,7 @@ export const MENU: MenuGroup[] = [
     { label: "Visitors", href: "/staff/visitors", roles: SALES, words: "map traffic" },
     { label: "Referrals", href: "/staff/referrals", roles: ["admin", "sales", "finance"], words: "partner reward" },
     { label: "Reviews", href: "/staff/reviews", roles: ["admin", "sales", "delivery"], words: "rating" },
-    { label: "Clients", href: "/admin/clients", roles: ADMIN, words: "accounts customer" }] },
+    { label: "Clients", href: "/admin/clients", roles: ADMIN, words: "accounts customer join merge duplicate" }] },
   { id: "projects", label: "Projects", items: [
     { label: "Projects", href: "/staff/projects", roles: [], words: "milestones booked" },
     { label: "Results reports", href: "/staff/client-reports", roles: [], words: "weekly figures client report" },

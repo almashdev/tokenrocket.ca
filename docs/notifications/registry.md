@@ -63,6 +63,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
 | `project_started` | client | transactional | Work starts on a project | yes |
 | `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
+| `project_step_corrected` | client | transactional | Staff put a milestone or a project step right and tick Tell the client | yes (migration 0165) |
 | `project_cancelled` | client | transactional | An Admin cancels a project | yes |
 | `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
 | `client_data_check` | client | transactional | Staff remind a client of details to check (at most once a day) | yes (migration 0067) |
@@ -76,6 +77,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
+| `client_joined` | client | transactional | An Admin joined two accounts of one person: to the address that is kept | yes (migration 0165) |
+| `client_join_confirm` | client | transactional | The same, to the second address, with the link that confirms it. Sent again when that address asks for a sign-in link before it confirmed | yes (migration 0165) |
 | `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
 | `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |
 | `report_ready` | client | transactional | A weekly results report is published, or corrected | yes (migration 0078) |

@@ -15,7 +15,7 @@ import { cryptoWatchJob } from './crypto';
 import { payPageJob } from './pay-page';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
-import { dropBugPictures } from '../files';
+import { dropBugPictures, dropProjectFiles } from '../files';
 import { runNotes } from '../notes';
 import { signDocs } from '../sign-docs';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
@@ -67,6 +67,8 @@ export const JOBS: Job[] = [
   { name: 'live_map', every: 60, run: () => rpc('visit_live_purge') },
   // REQ-112: pictures of a bug report that was never sent go after 8 days
   { name: 'bug_pictures', every: 60, run: dropBugPictures },
+  // 0165: client files after the months in Settings (off at first), with a To do 14 days before; and the files of a deleted account
+  { name: 'project_files', every: 60, run: dropProjectFiles },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },

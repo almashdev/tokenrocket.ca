@@ -40,14 +40,14 @@ export function investorLink(): string {
 
 const project = `select id from app.project where enquiry_id = '00000000-0000-4000-8000-00000000c002'`;
 const EXAMPLE: Record<string, (role: Role) => string> = {
-  '/staff/leads/[id]': () => '00000000-0000-4000-8000-00000000c001', '/staff/proposals/[id]': () => '00000000-0000-4000-8000-00000000c002', '/staff/projects/[id]': () => sql(project), '/staff/projects/[id]/reports': () => sql(project),
+  '/staff/leads/[id]': () => '00000000-0000-4000-8000-00000000c001', '/staff/proposals/[id]': () => '00000000-0000-4000-8000-00000000c002', '/staff/projects/[id]': () => sql(project), '/staff/projects/[id]/reports': () => sql(project), '/staff/projects/[id]/fix': () => sql(project), '/admin/clients/[id]/join': () => sql(`select client_id from app.project where id = (${project})`),
   '/staff/to-sign/[id]': () => sql(`select id from app.sign_doc where title like 'A crawl document%' limit 1`),
   '/staff/case-studies/[id]': () => sql(`select id from app.case_study where project_id = (${project})`),
   '/staff/bug-reports/[id]': () => sql(`select id from app.bug_report where happened like 'The crawl example report%' limit 1`), '/admin/bug-reports/[id]': () => sql(`select id from app.bug_report where happened like 'The crawl example report%' limit 1`),
   '/admin/company-documents/[id]': () => sql(`select id from app.company_document where title = 'Crawl example document' limit 1`), '/staff/academy/[slug]': (role) => sql(`select slug from app.academy_section s where app.learn_section_status('${STAFF_ID[role]}', s.id) <> 'locked' order by slug limit 1`)
 };
 /** A detail page belongs to the page it hangs from; these hang from another one, or are for one role (the example is an Admin's own). */
-const PARENT: Record<string, string> = { '/staff/proposals/[id]': '/staff/enquiries', '/staff/projects/[id]/reports': '/staff/projects', '/staff/bug-reports/[id]': '/admin/bug-reports' };
+const PARENT: Record<string, string> = { '/staff/proposals/[id]': '/staff/enquiries', '/staff/projects/[id]/reports': '/staff/projects', '/staff/projects/[id]/fix': '/staff/projects', '/admin/clients/[id]/join': '/admin/clients', '/staff/bug-reports/[id]': '/admin/bug-reports' };
 
 /** Every address `role` may open: its menu, and each detail page under it with a real example. */
 export function portalPages(role: Role): string[] {

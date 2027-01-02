@@ -6,10 +6,9 @@ import { WAITING_WORDS, waitingUrl } from "@/features/account/words"
 import { TodayHero } from "@almash/kit/ui/today"
 import { clientCodeLine } from "@/features/discounts/words"
 import { StillToPay } from "@/features/pay/StillToPay"
-import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
 import { torontoToday } from "@/lib/dates"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const c = await requireClient("/account")
@@ -23,7 +22,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       <Act kind="terms" back="/account"><button data-bm="primary" className={BTN}>I accept the updated terms</button></Act>
     </section>
   </>)
-  const h = await rpc<Home>("client_home", { p_client: c.id })
+  const h = await readClient<Home>(c, "home")
   const waiting = h.projects.flatMap((p) => p.waiting.map((w) => ({ p, w })))
   const owed = h.owed ?? [], todo = h.proposals.length + waiting.length, active = h.projects.length > 0
   const waits = [todo > 0 && `${todo} ${todo === 1 ? "thing needs" : "things need"} your answer`, owed.length > 0 && `${owed.length} ${owed.length === 1 ? "amount is" : "amounts are"} still to pay`].filter(Boolean).join(" and ")

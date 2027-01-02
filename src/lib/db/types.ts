@@ -36,11 +36,14 @@ export interface RpcFunctions {
   client_delete_state: ['p_client'];
   client_document: ['p_client', 'p_document'];
   client_error_add: ['p_path', 'p_message', 'p_rate_key'];
+  client_file: ['p_client', 'p_file'];
+  client_file_add: ['p_client', 'p_project', 'p'];
   client_for_almash: ['p_email'];
   client_glance: ['p_client'];
   client_glance_due: ['p_limit'];
   client_glance_phone: ['p', 'p_session'];
   client_home: ['p_client'];
+  client_join_confirm: ['p_token_sha256'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
   client_me: ['p_client'];
@@ -184,6 +187,8 @@ export interface RpcFunctions {
   pdf_job_claim: ['p_limit'];
   pdf_job_done: ['p_id', 'p_document'];
   pdf_job_failed: ['p_id', 'p_error'];
+  project_files_due: [];
+  project_files_gone: ['p'];
   proposal_accept: ['p_token_sha256', 'p'];
   proposal_ask_again: ['p_token_sha256', 'p_rate_key'];
   proposal_code_apply: ['p_token_sha256', 'p_code', 'p_rate_key'];
@@ -234,6 +239,7 @@ export interface RpcFunctions {
   sso_jti_remember: ['p_jti', 'p_expires'];
   staff_digests: [];
   staff_document: ['p_staff', 'p_document'];
+  staff_file: ['p_staff', 'p_file'];
   staff_sign_in: ['p_id', 'p_email', 'p_name', 'p_role', 'p_owner', 'p_sid', 'p_via'];
   staff_sync: ['p'];
   tick_minute: [];
@@ -242,6 +248,7 @@ export interface RpcFunctions {
   upload_claim: ['p_owner', 'p_place', 'p_key'];
   upload_done: ['p_owner', 'p_place', 'p_key', 'p_answer'];
   upload_release: ['p_owner', 'p_place', 'p_key', 'p_try'];
+  view_as_read: ['p_view', 'p_staff', 'p_name', 'p'];
   visit_live_purge: [];
   visit_seen: ['p'];
 }

@@ -6,9 +6,10 @@ import { StillToPay } from "@/features/pay/StillToPay"
 import { BACK, extraLine, moneyRows, type Money, type Owed } from "@/features/pay/owed"
 import { changePrice, SOW_DOCS } from "@/features/proposal/words"
 import { invoiceLine } from "@/features/account/words"
-import { rpc } from "@/lib/db/repo"
+import { AddFiles } from "@/features/account/Files"
+import { fileFacts, filesNote, type FilesNote, type ProjectFile } from "@/features/projects/files"
 import { longDate, money } from "@/lib/money"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 import { walletReady } from "@/server/wallet"
 
 interface P {
@@ -19,6 +20,7 @@ interface P {
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>
   messages: Array<{ author: string; from: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
+  files: ProjectFile[]; files_note: FilesNote
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null
   owed: Owed[]; money: Money
 }
@@ -29,7 +31,7 @@ const MS: Record<string, string> = { open: "Planned", review: "Waiting for your 
 export default async function ClientProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; done?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
   const c = await requireClient(`/account/projects/${id}`)
-  const p = /^[0-9a-f-]{36}$/.test(id) ? await rpc<P | null>("client_project", { p_client: c.id, p_project: id }) : null
+  const p = /^[0-9a-f-]{36}$/.test(id) ? await readClient<P | null>(c, "project", id) : null
   if (!p) notFound()
   const back = `/account/projects/${p.id}`
   const open = !["closed", "cancelled"].includes(p.status)
@@ -78,6 +80,12 @@ export default async function ClientProject({ params, searchParams }: { params: 
     <section className={BOX} aria-labelledby="docs"><h2 id="docs" className={H2}>Documents</h2>
       {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{SOW_DOCS[d.kind] ?? d.filename ?? "Document"}</a> <span className="text-white/65">{longDate(d.created_at)}</span></li>)}</ul>
         : <p className="font-mono text-sm text-white/60">{p.signed_at ? "Your certified copy is being made. It appears here in a minute." : "Your signed statement of work appears here once you sign it."}</p>}
+    </section>
+
+    <section className={BOX} aria-labelledby="files"><h2 id="files" className={H2}>Your files</h2>
+      {p.files.length > 0 && <ul className="divide-y divide-white/10 font-mono text-sm" data-testid="my-files">{p.files.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-x-3 pb-2 sm:pb-0"><a href={`/account/files/${f.id}`} className="inline-flex min-h-11 items-center underline text-red-400 break-all">{f.name}</a> <span className="text-white/65">{fileFacts(f)}, {longDate(f.created_at)}</span></li>)}</ul>}
+      {filesNote(p.files_note, longDate) && <p className="font-mono text-sm text-white/70">{filesNote(p.files_note, longDate)}</p>}
+      {open ? <AddFiles project={p.id} already={p.files.length} /> : p.files.length === 0 && !p.files_note.gone && <p className="font-mono text-sm text-white/60">There are no files of yours on this project.</p>}
     </section>
 
     <section className={BOX} aria-labelledby="chg"><h2 id="chg" className={H2}>Changes to the scope</h2>

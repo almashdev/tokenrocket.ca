@@ -8,13 +8,14 @@ import { COUNTRY_CHOICES } from '../../lib/countries.ts';
 import { signByLine } from '../../lib/start-by.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
-import { STATUS, UPDATE, WAITING_WORDS, invoiceLine, waitingUrl, type Waiting } from '../../features/account/words.ts';
+import { JOINED, JOIN_ASK, STATUS, UPDATE, WAITING_WORDS, invoiceLine, waitingUrl, type Waiting } from '../../features/account/words.ts';
 import { changeText, figureText, numText, series, sourceText, type ProjectReports } from '../../features/account/reports.ts';
 import { CASE } from '../../features/case-studies/words.ts';
 import { EXPIRED, FEES, HELP, LINK_OVER, MOVED, NOT_DUE, WAITING, checkLine, networkWarning, overLine, quoteLink, quoteStatus, rateLine, renew, underLine, type Extra, type PayQuote } from '../../features/pay/words.ts';
 import { BACK, extraLine, moneyRows, owedRows, seenLine, type Money, type Owed, type Seen } from '../../features/pay/owed.ts';
 import { clientCodeLine, type ClientCode } from '../../features/discounts/words.ts';
 import { ASK, changePrice, depositLeft, shutWords, SOW_DOCS } from '../../features/proposal/words.ts';
+import { FILE_MAX, FILE_TYPES, fileFacts, filesNote, type FilesNote, type ProjectFile } from '../../features/projects/files.ts';
 import { owedBlocks } from '@almash/kit/payments/owed';
 
 const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act => ({ act: a, label, ...o });
@@ -84,6 +85,7 @@ export interface Project {
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>;
   messages: Array<{ author: string; from: string | null; body: string; at: string }>;
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>;
+  files?: ProjectFile[]; files_note?: FilesNote;
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null;
   owed?: Owed[]; money?: Money;
 }
@@ -122,6 +124,13 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   b.push({ t: 'h2', text: 'Documents' });
   if (p.documents.length) for (const d of p.documents) b.push({ t: 'button', kind: 'quiet', label: `${SOW_DOCS[d.kind] ?? d.filename ?? 'Document'}, ${longDate(d.created_at)}`, act: act('file', 'Open', { params: { kind: 'document', id: d.id } }) });
   else b.push({ t: 'quiet', text: p.signed_at ? 'Your certified copy is being made. It appears here in a minute.' : 'Your signed statement of work appears here once you sign it.' });
+
+  b.push({ t: 'h2', text: 'Your files' });
+  for (const f of p.files ?? []) b.push({ t: 'button', kind: 'quiet', label: `${f.name} (${fileFacts(f)})`, act: act('file', 'Open', { params: { kind: 'file', id: f.id, name: f.name } }) });
+  const kept = p.files_note ? filesNote(p.files_note, longDate) : '';
+  if (kept) b.push({ t: 'quiet', text: kept });
+  if (!['closed', 'cancelled'].includes(p.status)) b.push({ t: 'form', id: 'files', fields: [{ id: 'file', kind: 'file', label: 'Your file', accept: FILE_TYPES, maxBytes: FILE_MAX, required: true, hint: 'PDF, JPG or PNG, up to 20 MB. Only you and the people on your project can open it. Never send a private key or a seed phrase.' }], submit: act('add_file', 'Send the file') });
+  else if (!p.files?.length && !p.files_note?.gone) b.push({ t: 'quiet', text: 'There are no files of yours on this project.' });
 
   b.push({ t: 'h2', text: 'Changes to the scope' });
   for (const s of p.changes) b.push(card({ t: 'p', text: s.body }, { t: 'quiet', text: changeLine(s, p.currency) }, ...(s.answer ? [{ t: 'p', text: s.answer } as Block] : []),
@@ -192,7 +201,7 @@ export interface DeleteState { blocker: string | null; email: string; sent_at: s
 /** The profile, with Delete my account: what stops it, or type DELETE and get the emailed link. */
 export function profileDoc(c: Me, d: DeleteState): ViewDoc {
   const del: Block[] = [{ t: 'h2', text: 'Delete my account' },
-    { t: 'p', text: 'We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts and choices. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.' }];
+    { t: 'p', text: 'We delete your account and your personal details: your email address, phone, second contact, sign-in, phone alerts, choices and the files you sent us. We keep invoices, payments and signed statements of work, as the law requires. This cannot be undone.' }];
   if (d.blocker) del.push(note(d.blocker, 'warn'));
   else {
     if (d.sent_at) del.push(note(`We emailed a link to ${d.email} at ${stop(time(d.sent_at))} Open it to delete the account. It works once, for ${d.minutes} minutes.`, 'ok'));
@@ -211,6 +220,9 @@ export function profileDoc(c: Me, d: DeleteState): ViewDoc {
 export const deleteDoc = (): ViewDoc => ({ title: 'Delete your account', path: '/account/delete', blocks: [card(
   { t: 'p', text: 'Press the button to delete your TokenRocket client account now. You are signed out on every device. This cannot be undone.' },
   { t: 'button', label: 'Delete my account now', act: act('finish', 'Delete my account now', { kind: 'danger', confirm: 'Delete your TokenRocket account now? This cannot be undone.' }) })] });
+
+export const joinDoc = (done: boolean): ViewDoc => ({ title: done ? 'Address confirmed' : 'Use this address too', path: '/account/join', blocks: [card({ t: 'p', text: done ? JOINED : JOIN_ASK },
+  done ? { t: 'button', label: 'Sign in', to: '/account/sign-in' } : { t: 'button', label: 'Confirm this address', act: act('confirm', 'Confirm this address') })] });
 
 // ---------------------------------------------------------------- emailed-link pages
 export function unsubscribeDoc(valid: boolean, done: boolean): ViewDoc {

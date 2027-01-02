@@ -49,7 +49,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 4. On **Referrals** you set each partner's reward and turn a partner off or on.
 
 ## Change a setting {#settings}
-1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**.
+1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**. **Files from clients** holds a switch that is off: on, the files a client put on a project are deleted 24 months after the project ends, with a To do for the delivery lead 14 days before. Change the months there.
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}
@@ -197,7 +197,7 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 2. The client signed on paper or in another service? Open **The client signed it another way** on the proposal or the project, add the day, the reason and the signed PDF, and press **Mark it as signed**. It counts as signed everywhere and says so. The **Audit** page keeps it.
 3. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
 4. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
-5. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
+5. **Clients** lists every client account. Tap a name to email that client: it goes into their one conversation in the inbox, and you get a To do when they answer. **View as** opens the account as that client sees it, for 30 minutes, under a yellow bar with the name and **Stop**. You can look, not change: every button is off and the server refuses it too, nothing is marked as read, and the client is not signed out. Each view is in the audit log. **Investors** has the same button for the investor portal. Only an Admin can do this. One person with two accounts: tap the name, then **Join with another account**, and type the other email address. Read what moves, tick that both are the same person and press **Join the accounts**. Projects, invoices, documents and the conversation move to the account you keep, and the other one is signed out. The client gets an email at both addresses, and the second address signs in again only after they press the link in it. A join cannot be undone. When the name and company of two accounts match, the page suggests it; it never joins by itself. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

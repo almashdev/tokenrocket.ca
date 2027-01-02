@@ -139,6 +139,11 @@
             {
               "scheme": "https",
               "host": "tokenrocket.ca",
+              "path": "/account/join"
+            },
+            {
+              "scheme": "https",
+              "host": "tokenrocket.ca",
               "path": "/investor"
             },
             {

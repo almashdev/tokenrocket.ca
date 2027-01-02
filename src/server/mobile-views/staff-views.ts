@@ -33,6 +33,9 @@ import { isoDay } from '@almash/kit/time';
 import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
+import { fileFacts, filesNote, type FilesNote, type ProjectFile } from '../../features/projects/files.ts';
+import { SUGGEST, joinUrl } from '../../features/clients/join.ts';
+import { NOT_HERE, TELL_ABOUT, fixLine, fixWhy, sentIntro, stepTitle, type FixLine, type StepFix } from '../../features/projects/step-fix.ts';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { asideBlocks } from './inbox-view.ts';
 import { verifyName } from '@almash/kit/personal-page/domains';
@@ -578,7 +581,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
 export interface Project {
-  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; data_checks?: CheckIssue[]
+  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; twin?: { id: string | null; email: string } | null; may_email?: boolean; files?: ProjectFile[] | null; files_note?: FilesNote; fixes?: FixLine[]; data_checks?: CheckIssue[]
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; signed_outside?: { on: string; why: string; by: string | null } | null; proposal_id?: string; may_collect?: boolean; stops?: Record<string, { kind: string; why: string; at: string; by: string | null }>; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; /** false when email to them came back */ email_ok?: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -627,25 +630,27 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
     { t: 'badges', items: [{ text: p.status.replace('_', ' '), tone: p.status === 'live' ? 'ok' : 'warn' }, ...(p.overdue ? [{ text: 'overdue', tone: 'bad' as Tone }] : [])] },
     ...(projectChecks(p.data_checks, id, p.client_id) ? [projectChecks(p.data_checks, id, p.client_id) as Block] : []),
     section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', countryName(p.client.country)], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
-      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), leadLink(p.lead_id)]),
+      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), leadLink(p.lead_id),
+      p.twin ? { t: 'note', tone: 'warn', text: `${SUGGEST} It is ${p.twin.email}.${p.twin.id ? '' : ' If it is the same person, ask an Admin to join them.'}` } : null, p.twin?.id ? go('See if they can be joined', joinUrl(p.client_id, p.twin.id)) : null]),
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Invoiced on delivery', p.later_cents ? m(p.later_cents) : ''], ['To send back', p.back_cents ? m(p.back_cents) : ''], ['Signed', p.signed_outside ? signedLine(p.signed_outside) : when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
       role === 'admin' && !closed && !p.signed_at && p.proposal_id ? signedForm(p.proposal_id) : null,
       role === 'admin' && !closed ? form('assign', [sel('staff_id', 'Delivery lead', p.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`]), p.delivery_id ?? '')], a('project_assign', 'Assign', { id })) : null,
       !closed && delivery && p.can_start ? btn(a('project_status', 'Start the work', { id, status: 'live' }, 'primary')) : null,
       !closed && delivery && p.status === 'live' && openMs ? { t: 'quiet', text: 'Finish or remove the open milestones, then mark the project delivered here.' } : null,
       !closed && delivery && p.status === 'live' && !openMs ? btn(a('project_status', 'Mark delivered (issues the balance invoice)', { id, status: 'delivered' }, 'primary', 'Mark this project delivered? The balance invoice goes to the client.')) : null,
-      !closed && delivery && p.status === 'delivered' ? btn(a('project_status', 'Back to live', { id, status: 'live' })) : null,
       !closed && money_ && p.status === 'delivered' && openInv ? { t: 'quiet', text: 'An invoice is still open. Once it is paid or voided you can close the project here.' } : null,
       !closed && money_ && p.status === 'delivered' && !openInv ? btn(a('project_status', 'Close the project', { id, status: 'closed' }, 'primary', 'Close this project?')) : null,
       !closed && (p.status === 'delivered' || p.status === 'closed') && role !== 'finance' ? btn(a('review_ask', 'Ask for a review', { project_id: id })) : null,
       role === 'admin' && !closed && p.status !== 'delivered' ? form('cancel', [txt('reason', 'Why it is cancelled (the client sees it)')], a('project_status', 'Cancel the project', { id, status: 'cancelled' }, 'danger', 'Cancel this project? Open invoices are voided.')) : null,
       role === 'admin' && !closed && p.status !== 'delivered' ? { t: 'quiet', text: `Open invoices are voided. Before work starts the statement of work refunds ${p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.` } : null,
+      (p.status === 'closed' ? money_ : delivery && (['live', 'delivered'].includes(p.status) || (role === 'admin' && p.status === 'signed'))) ? go('Undo this step or change its day', `/staff/projects/${id}/fix`) : null,
       p.cancel_reason ? { t: 'quiet', text: `Cancelled: ${p.cancel_reason}` } : null]),
     section('Milestones', [
       ...(p.milestones.length ? p.milestones.map((ms): Block => card([{ t: 'h3', text: ms.title }, { t: 'badges', items: [{ text: ms.status === 'review' ? 'with the client' : ms.status, tone: ms.status === 'done' ? 'ok' : ms.status === 'review' ? 'warn' : undefined }] },
         kv([['Date', ms.due_on ?? '']]), ms.note ? { t: 'quiet', text: `We sent: ${ms.note}` } : null, ms.client_note ? { t: 'p', text: `Client: ${ms.client_note}` } : null,
         delivery && ms.status === 'open' && ['deposit_paid', 'live'].includes(p.status) ? form(`deliver-${ms.id}`, [txt('note', 'Note to the client, with the link to the work', { kind: 'long' })], a('milestone_deliver', 'Deliver', { id: ms.id }, 'primary')) : null,
         delivery && !closed && ms.status === 'review' ? btn(a('milestone_change', 'Take it back', { id: ms.id, do: 'take_back' }, 'quiet', 'Take it back from the client? You can change it and deliver it again.')) : null,
+        delivery && ms.status !== 'open' && ['deposit_paid', 'live'].includes(p.status) ? go(ms.status === 'done' ? 'Undo or change the day' : 'Put it right', `/staff/projects/${id}/fix?step=${ms.id}`) : null,
         delivery && !closed && ms.status === 'open' ? { t: 'button', label: 'Change or remove', to: `/staff/projects/${id}?milestone=${ms.id}` } : null])) : [{ t: 'quiet', text: 'No milestones yet.' } as Block]),
       delivery && !closed ? form('milestone', [txt('title', 'New milestone', { required: true }), { id: 'due_on', kind: 'date', label: 'Date' }, { id: 'needs_approval', kind: 'switch', label: 'Client approves it', value: false }], a('milestone_save', 'Add', { project_id: id })) : null]),
     section('Invoices and payments', [
@@ -674,18 +679,31 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
         ['asked', 'quoted', 'expired'].includes(s.status) && !closed && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
           a('change_quote', s.status === 'asked' ? 'Send the price' : 'Price again', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax (a minus lowers the price)'), TELL], a('change_quote', 'Send to the client', { project_id: id })) : null]),
+    ...(p.may_email && p.client.email ? [section(`Email ${p.client.email}`, [{ t: 'quiet', text: 'For a longer text or one that is not about this project. It is in the client\'s conversation in the inbox, and you get a To do when they answer.' }, form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('client_email', 'Send email', { id: p.client_id }, 'primary'))])] : []),
     ...(inbox ? [go('Open in the inbox', `/staff/inbox?c=text:${id}`), go(`Everything with ${p.client.name}`, `/staff/inbox?person=${p.client_id}`)] : []),
     section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
-      ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
+      ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name ?? 'TokenRocket'}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
+    ...(p.files ? [section('Files from the client', [...(p.files.length ? p.files.map((f): Block => card([{ t: 'h3', text: f.name }, { t: 'quiet', text: `${fileFacts(f)}, ${when(f.created_at)}` }, btn(a('file', 'Open', { kind: 'client_file', id: f.id, name: f.name }))])) : [{ t: 'quiet', text: 'No files. The client adds them on their project page.' } as Block]),
+      p.files.length ? { t: 'quiet', text: 'Only the client, the seller, the delivery lead and the Admins open these.' } : null, p.files_note && filesNote(p.files_note, when) ? { t: 'quiet', text: filesNote(p.files_note, when) } : null])] : []),
     section('Documents', p.documents.length ? p.documents.map((d): Block => {
       const title = SOW_DOCS[d.kind] ?? d.kind;
       return card([{ t: 'h3', text: title }, { t: 'quiet', text: `${when(d.created_at)}, sha256 ${d.sha256.slice(0, 12)}` }, btn(a('file', 'Open', { kind: 'document', id: d.id, name: title }))]);
     }) : [{ t: 'quiet', text: 'The certified copy appears once the client signs.' }]),
-    section('History', [list(p.history.map((h, i) => ({ id: String(i), title: `${h.from ? `${h.from.replace('_', ' ')} to ` : ''}${h.to.replace('_', ' ')}`, detail: [when(h.at), h.by, h.reason].filter(Boolean).join(', ') })), 'No moves yet.')]),
+    section('History', [list(p.history.map((h, i) => ({ id: String(i), title: `${h.from ? `${h.from.replace('_', ' ')} to ` : ''}${h.to.replace('_', ' ')}`, detail: [when(h.at), h.by, h.reason].filter(Boolean).join(', ') })), 'No moves yet.'),
+      p.fixes?.length ? list(p.fixes.map((f, i) => ({ id: `fix-${i}`, title: fixLine(f), detail: `${when(f.at)}, ${f.by ?? ''}. ${fixWhy(f)}` })), '', 'Put right by hand') : null]),
     section('What the client was sent', [list(p.notices.map((n, i) => ({ id: String(i), title: `${n.code.replace(/_/g, ' ')}${n.quiet ? ' (not emailed)' : ''}`, detail: `${when(n.at)}, to ${n.audience}` })), 'Nothing sent yet.'),
       ...p.notices.filter((n) => n.can_email && n.id).map((n): Block => btn(a('notice_email', `Email it now: ${n.code.replace(/_/g, ' ')}, ${when(n.at)}`, { id: n.id! })))])
   ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, ...(p.lead_id ? [{ id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] : [])] });
 }
+
+/** One step of a project put right (0165): a form for each change this person may make, after what the client was already sent. */
+export const stepFix = (s: StepFix): ViewDoc => doc('Put a step right', `/staff/projects/${s.id}/fix?step=${s.milestone?.id ?? 'project'}`, [
+  go(s.number, `/staff/projects/${s.id}`), { t: 'p', text: `${stepTitle(s)}${s.milestone ? `, on ${s.project_name}` : ''}` },
+  section('What the client was sent', [{ t: 'quiet', text: sentIntro(s) }, s.sent.length ? list(s.sent.map((n, i) => ({ id: String(i), title: n.code.replace(/_/g, ' '), detail: `${when(n.at)}, ${n.emailed ? 'email and account' : 'account only'}` })), '') : null]),
+  ...(s.options.length ? s.options.map((o) => section(o.label, [o.day ? { t: 'quiet', text: `Now ${longDate(o.day)}.` } : null, o.note ? { t: 'quiet', text: o.note } : null,
+    form(`fix-${o.key}`, [...(o.max ? [{ id: 'day', kind: 'date', label: 'The real day', value: o.day, required: true } as Field] : []), txt('reason', 'Why (only staff read it, in the log)', { kind: 'long', required: true }), { id: 'tell', kind: 'switch', label: `Tell the client. ${TELL_ABOUT(o)}`, value: false },
+      ...(o.tells ? [] : [txt('say', 'What the client reads, when you tell them', { kind: 'long' })])], a('step_fix', 'Save the change', { do: o.key, step: s.milestone?.id ?? 'project', sent: s.sent.length }, 'primary', 'Save this change? Your reason goes in the log.'))])) : [{ t: 'quiet', text: NOT_HERE } as Block])
+]);
 
 // ---- Documents to sign: a PDF is prepared on the website; the app follows it, reminds, withdraws and opens the signed copy -----
 const TZ = 'America/Toronto', DOC_TONE: Record<string, Tone> = { signed: 'ok', expired: 'bad', sent: 'warn', opened: 'warn', part: 'warn' };

@@ -287,6 +287,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .lm { --lm-font: var(--font-space-grotesk), system-ui, sans-serif; }
 /* Report a bug inside the menu sheet: at its end, not over the lines */
 .dark [data-testid="portal-sheet"] .akbr-float { position: static; transform: none; margin: 0 1.5rem 1.5rem; }
+/* Speak instead of typing: with large text on a small phone its words take two lines, inside the box it belongs to */
+.br-mic { white-space: normal; max-width: 100%; }
 /* The search button on the public site's white header was white on white */
 :is(.bg-white\/95, .bg-white\/98) .aksr-btn { color: #111827; --line: #9ca3af; --muted: #4b5563; }
 /* Guide me in the portal's top row: its word shows from a tablet up; on a phone the button is a 44 pixel square. */

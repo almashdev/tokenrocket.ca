@@ -62,7 +62,7 @@ export async function PortalShell({ children, admin = false }: { children: React
         <VoiceEnhancer buttonClass={BTN_QUIET} />
         {/* What's new, the sound switch and Report a bug end every page, in the flow so they never cover a button; on a phone the bar below has its own room */}
         <footer className="max-w-7xl mx-auto px-4 lg:px-8 pb-6 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:hidden flex flex-wrap items-center justify-end gap-3">
-          <WhatsNew /><MuteButton /><ReportBug portal={admin ? "admin" : "staff"} buttonClass={`${BTN_QUIET} whitespace-nowrap gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
+          <WhatsNew /><MuteButton /><ReportBug portal={admin ? "admin" : "staff"} buttonClass={`${BTN_QUIET} gap-2 [&_svg]:size-5`} primaryClass={BTN} /></footer>
         <Suspense fallback={null}><PageSeen seen={seeAlerts} unread={alerts.unread} /></Suspense>
         <FileTray user={s.id} />
         <PhoneBar daily={dailyFor(s.role)} foot={person} />

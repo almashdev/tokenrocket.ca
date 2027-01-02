@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-today", date: "2027-01-02", summary: "Today starts with what waits for you, and the hottest lead is first.",
+    items: [
+      "Everyone: Today opens with one sentence and one tile for each of your lists. A red tile has something late. Press a tile to open its list.",
+      "Admin: Admin home opens with the decisions that wait for you.",
+      "Sales, Admin: Leads shows the hottest open lead first, and the line under its score says why.",
+      "Sales, Admin: each draft in Social comes with a caption, a format and the page to link. Check it, then approve it.",
+      "Everyone: an alert or a to-do opens the page on the exact line, with that line marked."
+    ] },
   { release: "p2027-01-02-inbox", date: "2027-01-02", summary: "One inbox for the chat, emails, forms and project messages.",
     items: [
       "Sales, Delivery, Admin: Inbox takes the place of Messages, on the site and in the phone app. One conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation.",

@@ -1,13 +1,16 @@
 [
   {
     "id": "r2-25",
-    "title": "Release 2.25: one inbox for the whole team",
+    "title": "Release 2.25: one inbox for the whole team, and a clearer start of the day",
     "date": "2027-01-02",
-    "summary": "The team answers every client from one inbox, and no customer is lost in a list of newsletters.",
+    "summary": "The team answers every client from one inbox, and each portal opens with what needs a person.",
     "points": [
       "Chats, emails, forms and project messages of one person are one conversation, on the site and in the phone app.",
+      "Today, Admin home and the client's home open with one sentence and one tile for each list.",
+      "The hottest enquiry comes first and says why.",
       "An email that was set aside by mistake becomes a lead in one press.",
-      "The team is told when one of its own pages opens slowly."
+      "Every alert opens the exact line it is about.",
+      "Arbitrum, Pepe and LayerZero have their own pages."
     ]
   },
   {

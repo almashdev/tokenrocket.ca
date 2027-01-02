@@ -195,7 +195,7 @@ begin
   return case when n > 5 then 'same' else 'only ' || n || ' looks with rows' end;
 end $$;
 create function pg_temp.large_mail(n int, p_from int, p_at interval) returns void language sql as $$
-  select app.inbox_mail_in(jsonb_build_object('message_id', '<large-' || n || '>', 'from', 'large' || p_from || '@people.example', 'to', 'hello@desk.example.test', 'subject', 'Large', 'body', 'Large words ' || n, 'words', 'Large words ' || n, 'received_at', now() - p_at, 'why', case when n % 7 = 0 then 'pitch' end)) $$;
+  select app.inbox_mail_in(jsonb_build_object('message_id', '<large-' || n || '>', 'from', 'large' || p_from || '@example.test', 'to', 'hello@desk.example.test', 'subject', 'Large', 'body', 'Large words ' || n, 'words', 'Large words ' || n, 'received_at', now() - p_at, 'why', case when n % 7 = 0 then 'pitch' end)) $$;
 -- no two at the same moment: then the newest one is not open to choice
 create function pg_temp.large_spread() returns void language sql as $$
   update app.lead l set created_at = now() - x.o * interval '3 seconds' from (select i.id, row_number() over (order by i.id) as o from app.lead i where i.created_at = now()) x where x.id = l.id;
@@ -214,15 +214,15 @@ select test.eq('what came in since the last minute is there at once', pg_temp.la
 select pg_temp.large_do('done', pg_temp.large_top('waiting', 0)), pg_temp.large_do('take', pg_temp.large_top('waiting', 2)), pg_temp.large_do('take', pg_temp.large_top('all', 9));
 select pg_temp.large_do('release', pg_temp.large_top('mine', 0));
 select test.eq('what staff do too', pg_temp.large_same(), 'same');
-update app.lead set name = 'Large renamed' where email = 'large5@people.example';
+update app.lead set name = 'Large renamed' where email = 'large5@example.test';
 select app.inbox_minute();
 select test.eq('and what changes on another page, within a minute', pg_temp.large_same(), 'same');
 select test.eq('row by row', (select count(*) from ((select to_jsonb(r) - 'guess' from app.inbox_row r except all select to_jsonb(a) from app._inbox_all() a) union all (select to_jsonb(a) from app._inbox_all() a except all select to_jsonb(r) - 'guess' from app.inbox_row r)) q)::int, 0);
-select app.inbox_forget('large4@people.example', null);
-select test.eq('nothing is kept of somebody who is forgotten', (select count(*) from app.inbox_row where email = 'large4@people.example')::int, 0);
+select app.inbox_forget('large4@example.test', null);
+select test.eq('nothing is kept of somebody who is forgotten', (select count(*) from app.inbox_row where email = 'large4@example.test')::int, 0);
 update app.inbox_sync set ticked_at = now() - interval '6 minutes' where one;
 select pg_temp.large_mail(93, 97, interval '0');
-select test.ok('the list does not stand still when the minute job does', not app._inbox_ready() and pg_temp.large_list('admin', '{"what": "list", "tab": "all", "q": "large97@people.example"}')::text like '%Large words 93%');
+select test.ok('the list does not stand still when the minute job does', not app._inbox_ready() and pg_temp.large_list('admin', '{"what": "list", "tab": "all", "q": "large97@example.test"}')::text like '%Large words 93%');
 select coalesce(jsonb_agg(to_jsonb(r) order by r.id), '[]') as large from test.results r where r.id > :mark \gset
 rollback;
 select test.ok(r ->> 'name', (r ->> 'passed')::boolean, r ->> 'detail') from jsonb_array_elements(:'large'::jsonb) r;

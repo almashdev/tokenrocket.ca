@@ -3,5 +3,12 @@
     "/cost/*": "the page path a search page is stored under, not a link",
     "/reports": "the end of /account/projects/<id>/reports, put on by the line before it"
   },
-  "datesAfter": "0151"
+  "datesAfter": "0151",
+  "pages": {
+    "/staff app.alert_raise": "only used when a caller names no page, and every caller does",
+    "/reports app.r2_jobs": "the end of an address: the project comes before it",
+    "/admin/settings app.ledger_sweep": "the rate is set on this page",
+    "/admin/emails app.comms_sweep": "it is about the mail service, and the failed emails are listed here",
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open"
+  }
 }

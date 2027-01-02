@@ -9,7 +9,7 @@ import { inSentence, promises } from '../../features/seo-pages/text.ts';
 import type { Family, SeoPage } from '../../features/seo-pages/types.ts';
 import { servicesSection, type ServiceRef } from '../../features/site/services.ts';
 import { COMPARE_FAQ, COMPARE_H1, COMPARE_LEAD, compareKinds } from '../../features/seo-pages/compare-index.ts';
-import { factsSection, linkSection, textSection } from '../../features/seo-pages/viz.ts';
+import { contractSection, factsSection, linkSection, textSection } from '../../features/seo-pages/viz.ts';
 import { STAGES, USE_CASES, stageBySlug, useBySlug } from '../../lib/seo-grid/dims.ts';
 import { compareBases, modPath, parseCompare, parseMods, type Mods } from '../../lib/seo-grid/grid.ts';
 import { comparePlace, compareText, gridH1, pageBlocks, pageQa, unsafe, type Ctx } from '../../lib/seo-grid/text.ts';
@@ -110,7 +110,7 @@ export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | nul
   return doc(h1, path, [
     { t: 'badges', items: [{ text: reason ? 'Crypto marketing' : 'Coin' }] },
     ...intro,
-    ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection), ...(x.services.length ? [servicesSection(x.services)] : [])]),
+    ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...contractSection(coin.name, coin.slug), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection), ...(x.services.length ? [servicesSection(x.services)] : [])]),
     { t: 'h2', text: 'Request a proposal' },
     ...(x.prices ?? []).filter((p) => p.slug === svc?.slug).map((p): Block => ({ t: 'kv', rows: [['Packages start from', p.from]] })),
     ...blocks.filter((b) => b.id === 'next').map((b): Block => ({ t: 'p', text: b.paragraphs[0]! })),

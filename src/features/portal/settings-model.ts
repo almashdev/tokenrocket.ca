@@ -17,6 +17,7 @@ export const SECTIONS: Section[] = [
   { id: "seo", title: "Search engines", about: "Which pages may be indexed and the daily limits.", groups: ["seo"] },
   { id: "social", title: "Social plan", about: "Channels, how often and what the plan is about.", groups: ["social"] },
   { id: "game", title: "Prize game", about: "The game on the site and its prize.", groups: ["game"] },
+  { id: "files", title: "Files from clients", about: "How long the files a client puts on a project are kept.", groups: ["files"] },
   { id: "account", title: "Client account", about: "Sign-in links and reminders in the client account.", groups: ["portal"] }]
 /** The Admin's own email choices are a section too; they are kept per person, not in the settings table. */
 export const MY_EMAILS: Section = { id: "my-emails", title: "Emails to you", about: "Which staff emails reach you at once, once a day or not at all.", groups: [] }
@@ -49,6 +50,9 @@ const PLAIN: Record<string, Plain> = {
   "leads.unassigned_repeat_minutes": { label: "Alert again while nobody takes it, after", unit: "minutes", help: "Between 8:00 and 21:00, 3 times at most, each wait twice the last. 0 sends one alert only." },
   "leads.quiet_days": { label: "A lead stands under Gone quiet after", unit: "days without a word" },
   "leads.claim_minutes": { label: "A claim holds a lead for", unit: "minutes", help: "With no first reply by then the lead goes back to the open pool." },
+  "leads.waves_on": { label: "Offer a new lead to one person in Sales at a time", help: "Off: everyone in Sales hears of a new lead at once. On: one person who is not away and not in quiet hours hears of it first, then the next, then everyone." },
+  "leads.wave_minutes": { label: "Each person has", unit: "minutes to take it" },
+  "leads.wave_people": { label: "Before everyone hears of it, offer it to", unit: "people" },
   "unanswered.message_target_minutes": { label: "Answer a client message within", unit: "minutes" },
   "kpi.reply_rate_target_pct": { label: "First replies in time, target", unit: "percent" },
   "intent.warm_at": { label: "A lead is warm from", unit: "points" },
@@ -66,6 +70,7 @@ const PLAIN: Record<string, Plain> = {
   "billing.balance_due_days": { label: "An invoice is due after", unit: "days" },
   "billing.chase_every_days": { label: "Remind about an overdue invoice every", unit: "days" },
   "billing.chase_max": { label: "Most reminders for one invoice", unit: "reminders" },
+  "billing.reminders_per_person": { label: "Most payment reminders one person sends by hand in a day", unit: "reminders", help: "A client gets one a day at most, between 9:00 and 19:00." },
   "billing.cancel_refund_pct": { label: "Deposit returned when a client cancels before work starts", unit: "percent" },
   "billing.discount_max_pct": { label: "Largest price cut Sales and Delivery give alone", unit: "percent of the project price", help: "More than this needs an Admin." },
   "billing.refund_finance_limit_cents": { label: "Refunds above this need an Admin", kind: "dollars", unit: "in the invoice currency", help: "An Admin who did not ask for the refund decides." },
@@ -95,6 +100,7 @@ const PLAIN: Record<string, Plain> = {
   "email.quiet_from_hour": { label: "No marketing email from", unit: "o'clock, 0 to 23, the reader's time" },
   "email.quiet_until_hour": { label: "No marketing email until", unit: "o'clock, 0 to 23, the reader's time" },
   "email.next_project_days": { label: "Ask a client about the next project after", unit: "days from delivery", help: "Once, to clients who agreed to marketing email. Greetings must be on and our mailing address filled in. 0 turns it off." },
+  "digest.evening_hour": { label: "Evening digest goes out at", unit: "o'clock, staff time, before 21", help: "Only to people who switched it on under Alerts." },
   "digest.hour": { label: "Daily digest goes out at", unit: "o'clock, 0 to 23, staff time" },
   "referral.client_reward_bp": { label: "Reward for a client who sends us a project", kind: "percent", unit: "percent of what the new client pays", help: "0 means no reward." },
   "referral.cookie_days": { label: "Remember a referral link for", unit: "days" },
@@ -111,9 +117,14 @@ const PLAIN: Record<string, Plain> = {
   "social.topics": { label: "Topics", help: "One per line. The plan takes them in turn." },
   "game.on": { label: "Show the game on the site", help: "Write the prize first." },
   "game.prize": { label: "Prize", help: "In words, for example: 5% off your first project. Every player wins it." },
+  "game.code_percent": { label: "A prize code takes off", unit: "percent of the project price", help: "With 0 here and 0 in the two amounts, a prize code has no value yet and nobody can use one." },
+  "game.code_usd_cents": { label: "Or an amount in USD", kind: "dollars", unit: "USD", help: "Used when the percent is 0." },
+  "game.code_cad_cents": { label: "Or an amount in CAD", kind: "dollars", unit: "CAD", help: "Used when the percent is 0." },
   "game.valid_days": { label: "A prize code works for", unit: "days" },
   "game.remind_days": { label: "Remind a player before a prize code ends", unit: "days before", help: "Once, to people who agreed to marketing email. 0 turns it off." },
   "reports.remind_days": { label: "Remind the delivery lead when a live project has had no report for", unit: "days" },
+  "files.retention_on": { label: "Delete a client's files after the project ends", help: "The delivery lead gets a To do 14 days before. Signed documents and invoices are never touched." },
+  "files.retention_months": { label: "Delete them after", unit: "months from the end of the project", help: "1 to 120. Used only while the switch above is on." },
   "portal.link_minutes": { label: "A sign-in link works for", unit: "minutes", help: "Each link works once." },
   "portal.data_check_later_hours": { label: "\"Remind me later\" hides a data check for", unit: "hours" }
 }
@@ -187,6 +198,6 @@ const EMAILS: Record<string, string> = {
   staff_enquiry_new: "A new enquiry", staff_enquiry_waiting: "An enquiry waits for a reply", staff_proposal_accepted: "A client accepted a proposal", staff_case_study_answered: "A client answered a case study", staff_client_message: "A client wrote a message",
   staff_milestone_answered: "A client answered a milestone", staff_change_request: "A client asked for a change", staff_change_answered: "A client answered a change quote", staff_review_received: "A review came in", staff_document_signed: "A document you sent is signed",
   staff_approval_needed: "A refund needs a decision", staff_payment_received: "A payment came in", staff_ledger_statement: "The monthly statement", staff_site_alert: "Something on the site needs a person",
-  staff_site_recovered: "A site problem is over", staff_digest: "The daily digest", staff_notify_digest: "Your saved-up notices"
+  staff_site_recovered: "A site problem is over", staff_digest: "The daily digest", staff_evening: "The evening digest", staff_weekly: "The weekly digest", staff_calendar_invite: "A calendar invitation", campaign_test: "A test of a marketing email", staff_notify_digest: "Your saved-up notices"
 }
 export const emailName = (template: string, label: string | null): string => EMAILS[template] ?? label ?? template.replace(/^staff_/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())

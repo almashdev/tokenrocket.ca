@@ -2,10 +2,12 @@ import { after } from 'next/server';
 import { captureEnquiry } from '@/server/capture';
 import { kickEmail } from '@/server/email-pipeline';
 import { json } from '@/server/request';
+import { VIEW_ONLY, viewing } from '@/server/view-as';
 
 export const dynamic = 'force-dynamic';
 const STATUS: Record<string, number> = { rate: 429, region: 403, bot: 403, gone: 410 };
 export async function POST(req: Request): Promise<Response> {
+  if (await viewing()) return json({ ok: false, code: 'bad', message: VIEW_ONLY }, 403);
   const raw = await req.text();
   if (raw.length > 20_000) return json({ ok: false, code: 'bad', message: 'That is too much text. Shorten the message and try again.' }, 413);
   let body: unknown;

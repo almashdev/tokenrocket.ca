@@ -4,11 +4,11 @@ import { DONE, STATUS, UPDATE } from "./words"
 import { SaidOnce } from "@almash/kit/ui/said"
 
 // The client portal's building blocks, in the site's look.
-export const BOX = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-3"
+export const BOX = "rounded-xl border border-white/10 bg-[#0a0d16] p-5 space-y-3"
 export const H1 = "text-3xl font-sans font-extrabold text-white"
 export const H2 = "text-xl font-sans font-bold text-white"
-export const BTN = "inline-flex items-center justify-center min-h-11 px-5 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold"
-export const BTN_QUIET = "inline-flex items-center justify-center min-h-11 px-5 rounded-md border border-white/20 text-white text-sm font-sans font-semibold hover:bg-white/5"
+export const BTN = "inline-flex items-center justify-center min-h-11 px-5 py-2 text-center rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-sans font-semibold"
+export const BTN_QUIET = "inline-flex items-center justify-center min-h-11 px-5 py-2 text-center rounded-md border border-white/20 text-white text-sm font-sans font-semibold hover:bg-white/5"
 export const INPUT = "min-h-11 w-full rounded-md bg-white/5 border border-white/15 px-3 text-white font-mono text-sm"
 
 /** How many milestones are done, as words and a bar. */

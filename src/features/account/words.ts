@@ -12,15 +12,18 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   proposal_updated: (v) => `We changed your proposal${v.total_cents ? `: the total is now ${money(v.total_cents, v.currency)}` : ""}. Your link shows the new version.`,
   proposal_withdrawn: () => "We withdrew a proposal. You owe nothing on it.",
   proposal_accepted: (v) => `You accepted the proposal. ${String(v.number ?? "")} is booked.`,
-  sow_signed: () => "The statement of work is signed. Your certified copy is under Documents.",
+  sow_signed: (v) => `The statement of work is signed. Your ${v.outside_on ? "signed" : "certified"} copy is under Documents.`,
   invoice_ready: (v) => `New invoice ${String(v.invoice ?? "")}: ${String(v.label ?? "")}.`,
   payment_receipt: (v) => `Payment received for ${String(v.invoice ?? "")}. Thank you.`,
+  invoice_credited: (v) => `We took ${money(v.amount_cents, v.currency)} off invoice ${String(v.invoice ?? "")}: ${String(v.reason ?? "")}`,
+  payment_corrected: (v) => v.to_invoice ? `We moved a payment from ${String(v.invoice ?? "")} to ${String(v.to_invoice)}.` : `We took a payment off ${String(v.invoice ?? "")} that was recorded by mistake.`,
   crypto_awaiting: (v) => `Send ${String(v.amount ?? "")} ${String(v.coin ?? "")} on ${chainName(v.chain)} to pay ${String(v.invoice ?? "")}.`,
   crypto_seen: (v) => `We see your ${String(v.coin ?? "")} transfer for ${String(v.invoice ?? "")}. It is confirming on the network.`,
   crypto_underpaid: (v) => `We received ${String(v.received ?? "")} ${String(v.coin ?? "")} for ${String(v.invoice ?? "")}, less than the amount asked. The rest is still due.`,
   crypto_overpaid: (v) => `We received more than asked for ${String(v.invoice ?? "")}. It is paid, and we write to you about the extra.`,
   crypto_quote_expired: (v) => `The amount held for ${String(v.invoice ?? "")} has expired. Open the invoice for a fresh one.`,
   refund_issued: (v) => `A refund was sent for ${String(v.invoice ?? "")}${v.tx_hash ? `, transaction ${String(v.tx_hash).slice(0, 12)}...` : ""}.`,
+  payment_reminder: (v) => `A reminder: invoice ${String(v.invoice ?? "")} is open. ${money(v.amount_cents, v.currency)} is still due.`,
   balance_overdue: (v) => `Invoice ${String(v.invoice ?? "")} is past its due date.`,
   scope_change_quoted: () => "A change is priced and waits for your answer.",
   scope_change_reminder: () => "The price of a change closes soon. Answer it on your project.",
@@ -30,6 +33,7 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   deliverable_ready: (v) => `Ready for your approval: ${String(v.milestone ?? "a deliverable")}.`,
   project_started: () => "Work has started.",
   project_delivered: () => "Your project is delivered.",
+  project_step_corrected: (v) => `A correction on your project: ${String(v.say ?? "")}`,
   project_cancelled: () => "The project was cancelled.",
   review_request: () => "Please tell us how the project went.",
   referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,
@@ -38,6 +42,7 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   report_ready: (v) => v.correction ? `We corrected your results report: ${String(v.correction)}` : `Your results for the week of ${longDate(v.week_start)} are ready.`,
   case_study_ready: () => "A case study waits for your approval. Nothing is published without it.",
   crypto_dropped: (v) => `Your transfer for ${String(v.invoice ?? "")} left the network before it confirmed. Check your wallet: the invoice is still due.`,
+  client_joined: (v) => `Your second account (${String(v.other ?? "")}) is now part of this one.`,
   account_security_notice: (v) => v.event === "second_contact" ? "The second contact on your account changed." : v.event === "delete_asked" ? "You asked to delete your account." : "There was a new sign-in to your account.",
   push_stopped: () => "Phone alerts stopped. Open the app to turn them on again.",
   client_data_check: () => "Please check a detail on your account."
@@ -53,3 +58,7 @@ export const DONE: Record<string, string> = { message: "Message sent. The team i
 /** Where one invoice stands. */
 export const invoiceLine = (i: { status: string; total_cents: number; paid_cents: number; due_on: string }, project: string, currency: string): string =>
   i.status === "paid" ? (i.total_cents > 0 ? "Paid" : "Nothing due: the price went down") : project === "cancelled" ? "Not due: the project was cancelled" : `${i.paid_cents > 0 ? `${money(i.paid_cents, currency)} paid, the rest is due` : "Due"} ${longDate(i.due_on)}`
+
+/** The second address of two joined accounts (0165), on the page and in the app. */
+export const JOIN_ASK = "We joined two accounts of yours into one. Press the button to confirm this email address. Then you can sign in with it too."
+export const JOINED = "From now on you can sign in with this email address too. It opens your one account."

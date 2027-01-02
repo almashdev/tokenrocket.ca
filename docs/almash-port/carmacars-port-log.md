@@ -4,6 +4,21 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars origin/r50-hotfix2 `d0b957ff` (2026-12-04, rounds 5 and 6, see below).** Earlier: **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2027-01-02: the one list is the platform ledger
+
+Since Dec 31 2026 every CarmaCars requirement, email and timed job is sorted in one ledger for all businesses: `docs/almash-port/carry-over.json` in almashdev/almash (platform REQ-150), with the file that proves it for each business, or the reason it does not fit. Its daily check says when CarmaCars has something new. Ports are recorded there, and here only what is still open. The work of Dec 5 to Dec 26 is in the platform's `docs/almash-port/carmacars-port-dec22.md`.
+
+Read for TokenRocket on Jan 2 2027, against this code with migration 0166: 87 features had a proof before, 61 do not fit, each with its reason, and the 24 lines that were open are built. 0157 (one inbox) closed five: one inbox, a failed job stays visible, mail set aside is on a page, a slow page is told, one history for each person. 0163 to 0166 closed the other 19:
+
+| Migration | Ledger lines |
+|---|---|
+| 0163 finance_desk | record-manual-payments, invoices-to-anyone, expenses-receipts, finance-overview-reports |
+| 0164 sales_tools | quote-builder-flow, discount-codes, sales-portal-tools, customer-agreement-esign, lead-routing-waves |
+| 0165 client_side | view-as-read-only, staff-email-from-record, overdue-steps-warn, private-files-retention, account-merge |
+| 0166 send_switch_digest_invite | marketing-sends, promo-calendar, staff-digests, role-portals, staff-calendar-invites |
+
+No line is open. A new one comes from the daily check of the ledger.
+
 ## 2026-12-04 port, rounds 5 and 6 (kit 0.2.0, self-healing, CarmaCars r50-hotfix2 to Dec 4)
 
 **Round 5 copied the CleanGuys port of CarmaCars release 50 (`f4df37d3`, 4701, 4800, 4801, 5051, 5052, 5063); round 6 read CarmaCars origin/r50-hotfix2 to `d0b957ff` (Nov 28 evening to Dec 4), 2026-12-04.** The kit is re-vendored whole from the almash repo main (kit 0.2.0, `packages/kit/VENDORED_FROM`), replacing 0.1.7 and its local patches. `docs-master-spec` is merged (REQ-001 to REQ-021).

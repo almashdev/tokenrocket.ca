@@ -4,21 +4,23 @@ import { notFound } from "next/navigation"
 import { Act, BOX, BTN, BTN_QUIET, H1, H2, INPUT, Progress, STATUS, Said } from "@/features/account/ui"
 import { StillToPay } from "@/features/pay/StillToPay"
 import { BACK, extraLine, moneyRows, type Money, type Owed } from "@/features/pay/owed"
-import { changePrice } from "@/features/proposal/words"
+import { changePrice, SOW_DOCS } from "@/features/proposal/words"
 import { invoiceLine } from "@/features/account/words"
-import { rpc } from "@/lib/db/repo"
+import { AddFiles } from "@/features/account/Files"
+import { fileFacts, filesNote, type FilesNote, type ProjectFile } from "@/features/projects/files"
 import { longDate, money } from "@/lib/money"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 import { walletReady } from "@/server/wallet"
 
 interface P {
   id: string; number: string; project_name: string; status: string; currency: string; starts_on: string | null; signed_at: string | null; lead: string | null
-  proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null }
+  proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; discount_cents: number; discount_code: string | null; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; note: string | null; needs_approval: boolean; done_at: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; issued_at: string }>
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>
   messages: Array<{ author: string; from: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; filename: string | null; created_at: string }>
+  files: ProjectFile[]; files_note: FilesNote
   report: { week_start: string; published_at: string; summary: string } | null; case_study: { status: string; token: string; title: string } | null
   owed: Owed[]; money: Money
 }
@@ -29,7 +31,7 @@ const MS: Record<string, string> = { open: "Planned", review: "Waiting for your 
 export default async function ClientProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; done?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
   const c = await requireClient(`/account/projects/${id}`)
-  const p = /^[0-9a-f-]{36}$/.test(id) ? await rpc<P | null>("client_project", { p_client: c.id, p_project: id }) : null
+  const p = /^[0-9a-f-]{36}$/.test(id) ? await readClient<P | null>(c, "project", id) : null
   if (!p) notFound()
   const back = `/account/projects/${p.id}`
   const open = !["closed", "cancelled"].includes(p.status)
@@ -76,8 +78,14 @@ export default async function ClientProject({ params, searchParams }: { params: 
     </section>
 
     <section className={BOX} aria-labelledby="docs"><h2 id="docs" className={H2}>Documents</h2>
-      {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{d.kind === "signed_sow" ? "Signed statement of work (certified copy)" : d.filename ?? "Document"}</a> <span className="text-white/50">{longDate(d.created_at)}</span></li>)}</ul>
+      {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{SOW_DOCS[d.kind] ?? d.filename ?? "Document"}</a> <span className="text-white/65">{longDate(d.created_at)}</span></li>)}</ul>
         : <p className="font-mono text-sm text-white/60">{p.signed_at ? "Your certified copy is being made. It appears here in a minute." : "Your signed statement of work appears here once you sign it."}</p>}
+    </section>
+
+    <section className={BOX} aria-labelledby="files"><h2 id="files" className={H2}>Your files</h2>
+      {p.files.length > 0 && <ul className="divide-y divide-white/10 font-mono text-sm" data-testid="my-files">{p.files.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-x-3 pb-2 sm:pb-0"><a href={`/account/files/${f.id}`} className="inline-flex min-h-11 items-center underline text-red-400 break-all">{f.name}</a> <span className="text-white/65">{fileFacts(f)}, {longDate(f.created_at)}</span></li>)}</ul>}
+      {filesNote(p.files_note, longDate) && <p className="font-mono text-sm text-white/70">{filesNote(p.files_note, longDate)}</p>}
+      {open ? <AddFiles project={p.id} already={p.files.length} /> : p.files.length === 0 && !p.files_note.gone && <p className="font-mono text-sm text-white/60">There are no files of yours on this project.</p>}
     </section>
 
     <section className={BOX} aria-labelledby="chg"><h2 id="chg" className={H2}>Changes to the scope</h2>
@@ -98,13 +106,13 @@ export default async function ClientProject({ params, searchParams }: { params: 
         <label htmlFor="message" className="block font-mono text-sm text-white/80">Write to the team</label>
         <textarea id="message" name="body" rows={3} required className={INPUT} /><button data-bm="primary" className={BTN}>Send message</button></Act>
       <ol className="space-y-2 font-mono text-sm">{p.messages.map((m, i) => <li key={i} className={`rounded-lg p-3 ${m.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}>
-        <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line"><Linked>{m.body}</Linked></p></li>)}</ol>
+        <p className="text-white/65 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line"><Linked>{m.body}</Linked></p></li>)}</ol>
     </section>
 
     {p.case_study && p.case_study.status !== "sent" && <p className="font-mono text-sm text-white/70">You approved a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline text-red-400">See it or withdraw it</Link>.</p>}
     <section className={BOX} aria-labelledby="scope"><h2 id="scope" className={H2}>What we agreed</h2>
       {p.proposal.summary && <p className="font-mono text-sm text-white/80 whitespace-pre-line">{p.proposal.summary}</p>}
-      <ul className="space-y-1 font-mono text-sm text-white/80">{p.proposal.lines.map((l, i) => <li key={i}>{l.name}{l.qty > 1 ? ` x ${l.qty}` : ""}: {money(l.amount_cents, p.currency)}</li>)}</ul>
+      <ul className="space-y-1 font-mono text-sm text-white/80">{p.proposal.lines.map((l, i) => <li key={i}>{l.name}{l.qty > 1 ? ` x ${l.qty}` : ""}: {money(l.amount_cents, p.currency)}</li>)}{p.proposal.discount_code && <li>Discount, code {p.proposal.discount_code}: -{money(p.proposal.discount_cents, p.currency)}</li>}</ul>
       <p className="font-mono text-sm text-white">Total when you accepted: {money(p.proposal.total_cents, p.currency)}{p.proposal.tax_cents > 0 ? " with HST" : ""}</p>
     </section>
   </>)

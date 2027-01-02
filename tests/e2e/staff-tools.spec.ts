@@ -16,26 +16,27 @@ test('inbox: Admin, Sales and Delivery each answer a client; Finance is shown no
   const project = sql(`select id from app.project where number = 'TR-9701' or enquiry_id = '00000000-0000-4000-8000-00000000c002' limit 1`);
   for (const role of ['admin', 'sales', 'delivery'] as const) await test.step(role, async () => {
     await signIn(page, role);
-    const asked = `When is the next call, ${role}?`, answer = `Tomorrow at ten, from ${role}.`;
+    const asked = `When is the next call, ${role}?`, answer = `Tomorrow at ten, from ${role} (${page.viewportSize()!.width}).`;
     sql(`update app.project set sales_id = '${role === 'sales' ? STAFF_ID.sales : STAFF_ID.admin}', delivery_id = ${role === 'delivery' ? `'${STAFF_ID.delivery}'` : 'null'} where id = '${project}';
       insert into app.project_message (project_id, author, body) values ('${project}', 'client', '${asked}')`);
     await page.goto('/staff/unanswered');
     await expect(page.getByText(asked)).toBeVisible();
-    await page.goto('/staff/messages');
-    const row = page.locator('tbody tr').filter({ hasText: asked });
-    await expect(row).toContainText('Needs a reply');
-    await row.getByRole('link').click();
-    await page.getByLabel(/^Write to the client/).fill(answer);
+    sql('select app.inbox_wait_fill()');
+    await page.goto('/staff/inbox');
+    await expect(page.getByText(asked).filter({ visible: true }).first()).toBeVisible();
+    await page.goto(`/staff/inbox?c=text:${project}`);
+    await page.getByRole('button', { name: 'Project message', exact: true }).click();
+    await page.getByLabel(/^Project message to/).fill(answer);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.locator('p').filter({ hasText: answer })).toBeVisible();
+    await expect.poll(() => sql(`select count(*) from app.project_message where body = '${answer}'`)).toBe('1');
     expect(sql(`select author || ':' || staff_id from app.project_message where body = '${answer}'`)).toBe(`staff:${STAFF_ID[role]}`);
     expect(sql(`select count(*) from app.email_job where code = 'client_staff_message' and data ->> 'message' = '${answer}'`), 'the client is told by email').toBe('1');
-    await page.goto('/staff/messages');
-    await expect(page.locator('tbody tr').filter({ hasText: answer })).toContainText('Answered');
+    await page.goto('/staff/unanswered');
+    await expect(page.getByText(asked)).toHaveCount(0);
   });
   await signIn(page, 'finance');
-  await page.goto('/staff/messages');
-  await expect(page.getByText('No client has written yet.')).toBeVisible();
+  await page.goto('/staff/inbox');
+  await expect(page.getByRole('heading', { name: 'You cannot open this page' })).toBeVisible();
 });
 
 test('live chat: an Admin takes a waiting chat and answers', async ({ page }) => {

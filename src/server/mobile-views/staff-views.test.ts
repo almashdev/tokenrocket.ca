@@ -34,6 +34,8 @@ test('today: each role sees its own work first', () => {
   assert.ok(text(delivery).includes('1 milestone is past its date') && text(delivery).includes('/staff/projects/' + ID) && text(delivery).includes('Projects live'));
   assert.ok(!/New leads|"Open pool"|Visitors now|Invoices open/.test(text(delivery)));
   assert.ok(!text(delivery).includes(hash) && text(delivery).includes('0xababab...ababab'), 'a long hash is shortened');
+  const due = text(V.today({ role: 'delivery', ...all, late_projects: 2, todos: [{ ...all.todos[0]!, due: '2026-12-01' }] }));
+  assert.ok(due.includes('2 projects are late') && !due.includes('milestone') && due.includes('"text":"late"') && due.includes('Add a task'), 'late projects, a late task and the way to add one, as on the site');
   const finance = V.today({ role: 'finance', ...all, waiting: { leads: [], messages: [] }, money: { refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 2, open_invoices: 3, overdue_invoices: 1 } });
   assert.ok(text(finance).includes('2 transfers match no invoice') && text(finance).includes('Invoices open') && !/New leads|Open enquiries|milestone/.test(text(finance)));
   assert.ok(text(V.today({ role: 'sales', ...all })).includes('New leads'));
@@ -63,13 +65,13 @@ test('accounting', () => {
   assert.match(JSON.stringify(shut), /Closed 2026-12-01, Ana/);
 });
 test('alerts', () => {
-  const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
+  const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, emails: null, evening_hour: 17, digest_hour: 8, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
   shape(d, '/staff/alerts'); assert.equal(d.live, 10);
-  assert.deepEqual(acts(d), ['alert_read', 'alert_prefs_save']);
+  assert.deepEqual(acts(d), ['alert_read', 'my_emails_save', 'alert_prefs_save']);
   assert.ok(text(d).includes('The site is healthy.'));
 });
 test('approvals: admin decides, finance records the hash', () => {
-  const row = { id: 'r', project_id: ID, number: 'TR-1', client_name: 'Ex Co', amount_cents: 1000, currency: 'usd', reason: 'r', status: 'waiting', asked_by: 'Ana', mine: false, decided_by: null, created_at: AT, coin: 'USDC', chain: 'base', to_address: '0xabc', tx_hash: null, sent_by: null, sent_at: null };
+  const row = { id: 'r', project_id: ID, url: '/staff/projects/' + ID, number: 'TR-1', client_name: 'Ex Co', amount_cents: 1000, currency: 'usd', reason: 'r', status: 'waiting', asked_by: 'Ana', mine: false, decided_by: null, created_at: AT, coin: 'USDC', chain: 'base', to_address: '0xabc', tx_hash: null, sent_by: null, sent_at: null };
   assert.deepEqual(acts(V.approvals({ rows: [row] }, 'admin')), ['refund_decide', 'refund_decide']);
   assert.deepEqual(acts(V.approvals({ rows: [row] }, 'finance')), []);
   assert.deepEqual(acts(V.approvals({ rows: [{ ...row, status: 'approved' }] }, 'finance')), ['refund_sent']);
@@ -109,15 +111,19 @@ test('leads and one lead', () => {
   assert.ok(acts(V.lead({ ...lead, mine: true, source: 'unfinished_form', enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('lead_finish_link'));
   const q = V.leadsQuiet({ days: 4, rows: [{ id: ID, name: 'Ann', project_name: 'Moon', email: 'a@example.test', last_contact_at: AT, owner: 'Sam' }] }, 'sales'); shape(q, '/staff/leads'); assert.deepEqual(acts(q), ['leads_follow_up']);
   assert.ok(text(q).includes('desk mailbox') && !text(q).includes('"value":true'), 'nobody is ticked before a person looked in the mailbox');
+  const side = V.leadsAside([{ id: ID, from: 'a***@example.test', subject: 'Partner news', body: 'Do you launch?', at: AT, why: 'pitch', status: 'system' }, { id: ID, from: 'b***@example.test', subject: 'Statement', body: '', at: AT, why: 'bank', status: 'system' }] as never, 'sales');
+  shape(side, '/staff/leads'); assert.deepEqual(acts(side), ['mail_customer'], 'the bank is no customer'); assert.ok(text(side).includes('From the bank'));
+  assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Set aside'));
   assert.deepEqual(V.quietIds({ [`lead:${ID}`]: true, 'lead:b': false, other: true }), { ids: ID }, 'only the ticked leads are sent');
   assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Gone quiet'));
   assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');
+  const pool = { ...lead, mine: false, owner_id: null, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, inbox = (role: string) => JSON.stringify(V.lead(pool, role)).includes('/staff/inbox?c=lead:');
+  assert.deepEqual(['admin', 'sales', 'delivery', 'finance'].map(inbox), [true, true, false, false], 'only who may open the conversation of a lead gets the link');
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
 });
-test('live, messages, money', () => {
+test('live, money', () => {
   const l = V.live({ visitors: [], leads_today: null, unanswered: null, proposals_out: null, projects_live: 1, milestones_late: 0, invoices_overdue: null, urgent_todos: 0, unread_alerts: 0 });
   shape(l, '/staff/live'); assert.equal(l.live, 10); assert.ok(!text(l).includes('Visitors on the site'));
-  shape(V.messages({ rows: [] }), '/staff/messages');
   shape(V.moneyDesk({ aging: [], received: [], refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 0, open_invoices: 0, overdue_invoices: 0, last_close: null }), '/staff/money');
 });
 test('notifications: switches become the comma lists the website sends', () => {
@@ -126,7 +132,7 @@ test('notifications: switches become the comma lists the website sends', () => {
   assert.deepEqual(V.notifyParams({ 'email:leads': true, 'push:leads': false, 'email:other': true, frequency: 'daily', quiet_from: '', quiet_to: '7' }), { email_topics: 'leads,other', push_topics: '', frequency: 'daily', quiet_from: null, quiet_to: 7 });
 });
 test('payments', () => {
-  const d = V.payments({ rows: [], open: [], extras: [{ id: 'q', invoice: 'TR-1-1', project_id: ID, client_name: 'Ada', chain: 'base', amount: '5 USDC', cents: 500, currency: 'usd', can_return: true, invoices: [{ id: ID, number: 'TR-1-2' }] }], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
+  const d = V.payments({ rows: [], open: [], extras: [{ id: 'q', invoice: 'TR-1-1', url: '/staff/projects/' + ID, client_name: 'Ada', chain: 'base', amount: '5 USDC', cents: 500, currency: 'usd', can_return: true, invoices: [{ id: ID, number: 'TR-1-2' }] }], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
   shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'crypto_transfer_link', 'crypto_transfer_ignore', 'crypto_extra_settle', 'crypto_extra_settle']);
   assert.ok(text(d).includes('Download payments (CSV)'));
 });
@@ -143,7 +149,7 @@ test('projects and one project', () => {
   assert.deepEqual(acts(V.project(p, 'finance')), ['file', 'invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
   const withDoc = V.project({ ...p, documents: [{ id: 'd', kind: 'signed_sow', created_at: AT, sha256: 'abcdef0123456789' }] } as V.Project, 'sales');
   const files = flat(withDoc.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
-  assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
+  assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work (certified copy)' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
   // a button is there only when pressing it can work
   const change = { id: 'c', asked_by: 'client', body: 'More', status: 'asked', amount_cents: null, weeks: null, answer: null, created_at: AT }, ms = { id: 'm', title: 'Plan', due_on: null, status: 'open', needs_approval: false, note: null, client_note: null, sent_at: null, done_at: null };
@@ -151,6 +157,24 @@ test('projects and one project', () => {
   assert.ok(at({ changes: [change] }, 'sales').includes('change_quote')); assert.ok(!at({ changes: [change], status: 'closed' }, 'sales').includes('change_quote'));
   assert.ok(!at({ milestones: [ms] }, 'delivery').includes('project_status')); assert.ok(!at({ status: 'delivered' }, 'finance').includes('project_status'));
   assert.ok(at({ status: 'delivered', invoices: [] }, 'finance').includes('project_status'));
+});
+test('collecting, a signature on paper, discount codes and leads offered in turn (0164)', () => {
+  const inv = { id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 };
+  const p = { id: ID, number: 'TR-1', status: 'accepted', project_name: 'Moon', currency: 'usd', client_id: ID, proposal_id: ID, may_collect: true, stops: {}, signed_at: null, client: { name: 'Ex' }, milestones: [], invoices: [inv], payments: [], quotes: [], assets: [], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [] } as unknown as V.Project;
+  assert.ok(!acts(V.project(p, 'sales')).includes('invoice_link'), 'the deposit waits for the signature');
+  assert.ok(acts(V.project(p, 'admin')).includes('sow_signed_outside') && !acts(V.project(p, 'sales')).includes('sow_signed_outside'));
+  const signed = { ...p, signed_at: AT, signed_outside: { on: '2027-01-02', why: 'On paper', by: 'Sam' } } as V.Project, mine = V.project(signed, 'sales');
+  for (const x of ['invoice_link', 'invoice_remind', 'invoice_stop']) assert.ok(acts(mine).includes(x), x);
+  assert.ok(!acts(mine).includes('invoice_record_payment'), 'Sales records no money'); assert.ok(text(mine).includes('January 2, 2027, another way (marked by Sam): On paper'));
+  assert.ok(!acts(V.project({ ...signed, may_collect: false }, 'sales')).includes('invoice_remind'));
+  const stopped = { ...signed, stops: { i: { kind: 'disputed', why: 'Wrong amount', at: AT, by: 'Sam' } } };
+  assert.ok(text(V.project(stopped, 'sales')).includes('The client disputes this invoice.') && !acts(V.project(stopped, 'sales')).includes('invoice_remind') && !acts(V.project(stopped, 'sales')).includes('invoice_stop') && acts(V.project(stopped, 'finance')).includes('invoice_stop'));
+  const none = { rows: [], waiting: 0, prize: { on: false, prize: null, percent: 0, usd_cents: 0, cad_cents: 0 } }; shape(V.discountCodes(none, 'sales'), '/staff/discount-codes');
+  assert.deepEqual([acts(V.discountCodes(none, 'sales')), acts(V.discountCodes(none, 'admin'))], [[], ['discount_code_make']]);
+  const row = { id: ID, created_at: AT, status: 'new', name: 'Ex', project_name: 'Moon', source: 'website', stage: null, budget_band: null, intent_score: 1, intent_level: 'warm', owner_id: null, owner_name: null, mine: null, email: 'e***', phone: null, reply_due_at: AT, offer: { name: 'Sam', mine: false, until: AT } };
+  const l = V.leads({ rows: [row], pool: 1, waves: { minutes: 10, people: [{ id: ID, name: 'Sam', me: true, away_until: null }, { id: 'b', name: 'Pat', me: false, away_until: '2027-01-05' }] } }, 'pool', 'admin');
+  shape(l, '/staff/leads'); assert.ok(text(l).includes('Offered to Sam until') && text(l).includes('Pat is away until the end of January 5, 2027')); assert.equal(acts(l).filter((x) => x === 'lead_away').length, 2);
+  assert.ok(!acts(V.leads({ rows: [row], pool: 1 }, 'pool')).includes('lead_away'), 'nothing about it while it is off');
 });
 test('documents to sign: the list opens each one; a live one offers a reminder and a withdrawal, a signed one its PDF', () => {
   const signer = { id: 'g1', n: 0, name: 'Robin Example', email: 'robin@example.test', party: 'other', party_id: null, signed_at: null, opened_at: null, link_until: null, ended: false, can_remind: true };
@@ -170,7 +194,11 @@ test('proposal editor', () => {
   assert.deepEqual([f.repeat[1].open, f.repeat[1].rows[5]], [1, ['ms_title_5', 'ms_week_5']]);
   const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
     lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
-  const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update']);
+  const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update', 'proposal_code']);
+  // what is missing names its field's form, the preview has its own screen, and only an Admin marks it as signed another way (0164)
+  assert.ok(JSON.stringify(d).includes('What is still missing') && JSON.stringify(d).includes('"to":"#write"') && d.blocks.some((b) => b.id === 'write'));
+  assert.ok(JSON.stringify(s).includes(`/staff/proposals/${ID}/preview`) && acts(V.proposal({ ...e, proposals: [prop] }, ID, 'admin')).includes('sow_signed_outside') && !acts(V.proposal({ ...e, proposals: [prop] }, ID, 'sales')).includes('sow_signed_outside'));
+  const coded = V.proposal({ ...e, proposals: [{ ...prop, discount_cents: 100, discount_code: 'LAUNCH10', subtotal_cents: 900, total_cents: 900 }] }, ID); assert.ok(text(coded).includes('USD 10.00 minus USD 1.00 with the code LAUNCH10') && text(coded).includes('The code LAUNCH10 takes USD 1.00 off.'));
   const no = { ...e, enquiry: { ...e.enquiry, may: false } }, r = V.proposal({ ...no, proposals: [prop] }, ID); shape(r, '/staff/proposals/' + ID); assert.deepEqual(acts(r), []); assert.ok(JSON.stringify(r).includes('Old pack'));
   assert.deepEqual(acts(V.proposal(no, ID)), []);
   assert.ok(JSON.stringify(s).includes('Old pack (no longer in the list)') && JSON.stringify(s).includes('Tell the client by email') && JSON.stringify(s).includes('not emailed'));
@@ -223,4 +251,37 @@ test('tasks, unanswered, visitors', () => {
   assert.deepEqual([map.dots[0]!.code, map.dots[0]!.x, map.dots[0]!.y, map.dots[0]!.live], ['CA', 148, 68, 1]);
   assert.ok(text(v).includes('Listed above but not drawn: ZZ.') && map.caption?.includes('2 visits came without a country.'));
   assert.ok(text(V.visitors({ rows: [] }, { rows: [], unknown: 0 })).includes('No visits with a known country in the last 24 hours.'));
+});
+test('one payment: the three ways to correct it, and what was corrected', () => {
+  const open = [{ id: ID, number: 'TR-1-2', label: 'Extra', url: '/staff/projects/' + ID, client_name: 'Ada', total_cents: 500, paid_cents: 0, currency: 'usd', due_on: '2026-12-10', overdue: false, chase_count: 0, takes: true }];
+  const y = { id: 'y', created_at: AT, reference: 'TR-1-1', kind: 'manual', amount_cents: 500, refunded_cents: 0, currency: 'usd', asset_code: 'usdc-base', chain: 'base', coin_amount: null, tx_hash: '0xhash', project_id: ID, url: '/staff/projects/' + ID, client_name: 'Ada', note: null, recorded_by: 'Fin' };
+  const p = { rows: [y], open, extras: [], unmatched: [], watching: [], wallets: [], totals: null } as unknown as V.Pay;
+  const d = V.payments(p, 'y'); shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'payment_fix', 'payment_fix', 'payment_fix']);
+  assert.deepEqual(acts(V.payments(p)), ['file'], 'the list alone has no form');
+  assert.deepEqual(acts(V.payments({ ...p, open: [{ ...open[0]!, currency: 'cad' }] }, 'y')), ['file', 'payment_fix'], 'another currency is no target');
+  assert.deepEqual(acts(V.payments({ ...p, rows: [{ ...y, kind: 'crypto' }] }, 'y')), ['file', 'payment_fix'], 'seen on the network: move only');
+  const v = V.payments({ ...p, rows: [{ ...y, kind: 'void', mark: { was: 'manual', by: 'Fin', at: AT, why: 'Wrong invoice', became: [{ invoice: 'TR-1-2', amount_cents: 500 }], tell: 'n' } }] }, 'y');
+  assert.deepEqual(acts(v), ['file', 'notice_email']); assert.ok(text(v).includes('Wrong invoice'));
+});
+test('invoices without a project: write one, and one with its credit, void, refund and email', () => {
+  const row = { id: ID, number: 'INV-1001', label: 'Two talks', currency: 'cad', total_cents: 11300, paid_cents: 0, status: 'open', due_on: '2026-12-10', issued_at: AT, chase_count: 1, overdue: true };
+  const d = V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [{ ...row, client_name: 'Ina', company: null }], one: null }, 'https://site.example.test'); shape(d, '/staff/invoices'); assert.deepEqual(acts(d), ['invoice_direct']);
+  const one = { ...row, subtotal_cents: 10000, tax_cents: 1300, tax_bp: 1300, void_reason: null, pay_token: 'k'.repeat(64), takes: true, by: 'Fin', refund_limit_cents: 0, client: { name: 'Ina', email: 'ina@example.test', company: null, country: 'CA' }, lines: [{ label: 'Talk one', cents: 10000 }], payments: [], assets: [{ code: 'usdc-base', symbol: 'USDC', chain: 'base' }], notices: [{ id: 'n', code: 'invoice_ready', at: AT, quiet: true, can_email: true }] };
+  const o = V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [], one }, 'https://site.example.test'); shape(o, '/staff/invoices');
+  assert.deepEqual(acts(o), ['file', 'invoice_remind', 'invoice_stop', 'invoice_record_payment', 'invoice_credit', 'invoice_void', 'notice_email', 'invoice_direct']); assert.ok(text(o).includes('Talk one'));
+  const paid = { ...one, status: 'paid', takes: false, paid_cents: 11300, notices: [], payments: [{ id: 'y', created_at: AT, reference: 'INV-1001', kind: 'manual', amount_cents: 11300, refunded_cents: 0, currency: 'cad', recorded_by: 'Fin', asset_code: 'usdc-base', chain: 'base', coin_amount: null, tx_hash: '0xhash' }] };
+  assert.deepEqual(acts(V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [], one: paid }, 'https://site.example.test')), ['file', 'refund_ask', 'invoice_direct']);
+});
+test('expenses: a person sees their own and adds one; Finance says yes, pays back and keeps the repeated ones', () => {
+  const e = { id: ID, spent_on: '2026-12-10', supplier: 'Node host', what: 'Servers', account: '6100', kind: 'Hosting', currency: 'cad', amount_cents: 11300, tax_cents: 1300, project: null, project_id: null, payer: 'Dee', mine: true, paid_from: null, status: 'waiting', added_by: 'Dee', decided_by: null, why: null, paid_back_on: null, paid_back_note: null, repeated: false, receipt: 'pdf', can_decide: false, can_pay_back: false, can_void: true };
+  const base = { all: false, rows: [e], owed: [], waiting: 1, month: {}, kinds: [{ code: '6100', name: 'Hosting' }], projects: [], people: [], repeats: [] };
+  const own = V.expenses(base, ID); shape(own, '/staff/expenses'); assert.deepEqual(acts(own), ['file', 'expense_void', 'expense_add']);
+  const all = V.expenses({ ...base, all: true, rows: [{ ...e, mine: false, can_decide: true }], repeats: [{ id: 'r', supplier: 'Mail', what: 'Plan', kind: 'Hosting', currency: 'usd', amount_cents: 2000, day: 3, paid_from: 'bank', project: null }] }, ID); shape(all, '/staff/expenses');
+  assert.deepEqual(acts(all), ['file', 'expense_decide', 'expense_decide', 'expense_add', 'expense_recurring_stop', 'expense_recurring_add']);
+  assert.deepEqual(acts(V.expenses({ ...base, all: true, rows: [{ ...e, mine: false, status: 'ok', receipt: null, can_pay_back: true }] }, ID)), ['expense_receipt_add', 'expense_paid_back', 'expense_void', 'expense_add', 'expense_recurring_add']);
+});
+test('reports: money made and cost are there for Finance only, with the CSV of the same months', () => {
+  const s = { currency: 'cad', received_cents: 11300, refunded_cents: 0, tax_cents: 1300, made_cents: 10000, cost_cents: 2500, left_cents: 7500 }, p = { ...s, project_id: ID, number: 'TR-1', name: 'Launch' };
+  const r = { weeks: [], sources: [], money: [] }, d = V.reports(r, { from: '2026-11', to: '2026-12', rows: [{ ...p, month: '2026-12' }], projects: [p], months: [{ ...s, month: '2026-12' }], totals: [s] });
+  shape(d, '/staff/reports'); assert.deepEqual(acts(d), ['project_money', 'file']); assert.ok(text(d).includes('December 2026')); assert.deepEqual(acts(V.reports(r, null)), []);
 });

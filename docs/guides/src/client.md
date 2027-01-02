@@ -49,9 +49,10 @@ Scale | We keep what works going after launch.
 
 1. Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.
 2. Read the statement of work under it. It is the agreement for your project.
-3. Type your full name as it shows, tick both boxes and press **Accept and sign**.
-4. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
-5. A certified copy of what you signed is kept in your client account.
+3. You have a discount code? Press **I have a discount code**, type it and press **Use the code**. The new total shows at once. Do this before you accept.
+4. Type your full name as it shows, tick both boxes and press **Accept and sign**.
+5. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
+6. A certified copy of what you signed is kept in your client account.
 
 > Good to know: if you gave us a launch day, the page says the day to sign by, so the work has its full time. We remind you when that day is near.
 
@@ -72,7 +73,9 @@ Scale | We keep what works going after launch.
 5. On a project, **The money** shows the price now, what is paid, what goes back to you and what is still to come. Each invoice has its PDF.
 6. Ask for a change to the scope with **Send the change**. We price it; press **Accept the change** or **Decline** before the day shown. We remind you once; after that day the price closes and your project goes on as it was. A higher price adds an invoice. A lower price comes off what is still open; what you already paid above it goes back to you once a person approves it.
 7. Write to the team under Messages and press **Send message**.
-8. **Download my statement of account (PDF)** lists every invoice and payment.
+8. **Your files** on a project is the place to send us a logo, a brand guide or a contract: press **Choose files**. In the phone app, pick the file and send it. PDF, JPG or PNG, up to 20 MB each. Only you and the people on your project can open them. Never send a private key or a seed phrase.
+9. **Download my statement of account (PDF)** lists every invoice and payment.
+10. Two accounts with two email addresses? Write to us. We can join them, and you get an email at both addresses. Press **Confirm this address** in the one to the second address, and it opens your one account too.
 
 | You get an email, and the same update in your account, when | |
 | --- | --- |

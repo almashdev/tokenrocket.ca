@@ -2,6 +2,7 @@
 @import "@almash/kit/src/fx/motion.css";
 @import "tw-animate-css";
 @import "@almash/kit/site-menu/site-menu.css";
+@import "@almash/kit/ui/today.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -248,7 +249,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 /* Kit screens inside the portals: the same headings, cards, fields and buttons as our own (colours come from the tokens above). */
 .dark .lr { max-width: none; } .dark .lr.iv-main { max-width: 60rem; }
 .dark :is(.lr-lead, .lr-guide, .gd) { max-width: 60rem; }
-.dark .lr-h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 800; margin: 0 0 1.5rem; }
+.dark .lr-h1, #page h1:not(.today-hero__title) { font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; }
+.dark .lr-h1 { margin: 0 0 1.5rem; }
 .dark .lr-h2 { font-size: 1.125rem; }
 .dark :is(.lr-card, .lr-slide) { border-color: rgb(255 255 255 / 0.1); border-radius: 0.75rem; margin-bottom: 1.5rem; }
 .dark .lr-lead { font-size: 0.95rem; color: var(--text-2); }
@@ -287,6 +289,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .lm { --lm-font: var(--font-space-grotesk), system-ui, sans-serif; }
 /* Report a bug inside the menu sheet: at its end, not over the lines */
 .dark [data-testid="portal-sheet"] .akbr-float { position: static; transform: none; margin: 0 1.5rem 1.5rem; }
+/* Speak instead of typing: with large text on a small phone its words take two lines, inside the box it belongs to */
+.br-mic { white-space: normal; max-width: 100%; }
 /* The search button on the public site's white header was white on white */
 :is(.bg-white\/95, .bg-white\/98) .aksr-btn { color: #111827; --line: #9ca3af; --muted: #4b5563; }
 /* Guide me in the portal's top row: its word shows from a tablet up; on a phone the button is a 44 pixel square. */
@@ -303,17 +307,24 @@ main .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: vi
 @container (max-width: 35.99em) {
   .pt, .pt tbody { display: block; }
   .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
+  .pt tbody { display: grid; gap: 0.625rem; }
+  .pt tr { display: grid; gap: 0.5rem; padding: 0.875rem; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 0.625rem; background: #10141f; }
   .pt td { display: grid; align-items: start; grid-template-columns: min(34%, 10rem) minmax(0, 1fr); gap: 0.75rem; padding: 0; min-width: 0; overflow-wrap: anywhere; }
-  .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.6); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
+  .pt td::before { content: attr(data-label); color: rgb(255 255 255 / 0.7); font-size: 0.75rem; line-height: 1.25rem; overflow-wrap: break-word; }
   .pt td:is(:first-child, [data-label=""]) { grid-template-columns: minmax(0, 1fr); }
-  .pt td:first-child { font-size: 0.95rem; color: #fff; }
+  .pt td:first-child { font-size: 1.0625rem; line-height: 1.35; color: #fff; font-weight: 600; }
+  /* fields have the whole width, their column name above them */
+  .pt td:has(input:not([type="hidden"]), select, textarea) { grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+  .pt td:has(input:not([type="hidden"]), select, textarea) > :is(form, div) { width: 100%; }
   .pt td:is(:first-child, [data-label=""])::before { content: none; }
   .pt td:empty { display: none; }
   .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
   .pt td > :is(form, div) { flex-wrap: wrap; }
+  .pt td > a.underline { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }
 }
+/* short numbers stand three a line under the row's name */
+@container (max-width: 35.99em) { .pt-figs .pt tr { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); gap: 0.625rem 0.75rem; } .pt-figs .pt td:first-child { grid-column: 1 / -1; } .pt-figs .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; align-content: space-between; } .pt-figs .pt td:not(:first-child) { color: #fff; font-weight: 600; } }
 /* with large text a column name stands above its value, so no word breaks in the middle */
 @container (max-width: 14em) { .pt-box:not(.pt-some, .pt-many) .pt td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; } .facts { grid-template-columns: minmax(0, 1fr); }
   .dark .rw__row td { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
@@ -437,7 +448,6 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 .dark .iv-wn { display: grid; gap: 1.25rem; margin-top: 0.75rem; } .dark .iv-wn ul { list-style: disc; padding-left: 1.1rem; margin-top: 0.35rem; display: grid; gap: 0.25rem; }
 /* the tools above a staff list (@almash/kit/list), in the look of the portal's fields */
 .lt { --lt-bg: rgb(255 255 255 / 0.05); --lt-line: rgb(255 255 255 / 0.25); --lt-round: 0.375rem; }
-.lt__bar { font-family: var(--font-mono, monospace); }
 .lt__bar option { background: #111827; color: #fff; }
 
 /* the kit's documents to sign on the dark site (REQ-112) */
@@ -451,3 +461,36 @@ html :is(.vz-card__lead, .vz-more__body, .vz-faq details p) { font-family: var(-
 .hgr .btn:hover { background: #b91c1c; }
 /* an iPhone zooms in on a box whose words are smaller than 16 px, and stays zoomed in */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
+
+/* The head and rows of Today, Admin home and the client's home (kit today.css, almash REQ-159) in this brand's dark colours. */
+.today-hero { --today-bg: #0d101a; --today-accent: #dc2626; --today-accent-ink: #fff; --today-tile: #171c2a; --today-tile-ink: #fff; --today-note: #b9bdc7; --today-mark: #f87171; --today-danger: #fca5a5; --today-radius: 0.75rem;
+  margin-bottom: 1.5rem; border: 1px solid rgb(255 255 255 / 0.12); font-family: var(--font-space-grotesk), system-ui, sans-serif; }
+html .today-tile { border: 1px solid rgb(255 255 255 / 0.1); border-top: 3px solid rgb(255 255 255 / 0.3); }
+html .today-tile.is-urgent { border-color: rgb(220 38 38 / 0.55); border-top-color: #ef4444; background: #2a1118; }
+.today-hero__tiles:empty { display: none; }
+@media (min-width: 48rem) { .today-hero__tiles:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 40rem; } .today-hero__tiles:has(> :nth-child(7)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .today-hero__tiles:has(> :nth-child(7)) { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.5rem; } }
+.today-row { --accent-text: #f87171; border-color: rgb(255 255 255 / 0.1); }
+.row-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.375rem; font-size: 0.8125rem; color: rgb(255 255 255 / 0.7); }
+/* a table's first cell names the row: a link there is its title, not one more underlined word */
+.pt td:first-child { color: #fff; font-weight: 600; }
+.pt td:first-child a { text-decoration: none; }
+@media (hover: hover) { .pt td:first-child a:hover { color: #f87171; text-decoration: underline; } .pt tbody tr:hover { background: rgb(255 255 255 / 0.04); } }
+/* the link at the right of a card's title opens the whole list */
+.card-head > a.underline { display: inline-flex; align-items: center; min-height: 2.75rem; gap: 0.375rem; font-family: var(--font-space-grotesk), system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; color: #fca5a5; text-decoration: none; }
+.card-head > a.underline::after { content: '\203A'; content: '\203A' / ''; font-size: 1.25rem; line-height: 1; }
+.card-head > a.underline:hover { color: #fff; text-decoration: underline; }
+.link-card { display: block; height: 100%; padding: 0.875rem 1rem; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 0.75rem; background: #10141f; }
+.link-card:hover { border-color: rgb(248 113 113 / 0.6); background: #171c2a; }
+/* the inbox (kit inbox.css): room around each conversation, and a calm pane while none is open */
+.dark .aki-list li button { padding: 0.75rem; }
+.dark .aki-thread:has(> .aki-quiet:only-child) { min-height: 16rem; align-items: center; justify-content: center; }
+/* portals are read, not admired: one reading face for every line, field and table of a portal page (the mono face stays on the public site) */
+:is(#page, .reads, .dark .iv), :is(#page, .reads) .font-mono { font-family: var(--font-space-grotesk), system-ui, sans-serif; }
+/* every tile of a head keeps room for a note, so the numbers of a row stand on one line */
+.today-hero__tiles:has(.today-tile__note) .today-tile:not(:has(.today-tile__note))::after { content: '\a0'; content: '\a0' / ''; font-size: 0.75rem; line-height: 1.3; }
+/* the two plain links of the lead and investor pages are buttons */
+#page .lem__to, .dark .iv-grid .lr-small > a:only-child { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.35rem 1rem; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 0.375rem; color: #fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { #page .lem__to:hover, .dark .iv-grid .lr-small > a:only-child:hover { background: rgb(255 255 255 / 0.06); } }
+/* the investor's first page: the shorter card keeps its own height */
+.dark .iv-grid { align-items: start; } .dark .iv-main > .lr-h1:has(+ .lr-lead) { margin-bottom: 0.5rem; }

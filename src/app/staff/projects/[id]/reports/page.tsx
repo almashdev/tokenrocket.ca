@@ -21,7 +21,7 @@ export default async function ProjectReportsPage({ params, searchParams }: { par
   const last = d.reports[0], open = ["deposit_paid", "live", "delivered"].includes(d.project.status)
   const carried: FigureRow[] = (last?.figures ?? []).map((f) => ({ label: f.label, value: "", unit: f.unit, source: f.source_url ?? f.source_note ?? "", carried: true }))
   return (<>
-    <p className="text-sm font-mono text-white/50"><Link href="/staff/client-reports" className="underline">Results reports</Link> / <Link href={`/staff/projects/${id}`} className="underline">{d.project.number}</Link></p>
+    <p className="text-sm font-mono text-white/65"><Link href="/staff/client-reports" className="underline">Results reports</Link> / <Link href={`/staff/projects/${id}`} className="underline">{d.project.number}</Link></p>
     <h1 className="text-2xl font-sans font-extrabold text-white">Results reports for {d.project.project_name}</h1>
     <Notice q={q} />
     {!d.may_write && <p className="text-sm font-mono text-white/70">You can read these. The delivery lead ({d.project.lead ?? "not assigned yet"}) or an Admin writes them.</p>}
@@ -33,7 +33,7 @@ export default async function ProjectReportsPage({ params, searchParams }: { par
     <Card title="Published reports">
       {published.length ? published.map((r) => { const at = published.indexOf(r); return (
         <details key={r.id} open={at === 0} className="rounded-lg border border-white/10 p-4">
-          <summary className="cursor-pointer min-h-10 flex flex-wrap items-center gap-2 text-white font-sans font-semibold">Week of {longDate(r.week_start)}<span className="font-mono text-xs text-white/50">sent {when(r.published_at)}</span>{r.corrections.length > 0 && <Badge tone="warm">corrected</Badge>}</summary>
+          <summary className="cursor-pointer min-h-10 flex flex-wrap items-center gap-2 text-white font-sans font-semibold">Week of {longDate(r.week_start)}<span className="font-mono text-xs text-white/65">sent {when(r.published_at)}</span>{r.corrections.length > 0 && <Badge tone="warm">corrected</Badge>}</summary>
           <div className="space-y-3 pt-3">
             <Table head={["Figure", "Value", "Change", "Source"]} rows={r.figures.map((f) => [f.label, figureText(f), changeText(published, at, f), f.source_url ? <a key="s" href={f.source_url} target="_blank" rel="noopener noreferrer" className="underline">{sourceText(f)}</a> : f.source_note])} />
             <p className="text-sm font-mono text-white/80 whitespace-pre-line">{r.summary}</p><p className="text-sm font-mono text-white/80 whitespace-pre-line">Next: {r.next_steps}</p>

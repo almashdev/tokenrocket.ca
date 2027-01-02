@@ -1,9 +1,9 @@
 import Link from "next/link"
-import { Badge, BTN_QUIET, Card, Do, Empty, Failed, Needs, Notice, Table, TILE_GRID, Tile, when } from "@/features/portal/ui"
-import { needsFor, nextFor, type Desk } from "@/features/portal/needs"
+import { Badge, BTN_QUIET, Card, Do, Empty, Failed, Hero, Notice, Row, TILE_GRID, Tile, when } from "@/features/portal/ui"
+import { actionsFor, inWords, needsFor, queuesFor, type Desk } from "@/features/portal/needs"
 import type { Q, SiteAlert, Todo } from "@/features/portal/types"
 import { waitWords } from "@/features/portal/wait"
-import { longDate, torontoToday } from "@/lib/dates"
+import { longDate, shortDate, torontoToday } from "@/lib/dates"
 import { door, requireStaff } from "@/server/staff-session"
 import { settled } from "@/lib/settle"
 
@@ -17,36 +17,36 @@ interface Live { projects_live: number; milestones_late: number; urgent_todos: n
 // leaves a note and never a broken page.
 export default async function TodayPage({ searchParams }: { searchParams: Q }) {
   const me = await requireStaff(), role = me.role, desk = role === "admin" || role === "finance"
-  const [t, wait, todos, live, money, behind] = await Promise.all([settled(door<Today>("staff_read", "today"), "today"), settled(door<{ leads: Wait[]; messages: Wait[] }>("staff_read", "unanswered"), "unanswered"),
+  const [t, wait, todos, live, money, behind, who] = await Promise.all([settled(door<Today>("staff_read", "today"), "today"), settled(door<{ leads: Wait[]; messages: Wait[] }>("staff_read", "unanswered"), "unanswered"),
     settled(door<{ rows: Todo[] }>("staff_read", "todos", { limit: 200 }), "tasks"), settled(door<Live>("staff_read", "live"), "live"), desk ? settled(door<Desk>("staff_read", "money"), "money") : null,
-    role === "finance" ? null : settled(door<{ rows: unknown[] }>("staff_read", "projects", { status: "late", limit: 200 }), "late projects")])
+    role === "finance" ? null : settled(door<{ rows: unknown[] }>("staff_read", "projects", { status: "late", limit: 200 }), "late projects"), settled(door<{ name: string }>("staff_read", "whoami"), "name")])
   const today = torontoToday(), tasks = todos.value?.rows ?? []
-  const needs = needsFor(role, { today, waiting: wait.value, tasks, late_projects: behind?.value?.rows.length, money: money?.value })
+  const facts = { today, waiting: wait.value, tasks: todos.value?.rows, late_projects: behind?.value?.rows.length, money: money?.value }, needs = needsFor(role, facts), queues = queuesFor(role, { ...facts, counts: t.value, live: live.value })
   const failed = [t, wait, todos, live, money, behind].some((x) => x && !x.ok)
   const waiting = wait.value ? [...wait.value.leads, ...wait.value.messages].sort((a, b) => Date.parse(a.waiting_since) - Date.parse(b.waiting_since)) : []
   const late = (d: Todo) => Boolean(d.due && d.due < today), soon = [...tasks].sort((a, b) => a.priority - b.priority || (a.due ?? "9").localeCompare(b.due ?? "9")).slice(0, 10)
-  const [nextLabel, nextHref] = nextFor(role), n = t.value, l = live.value, m = money?.value
+  const n = t.value, l = live.value, m = money?.value, sells = role === "admin" || role === "sales"
+  // a number that is a tile of the head already is not said twice
+  const numbers: Array<[string, number, string, boolean?]> = [
+    ...(n && sells ? [["New leads", n.new_leads, "/staff/leads?tab=all&status=new"], ["Open pool", n.pool, "/staff/leads?tab=pool"], ["My leads", n.my_leads, "/staff/leads?tab=mine"], ["Visitors now", n.live_visitors, "/staff/visitors"]] as Array<[string, number, string]> : []),
+    ...(n && role !== "finance" ? [["Open enquiries", n.open_enquiries, "/staff/enquiries"] as [string, number, string]] : []),
+    ...(l && l.proposals_out !== null ? [["Proposals out", l.proposals_out, "/staff/enquiries?status=proposal"] as [string, number, string]] : []),
+    ...(m ? [["Invoices open", m.open_invoices, "/staff/payments"], ["Overdue", m.overdue_invoices, "/staff/payments", true]] as Array<[string, number, string, boolean?]> : []),
+    ...(l ? [["Projects live", l.projects_live, "/staff/projects?status=live"], ["Unread alerts", l.unread_alerts, "/staff/alerts"]] as Array<[string, number, string]> : [])]
+  const rest = numbers.filter(([label]) => !queues.some((q) => q.label === label)), first = who.value?.name.split(/\s+/)[0]
   return (<>
-    <h1 className="text-2xl font-sans font-extrabold text-white">Today</h1>
+    <Hero eyebrow={`${longDate(today)}${first ? ` · Hello ${first}` : ""}`} title="Today" lead={inWords(needs) || (failed ? "Part of this page could not be read. Open your lists to see what waits." : "Nothing waits for you. Pick a next step below.")} actions={actionsFor(role)} tiles={queues} />
     {failed && <Failed>Some of this page could not load just now. Reload it in a moment; the rest of the portal works.</Failed>}
     <Notice q={await searchParams} />
     {n?.alerts.site.map((a) => <Failed key={a.id}><strong>{a.title}.</strong> {a.detail} {a.url && <Link href={a.url} className="underline">Open</Link>}</Failed>)}
-    <Card title="Needs you now"><Needs rows={needs} none={<>Nothing waits for you. A good next step: <Link href={nextHref} className="underline text-white">{nextLabel}</Link>.</>} /></Card>
-    {waiting.length > 0 && <Card title="Waiting for an answer" action={waiting.length > 5 ? <Link href="/staff/unanswered" className="text-sm font-mono underline text-white/80">See all {waiting.length}</Link> : null}>
-      <Table list={{ tools: false }} head={["Waiting", "What", "Who", "Owner"]} rows={waiting.slice(0, 5).map((x) => [<Badge key="w" tone={x.late ? "hot" : "muted"}>{waitWords(x.waiting_min)}</Badge>,
-        <span key="t"><Badge>{x.kind === "lead" ? "Lead" : "Message"}</Badge> <Link href={x.url} className="underline text-white">{x.title}</Link></span>, x.who ?? "", x.owner ?? "Open pool"])} /></Card>}
-    <Card title="To do" action={<Link href="/staff/tasks" className="text-sm font-mono underline text-white/80">{tasks.length > 10 ? `See all ${tasks.length}` : "Add a task"}</Link>}>
-      {soon.length ? <Table list={{ tools: false }} head={["Task", "Due", "Opened", ""]} rows={soon.map((d) => [
-        <span key="t">{d.priority === 1 && <Badge tone="hot">urgent</Badge>} {d.url ? <Link href={d.url} className="underline text-white">{d.title}</Link> : d.title}{d.detail && <span className="block text-white/60">{d.detail}</span>}</span>,
-        d.due ? <span key="u">{longDate(d.due)} {late(d) && <Badge tone="hot">late</Badge>}</span> : "", when(d.created_at),
-        <div key="a" className="flex gap-2"><Do name="todo_close" back="/staff" params={{ id: d.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></div>])} /> : <Empty>No open tasks.</Empty>}
+    {waiting.length > 0 && <Card title="Waiting for an answer" action={waiting.length > 5 ? <Link href="/staff/unanswered" className="underline">See all {waiting.length}</Link> : null}>
+      <ul className="today-rows">{waiting.slice(0, 5).map((x) => <Row key={`${x.kind}${x.id}`} title={x.title} href={x.url}>
+        <span className="row-more"><Badge tone={x.late ? "hot" : "muted"}>waits {waitWords(x.waiting_min)}</Badge><Badge>{x.kind === "lead" ? "Lead" : "Message"}</Badge><span>{[x.who, x.owner ?? "Open pool"].filter(Boolean).join(" · ")}</span></span></Row>)}</ul></Card>}
+    <Card title="To do" action={<Link href="/staff/tasks" className="underline">{tasks.length > 10 ? `See all ${tasks.length}` : "Add a task"}</Link>}>
+      {soon.length ? <ul className="today-rows">{soon.map((d) => <Row key={d.id} title={d.title} href={d.url} acts={<><Do name="todo_close" back="/staff" params={{ id: d.id }}><button data-bm="ghost" className={BTN_QUIET}>Done</button></Do><Do name="todo_snooze" back="/staff" params={{ id: d.id, "days:int": "1" }}><button data-bm="ghost" className={BTN_QUIET}>Tomorrow</button></Do></>}>
+        {d.detail && <span className="block text-sm text-white/75 break-words">{d.detail}</span>}
+        <span className="row-more">{d.priority === 1 && <Badge tone="hot">urgent</Badge>}{late(d) && <Badge tone="hot">late</Badge>}<span>{d.due ? `Due ${shortDate(d.due)} · ` : ""}Opened {when(d.created_at)}</span></span></Row>)}</ul> : <Empty>No open tasks.</Empty>}
     </Card>
-    <section aria-label="Numbers" className={TILE_GRID}>
-      {n && (role === "admin" || role === "sales") && <><Tile label="New leads" value={n.new_leads} href="/staff/leads?tab=all&status=new" /><Tile label="Open pool" value={n.pool} href="/staff/leads?tab=pool" /><Tile label="My leads" value={n.my_leads} href="/staff/leads?tab=mine" /><Tile label="Visitors now" value={n.live_visitors} href="/staff/visitors" /></>}
-      {n && role !== "finance" && <Tile label="Open enquiries" value={n.open_enquiries} href="/staff/enquiries" />}
-      {l && l.proposals_out !== null && <Tile label="Proposals out" value={l.proposals_out} href="/staff/enquiries?status=proposal" />}
-      {m && <><Tile label="Invoices open" value={m.open_invoices} href="/staff/payments" /><Tile label="Overdue" value={m.overdue_invoices} href="/staff/payments" /></>}
-      {l && <><Tile label="Projects live" value={l.projects_live} href="/staff/projects?status=live" /><Tile label="Unread alerts" value={l.unread_alerts} href="/staff/alerts" /></>}
-    </section>
+    <section aria-label="Numbers" className={TILE_GRID}>{rest.map(([label, value, href, hot]) => <Tile key={label} label={label} value={value} href={href} late={hot} />)}</section>
   </>)
 }

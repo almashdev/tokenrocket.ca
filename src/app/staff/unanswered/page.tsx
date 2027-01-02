@@ -18,7 +18,7 @@ export default async function Unanswered({ searchParams }: { searchParams: Q }) 
       <p className="text-sm font-mono text-white/70">A lead should get a first reply within {waitWords(r.target_min)}. A client message should get an answer within {waitWords(r.message_target_min)}. Late ones are marked.</p>
       {all.length ? <Table head={["Waiting", "What", "Who", "Owner", "Since"]} rows={all.map((x) => [
         <span key="w">{x.late ? <Badge tone="hot">{waitWords(x.waiting_min)}</Badge> : <Badge>{waitWords(x.waiting_min)}</Badge>}</span>,
-        <span key="t"><Badge tone="muted">{x.kind === "lead" ? "Lead" : "Message"}</Badge> <Link href={x.url} className="underline text-white">{x.title}</Link>{x.excerpt && <span className="block text-white/50">{x.excerpt}</span>}</span>,
+        <span key="t"><Badge tone="muted">{x.kind === "lead" ? "Lead" : "Message"}</Badge> <Link href={x.url} className="underline text-white">{x.title}</Link>{x.excerpt && <span className="block text-white/65">{x.excerpt}</span>}</span>,
         x.who ?? "", x.owner ?? "Open pool", when(x.waiting_since)])} /> : <Empty>Nobody is waiting for an answer.</Empty>}
     </Card>
   </>)

@@ -87,7 +87,7 @@ export const countries = (): WorldPlace[] => index().set.byFeature('country').so
 
 /** REQ-084 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the coin grid serves every country,
  *  the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, largest first, 3,250 places in all.
- *  10,628 coins x 141 pages x 3,251 = 4.9 billion. Every other place redirects to the nearest served one (retired.ts). */
+ *  10,618 coins x 141 pages x 3,251 = 4.9 billion. Every other place redirects to the nearest served one (retired.ts). */
 export const COIN_GRID_PLACES = 3250;
 let gridSet: Set<string> | null = null;
 function gridSlugs(): Set<string> {

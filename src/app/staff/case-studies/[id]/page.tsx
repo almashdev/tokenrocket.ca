@@ -15,7 +15,7 @@ export default async function StaffCaseStudy({ params, searchParams }: { params:
   const c = await doorRecord<StaffCase>("case_study", "id", id)
   const back = `/staff/case-studies/${id}`, edit = !["sent", "published"].includes(c.status), st = CASE_STATUS[c.status]
   return (<>
-    <p className="text-sm font-mono text-white/50"><Link href="/staff/case-studies" className="underline">Case studies</Link> / <Link href={`/staff/projects/${c.project_id}`} className="underline">{c.number}</Link></p>
+    <p className="text-sm font-mono text-white/65"><Link href="/staff/case-studies" className="underline">Case studies</Link> / <Link href={`/staff/projects/${c.project_id}`} className="underline">{c.number}</Link></p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{c.title || `Case study for ${c.project}`}</h1><Badge tone={st?.tone}>{st?.text ?? c.status}</Badge></div>
     <Notice q={q} />
     <Card title="Next step">

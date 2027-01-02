@@ -1,11 +1,11 @@
-# TokenRocket: notification registry (generated Dec 5 2026)
+# TokenRocket: notification registry (Dec 5 2026, checked Jan 2 2027)
 
 Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, customer account and pay pages, staff, admin, investor, native app
 - Push: FCM (src/server/jobs/push.ts)
 - SMS: none
-- In-app: staff notifications page; no rule table
+- In-app: staff alerts (`app.alert_rule`, `/staff/alerts`), client updates (`/account/updates`)
 
 ## Emails
 
@@ -16,6 +16,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0110) |
+| `campaign` | visitor | marketing | On the day and hour an Admin picked, once a person, to everybody who agreed to marketing email with a tick | yes (migration 0166) |
+| `campaign_test` | staff | staff | An Admin presses Send a test to me on a marketing email | yes (migration 0166) |
 | `client_next_project` | client | marketing | 60 days after a delivered project (setting), once, to clients who agreed to marketing email and have nothing open | yes |
 | `game_code_ending` | visitor | marketing | Three days before a prize code ends (setting), once, to people who agreed to marketing email | yes |
 | `lead_follow_up` | visitor | transactional | Staff tick leads under Gone quiet and press Send, once for each lead | yes |
@@ -44,6 +46,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `sow_signed` | client | transactional | The client signs the statement of work | yes |
 | `invoice_ready` | client | transactional | A balance, change or other invoice is issued | yes |
 | `payment_receipt` | client | transactional | An invoice is paid in full (its transfers confirmed on the network) | yes |
+| `payment_corrected` | client | transactional | Finance voids, moves or splits a payment and presses Email the client | yes |
+| `invoice_credited` | client | transactional | Finance takes part of an invoice without a project off, and leaves the email on | yes |
 | `crypto_awaiting` | client | transactional | The client picks a coin on the payment page (once per invoice and coin in 6 hours) | yes |
 | `crypto_seen` | client | transactional | The watcher sees the client's transfer on the network | yes |
 | `crypto_underpaid` | client | transactional | A confirmed transfer is below the amount asked (beyond the tolerance) | yes |
@@ -51,6 +55,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `crypto_quote_expired` | client | transactional | The held amount expires with no transfer seen | yes |
 | `crypto_dropped` | client | transactional | A transfer that was seen leaves the network before it confirms (the payment did not complete) | yes |
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
+| `payment_reminder` | client | transactional | Sales, Finance or an Admin sends a reminder for an open invoice by hand (one a day for a client) | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
 | `scope_change_expired` | client | transactional | The price of a change passes its last day without an answer | yes |
@@ -60,6 +65,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
 | `project_started` | client | transactional | Work starts on a project | yes |
 | `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
+| `project_step_corrected` | client | transactional | Staff put a milestone or a project step right and tick Tell the client | yes (migration 0165) |
 | `project_cancelled` | client | transactional | An Admin cancels a project | yes |
 | `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
 | `client_data_check` | client | transactional | Staff remind a client of details to check (at most once a day) | yes (migration 0067) |
@@ -72,7 +78,12 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_request` | staff | staff | A client asks for a scope change | yes |
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
+| `staff_evening` | staff | staff | At the evening hour (setting), to each person who switched it on, when something of today is still open | yes (migration 0166) |
+| `staff_weekly` | staff | staff | On Monday at the digest hour, to each person who switched it on, with the numbers of last week | yes (migration 0166) |
+| `staff_calendar_invite` | staff | staff | A milestone or the start of a project a person leads is planned, moves or goes, when the person switched calendar invitations on | yes (migration 0166) |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
+| `client_joined` | client | transactional | An Admin joined two accounts of one person: to the address that is kept | yes (migration 0165) |
+| `client_join_confirm` | client | transactional | The same, to the second address, with the link that confirms it. Sent again when that address asks for a sign-in link before it confirmed | yes (migration 0165) |
 | `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
 | `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |
 | `report_ready` | client | transactional | A weekly results report is published, or corrected | yes (migration 0078) |
@@ -93,9 +104,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Done (0056): payment failed (`crypto_dropped`) and `account_security_notice`. The review request after delivery already exists (`review_request`, 0048).
-- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
-- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
-- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
-- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.
+Checked against the code on Jan 2 2027: no gap is open.
+
+- Payment failed (`crypto_dropped`) and `account_security_notice`: 0056. Review request after delivery: `review_request`, 0048.
+- Kit: one pinned version for the site and the app (`package.json`), email through Amazon SES only (`emails/emails.test.ts` reads the provider of every template).
+- Texts and calls: none, by the owner's decision (REQ-011). Updates go by email, in the account and as alerts of the phone app.
+- Who is alerted, how loud and on or off: `app.alert_rule`, changed by an Admin at `/admin/alerts` (`src/app/admin/alerts/page.tsx`). Each person sets quiet hours at `/staff/alerts`.
+- The investor portal emails are in the table above and leave in the TokenRocket frame.
+- A new email or event with no row here fails the build: `almash-check-notification-registry` and `almash-notification-map` in `.github/workflows/ci.yml`, both tried with a missing row in `src/lib/notification-registry.test.ts`.

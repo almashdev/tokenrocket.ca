@@ -36,6 +36,7 @@ function flush(end = false) {
   post(body)
 }
 function post(body: string) {
+  if (window.location.pathname.startsWith("/staff/")) return   // staff who look at a proposal as the client will: no visit
   try { if (!navigator.sendBeacon?.("/api/t", new Blob([body], { type: "application/json" }))) void fetch("/api/t", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }) } catch { /* never break the page */ }
 }
 /** Still here: nothing but the visit's ids and the page. */

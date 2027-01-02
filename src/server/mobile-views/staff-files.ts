@@ -8,8 +8,9 @@ import { env } from '@/lib/env';
 import { investorDeps } from '../investor';
 import { currentStaff } from '../staff-session';
 import { refuse, type Ctx } from './index';
+import { MONTH } from '@/features/portal/project-money';
 import type { ActResult } from '@almash/kit/native-app/view';
-import { canonicalFilePath, fileName } from './staff-files-logic';
+import { canonicalFilePath, fileName, projectFileName } from './staff-files-logic';
 
 // Staff and Admin files for the app (REQ-094): invoice and document PDFs, the payments CSV, the ledger exports, company
 // documents, investor library versions and bug report pictures. The website routes read the staff cookie; the app has
@@ -56,8 +57,15 @@ export async function staffFile(c: Ctx): Promise<ActResult> {
   switch (kind) {
     case 'invoice': if (UUID.test(id)) return out(`/staff/invoices/${id}`, fileName(s(b.name), 'invoice', 'pdf'), PDF); break;
     case 'document': if (UUID.test(id)) return out(`/staff/documents/${id}`, fileName(s(b.name), 'document', 'pdf'), PDF); break;
+    case 'client_file': if (UUID.test(id)) { const f = projectFileName(s(b.name, 60)); return out(`/staff/files/${id}`, f.name, f.mime); } break;
     case 'sign_doc': if (UUID.test(id)) return out(`/api/staff/sign-doc/${id}?what=signed`, fileName(s(b.name), 'signed-document', 'pdf'), PDF); break;
     case 'payments': return out('/staff/payments/export', `tokenrocket-payments-${isoDay()}.csv`, CSV);
+    case 'receipt': if (UUID.test(id)) { const t = s(b.type, 4) === 'pdf' ? 'pdf' : s(b.type, 4) === 'png' ? 'png' : 'jpg'; return out(`/staff/expenses/receipt?id=${id}`, fileName(s(b.name), 'receipt', t), t === 'pdf' ? PDF : t === 'png' ? 'image/png' : 'image/jpeg'); } break;
+    case 'project_money': {
+      const from = s(b.from, 7), to = s(b.to, 7);
+      if (MONTH.test(from) && MONTH.test(to)) return out(`/staff/reports/export?${new URLSearchParams({ from, to })}`, `tokenrocket-projects-${from}-to-${to}.csv`, CSV);
+      break;
+    }
     case 'ledger': {
       const view = s(b.view, 20), fmt = s(b.format, 3) === 'pdf' ? 'pdf' : 'csv';
       if (!isView(view)) break;

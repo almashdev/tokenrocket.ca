@@ -8,6 +8,7 @@ import { planFrom, planOf } from "@/features/tools/plan"
 import { pageInfo } from "@/lib/pages"
 import { rpc } from "@/lib/db/repo"
 import { currentClient } from "@/server/client-session"
+import { viewing } from "@/server/view-as"
 import { list, setting, site, telegramUrl } from "@/lib/site"
 import { meta, pageGraph } from "@/lib/site-seo"
 
@@ -21,7 +22,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
   const one = (k: string) => (typeof q[k] === "string" ? q[k] : undefined)
   const token = one("continue")
   const draft = token && /^[0-9a-f]{64}$/.test(token) ? await rpc<Record<string, unknown> | null>("draft_read", { p_token: token }).catch(() => null) : null
-  const me = draft ? null : await currentClient().catch(() => null)   // a signed-in client does not type their name and email again
+  const me = draft || await viewing() ? null : await currentClient().catch(() => null)   // a signed-in client does not type their name and email again
   const plan = planFrom(one("plan"), one("inputs")) ?? planOf(draft?.plan)
   const slug = typeof draft?.service_slug === "string" ? draft.service_slug : s.services.find((v) => v.slug === one("service"))?.slug
   const chain = list(s, "form.chains").find((c) => c === one("chain"))

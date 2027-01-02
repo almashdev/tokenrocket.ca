@@ -5,11 +5,12 @@ import { learnError } from '@almash/kit/learn';
 import { staffAction } from '@almash/kit/chat';
 import { sendLeadEmail } from '@almash/kit/email';
 import { figureRows } from '@/features/reports/rows';
-import { DbError } from '@/lib/db/repo';
+import { CONSENT_TEXT, prepareContent } from '@almash/kit/esign';
+import { DbError, rpc } from '@/lib/db/repo';
 import { torontoToday } from '@/lib/dates';
 import { env } from '@/lib/env';
 import { freshSite, site as siteData } from '@/lib/site';
-import { linkTokenHash, newLinkToken } from '@/lib/link-token';
+import { isLinkToken, linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { learn } from '@/features/learn/server';
 import { staffDbFor } from '../chat';
 import { kickEmail } from '../email-pipeline';
@@ -24,10 +25,17 @@ import { doorParams } from './staff-views';
 import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
+import { inboxActs, inboxView, mail_customer } from './inbox';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { findInDoc } from './find-in-doc';
+import type { StepFix } from '@/features/projects/step-fix';
 import { isRefusal, signDocs } from '../sign-docs';
 import type { DocRow, DocView } from '@almash/kit/sign-docs';
+import { saveExpense } from '../expense-receipts';
+import type { ProjectMoney } from '@/features/portal/project-money';
 import { bugPicture, sendBugReport } from './staff-bug';
+import { saveSignedCopy } from '../signed-copy';
+import { proposalPreviewDoc, type Proposal } from './account-build';
 import { savePagePhoto, savePagePhotoOnce, type MyPage } from '../personal-page';
 
 // Views for the staff area (REQ-094): one per page in src/app/staff, built from the same door reads the page makes. Every
@@ -43,6 +51,12 @@ const act = (name: string, o: { call?: Call; ints?: string[]; to?: (c: Ctx) => s
 };
 const UUID = /^[0-9a-f-]{36}$/;
 const uuid = (c: Ctx) => { const id = c.params.id ?? ''; if (!UUID.test(id)) refuse('not_found', 'That does not exist.', 404); return id; };
+/** The website's Email box (LeadEmailBox), on a lead and on a client: made in our look on the server, then the same door call. */
+export async function emailAct(c: Ctx, name: 'lead_email' | 'client_email', id: string): Promise<ActResult> {
+  const by = await read<{ name: string }>(c, 'whoami');
+  const r = await sendLeadEmail({ brand: investorDeps().brand, id, subject: String(c.body.subject ?? ''), body: String(c.body.body ?? ''), from: by.name, send: (p) => mobileDoor(me(c), 'staff_do', name, p), refusal: (e) => (e instanceof DbError ? e.message : null) });
+  return r.ok ? { message: r.message } : refuse('refused', r.message, 422);
+}
 const todo = { todo_close: act('todo_close'), todo_snooze: act('todo_snooze', { ints: ['days'] }) };
 
 // the academy gate (src/features/portal/shell.tsx): until a gated person's path is passed, only the academy and the guide open
@@ -51,7 +65,7 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
   return get(c);
 };
 // pages that grow into long lists: each has a search bar over the rows it holds
-const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/messages', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
+const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/unanswered', '/staff/invoices', '/staff/expenses', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
   '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide', '/staff/to-sign']);
 const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
   const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
@@ -60,10 +74,10 @@ const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<s
 
 staff('/staff', async (c) => {
   const role = me(c).role, part = <T>(name: string, params?: Record<string, unknown>) => read<T>(c, name, params).catch(() => null);
-  const [counts, waiting, todos, live, money] = await Promise.all([part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
-    role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined]);
-  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, live, money: money as V.TodayIn['money'] });
-}, todo);
+  const [me_, counts, waiting, todos, live, money, behind] = await Promise.all([part<{ roles?: string[] }>('whoami'), part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
+    role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined, role === 'finance' ? null : part<{ rows: unknown[] }>('projects', { status: 'late', limit: 200 })]);
+  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, late_projects: behind?.rows.length, live, money: money as V.TodayIn['money'], other: me_?.roles?.find((r) => r !== role) });
+}, { ...todo, role_switch: act('role_switch', { to: () => '/staff' }) });
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
 staff('/staff/agents', async (c) => agentsDoc(await agentOverview(me(c).id), '/staff/agents'), agentActs);
 staff('/staff/academy', async (c) => V.academy(await learn.home(me(c).id) as unknown as V.AcademyHome), undefined, true);
@@ -100,7 +114,7 @@ staff('/staff/accounting', async (c) => {
 staff('/staff/alerts', async (c) => {
   const [r, pr] = await Promise.all([read<Parameters<typeof V.alerts>[0]>(c, 'alerts', { limit: 100 }), read<V.AlertPrefs>(c, 'alert_prefs')]);
   return V.alerts(r, pr, HALF_HOURS, clock);
-}, { alert_read: act('alert_read'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
+}, { alert_read: act('alert_read'), my_emails_save: act('my_emails_save'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
 staff('/staff/approvals', async (c) => V.approvals(await read(c, 'approvals', {}), me(c).role), {
   refund_decide: act('refund_decide', { call: 'admin_do' }), refund_sent: act('refund_sent')
 });
@@ -143,10 +157,11 @@ const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${St
 staff('/staff/leads', async (c) => {
   const asked = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') }), quiet = ['admin', 'sales'].includes(me(c).role);
   if (asked === 'quiet' && quiet) return V.leadsQuiet(await read(c, 'leads_quiet', {}), me(c).role);
-  const tab = asked === 'quiet' ? 'pool' : asked;
+  if (asked === 'aside' && quiet) { const before = c.query.get('before') ?? ''; return V.leadsAside((await read<{ rows: MailRow[] }>(c, 'mail_aside', Number.isNaN(Date.parse(before)) ? {} : { before })).rows, me(c).role); }
+  const tab = asked === 'quiet' || asked === 'aside' ? 'pool' : asked;
   const status = c.query.get('status') ?? '';
   return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 200 }), tab, me(c).role);
-}, { ...leadActs, leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
+}, { ...leadActs, mail_customer, lead_away: act('lead_away'), leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);
   return V.leadOrigins(o, d);
@@ -159,25 +174,45 @@ staff('/staff/leads/:id', async (c) => {
   lead_phone_hide: act('lead_phone_hide', { call: 'admin_do' }), lead_phone_unlock: act('lead_phone_unlock', { call: 'admin_do' }),
   enquiry_answer: act('enquiry_answer'), lead_finish_link: act('lead_finish_link'),
   lead_status: act('lead_status'), lead_note: act('lead_note'),
-  lead_email: async (c) => {   // the website's Email box (LeadEmailBox): made in our look on the server, then the same door call
-    const by = await read<{ name: string }>(c, 'whoami');
-    const r = await sendLeadEmail({ brand: investorDeps().brand, id: uuid(c), subject: String(c.body.subject ?? ''), body: String(c.body.body ?? ''), from: by.name, send: (p) => mobileDoor(me(c), 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbError ? e.message : null) });
-    return r.ok ? { message: r.message } : refuse('refused', r.message, 422);
-  }
+  lead_email: (c) => emailAct(c, 'lead_email', uuid(c))
 });
 staff('/staff/live', async (c) => V.live(await read(c, 'live')));
-staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
+staff('/staff/inbox', inboxView, inboxActs);
+staff('/staff/messages', inboxView, inboxActs);   // the old page of messages: links in alerts of phones still open it
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
-staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
+staff('/staff/invoices', async (c) => V.invoices(await read(c, 'invoices', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), env.appUrl), {
+  invoice_remind: act('invoice_remind'), invoice_stop: act('invoice_stop'), invoice_direct: act('invoice_direct'), invoice_credit: act('invoice_credit'), invoice_void: act('invoice_void'), invoice_record_payment: act('invoice_record_payment'), refund_ask: act('refund_ask'), notice_email: act('notice_email'), file: staffFile });
+staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), c.query.get('on')), { payment_fix: act('payment_fix'), notice_email: act('notice_email'), crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
+/** The website's upload (src/app/api/admin/signed-copy): the same checks, then the same door call. */
+const signedOutside = async (c: Ctx): Promise<ActResult> => {
+  if (me(c).role !== 'admin') return refuse('refused', 'This action is for administrators only.', 403);
+  const g = (k: string) => String(c.body[k] ?? '');
+  const r = await saveSignedCopy(me(c).id, { proposal_id: g('proposal_id'), signed_on: g('signed_on'), why: g('why') }, c.body.file);
+  return r.ok ? { message: 'It counts as signed now. The client gets an email.' } : refuse('refused', r.message, 422);
+};
+/** A fresh link to the payment page of an open invoice (the website's payLink), in a screen of its own so it can be copied. */
+const invoiceLink = async (c: Ctx): Promise<ActResult> => {
+  const token = newLinkToken();
+  const r = await mobileDoor<{ days: number }>(me(c), 'staff_do', 'invoice_link', { invoice_id: String(c.body.invoice_id ?? ''), token_sha256: await linkTokenHash(token) });
+  return { message: `The link works for ${r.days} days. Send it to this client only.`, to: `/staff/projects/${uuid(c)}?pay=${token}` };
+};
 staff('/staff/projects', async (c) => {
   const s = c.query.get('status') ?? '';
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
   return V.projects(await read(c, 'projects', { ...q, limit: 200 }), q);
 });
-staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role, c.query.get('milestone')), {
+staff('/staff/projects/:id', async (c) => {
+  const p = await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404);
+  // who works with this client reads what they wrote everywhere: the database decides, as on the website's page
+  const inbox = me(c).role !== 'finance' && await read(c, 'inbox', { what: 'history', person: p.client_id, only: 'work' }).then(() => true, () => false);
+  const pay = c.query.get('pay');
+  const d = V.project(p, me(c).role, c.query.get('milestone'), inbox);
+  return isLinkToken(pay) ? { ...d, blocks: [{ t: 'card', blocks: [{ t: 'h2', text: 'The pay link' }, { t: 'code', text: `${env.appUrl}/pay/${pay}`, copy: true }, { t: 'quiet', text: 'It opens one invoice. Send it to this client only.' }] }, ...d.blocks] } : d;
+}, {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'), milestone_change: act('milestone_change'),
-  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile,
+  invoice_link: invoiceLink, invoice_remind: act('invoice_remind'), invoice_stop: act('invoice_stop'), sow_signed_outside: signedOutside,
+  invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile, client_email: (c) => emailAct(c, 'client_email', String(c.body.id ?? '')),
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')
 });
 staff('/staff/data-checks', async (c) => V.dataChecks(await read(c, 'data_checks')), { data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind') });
@@ -190,7 +225,7 @@ const docAct = (what: 'remind' | 'withdraw', done: string) => async (c: Ctx): Pr
 staff('/staff/to-sign', async (c) => V.toSign(await read<DocRow[]>(c, 'sign_docs')));
 staff('/staff/to-sign/:id', async (c) => V.docToSign(await read<DocView>(c, 'sign_doc', { id: uuid(c) }).catch((e: unknown) => isRefusal(e) ? refuse('not_found', 'That document was not found.', 404) : Promise.reject(e))),
   { remind: docAct('remind', 'Reminder sent.'), withdraw: docAct('withdraw', 'Withdrawn. Its links do not work any more.'), file: staffFile });
-staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404), id); }, {
+staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.proposal(await read<V.Editor>(c, 'proposal_editor', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404), id, me(c).role); }, {
   // the two website server actions (src/server/actions/projects.ts saveProposal and sendProposal), same door calls
   save: act('proposal_save', { params: (c) => V.proposalParams(uuid(c), c.body) }),
   update: async (c) => { const r = await act('proposal_update', { params: (x) => V.proposalParams(uuid(x), x.body) })(c); await kickEmail().catch(() => undefined); return r; }, notice_email: act('notice_email'),
@@ -200,13 +235,34 @@ staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.propos
     await kickEmail();
     return { message: 'Saved.' };
   },
-  proposal_withdraw: act('proposal_withdraw'), proposal_reopen: act('proposal_reopen')
+  proposal_withdraw: act('proposal_withdraw'), proposal_reopen: act('proposal_reopen'), proposal_code: act('proposal_code'), sow_signed_outside: signedOutside
 });
+staff('/staff/proposals/:id/preview', async (c) => {   // the page of the client, with nothing in it to press
+  const id = uuid(c), v = await read<(Proposal & { preview: string }) | null>(c, 'proposal_preview', { enquiry_id: id }) ?? refuse('not_found', 'That does not exist.', 404);
+  const agreement = v.sow ? await rpc<{ title: string; version: number; body: string } | null>('agreement_current', { p_kind: 'sow' }) : null;
+  return proposalPreviewDoc(v, id, agreement && v.sow ? await prepareContent(agreement, v.sow).catch(() => null) : null, CONSENT_TEXT);
+});
+staff('/staff/discount-codes', async (c) => V.discountCodes(await read(c, 'discount_codes'), me(c).role), { discount_code_make: act('discount_code_make', { call: 'admin_do' }), discount_code_stop: act('discount_code_stop', { call: 'admin_do' }) });
 staff('/staff/referrals', async (c) => {
   return V.referrals(await read<V.Ref>(c, 'referrals'), me(c).role);
 }, { referral_partner_add: act('referral_partner_add', { params: (c) => { const { reward_pct, ...p } = doorParams(c.body); return reward_pct === undefined ? p : { ...p, reward_bp: Math.round(Number(reward_pct) * 100) }; } }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
-staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
+const months = (from: unknown, to: unknown) => ({ from: typeof from === 'string' ? from.slice(0, 7) : '', to: typeof to === 'string' ? to.slice(0, 7) : '' });
+staff('/staff/reports', async (c) => {
+  const sees = ['admin', 'finance'].includes(me(c).role);
+  const [r, m] = await Promise.all([read<V.Rep>(c, 'reports'), sees ? read<ProjectMoney>(c, 'project_money', months(c.query.get('from'), c.query.get('to'))) : null]);
+  return V.reports(r, m);
+}, { file: staffFile, project_money: async (c) => { const q = months(c.body.from, c.body.to); await read(c, 'project_money', q); return { to: `/staff/reports?${new URLSearchParams(q)}` }; } });
+const expense = (name: 'expense_add' | 'expense_receipt_add') => async (c: Ctx): Promise<ActResult> => {
+  const r = await saveExpense(me(c), name, doorParams(c.body), c.body.file);
+  return r.ok ? { message: r.note ?? 'Saved.' } : refuse('refused', r.message, 422);
+};
+staff('/staff/expenses', async (c) => V.expenses(await read(c, 'expenses', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}), ...(c.query.get('status') ? { status: c.query.get('status') } : {}) }), c.query.get('on')), {
+  expense_add: expense('expense_add'), expense_receipt_add: expense('expense_receipt_add'), expense_decide: act('expense_decide'), expense_paid_back: act('expense_paid_back'), expense_void: act('expense_void'),
+  expense_recurring_add: act('expense_recurring_add'), expense_recurring_stop: act('expense_recurring_stop'), file: staffFile });
 staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
+staff('/staff/projects/:id/fix', async (c) => V.stepFix(await read<StepFix>(c, 'step_fix', { id: uuid(c), step: c.query.get('step') ?? 'project' }).catch((e: unknown) => isRefusal(e) ? refuse('not_found', 'That step was not found.', 404) : Promise.reject(e))), {
+  step_fix: act('step_fix', { to: (c) => `/staff/projects/${uuid(c)}`, params: (c) => ({ ...doorParams(c.body), id: uuid(c) }) })
+});
 staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
   report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),
   report_publish: async (c) => { const r = await act('report_publish')(c); await kickEmail().catch(() => undefined); return r; }, report_discard: act('report_discard') });

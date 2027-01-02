@@ -10,6 +10,7 @@ import { freshSite } from '@/lib/site';
 import { answerCase } from '../case-studies';
 import { kickEmail } from '../email-pipeline';
 import { rateKey } from '../request';
+import { VIEW_ONLY, viewing } from '../view-as';
 import { door } from '../staff-session';
 
 // The forms that keep what a person typed when the database refuses: a results report, a case study, the client's approval.
@@ -55,6 +56,7 @@ export async function publishCase(f: FormData): Promise<void> {
 
 /** The client's answer on the private link: approve (with their words), decline or withdraw. */
 export async function caseAnswer(_p: FormState, f: FormData): Promise<FormState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const token = text(f, 'token', 64), what = text(f, 'do', 10);
   if (!isLinkToken(token)) return { ok: false, message: 'This link does not work. Ask us for a new one.' };
   try {

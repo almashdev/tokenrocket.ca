@@ -12,6 +12,7 @@
   "/account/sign-in": "SignIn",
   "/account/updates": "AccountView",
   "/account/verify": "SignIn",
+  "/account/viewing": "none: the page a browser lands on when a view of an account ended; in the app the view itself says so (/admin/view-as)",
   "/admin": "AdminView",
   "/admin/academy": "AdminView",
   "/admin/agents": "AdminView",

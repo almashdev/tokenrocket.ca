@@ -8,7 +8,7 @@ import { requireClient } from "@/server/client-session"
 
 export default async function Profile({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const c = await requireClient("/account/profile")
-  const [q, d] = await Promise.all([searchParams, deleteState(c.id)])
+  const [q, d] = await Promise.all([searchParams, deleteState(c)])
   return (<>
     <h1 className={H1}>Profile</h1>
     <Said q={q} />

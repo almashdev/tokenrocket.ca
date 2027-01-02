@@ -4,16 +4,15 @@ import { PrintButton } from "@/features/account/PrintButton"
 import { Trend } from "@/features/account/Trend"
 import { changeText, figureText, numText, series, sourceText, type ProjectReports } from "@/features/account/reports"
 import { BOX, BTN_QUIET, H1, H2 } from "@/features/account/ui"
-import { rpc } from "@/lib/db/repo"
 import { longDate } from "@/lib/money"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 
 const PAPER = "print:border-black/30 print:bg-white print:break-inside-avoid"
 // The client's weekly results: the newest report first, or the week in the address. Every figure says where it comes from.
 export default async function ClientReports({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ week?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
   const c = await requireClient(`/account/projects/${id}/reports`)
-  const p = /^[0-9a-f-]{36}$/.test(id) ? await rpc<ProjectReports | null>("client_reports", { p_client: c.id, p_project: id }) : null
+  const p = /^[0-9a-f-]{36}$/.test(id) ? await readClient<ProjectReports | null>(c, "reports", id) : null
   if (!p) notFound()
   const found = p.reports.findIndex((r) => r.week_start === q.week), at = Math.max(found, 0), r = p.reports[at]
   const here = `/account/projects/${p.id}/reports`

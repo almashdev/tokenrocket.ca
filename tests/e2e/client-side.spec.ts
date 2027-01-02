@@ -1,0 +1,127 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import { checkPage, freshVisitor, signIn, tablesFit } from './helpers.ts';
+
+test.beforeEach(freshVisitor);
+
+// What staff do with a client's account (0163): View as, emails from the record, put a step right, files, and two accounts of one person.
+const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
+const K = () => test.info().project.name.replace(/\D/g, '').slice(0, 4);
+const USD = (key: string) => `cs-${key}@example.test`;
+/** A client with an account and a project in `status`, as the sale leaves it. */
+function project(key: string, status: 'deposit_paid' | 'live' | 'delivered' = 'live', name = 'Cleo Client', company = `Orbit Labs ${key}`) {
+  const n = `TR-C${key}`, email = USD(key);
+  const id = sql(`with l as (insert into app.lead (form, name, email, project_name) values ('contact', '${name}', '${email}', 'Orbit ${key}') returning id),
+    e as (insert into app.enquiry (number, lead_id, project_name, token_hash) select '${n}', id, 'Orbit ${key}', md5('${n}') || md5('${n}x') from l returning id),
+    c as (insert into app.client (email, name, company, activated_at, terms_version, terms_accepted_at) values ('${email}', '${name}', '${company}', now(), app.setting_text('billing.terms_version'), now()) returning id),
+    p as (insert into app.proposal (enquiry_id, client_id, status, deposit_pct, currency) select e.id, c.id, 'accepted', 50, 'usd' from e, c returning id, enquiry_id, client_id)
+    insert into app.project (number, proposal_id, enquiry_id, client_id, status, project_name, currency, delivery_id, sales_id) select '${n}', p.id, p.enquiry_id, p.client_id, 'accepted', 'Orbit ${key}', 'usd',
+      (select id from app.staff where role = 'delivery' and active order by created_at limit 1), (select id from app.staff where role = 'sales' and active order by created_at limit 1) from p returning id`);
+  const all = ['signed', 'deposit_paid', 'live', 'delivered'];
+  for (const s of all.slice(0, all.indexOf(status) + 1)) sql(`update app.project set status = '${s}', signed_at = coalesce(signed_at, now())${s === 'live' ? ", started_at = now() - interval '20 days'" : ''}${s === 'delivered' ? ', delivered_at = now()' : ''} where id = '${id}'`);
+  sql(`insert into app.milestone (project_id, title, sort, status, due_on) values ('${id}', 'Strategy', 1, 'done', current_date - 5), ('${id}', 'First campaign', 2, 'review', current_date + 9)`);
+  return { id, email, name, company, client: sql(`select client_id from app.project where id = '${id}'`) };
+}
+/** Signs in as the client with the emailed link. */
+async function clientIn(page: Page, email: string, to = '/account') {
+  await page.context().clearCookies();
+  await page.goto(`/account/sign-in?next=${encodeURIComponent(to)}`);
+  await page.getByLabel('Email address').fill(email);
+  await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+  await expect(page.getByText('a sign-in link is on its way')).toBeVisible();
+  const token = sql(`select data ->> 'token' from app.email_job where code = 'client_sign_in_link' and to_address = '${email}' order by created_at desc limit 1`);
+  await page.goto(`/account/verify?t=${token}`);
+  await page.getByRole('button', { name: 'Sign in now' }).click();
+  await expect(page).toHaveURL(new RegExp(`${to}$`));
+}
+const allStaff = async (page: Page) => { for (const r of ['delivery', 'sales', 'finance', 'admin'] as const) await signIn(page, r); };
+
+test('View as: an Admin sees the account, every write is refused, and it ends', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await allStaff(page);
+  const pj = project(`v${K()}`);
+  sql(`insert into app.project_message (project_id, author, body) values ('${pj.id}', 'staff', 'Welcome aboard.')`);
+  const state = () => sql(`select md5(concat_ws('|', (select to_jsonb(c)::text from app.client c where id = '${pj.client}'), (select jsonb_agg(to_jsonb(m) order by m.id)::text from app.milestone m where project_id = '${pj.id}'), (select count(*) from app.project_message where project_id = '${pj.id}'),
+    (select jsonb_agg(to_jsonb(n) order by n.id)::text from app.notice n where client_id = '${pj.client}'), (select count(*) from app.client_session where client_id = '${pj.client}'), (select count(*) from app.pay_link where client_id = '${pj.client}'), (select count(*) from app.scope_change where project_id = '${pj.id}'), (select count(*) from app.referral_partner where client_id = '${pj.client}')))`);
+  const before = state();
+
+  await page.goto(`/admin/clients?q=${pj.email}`);
+  await page.getByRole('button', { name: `View as ${pj.name}` }).first().click();
+  await expect(page).toHaveURL(/\/account$/);
+  const bar = page.getByTestId('view-as');
+  await expect(bar).toContainText(`Viewing as ${pj.name}`);
+  await expect(bar).toContainText('You can look, not change');
+  for (const p of ['/account', `/account/projects/${pj.id}`, '/account/updates', '/account/rewards', '/account/notifications', '/account/profile']) { await checkPage(page, p); await expect(bar, p).toBeVisible(); }
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeDisabled();
+  expect(await page.request.get('/account/statement').then((r) => [r.status(), r.headers()['content-type']])).toEqual([200, 'application/pdf']);
+
+  // the buttons are off; switched on again by hand, the server still refuses every one of them
+  const tried: string[] = [];
+  for (const p of [`/account/projects/${pj.id}`, '/account/profile', '/account/notifications']) {
+    await page.goto(p, { waitUntil: 'networkidle' });
+    const n = await page.locator('main form button').count();
+    expect(n, p).toBeGreaterThan(0);
+    for (let i = 0; i < n; i++) {
+      await page.goto(p, { waitUntil: 'networkidle' });
+      const b = page.locator('main form button').nth(i);
+      await expect(b).toBeDisabled();
+      await page.evaluate(() => { document.querySelectorAll('fieldset[disabled]').forEach((f) => f.removeAttribute('disabled')); document.querySelectorAll('main form').forEach((f) => { (f as HTMLFormElement).noValidate = true; }); document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+      await b.evaluate((x) => { for (const e of Array.from((x as HTMLButtonElement).form!.elements)) if ((e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && ['text', 'email'].includes(e.type))) && !e.value) e.value = 'An Admin typed this'; });
+      tried.push(`${p} ${await b.textContent()}`);
+      await b.evaluate((e) => (e as HTMLButtonElement).click());
+      await expect(page.getByText('Nothing can be changed here').first(), tried.at(-1)).toBeVisible();
+      await expect(bar).toBeVisible();
+    }
+  }
+  expect(tried.length).toBeGreaterThan(6);
+  // a private link of the client does not open in this browser, and nothing is posted to one
+  for (const p of ['/proposal/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq', '/pay/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq', '/approve/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq', '/review/abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq', `/my-request/${'a'.repeat(64)}`]) {
+    await page.goto(p); await expect(page.getByRole('heading', { name: 'This link stays closed' }), p).toBeVisible();
+    expect((await page.request.post(p, { data: '', headers: { origin: new URL(page.url()).origin } })).status(), p).toBe(403);
+  }
+  expect(state(), 'nothing of the client changed').toBe(before);
+  expect(sql(`select count(*) from app.audit_log where action = 'view_as_start' and subject like '%${pj.client}%'`)).toBe('1');
+
+  // it runs out: the pages say so, and never show another account
+  sql(`update app.view_as set created_at = created_at - interval '40 minutes', expires_at = expires_at - interval '40 minutes' where ended_at is null`);
+  await page.goto(`/account/projects/${pj.id}`);
+  await expect(page.getByRole('heading', { name: 'This view has ended' })).toBeVisible();
+  await checkPage(page, '/account/viewing');
+  expect((await page.request.get('/account/statement')).status()).toBe(404);
+  await page.getByRole('button', { name: 'Go to Clients' }).click();
+  await expect(page).toHaveURL(/\/admin\/clients$/);
+  await page.goto('/account'); await expect(page).toHaveURL(/\/account\/sign-in/);
+
+  // Stop, from the page of the client; then the copied cookie is worth nothing without the Admin
+  await page.goto(`/admin/clients?history=${pj.client}`);
+  await page.getByRole('button', { name: `View as ${pj.name}` }).click();
+  const cookie = (await page.context().cookies()).find((c) => c.name === 'tr_view_as')!;
+  expect((await request.get('/account', { headers: { cookie: `tr_view_as=${cookie.value}` }, maxRedirects: 0 })).status()).toBe(307);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page).toHaveURL(/\/admin\/clients/);
+  expect(sql(`select count(*) from app.audit_log where action = 'view_as_end' and subject like '%${pj.client}%'`)).not.toBe('0');
+
+  for (const role of ['sales', 'delivery', 'finance'] as const) {
+    await signIn(page, role);
+    const r = await page.request.post('/staff/view-as', { form: { id: pj.client, kind: 'client' }, headers: { origin: new URL(page.url()).origin }, maxRedirects: 0 });
+    expect([r.status(), r.headers().location], role).toEqual([303, '/staff']);
+    expect((await page.context().cookies()).some((c) => c.name === 'tr_view_as'), role).toBe(false);
+  }
+});
+
+test('View as an investor: the portal opens and its notices stay unread', async ({ page }) => {
+  await signIn(page, 'admin');
+  const email = `inv-${K()}@example.test`;
+  const id = sql(`insert into app.investor (name, email) values ('Ivy Investor ${K()}', '${email}') returning id`);
+  await page.goto('/admin/investors');
+  await page.getByRole('button', { name: `View as Ivy Investor ${K()}` }).click();
+  await expect(page).toHaveURL(/\/investor$/);
+  for (const p of ['/investor', '/investor/documents', '/investor/updates']) { await checkPage(page, p); await expect(page.getByTestId('view-as')).toContainText('Ivy Investor'); }
+  expect((await page.request.post('/investor/sign-out', { headers: { origin: new URL(page.url()).origin } })).status()).toBe(403);
+  expect(sql(`select (last_seen_at is null) || ' ' || (select count(*) from app.investor_session where investor_id = '${id}') from app.investor where id = '${id}'`)).toBe('true 0');
+  await page.goto('/investor');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page).toHaveURL(/\/admin\/investors/);
+  await tablesFit(page);
+  sql(`delete from app.investor where id = '${id}'`);
+});

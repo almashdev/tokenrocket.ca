@@ -6,9 +6,8 @@ import { StillToPay } from "@/features/pay/StillToPay"
 import { BACK, extraLine, moneyRows, type Money, type Owed } from "@/features/pay/owed"
 import { changePrice } from "@/features/proposal/words"
 import { invoiceLine } from "@/features/account/words"
-import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 import { walletReady } from "@/server/wallet"
 
 interface P {
@@ -29,7 +28,7 @@ const MS: Record<string, string> = { open: "Planned", review: "Waiting for your 
 export default async function ClientProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; done?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
   const c = await requireClient(`/account/projects/${id}`)
-  const p = /^[0-9a-f-]{36}$/.test(id) ? await rpc<P | null>("client_project", { p_client: c.id, p_project: id }) : null
+  const p = /^[0-9a-f-]{36}$/.test(id) ? await readClient<P | null>(c, "project", id) : null
   if (!p) notFound()
   const back = `/account/projects/${p.id}`
   const open = !["closed", "cancelled"].includes(p.status)

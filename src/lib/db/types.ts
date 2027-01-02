@@ -241,6 +241,7 @@ export interface RpcFunctions {
   upload_claim: ['p_owner', 'p_place', 'p_key'];
   upload_done: ['p_owner', 'p_place', 'p_key', 'p_answer'];
   upload_release: ['p_owner', 'p_place', 'p_key', 'p_try'];
+  view_as_read: ['p_view', 'p_staff', 'p_name', 'p'];
   visit_live_purge: [];
   visit_seen: ['p'];
 }

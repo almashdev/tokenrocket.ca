@@ -1,0 +1,96 @@
+-- 0163: view as, email from the record, correct a step, files on a project, join two accounts.
+select test.suite('view as');
+insert into app.staff (id, email, name, role, owner, active) values
+  (test.id('cs-admin'), 'cs-admin@example.test', 'Ari Admin', 'admin', false, true), (test.id('cs-admin2'), 'cs-admin2@example.test', 'Ada Admin', 'admin', false, true),
+  (test.id('cs-sales'), 'cs-sales@example.test', 'Sol Sales', 'sales', false, true), (test.id('cs-sales2'), 'cs-sales2@example.test', 'Sky Sales', 'sales', false, true),
+  (test.id('cs-del'), 'cs-del@example.test', 'Dee Delivery', 'delivery', false, true), (test.id('cs-del2'), 'cs-del2@example.test', 'Dov Delivery', 'delivery', false, true),
+  (test.id('cs-fin'), 'cs-fin@example.test', 'Fay Finance', 'finance', false, true) on conflict (id) do nothing;
+-- one project in one call: a lead, an enquiry, a signed proposal, the project and its deposit
+create function pg_temp.pj(k text, p_client uuid, p_status text, p_paid boolean default true) returns uuid language plpgsql as $$
+declare v_lead uuid := test.id(k || '-lead'); v_e uuid := test.id(k || '-e'); v_num text := 'TR-' || (880000 + (select count(*) from app.project));
+begin
+  insert into app.lead (id, form, name, email, project_name, status) select v_lead, 'contact', c.name, c.email, k, 'won' from app.client c where c.id = p_client;
+  insert into app.enquiry (id, number, lead_id, project_name, token_hash) values (v_e, v_num, v_lead, k, encode(sha256(k::bytea), 'hex'));
+  insert into app.proposal (id, enquiry_id, client_id, deposit_pct, status, subtotal_cents, total_cents, link_token, token_sha256) values (test.id(k || '-pr'), v_e, p_client, 50, 'accepted', 100000, 100000, 'secret-link-of-' || k, encode(sha256(('t' || k)::bytea), 'hex'));
+  insert into app.project (id, number, proposal_id, enquiry_id, client_id, status, project_name, currency, sales_id, delivery_id, signed_at)
+    values (test.id(k), v_num, test.id(k || '-pr'), v_e, p_client, p_status, k, 'usd', test.id('cs-sales'), test.id('cs-del'), case when p_status <> 'accepted' then now() end);
+  insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, paid_cents, status, paid_at, due_on)
+    values (test.id(k || '-inv'), v_num || '-1', test.id(k), p_client, 'deposit', 'Deposit', 'usd', 50000, 50000, case when p_paid then 50000 else 0 end, case when p_paid then 'paid' else 'open' end, case when p_paid then now() end, current_date + 5);
+  return test.id(k);
+end $$;
+create function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(test.id('cs-' || p_who), 'aal2', p_call, p_name, p) $$;
+insert into app.client (id, email, name, company, country, activated_at, terms_version) values (test.id('cs-c'), 'view@example.test', 'Vera View', 'View Co', 'CA', now(), app.setting_text('billing.terms_version'));
+insert into app.client (id, email, name, activated_at) values (test.id('cs-staffc'), 'cs-sales@example.test', 'Sol Sales', now());
+insert into app.client (id, email, name) values (test.id('cs-new'), 'notyet@example.test', 'Not Yet');
+select pg_temp.pj('cs-pj', test.id('cs-c'), 'live', false);
+insert into app.milestone (id, project_id, title, status) values (test.id('cs-ms'), test.id('cs-pj'), 'Landing page', 'review');
+insert into app.scope_change (id, project_id, asked_by, body, status, amount_cents) values (test.id('cs-sc'), test.id('cs-pj'), 'staff', 'One more page', 'quoted', 1000);
+insert into app.case_study (project_id, title, status, link_token, token_sha256) values (test.id('cs-pj'), 'A case', 'sent', 'secret-case', repeat('9', 64));
+insert into app.investor (id, name, email) values (test.id('cs-inv'), 'Ivy Investor', 'ivy@example.test');
+select app.client_session_start(test.id('cs-c')) as sid \gset
+
+-- who may start it
+select test.throws(r || ' cannot view as a client', format($$select app.door(%L, 'aal2', 'admin_do', 'view_as_start', %L)$$, test.id('cs-' || r), jsonb_build_object('id', test.id('cs-c'))), '%administrators%') from unnest(array['sales', 'del', 'fin']) r;
+select test.throws('a staff member is not an account to view', format($$select app.door(%L, 'aal2', 'admin_do', 'view_as_start', %L)$$, test.id('cs-admin'), jsonb_build_object('id', test.id('cs-sales'))), '%no open account%');
+select test.throws('nor is there a kind for staff', format($$select app.door(%L, 'aal2', 'admin_do', 'view_as_start', %L)$$, test.id('cs-admin'), jsonb_build_object('id', test.id('cs-sales'), 'kind', 'staff')), '%client or an investor%');
+select test.throws('the own client account of a colleague is theirs', format($$select app.door(%L, 'aal2', 'admin_do', 'view_as_start', %L)$$, test.id('cs-admin'), jsonb_build_object('id', test.id('cs-staffc'))), '%colleague%');
+select test.throws('an account nobody opened yet cannot be viewed', format($$select app.door(%L, 'aal2', 'admin_do', 'view_as_start', %L)$$, test.id('cs-admin'), jsonb_build_object('id', test.id('cs-new'))), '%no open account%');
+select pg_temp.d('admin', 'admin_do', 'view_as_start', jsonb_build_object('id', test.id('cs-c'))) ->> 'id' as v \gset
+select test.eq('it is in the log with who, whose and until when', (select count(*) from app.audit_log where action = 'view_as_start' and actor = test.id('cs-admin')::text and subject = test.id('cs-c')::text and detail ->> 'until' is not null), 1::bigint);
+select test.ok('it lasts 30 minutes', (select expires_at - created_at = interval '30 minutes' from app.view_as where id = :'v'));
+select test.throws('and cannot be made longer', format($$update app.view_as set expires_at = now() + interval '2 hours' where id = %L$$, :'v'));
+
+-- what it reads is what the client reads
+create function pg_temp.v(p_view uuid, p_name text, p jsonb default '{}', p_who text default 'admin') returns jsonb language sql as $$ select app.view_as_read(p_view, test.id('cs-' || p_who), p_name, p) $$;
+select test.eq('the start page is the client''s own', pg_temp.v(:'v', 'home'), app._view_hide(app.client_home(test.id('cs-c'))));
+select test.eq('so is a project', pg_temp.v(:'v', 'project', jsonb_build_object('id', test.id('cs-pj'))), app._view_hide(app.client_project(test.id('cs-c'), test.id('cs-pj'))));
+select test.ok('the other pages open', pg_temp.v(:'v', n, jsonb_build_object('id', test.id('cs-pj'))) is not null) from unnest(array['who', 'me', 'checks', 'reports', 'notify', 'delete_state', 'statement', 'referral']) n;
+select test.eq('an invoice is read', pg_temp.v(:'v', 'invoice', jsonb_build_object('id', test.id('cs-pj-inv'))) ->> 'number', (select number from app.invoice where id = test.id('cs-pj-inv')));
+select test.ok('no private link leaves the database', (pg_temp.v(:'v', 'home')::text || pg_temp.v(:'v', 'project', jsonb_build_object('id', test.id('cs-pj')))::text) !~ 'secret-');
+select test.eq('the server gets the id of the view, never the account''s', pg_temp.v(:'v', 'me') ->> 'id', :'v');
+select test.ok('and it is nowhere in the page', pg_temp.v(:'v', 'home')::text || pg_temp.v(:'v', 'me')::text || pg_temp.v(:'v', 'project', jsonb_build_object('id', test.id('cs-pj')))::text !~ test.id('cs-c')::text);
+select test.ok('looking makes no referral link for the client', not exists (select 1 from app.referral_partner where client_id = test.id('cs-c')));
+select test.eq('another person''s project is not found in it', pg_temp.v(:'v', 'project', jsonb_build_object('id', gen_random_uuid())), null::jsonb);
+select test.throws('another Admin cannot use it', format($$select app.view_as_read(%L, %L, 'home')$$, :'v', test.id('cs-admin2')), '%has ended%');
+select test.throws('nor Sales with its id', format($$select app.view_as_read(%L, %L, 'home')$$, :'v', test.id('cs-sales')), '%has ended%');
+
+-- every write is refused: by name in the view, and with the id the server holds
+select test.throws('there is no write in a view: ' || n, format($$select app.view_as_read(%L, %L, %L, '{}')$$, :'v', test.id('cs-admin'), n), '%Nothing can be changed%')
+  from unnest(array['client_post', 'post', 'notify_set', 'pay', 'delete_begin', 'terms', 'session_start', 'push', 'notices_read', 'sign_out', 'investor_library']) n;
+select test.throws('a client cannot ' || k || ' in a view', format('select app.client_post(%L, %L)', :'v', jsonb_build_object('kind', k, 'project_id', test.id('cs-pj'), 'id', case k when 'milestone_answer' then test.id('cs-ms') else test.id('cs-sc') end, 'body', 'Hello there', 'approve', true, 'accept', true, 'amount_cents', 1000)), '%Nothing can be changed%')
+  from unnest(array['message', 'change', 'change_answer', 'milestone_answer', 'terms', 'profile', 'delete']) k;
+select test.throws('no choice of notifications', format($$select app.client_notify_set(%L, '{"email_topics":""}')$$, :'v'), '%Nothing can be changed%');
+select test.throws('no payment link', format('select app.crypto_pay_begin(%L)', jsonb_build_object('invoice_id', test.id('cs-pj-inv'), 'client_id', :'v', 'token_sha256', repeat('a', 64))), '%Nothing can be changed%');
+select test.throws('no delete of the account', format($$select app.client_delete_begin(%L, 'DELETE', 'tokentokentokentokentoken61', %L)$$, :'v', repeat('a', 64)), '%Nothing can be changed%');
+select test.throws('no sign-in', format('select app.client_session_start(%L)', :'v'), '%Nothing can be changed%');
+select test.throws('no sign-out everywhere', format('select app.client_session_end_all(%L)', :'v'), '%Nothing can be changed%');
+select test.throws('no phone added', format($$select app.client_native_push_put(%L, 'push-token-of-an-admin-000001', 'ios')$$, :'v'), '%Nothing can be changed%');
+select test.throws('no phone removed', format('select app.client_native_push_remove(%L, null)', :'v'), '%Nothing can be changed%');
+select test.throws('no referral link made', format('select app.client_referral(%L)', :'v'), '%Nothing can be changed%');
+-- a new function with a client's id must be thought of here: it reads (view_as_read names it) or it is tried above
+select test.eq('every callable function that takes a client is a read of the view or refused above', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'app'::regnamespace and has_function_privilege('service_role', p.oid, 'execute') and 'p_client' = any (p.proargnames)),
+  'client_checks,client_delete_begin,client_delete_state,client_document,client_glance,client_home,client_me,client_native_push_put,client_native_push_remove,client_notify_get,client_notify_set,client_post,client_project,client_referral,client_reports,client_session_end_all,client_session_start,client_statement,invoice_doc');
+select test.eq('nothing changed', (select m.status || s.status || (select count(*) from app.project_message where project_id = test.id('cs-pj')) || (select count(*) from app.pay_link where client_id = test.id('cs-c')) from app.milestone m, app.scope_change s where m.id = test.id('cs-ms') and s.id = test.id('cs-sc')), 'reviewquoted00');
+select test.eq('the client''s own session is as it was, and the only one', (select count(*) || '/' || count(*) filter (where ended_at is null and last_seen_at = created_at) from app.client_session where client_id = test.id('cs-c')), '1/1');
+select test.ok('the last sign-in did not move', (select last_sign_in_at is null from app.client where id = test.id('cs-c')));
+
+-- the end: by hand, by a second view, by the clock, by the role
+select test.throws('a view that ran out reads nothing', format($f$do $d$ begin update app.view_as set created_at = now() - interval '31 minutes', expires_at = now() - interval '1 minute' where id = %1$L; perform app.view_as_read(%1$L, %2$L, 'home'); end $d$ $f$, :'v', test.id('cs-admin')), '%has ended%');
+select test.throws('nor does one of an Admin who became Sales', format($f$do $d$ begin update app.staff set role = 'sales' where id = %2$L; perform app.view_as_read(%1$L, %2$L, 'home'); end $d$ $f$, :'v', test.id('cs-admin')), '%has ended%');
+select test.throws('nor does one of a suspended Admin', format($f$do $d$ begin update app.staff set active = false where id = %2$L; perform app.view_as_read(%1$L, %2$L, 'home'); end $d$ $f$, :'v', test.id('cs-admin')), '%has ended%');
+select pg_temp.d('admin2', 'admin_do', 'view_as_end', jsonb_build_object('id', :'v'));
+select test.ok('only the person who started it ends it', (select ended_at is null from app.view_as where id = :'v'));
+select pg_temp.d('admin', 'admin_do', 'view_as_start', jsonb_build_object('id', test.id('cs-inv'), 'kind', 'investor')) ->> 'id' as vi \gset
+select test.throws('a new view ends the one before', format($$select app.view_as_read(%L, %L, 'home')$$, :'v', test.id('cs-admin')), '%has ended%');
+
+-- an investor, by the same way
+insert into app.investor_notice (investor_id, item_id, version, title) select test.id('cs-inv'), i.id, 1, 'A document' from app.investor_library_item i limit 1;
+select test.eq('the investor''s page opens', pg_temp.v(:'vi', 'investor_me') ->> 'name', 'Ivy Investor');
+select test.eq('and the library', pg_temp.v(:'vi', 'investor_library'), app.investor_library_json(false));
+select test.throws('an investor view reads no client page', format($$select app.view_as_read(%L, %L, 'home')$$, :'vi', test.id('cs-admin')), '%Nothing can be changed%');
+select test.throws('and marks nothing as read', format($$select app.view_as_read(%L, %L, 'notices_read')$$, :'vi', test.id('cs-admin')), '%Nothing can be changed%');
+select test.throws('the id of the view is no investor session', format($$select app.investor('notices_read', %L)$$, jsonb_build_object('session', :'vi')), '%Sign in%');
+select test.ok('nothing of the investor moved', (select last_seen_at is null from app.investor where id = test.id('cs-inv')) and not exists (select 1 from app.investor_session where investor_id = test.id('cs-inv')) and not exists (select 1 from app.investor_notice where investor_id = test.id('cs-inv') and read_at is not null));
+select pg_temp.d('admin', 'admin_do', 'view_as_end', jsonb_build_object('id', :'vi'));
+select test.throws('Stop ends it', format($$select app.view_as_read(%L, %L, 'investor_me')$$, :'vi', test.id('cs-admin')), '%has ended%');
+select test.eq('and is in the log', (select count(*) from app.audit_log where action = 'view_as_end' and actor = test.id('cs-admin')::text), 1::bigint);

@@ -2,8 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import qrcode from 'qrcode-generator';
 import { CONSENT_TEXT, prepareContent } from '@almash/kit/esign';
-import { downloadName, signInPost, validLink, type Library } from '@almash/kit/investor';
-import { signFileUrl } from '@almash/kit/storage';
+import { signInPost, type Library } from '@almash/kit/investor';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { isLinkToken, linkTokenHash, newLinkToken } from '@/lib/link-token';
@@ -13,10 +12,10 @@ import { DONE } from '@/features/account/words';
 import { readUnsubscribe } from '../unsubscribe-token';
 import type { ProjectReports } from '@/features/account/reports';
 import { answerCase } from '../case-studies';
-import { CLIENT_COOKIE } from '../client-session';
+import { CLIENT_COOKIE, readClient, type Reader } from '../client-session';
 import { walletReady } from '../wallet';
 import { acceptAndSign, askAgain, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
-import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
+import { BUSINESS, investorDeps, investorFeedItems, investorFileUrl, type InvestorFile } from '../investor';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult } from '@almash/kit/native-app/view';
 import * as B from './account-build';
@@ -28,6 +27,8 @@ import { investorExchange } from './account-investor';
 // proposal, review, my request, unsubscribe). Each reads what its website page reads and writes through the same
 // database call or server action as the page's form.
 const me = (c: Ctx) => c.client!;
+/** The client, or the Admin who views the account (view-as.ts: the same pages, without one of their writes). */
+export const reader = (c: Ctx): Reader => ({ id: c.client ?? '', view: c.view });
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const yes = (v: unknown) => v === true || v === 'true' || v === 'on';
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
@@ -58,31 +59,31 @@ async function pay(c: Ctx): Promise<ActResult> {
 }
 /** A file of the client's own: a 5-minute signed link. A PDF is saved in the app and shared (the share sheet); the calendar
  *  file and the Wallet pass open in the phone's own Calendar and Wallet. */
-async function file(c: Ctx): Promise<ActResult> {
-  const kind = c.body.kind, id = kind === 'statement' ? me(c) : str(c.body.id, 36);
+export async function file(c: Ctx): Promise<ActResult> {
+  const kind = c.body.kind, id = kind === 'statement' ? reader(c).view?.view ?? me(c) : str(c.body.id, 36);
   if (!isFileKind(kind) || !/^[0-9a-f-]{36}$/.test(id)) return refuse('bad_request', 'That file was not found.');
-  const url = await clientFileLink(kind, me(c), id);
+  const url = await clientFileLink(kind, reader(c), id);
   return kind === 'invoice' || kind === 'document' || kind === 'statement' ? { file: { url, name: `${kind}-${id.slice(0, 8)}.pdf`, mime: 'application/pdf' } } : { to: url };
 }
-const client = async (c: Ctx) => rpc<B.Me>('client_me', { p_client: me(c) });
+const client = async (c: Ctx) => readClient<B.Me>(reader(c), 'me');
 
 view({ route: '/account', auth: 'client', acts: { terms: post('terms'), pay, file },
-  get: async (c) => { const [m, h, k] = await Promise.all([client(c), rpc<B.Home>('client_home', { p_client: me(c) }), rpc<B.Check[]>('client_checks', { p_client: me(c) }).catch(() => [])]); return B.homeDoc(m, h, k); } });
+  get: async (c) => { const [m, h, k] = await Promise.all([client(c), readClient<B.Home>(reader(c), 'home'), readClient<B.Check[]>(reader(c), 'checks').catch(() => [])]); return B.homeDoc(m, h, k); } });
 view({ route: '/account/projects/:id', auth: 'client',
   acts: { milestone_answer: post('milestone_answer'), change_answer: post('change_answer'), change: post('change'), message: post('message'), pay, file },
   get: async (c) => {
-    const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await rpc<B.Project | null>('client_project', { p_client: me(c), p_project: c.params.id }) : null;
+    const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await readClient<B.Project | null>(reader(c), 'project', c.params.id) : null;
     return p ? B.projectDoc(p, walletReady()) : refuse('not_found', 'That project was not found.', 404);
   } });
 view({ route: '/account/projects/:id/reports', auth: 'client', get: async (c) => {
-  const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await rpc<ProjectReports | null>('client_reports', { p_client: me(c), p_project: c.params.id }) : null;
+  const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await readClient<ProjectReports | null>(reader(c), 'reports', c.params.id) : null;
   return p ? B.reportsDoc(p, c.query.get('week')) : refuse('not_found', 'That project was not found.', 404);
 } });
-view({ route: '/account/updates', auth: 'client', get: async (c) => B.updatesDoc((await rpc<B.Home>('client_home', { p_client: me(c) })).updates) });
-view({ route: '/account/rewards', auth: 'client', get: async (c) => { const r = await rpc<B.Rewards>('client_referral', { p_client: me(c) }); return B.rewardsDoc(r, `${env.appUrl}/r/${r.code}`); } });
+view({ route: '/account/updates', auth: 'client', get: async (c) => B.updatesDoc((await readClient<B.Home>(reader(c), 'home')).updates) });
+view({ route: '/account/rewards', auth: 'client', get: async (c) => { const r = await readClient<B.Rewards>(reader(c), 'referral'); return B.rewardsDoc(r, `${env.appUrl}/r/${r.code}`); } });
 view({ route: '/account/profile', auth: 'client',
   acts: { profile: post('profile'), sign_out_all: async (c) => { await rpc('client_session_end_all', { p_client: me(c) }); return { message: 'You are signed out on every device.' }; }, delete_begin: async (c) => { await deleteBegin(me(c), str(c.body.typed, 20)); return { message: 'We emailed you a link. Open it on this phone to delete the account.' }; } },
-  get: async (c) => { const [m, d] = await Promise.all([client(c), deleteState(me(c))]); return B.profileDoc(m, d); } });
+  get: async (c) => { const [m, d] = await Promise.all([client(c), deleteState(reader(c))]); return B.profileDoc(m, d); } });
 // the emailed link: the token is the key (the client may have no session on this phone)
 view({ route: '/account/delete', auth: 'public', get: async () => B.deleteDoc(),
   acts: { finish: async (c) => { await deleteFinish(c.query.get('t') ?? ''); return { message: 'Your account is deleted. We sent a confirmation by email.', reload: false }; } } });
@@ -170,10 +171,10 @@ const library = (c: Ctx) => investorDeps().call<Library>('library', { session: i
 /** Open a library document: the database checks the session; a PDF gets the portal's 5-minute signed link. */
 async function open(c: Ctx): Promise<ActResult> {
   const item = str(c.body.item, 36);
-  const f = /^[0-9a-f-]{36}$/.test(item) ? await investorDeps().call<{ version_id: string; version: number; file_kind: string; link_url: string | null; title: string }>('library_file', { session: inv(c).session, item }).catch(() => null) : null;
+  const f = /^[0-9a-f-]{36}$/.test(item) ? await investorDeps().call<InvestorFile>('library_file', { session: inv(c).session, item }).catch(() => null) : null;
   if (!f) return refuse('not_found', 'That document was not found.', 404);
-  if (f.file_kind === 'link') return f.link_url && validLink(f.link_url) ? { to: f.link_url } : refuse('not_found', 'That document was not found.', 404);
-  return { to: `${env.appUrl}${await signFileUrl(investorDeps().fileSecret, 'GET', f.version_id, { ttlSeconds: 300, filename: downloadName(f.title, f.version), base: '/investor/file' })}` };
+  const to = await investorFileUrl(f);
+  return to ? { to: new URL(to, env.appUrl).toString() } : refuse('not_found', 'That document was not found.', 404);
 }
 const signOut = async (c: Ctx): Promise<ActResult> => { await investorDeps().call('sign_out', { session: inv(c).session }); return { message: 'You are signed out.', reload: false }; };
 view({ route: '/investor', auth: 'investor', acts: { open, sign_out: signOut }, get: async (c) => B.investorHomeDoc(BUSINESS, inv(c).me, await library(c), investorFeedItems()) });

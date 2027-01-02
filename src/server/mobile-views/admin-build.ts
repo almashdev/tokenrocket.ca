@@ -76,6 +76,7 @@ export function clientsDoc(rows: Client[], q: string | null): ViewDoc {
     const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
       { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
     inner.push({ t: 'button', label: 'History', kind: 'quiet', to: `/staff/inbox?person=${c.id}` });
+    if (!c.closed_at) inner.push({ t: 'button', label: 'View as', kind: 'quiet', act: act('view_as', 'View as', { params: { id: c.id } }) });
     if (!c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
     blocks.push({ t: 'card', blocks: inner });
   }

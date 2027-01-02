@@ -16,6 +16,7 @@ import { cryptoWatchJob } from '../jobs/crypto';
 import { currentClient, startClientSession } from '../client-session';
 import { esign } from '../files';
 import { clientIp, rateKey } from '../request';
+import { VIEW_ONLY, viewing } from '../view-as';
 
 // The client's money and signature steps: accept the proposal and sign the statement of work (one step, on the
 // proposal page, the emailed link is the key), then pay an invoice in crypto on its payment page: the client picks a
@@ -31,6 +32,7 @@ interface Accepted { project_id: string; client_id: string; signer_name: string;
 
 /** Accept the proposal and sign the statement of work shown on the page, in one step. */
 export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const token = String(f.get('token') ?? '');
   if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
   if (await busy('proposal', 30)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
@@ -59,6 +61,7 @@ export async function acceptAndSign(_p: PayState, f: FormData): Promise<PayState
 
 /** A closed proposal: one press asks for a fresh one. The database makes one To do for the person who wrote it. */
 export async function askAgain(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const token = String(f.get('token') ?? '');
   if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
   try { await rpc('proposal_ask_again', { p_token_sha256: await linkTokenHash(token), p_rate_key: await rateKey(await headers()) }); }
@@ -75,6 +78,7 @@ async function begin(invoiceId: string, who: { client_id?: string; proposal_toke
 
 /** The deposit, from the proposal page (the proposal link is the key). */
 export async function payDeposit(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const token = String(f.get('token') ?? ''), invoice = String(f.get('invoice_id') ?? '');
   if (!isLinkToken(token) || !/^[0-9a-f-]{36}$/.test(invoice)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
@@ -84,6 +88,7 @@ export async function payDeposit(_p: PayState, f: FormData): Promise<PayState> {
 
 /** Any open invoice, from the client's account. */
 export async function payInvoice(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const c = await currentClient();
   if (!c) return { ok: false, message: 'Your session ended. Sign in again.' };
   const invoice = String(f.get('invoice_id') ?? '');
@@ -99,6 +104,7 @@ interface Prepared { asset: { code: string; chain: string; symbol: string; decim
 /** The client picks a coin: price what is due at the market rate (a stablecoin in its own currency is one to one),
  *  give a Bitcoin invoice its own address when the wallet has an xpub, and hold the amount for the window. */
 export async function chooseCoin(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const link = String(f.get('link') ?? ''), asset = String(f.get('asset') ?? '');
   if (!isLinkToken(link) || !/^[a-z0-9]{2,10}-[a-z]{3,10}$/.test(asset)) return { ok: false, message: 'Pick a coin from the list.' };
   if (await busy('quote', 40)) return { ok: false, message: 'That is a lot of tries in a short time. Wait a little and try again.' };
@@ -117,6 +123,7 @@ export async function chooseCoin(_p: PayState, f: FormData): Promise<PayState> {
 
 /** "I paid, but it does not show": the client names the transaction. The database tells Finance; nothing is credited here. */
 export async function payHelp(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const link = String(f.get('link') ?? '');
   if (!isLinkToken(link)) return { ok: false, message: 'This payment link is not valid.' };
   try { await rpc('crypto_help', { p_token_sha256: await linkTokenHash(link), p: { tx_hash: String(f.get('tx_hash') ?? '').trim().slice(0, 120), note: String(f.get('note') ?? '').slice(0, 1000) }, p_rate_key: await rateKey(await headers()) }); }
@@ -132,6 +139,7 @@ const fakeHash = (chain: string) => {
 /** Local runs and CI only: plays the client's wallet. `step` send puts the exact amount on the fake chain, short
  *  half of it and over twice; confirm gives it every confirmation. Then the watcher runs at once. Refused outside fake data mode. */
 export async function payTest(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   if (env.dataMode !== 'fake') return { ok: false, message: 'That action is not available.' };
   const { fakeSend, fakeConfirmAll } = await fakeChainControls();
   const link = String(f.get('link') ?? '');

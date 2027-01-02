@@ -1,17 +1,16 @@
 import { BOX, H1, H2 } from "@/features/account/ui"
-import { rpc } from "@/lib/db/repo"
 import { env } from "@/lib/env"
 import { money } from "@/lib/money"
 import { shortWhen } from "@/lib/dates"
-import { requireClient } from "@/server/client-session"
+import { readClient, requireClient } from "@/server/client-session"
 
-interface R { code: string; active: boolean; reward_bp: number; sent: number; won: number; rewards: Array<{ id: string; project: string; currency: string; amount_cents: number; status: string; created_at: string; paid_at: string | null }> }
+interface R { code: string | null; active: boolean; reward_bp: number; sent: number; won: number; rewards: Array<{ id: string; project: string; currency: string; amount_cents: number; status: string; created_at: string; paid_at: string | null }> }
 
 // A client's own referral link, how many teams it sent us, and the rewards recorded. A reward is sent by hand and the page says when.
 export default async function Rewards() {
   const c = await requireClient("/account/rewards")
-  const r = await rpc<R>("client_referral", { p_client: c.id })
-  const link = `${env.appUrl}/r/${r.code}`
+  const r = await readClient<R>(c, "referral")
+  const link = r.code ? `${env.appUrl}/r/${r.code}` : "The link is made when the client opens this page."
   return (<>
     <h1 className={H1}>Rewards</h1>
     <section className={BOX} aria-labelledby="link"><h2 id="link" className={H2}>Your referral link</h2>

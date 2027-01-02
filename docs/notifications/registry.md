@@ -1,11 +1,11 @@
-# TokenRocket: notification registry (generated Dec 5 2026)
+# TokenRocket: notification registry (Dec 5 2026, checked Jan 2 2027)
 
 Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, customer account and pay pages, staff, admin, investor, native app
 - Push: FCM (src/server/jobs/push.ts)
 - SMS: none
-- In-app: staff notifications page; no rule table
+- In-app: staff alerts (`app.alert_rule`, `/staff/alerts`), client updates (`/account/updates`)
 
 ## Emails
 
@@ -93,9 +93,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Done (0056): payment failed (`crypto_dropped`) and `account_security_notice`. The review request after delivery already exists (`review_request`, 0048).
-- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
-- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
-- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
-- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.
+Checked against the code on Jan 2 2027: no gap is open.
+
+- Payment failed (`crypto_dropped`) and `account_security_notice`: 0056. Review request after delivery: `review_request`, 0048.
+- Kit: one pinned version for the site and the app (`package.json`), email through Amazon SES only (`emails/emails.test.ts` reads the provider of every template).
+- Texts and calls: none, by the owner's decision (REQ-011). Updates go by email, in the account and as alerts of the phone app.
+- Who is alerted, how loud and on or off: `app.alert_rule`, changed by an Admin at `/admin/alerts` (`src/app/admin/alerts/page.tsx`). Each person sets quiet hours at `/staff/alerts`.
+- The investor portal emails are in the table above and leave in the TokenRocket frame.
+- A new email or event with no row here fails the build: `almash-check-notification-registry` and `almash-notification-map` in `.github/workflows/ci.yml`, both tried with a missing row in `src/lib/notification-registry.test.ts`.

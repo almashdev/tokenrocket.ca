@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { ServiceBar } from "@/features/site/service-bar"
+import { site } from "@/lib/site"
 import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph } from "@/lib/site-seo"
 import { LETTERS, REASONS, coinBySlug, findCoins, allCoins } from "@/lib/seo-grid/crypto"
@@ -13,7 +15,7 @@ export const generateMetadata = async ({ searchParams }: Props): Promise<Metadat
 const chip = "inline-flex items-center gap-1.5 min-h-11 px-4 py-1.5 rounded-full border border-white/10 text-sm font-mono text-white/70 hover:border-red-600/40 hover:text-white"
 const MAJOR = ["bitcoin", "ethereum", "solana", "binancecoin", "ripple", "cardano", "dogecoin", "tron", "polkadot", "litecoin", "stellar", "near"]
 export default async function CryptoIndex({ searchParams }: Props) {
-  const q = await term(searchParams), found = q ? findCoins(q) : []
+  const q = await term(searchParams), found = q ? findCoins(q) : [], s = await site()
   const trail = [["Home", "/"], ["Crypto"]] as const
   return (
     <InnerPage title="Crypto marketing and launch help, by coin" kicker="Crypto" crumbs={trail.map(([n, h]) => [n, h] as [string, string?])}>
@@ -28,9 +30,10 @@ export default async function CryptoIndex({ searchParams }: Props) {
         {found.length ? <ul className="flex flex-wrap gap-3">{found.map((c) => <li key={c.slug}><Link href={`/crypto/${c.slug}`} className={chip}>{c.name} <span className="text-white/50">{c.symbol}</span></Link></li>)}</ul>
           : <p className="text-white/70 font-mono">Our list comes from the open token lists and may miss a new coin. We work with any network: <Link href="/contact" className="text-red-400 underline underline-offset-4">tell us about yours</Link>.</p>}</section>}
       <section aria-label="Popular coins" className="space-y-2"><h2 className="text-lg font-sans font-bold text-white">Popular coins</h2>
-        <ul className="flex flex-wrap gap-3">{MAJOR.map((s) => coinBySlug(s)).filter((c) => !!c).map((c) => <li key={c!.slug}><Link href={`/crypto/${c!.slug}`} className={chip}>{c!.name}</Link></li>)}</ul></section>
+        <ul className="flex flex-wrap gap-3">{MAJOR.map((m) => coinBySlug(m)).filter((c) => !!c).map((c) => <li key={c!.slug}><Link href={`/crypto/${c!.slug}`} className={chip}>{c!.name}</Link></li>)}</ul></section>
       <section aria-label="Every coin by letter" className="space-y-2"><h2 className="text-lg font-sans font-bold text-white">Every coin, by first letter</h2>
         <ul className="flex flex-wrap gap-3">{LETTERS.map((l) => <li key={l}><Link href={`/crypto-list/${l}`} className={chip}>{l === "0" ? "0 to 9" : l.toUpperCase()}</Link></li>)}</ul></section>
+      <ServiceBar services={s.services} />
       <p className="text-white/60 font-mono">We promise no price, listing or return for any coin. <Link href="/contact" className="text-red-500 underline underline-offset-4">Tell us about your project</Link>.</p>
     </InnerPage>
   )

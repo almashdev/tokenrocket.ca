@@ -2,6 +2,8 @@ import "./tools.css"
 import type { ReactNode } from "react"
 import { faq } from "@almash/kit/seo"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { ServiceBar } from "@/features/site/service-bar"
+import { site } from "@/lib/site"
 import { CtaBand, CtaLink } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
@@ -15,8 +17,9 @@ const info = (tool: Tool) => pageInfo(toolPath(tool))
 export const toolMeta = (tool: Tool) => meta({ title: info(tool).title, description: info(tool).description, path: toolPath(tool) })
 
 /** Every tool page: the lead, the result once there is one, the form, the method, the questions and the other tools. */
-export function ToolPage({ tool, result, form }: { tool: Tool; result?: ReactNode; form: ReactNode }) {
+export async function ToolPage({ tool, result, form }: { tool: Tool; result?: ReactNode; form: ReactNode }) {
   const c = COPY[tool], name = TOOLS.find((t) => t.slug === tool)!.name, path = toolPath(tool)
+  const s = await site()
   const app = { "@type": "WebApplication", "@id": `${SITE.origin}${path}#app`, name, url: `${SITE.origin}${path}`, description: info(tool).description, applicationCategory: "BusinessApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, provider: { "@id": `${SITE.origin}/#organization` } }
   return (
     <InnerPage title={c.title} kicker="Free tool" crumbs={[["Home", "/"], ["Free tools", "/tools"], [name]]}>
@@ -36,6 +39,7 @@ export function ToolPage({ tool, result, form }: { tool: Tool; result?: ReactNod
         <h2 id="others" className="text-2xl font-sans font-bold text-white">Other free tools</h2>
         <ToolCards skip={tool} level="h3" />
       </section>
+      <ServiceBar services={s.services} />
       <div className="no-print"><CtaBand /></div>
     </InnerPage>
   )

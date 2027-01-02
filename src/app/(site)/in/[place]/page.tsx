@@ -5,12 +5,13 @@ import Link from "next/link"
 import { notFound, permanentRedirect } from "next/navigation"
 import { linkSection } from "@/features/seo-pages/viz"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { PriceFrom } from "@/features/site/ui"
 import { meta, pageGraph } from "@/lib/site-seo"
 import { site } from "@/lib/site"
 import { CENSUS_SOURCE } from "@/lib/seo-grid/census"
 import { chainLabel, placeHub } from "@/lib/seo-grid/hub"
 import { RULES_GUIDE } from "@/lib/seo-grid/rules"
-import { hubTitle } from "@/lib/seo-grid/text"
+import { hubDescription, hubTitle } from "@/lib/seo-grid/text"
 import { placeBySlug, placeCtx, placeTwin } from "@/lib/seo-grid/places"
 import { seoSitemap } from "@/server/seo-pages"
 
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const row = placeBySlug((await params).place); if (!row) return { title: "Page not found | TokenRocket", robots: { index: false, follow: true } }
   const p = placeCtx(row)
-  return meta({ title: hubTitle(p), description: `TokenRocket plans token launches, community growth and crypto marketing for project teams in ${p.label}, online: services, local figures and official pages.`.slice(0, 158), path: `/in/${row.slug}`, rawTitle: true })
+  return meta({ title: hubTitle(p), description: hubDescription(p), path: `/in/${row.slug}`, rawTitle: true })
 }
 export default async function PlaceHub({ params }: Props) {
   const { place } = await params, twin = placeTwin(place); if (twin) permanentRedirect(`/in/${twin}`)
@@ -42,6 +43,7 @@ export default async function PlaceHub({ params }: Props) {
         ...(h.cities.length ? [linkSection("cities", `Largest cities in ${p.say}`, h.cities, "pin")] : []),
         ...(h.kids.length ? [linkSection("inside", row.feature === "country" ? `Regions of ${p.say}` : `Places in ${p.say}`, h.kids, "pin")] : []),
         ...(h.near.length ? [linkSection("near", `Near ${p.say}`, h.near)] : [])]} />
+      <PriceFrom s={s} />
       {p.parent && <p className="text-sm font-mono text-white/60">Part of <Link href={`/in/${p.parent.slug}`} className="underline">{p.parent.name}</Link>.</p>}
       <p className="text-xs text-white/60 font-mono">Place data: <a href="https://www.geonames.org" className="underline">GeoNames</a> (CC BY 4.0){h.neighbourhood ? <>, <a href="https://www.openstreetmap.org/copyright" className="underline">OpenStreetMap contributors</a> (ODbL)</> : null}{h.census ? <>, <a href={CENSUS_SOURCE.url} className="underline">{CENSUS_SOURCE.label}</a> (Open Licence)</> : null}.</p>
     </InnerPage>

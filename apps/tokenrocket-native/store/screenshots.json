@@ -4,36 +4,56 @@
       1320,
       2868
     ],
+    "ipad-13": [
+      2064,
+      2752
+    ],
+    "iphone-duo-outer": [
+      1398,
+      2034
+    ],
+    "iphone-duo-inner": [
+      2853,
+      2007
+    ],
     "android-phone": [
       1080,
       1920
+    ],
+    "android-tablet": [
+      1600,
+      2560
     ]
   },
-  "how": "Drawn by the app's own code in a browser at the exact store size, against a test server with made-up sample data. To retake, open each screen as the demo account on a phone. Files 01.png to 06.png follow this order.",
+  "how": "Made-up sample data. Apple sets: pictures the app took on the iPhone, iPad and iPhone Duo Simulators (the iPhone Duo open and held wide, its two columns), with test suffixes and a few sample lines taken out; iphone-6.9 is scaled from 1206x2622. Android sets: the app's own code in a browser at the store size, against a local test site. Compare with the first test build on a real phone. Files are 01.png to 07.png in this order.",
   "shots": [
     {
-      "screen": "Projects",
-      "caption": "Follow your project from your phone."
+      "screen": "Results",
+      "caption": "Read your weekly results in one place."
     },
     {
-      "screen": "A project",
-      "caption": "Approve a milestone or ask for a change."
+      "screen": "Project",
+      "caption": "Follow milestones, results and invoices."
     },
     {
-      "screen": "Proposal",
-      "caption": "Read and sign your proposal."
-    },
-    {
-      "screen": "Messages",
-      "caption": "Write to the team that runs your project."
+      "screen": "Updates",
+      "caption": "Know what changed on your project."
     },
     {
       "screen": "Notifications",
-      "caption": "Choose what we tell you, and when."
+      "caption": "Choose what we tell you about."
     },
     {
       "screen": "Services",
       "caption": "See what we do for Web3 teams."
+    },
+    {
+      "screen": "Community growth",
+      "caption": "Read what each service includes."
+    },
+    {
+      "screen": "Contact",
+      "caption": "Tell us about your project."
     }
   ]
 }

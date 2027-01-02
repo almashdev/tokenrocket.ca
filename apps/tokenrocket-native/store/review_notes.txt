@@ -1,4 +1,4 @@
-TokenRocket is a services agency for Web3 teams (marketing, community and launch planning). The app shows a client's project: proposal, milestones, invoices, documents and messages. Anyone can also read our services and send an enquiry without signing in.
+TokenRocket is a services agency for Web3 teams (marketing, community and launch planning). The app shows a client's project: proposal, milestones, weekly results, invoices, documents and messages. Anyone can also read our services, send an enquiry and use the live chat without signing in. An automated assistant answers the chat first and a person from our team can take over.
 
 What it is not: there is no trading, exchange, token sale or wallet. The app holds no keys and cannot hold, buy, sell or send crypto. It gives no investment advice.
 
@@ -6,7 +6,9 @@ Paying an invoice: our invoices are for professional services done by people out
 
 Sign in with the demo account: open More, then Sign in. Enter the demo email address from the sign-in fields and tap "Email me a sign-in link". Open the demo mailbox (its web address and sign-in are in the notes field of the submission), open the newest email on the same phone and tap the link. It works once, for 20 minutes. The demo account has a sample project with milestones, an invoice and messages.
 
-Things to try, signed in: Projects (open the project, approve a milestone, open an invoice as a PDF, write a message), Notifications (alerts, quiet hours, Face ID or fingerprint unlock) and Profile (Delete my account).
+Things to try, signed in: Projects (open the project, approve a milestone, open an invoice as a PDF, write a message), the Alerts tab (alerts, quiet hours, Face ID or fingerprint unlock) and Profile (Delete my account).
+
+Deleting an account: type DELETE on Profile, then open the link we email. It is refused, with the reason shown, while an invoice is unpaid, a project is in progress or we owe the client a referral reward, because the records of that work are still needed.
 
 Our staff use the same app: their role opens their own portal. Staff accounts are not public and cannot be made in the app.
 

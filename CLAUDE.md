@@ -19,6 +19,7 @@ This file is read at the start of every Claude Code session in this repo. Follow
 9. Use the platform's own API or connector for site operations instead of clicking through a browser. If the API cannot do something, extend it.
 10. Fresh session per release, seeded from `docs/KNOWLEDGE_BASE.md`. Update that doc at the end of each release (what shipped, what is next, open owner steps).
 11. Fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass; never under a new release name or number (owner, Nov 28: "Don't name it R52. Just do hot fixes and deploy them ASAP."). While a release has not gone live, new requests join it.
+12. The merge message of a pull request keeps its `Guide:`, `What's new:` and `Deck:` lines, each "none" with its reason ("Guide: none, only wording"). Without the reason the pull request passes and the release stops at the guide check (Jan 1 2027).
 
 ## Stack
 

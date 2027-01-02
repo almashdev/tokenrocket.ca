@@ -102,6 +102,7 @@ export interface RpcFunctions {
   hub_catalog: [];
   hub_door: ['p_staff', 'p_call', 'p_name', 'p', 'p_request'];
   inbound_mail_take: ['p'];
+  inbox_mail_in: ['p'];
   indexnow_done: ['p_paths', 'p_status'];
   indexnow_take: ['p_limit'];
   int_action: ['p_key', 'p_staff', 'p_action', 'p_target', 'p_params'];
@@ -178,6 +179,7 @@ export interface RpcFunctions {
   page_host_allowed: ['p_host'];
   page_lead: ['p', 'p_rate_key', 'p_country'];
   page_public: ['p'];
+  page_time_add: ['p'];
   pdf_job_claim: ['p_limit'];
   pdf_job_done: ['p_id', 'p_document'];
   pdf_job_failed: ['p_id', 'p_error'];
@@ -225,6 +227,7 @@ export interface RpcFunctions {
   site_errors_read: ['p'];
   site_public: [];
   site_words_error: ['p_body'];
+  slow_pages_tick: ['p_now'];
   social_plan_sweep: [];
   sso_jti_remember: ['p_jti', 'p_expires'];
   staff_digests: [];

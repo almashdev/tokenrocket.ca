@@ -107,15 +107,17 @@ test('leads and one lead', () => {
   assert.ok(acts(V.lead({ ...lead, mine: true, source: 'unfinished_form', enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('lead_finish_link'));
   const q = V.leadsQuiet({ days: 4, rows: [{ id: ID, name: 'Ann', project_name: 'Moon', email: 'a@example.test', last_contact_at: AT, owner: 'Sam' }] }, 'sales'); shape(q, '/staff/leads'); assert.deepEqual(acts(q), ['leads_follow_up']);
   assert.ok(text(q).includes('desk mailbox') && !text(q).includes('"value":true'), 'nobody is ticked before a person looked in the mailbox');
+  const side = V.leadsAside([{ id: ID, from: 'a***@example.test', subject: 'Partner news', body: 'Do you launch?', at: AT, why: 'pitch', status: 'system' }, { id: ID, from: 'b***@example.test', subject: 'Statement', body: '', at: AT, why: 'bank', status: 'system' }] as never, 'sales');
+  shape(side, '/staff/leads'); assert.deepEqual(acts(side), ['mail_customer'], 'the bank is no customer'); assert.ok(text(side).includes('From the bank'));
+  assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Set aside'));
   assert.deepEqual(V.quietIds({ [`lead:${ID}`]: true, 'lead:b': false, other: true }), { ids: ID }, 'only the ticked leads are sent');
   assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Gone quiet'));
   assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
 });
-test('live, messages, money', () => {
+test('live, money', () => {
   const l = V.live({ visitors: [], leads_today: null, unanswered: null, proposals_out: null, projects_live: 1, milestones_late: 0, invoices_overdue: null, urgent_todos: 0, unread_alerts: 0 });
   shape(l, '/staff/live'); assert.equal(l.live, 10); assert.ok(!text(l).includes('Visitors on the site'));
-  shape(V.messages({ rows: [] }), '/staff/messages');
   shape(V.moneyDesk({ aging: [], received: [], refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 0, open_invoices: 0, overdue_invoices: 0, last_close: null }), '/staff/money');
 });
 test('notifications: switches become the comma lists the website sends', () => {

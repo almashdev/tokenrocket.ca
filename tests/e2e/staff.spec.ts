@@ -54,7 +54,7 @@ test('the menu: grouped, by role, marks the page, remembers what was opened', as
   await closeNews(page);
   if (phone) {
     const bar = page.getByTestId('phone-bar');
-    await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', 'Messages', 'Tasks']);
+    await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', /^Inbox(\d+\+?, \d+ waiting)?$/, 'Tasks']);
     await expect(bar.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
     await page.getByTestId('portal-menu').click();
     await panelFits(page, page.getByTestId('portal-sheet'));

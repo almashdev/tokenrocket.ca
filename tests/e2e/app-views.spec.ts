@@ -270,13 +270,20 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   await submit('/contact?page=sam-phone', 'send', { ...enquiry, email: `page-${email}` }, null, { install, question: ask.question, answer: solved });
   expect(sql(`select source || ' ' || (owner_id = (select subject from app.personal_page where handle = 'sam-phone')) from app.lead where email = 'page-${email}'`)).toBe('page:sam-phone true');
 
+  // the inbox (0154): a message on the project waits, and is answered in the app with the website's own action
+  sql(`insert into app.project_message (project_id, author, body) values ('${project}', 'client', 'Inbox from the app?')`);
+  const thread = await open(`/staff/inbox?c=text:${project}`, admin);
+  expect(JSON.stringify(thread.blocks)).toContain('Inbox from the app?');
+  await submit(`/staff/inbox?c=text:${project}`, 'answer', { by: 'text', body: 'Yes, in the app.' }, admin);
+  expect(sql(`select count(*) from app.project_message where project_id = '${project}' and author = 'staff' and body = 'Yes, in the app.'`)).toBe('1');
+
   // the walk: from what each portal opens with, through every link
   const site = (p: string) => !/^\/(staff|admin|account|investor)(\/|$|\?)/.test(p), area = (a: string) => (p: string) => new RegExp(`^/${a}(/|$|\\?)`).test(p);
   const roles: Array<[string, string | null, string[], (p: string) => boolean]> = [
     ['visitor', null, ['/', '/more', '/p/sam-phone', '/services', '/contact', '/crypto', '/crypto-list/a', '/in', '/notes', '/services/token-launch-strategy/base', '/cost/token-launch-strategy/base', '/compare/chains/base-vs-solana/token-launch-strategy', '/compare/in-house-vs-agency/token-launch-strategy/base', '/search?q=launch', '/investor/sign-in', '/account/delete', '/unsubscribe', '/review/not-a-link', '/tools', '/playbooks', '/compare', '/services/kol-influencer-distribution', '/case-studies', '/reviews', approve, proposal, pay, `/my-request/${sql(`select data->>'token' from app.email_job where code = 'enquiry_received' and to_address = '${email}' limit 1`)}`], site],
     ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile'], area('account')],
     ['investor', investor!, ['/investor', '/investor/documents', '/investor/updates'], area('investor')],
-    ['admin', admin, ['/staff', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
+    ['admin', admin, ['/staff', '/staff/messages', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
     ['sales', sales, ['/staff'], area('staff')],
     ['delivery', await staffToken(page, 'delivery'), ['/staff'], area('staff')],
     ['finance', await staffToken(page, 'finance'), ['/staff'], area('staff')]

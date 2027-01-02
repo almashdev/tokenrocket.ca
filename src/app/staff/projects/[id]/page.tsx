@@ -6,9 +6,10 @@ import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
-import { doorRecord, requireStaff } from "@/server/staff-session"
+import { door, doorRecord, requireStaff } from "@/server/staff-session"
 import { changePrice } from "@/features/proposal/words"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
+import { History } from "@/features/inbox/Inbox"
 
 interface Pj {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
@@ -57,6 +58,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
   const [{ id }, q, me] = await Promise.all([params, searchParams, requireStaff()])
   const p = await read(id)
   const back = `/staff/projects/${id}`
+  // who works with this client reads what they wrote everywhere: the database decides
+  const inbox = me.role !== "finance" && await door("staff_read", "inbox", { what: "history", person: p.client_id, only: "work" }).then(() => true, () => false)
   const money_ = MONEY_ROLES.includes(me.role), delivery = ["admin", "delivery"].includes(me.role), closed = ["closed", "cancelled"].includes(p.status)
   const openMs = p.milestones.some((x) => x.status !== "done"), openInv = p.invoices.some((x) => x.status === "open")
   const m = (c: number | null) => money(c ?? 0, p.currency)
@@ -147,11 +150,13 @@ export default async function StaffProject({ params, searchParams }: { params: P
         <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Propose a change<input name="p.body" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Price before tax (a minus lowers the price)<input name="p.amount" inputMode="text" className={`${INPUT} w-32`} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Send to the client</button></Do>}
     </Card>
 
-    <Card title="Messages with the client">
+    <Card title="Messages with the client" action={inbox ? <Link href={`/staff/inbox?c=text:${id}`} className="inline-flex items-center min-h-11 text-sm font-mono underline text-white/80">Open in the inbox</Link> : undefined}>
       {!p.client.email_ok && <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 p-3 text-sm font-mono text-red-200">Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.</p>}
       <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client {p.client.email_ok ? "(emailed to them, signed with your first name)" : "(in their account only)"}<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
       {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/50 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
     </Card>
+
+    {inbox && <Card title={`Everything with ${p.client.name}`}><details><summary className="cursor-pointer min-h-11 content-center text-sm font-mono text-white/80 underline">Show emails, chats, forms and messages</summary><History person={p.client_id} /></details></Card>}
 
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/40">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>

@@ -103,6 +103,7 @@
   "/staff/leads/[id]": "StaffView",
   "/staff/leads/origins": "StaffView",
   "/staff/live": "StaffView",
+  "/staff/inbox": "StaffView",
   "/staff/messages": "StaffView",
   "/staff/money": "StaffView",
   "/staff/my-page": "StaffView",

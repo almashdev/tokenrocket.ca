@@ -13,7 +13,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | Admin page | What it is for |
 | --- | --- |
 | **Admin home** | What needs a decision, and what is still to set up |
-| **Clients** | Every client account |
+| **Clients** | Every client account. Tap a name for all they wrote and did |
 | **Prices** | The price list proposals use |
 | **Statement of work** | The text a client signs |
 | **Wallets** | The addresses clients pay to |
@@ -84,6 +84,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 1. Open **Site health**. The schema line must show the same number for the site and the database.
 2. Emails failed and Emails queued say whether the outbox is moving.
 3. Browser errors and Problem reports list what people met. Press **Done** when one is handled.
+4. A to-do says which staff pages opened slowly yesterday, with the three slowest. What counts as slow is in **Settings**, under health: the seconds, and how many openings a page needs.
+5. A job that failed stays in **Self-healing** until it has run well again, also a job that runs once a day or once a week.
 
 ## Self-healing {#self-healing}
 1. Open **Self-healing**. **Needs you** lists each problem no fix cleared, with what was tried.

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
+import { askRow } from '@almash/kit/native-app/row-first';
 import type { CustomBlocks } from '@almash/kit/native-app/Blocks';
 import type { ViewDoc } from '@almash/kit/native-app/view';
 import { useSavedReload } from '@almash/kit/native-app/saved-files';
@@ -28,6 +29,7 @@ function Pictures() {
 
 /** `top` is drawn under the title and scrolls with the page (the Admin charts). */
 export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<string, string>; top?: ReactNode }) {
+  askRow(path);   // an alert's ?on=<id>: the lists of this page begin with that row
   const [saved, setSaved] = useState(0);   // a picture or a report arrived: the page is read again, what was typed stays
   useSaved(() => setSaved((n) => n + 1));
   // eslint-disable-next-line react-hooks/exhaustive-deps

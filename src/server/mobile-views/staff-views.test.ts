@@ -147,7 +147,7 @@ test('projects and one project', () => {
   assert.deepEqual(acts(V.project(p, 'finance')), ['file', 'invoice_record_payment', 'invoice_void', 'invoice_other', 'project_message']);
   const withDoc = V.project({ ...p, documents: [{ id: 'd', kind: 'signed_sow', created_at: AT, sha256: 'abcdef0123456789' }] } as V.Project, 'sales');
   const files = flat(withDoc.blocks).filter((b) => b.t === 'button' && b.act?.act === 'file') as Array<Extract<Block, { t: 'button' }>>;
-  assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work' }]);
+  assert.deepEqual(files.map((b) => b.act?.params), [{ kind: 'invoice', id: 'i', name: 'INV-1' }, { kind: 'document', id: 'd', name: 'Signed statement of work (certified copy)' }]);
   assert.ok(acts(V.project(p, 'admin')).includes('project_assign'));
   // a button is there only when pressing it can work
   const change = { id: 'c', asked_by: 'client', body: 'More', status: 'asked', amount_cents: null, weeks: null, answer: null, created_at: AT }, ms = { id: 'm', title: 'Plan', due_on: null, status: 'open', needs_approval: false, note: null, client_note: null, sent_at: null, done_at: null };
@@ -155,6 +155,24 @@ test('projects and one project', () => {
   assert.ok(at({ changes: [change] }, 'sales').includes('change_quote')); assert.ok(!at({ changes: [change], status: 'closed' }, 'sales').includes('change_quote'));
   assert.ok(!at({ milestones: [ms] }, 'delivery').includes('project_status')); assert.ok(!at({ status: 'delivered' }, 'finance').includes('project_status'));
   assert.ok(at({ status: 'delivered', invoices: [] }, 'finance').includes('project_status'));
+});
+test('collecting, a signature on paper, discount codes and leads offered in turn (0162)', () => {
+  const inv = { id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 };
+  const p = { id: ID, number: 'TR-1', status: 'accepted', project_name: 'Moon', currency: 'usd', client_id: ID, proposal_id: ID, may_collect: true, stops: {}, signed_at: null, client: { name: 'Ex' }, milestones: [], invoices: [inv], payments: [], quotes: [], assets: [], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [] } as unknown as V.Project;
+  assert.ok(!acts(V.project(p, 'sales')).includes('invoice_link'), 'the deposit waits for the signature');
+  assert.ok(acts(V.project(p, 'admin')).includes('sow_signed_outside') && !acts(V.project(p, 'sales')).includes('sow_signed_outside'));
+  const signed = { ...p, signed_at: AT, signed_outside: { on: '2027-01-02', why: 'On paper', by: 'Sam' } } as V.Project, mine = V.project(signed, 'sales');
+  for (const x of ['invoice_link', 'invoice_remind', 'invoice_stop']) assert.ok(acts(mine).includes(x), x);
+  assert.ok(!acts(mine).includes('invoice_record_payment'), 'Sales records no money'); assert.ok(text(mine).includes('January 2, 2027, another way (marked by Sam): On paper'));
+  assert.ok(!acts(V.project({ ...signed, may_collect: false }, 'sales')).includes('invoice_remind'));
+  const stopped = { ...signed, stops: { i: { kind: 'disputed', why: 'Wrong amount', at: AT, by: 'Sam' } } };
+  assert.ok(text(V.project(stopped, 'sales')).includes('The client disputes this invoice.') && !acts(V.project(stopped, 'sales')).includes('invoice_remind') && !acts(V.project(stopped, 'sales')).includes('invoice_stop') && acts(V.project(stopped, 'finance')).includes('invoice_stop'));
+  const none = { rows: [], waiting: 0, prize: { on: false, prize: null, percent: 0, usd_cents: 0, cad_cents: 0 } }; shape(V.discountCodes(none, 'sales'), '/staff/discount-codes');
+  assert.deepEqual([acts(V.discountCodes(none, 'sales')), acts(V.discountCodes(none, 'admin'))], [[], ['discount_code_make']]);
+  const row = { id: ID, created_at: AT, status: 'new', name: 'Ex', project_name: 'Moon', source: 'website', stage: null, budget_band: null, intent_score: 1, intent_level: 'warm', owner_id: null, owner_name: null, mine: null, email: 'e***', phone: null, reply_due_at: AT, offer: { name: 'Sam', mine: false, until: AT } };
+  const l = V.leads({ rows: [row], pool: 1, waves: { minutes: 10, people: [{ id: ID, name: 'Sam', me: true, away_until: null }, { id: 'b', name: 'Pat', me: false, away_until: '2027-01-05' }] } }, 'pool', 'admin');
+  shape(l, '/staff/leads'); assert.ok(text(l).includes('Offered to Sam until') && text(l).includes('Pat is away until the end of January 5, 2027')); assert.equal(acts(l).filter((x) => x === 'lead_away').length, 2);
+  assert.ok(!acts(V.leads({ rows: [row], pool: 1 }, 'pool')).includes('lead_away'), 'nothing about it while it is off');
 });
 test('documents to sign: the list opens each one; a live one offers a reminder and a withdrawal, a signed one its PDF', () => {
   const signer = { id: 'g1', n: 0, name: 'Robin Example', email: 'robin@example.test', party: 'other', party_id: null, signed_at: null, opened_at: null, link_until: null, ended: false, can_remind: true };
@@ -174,7 +192,11 @@ test('proposal editor', () => {
   assert.deepEqual([f.repeat[1].open, f.repeat[1].rows[5]], [1, ['ms_title_5', 'ms_week_5']]);
   const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
     lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
-  const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update']);
+  const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update', 'proposal_code']);
+  // what is missing names its field's form, the preview has its own screen, and only an Admin marks it as signed another way (0162)
+  assert.ok(JSON.stringify(d).includes('What is still missing') && JSON.stringify(d).includes('"to":"#write"') && d.blocks.some((b) => b.id === 'write'));
+  assert.ok(JSON.stringify(s).includes(`/staff/proposals/${ID}/preview`) && acts(V.proposal({ ...e, proposals: [prop] }, ID, 'admin')).includes('sow_signed_outside') && !acts(V.proposal({ ...e, proposals: [prop] }, ID, 'sales')).includes('sow_signed_outside'));
+  const coded = V.proposal({ ...e, proposals: [{ ...prop, discount_cents: 100, discount_code: 'LAUNCH10', subtotal_cents: 900, total_cents: 900 }] }, ID); assert.ok(text(coded).includes('USD 10.00 minus USD 1.00 with the code LAUNCH10') && text(coded).includes('The code LAUNCH10 takes USD 1.00 off.'));
   const no = { ...e, enquiry: { ...e.enquiry, may: false } }, r = V.proposal({ ...no, proposals: [prop] }, ID); shape(r, '/staff/proposals/' + ID); assert.deepEqual(acts(r), []); assert.ok(JSON.stringify(r).includes('Old pack'));
   assert.deepEqual(acts(V.proposal(no, ID)), []);
   assert.ok(JSON.stringify(s).includes('Old pack (no longer in the list)') && JSON.stringify(s).includes('Tell the client by email') && JSON.stringify(s).includes('not emailed'));

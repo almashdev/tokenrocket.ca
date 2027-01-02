@@ -63,7 +63,8 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 8. Need to know more first? Write the question under Answer the enquiry and press **Ask for more details**. They answer on their request page. You get an alert and a to-do, and the answer is in the notes.
 9. We do not take it? Write why and press **Decline by email**. They read your words, and the lead closes.
 10. Open **Gone quiet** at the top of Leads to see who never answered our last email. Look for their answer in the **Inbox** and in the desk mailbox first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
-11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+11. An Admin can switch on that a new lead is offered to one person at a time. Then the alert comes to you alone, and the lead says until when it is yours to take. Press **Claim**, or it goes to the next person and then to everyone. Going away? Set your last day away at the end of the open pool, and no lead is offered to you.
+12. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later, and the site writes nothing to them. Reach out once: claim the lead and press **Send the link to finish**, or write in the Email box. A person who pressed Save and finish later is different: they get one reminder with their link after a day.
 
@@ -137,8 +138,11 @@ Won or lost | The client said yes or no.
 3. Pick each line from the price list, or choose **Written line** and type a name and a price. Set the quantity.
 4. Add the milestones with the week each one lands, counted from the deposit.
 5. Tick **Canadian client** for a client in Canada: HST is added. Others pay no Canadian tax.
-6. Press **Save the draft**. Check the total, then press **Send the proposal**.
-7. The client gets one email with the link. They accept, sign and pay the deposit on one page.
+6. Press **Save the draft**. What is still missing is listed above the form: press a line to go to its field.
+7. Press **Preview what you saved**. It is the client's own page, with the buttons off. Nothing is sent or counted from it. Check the total there.
+8. The client has a discount code? Write it under Discount code and press **Put it on this proposal**. It stands on the proposal as a line of its own. The client can also type it before they accept. **Discount codes** in the menu shows which codes are open and where each was used.
+9. Press **Send the proposal**.
+10. The client gets one email with the link. They accept, sign and pay the deposit on one page.
 
 > Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. A sent proposal is changed in the same place: see the next steps.
 
@@ -149,6 +153,8 @@ To change a proposal that is with the client:
 3. Press **Save the new version**. The client keeps the same link. It shows the new version at once, and the old total can no longer be accepted.
 4. A line you do not touch keeps the price the client was shown, also when the price list changed.
 5. Saved without an email? The page says so. Press **Email it now** when you are ready.
+
+> Good to know: a code works on one proposal at a time. It is given back when the proposal is withdrawn or closes, or when the project is cancelled. A refused code says why: it ended, it was used, or it is for the other currency.
 
 > Good to know: the day the work must start is the client's launch day less the weeks in the proposal. Fill in **Weeks in all**, so the day is right. The proposal page shows it. Close the to-do when you are writing with the client: that stops the alerts.
 
@@ -162,6 +168,13 @@ To change a proposal that is with the client:
 | **Reopen as a new draft** | Any time after it closed or was withdrawn |
 | The proposal closes without an email | You mark the lead lost or spam, or the enquiry lost or cancelled. The client can still press **Ask for a fresh proposal**, which is an urgent to-do for you |
 | The project is booked | The moment the client accepts |
+
+To collect on your own project:
+
+1. Open the project and find the open invoice under Invoices and payments.
+2. Press **Get the pay link** and copy it. It opens that one invoice. Send it to this client only.
+3. Press **Send a payment reminder**. The client gets one a day at most, between 9:00 and 19:00 Toronto time.
+4. They will not pay, or say the invoice is wrong? Open **They will not pay, or dispute it**, write what they said and press the button. No reminder goes out any more, and Finance has a to-do. Only Finance or an Admin allows reminders again.
 
 ## Run a project {#projects}
 > blurb: For Delivery: milestones, deliverables, messages.

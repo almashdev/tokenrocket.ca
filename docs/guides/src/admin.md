@@ -130,7 +130,8 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 2. A saved enquiry gets one reminder after a day. Change the hours in **Settings**, or write 0 to stop it.
 3. The price of a change closes after 14 days, with one reminder 3 days before.
 4. Two emails are marketing: a prize code that ends soon, and one question about the next project 60 days after delivery. They go only to people who agreed to marketing email, while greetings are on and the **Mailing address** in **Settings** is filled in.
-5. **Settings** also holds how often the alert comes back while nobody takes an enquiry, and after how many days a lead stands under Gone quiet.
+5. New leads can go to one person in Sales at a time: switch on **Offer a new lead to one person in Sales at a time** in **Settings**. It is off until you do. Say who is away at the end of the open pool in **Leads**.
+6. **Settings** also holds how often the alert comes back while nobody takes an enquiry, and after how many days a lead stands under Gone quiet.
 
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
@@ -158,7 +159,9 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 
 1. Open **Prices**. Add each package or add-on with its service, name, what is included, the USD and CAD price and the weeks, then press **Add**.
 2. To change one, edit it and press **Save**. Set Shown to Off to take it off new proposals; sent proposals keep their prices.
-3. Open **Statement of work** to read the wording clients sign. Edit it and press **Publish a new version**. Signed statements keep the text they were signed with.
+3. Open **Discount codes** to make a code: a percent, or an amount in USD, CAD or both, with a last day and limits if you want them. What a code takes off never changes: press **Stop** and make a new one. Proposals that have it keep it.
+4. A prize code of the game takes money off once you write its value in **Settings**, under Prize game.
+5. Open **Statement of work** to read the wording clients sign. Edit it and press **Publish a new version**. Signed statements keep the text they were signed with.
 
 > Important: nothing is priced until you type our real prices. Have counsel review the statement of work and the terms before the first client signs.
 
@@ -191,9 +194,10 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 > blurb: Delivery leads, cancellations, approvals, accounts.
 
 1. A new project opens a to-do to assign its delivery lead. Open it, pick the person and press **Assign**.
-2. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
-3. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
-4. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
+2. The client signed on paper or in another service? Open **The client signed it another way** on the proposal or the project, add the day, the reason and the signed PDF, and press **Mark it as signed**. It counts as signed everywhere and says so. The **Audit** page keeps it.
+3. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
+4. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
+5. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

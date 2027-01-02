@@ -13,7 +13,8 @@ import { changeText, figureText, numText, series, sourceText, type ProjectReport
 import { CASE } from '../../features/case-studies/words.ts';
 import { EXPIRED, FEES, HELP, LINK_OVER, MOVED, NOT_DUE, WAITING, checkLine, networkWarning, overLine, quoteLink, quoteStatus, rateLine, renew, underLine, type Extra, type PayQuote } from '../../features/pay/words.ts';
 import { BACK, extraLine, moneyRows, owedRows, seenLine, type Money, type Owed, type Seen } from '../../features/pay/owed.ts';
-import { ASK, changePrice, depositLeft, shutWords } from '../../features/proposal/words.ts';
+import { clientCodeLine, type ClientCode } from '../../features/discounts/words.ts';
+import { ASK, changePrice, depositLeft, shutWords, SOW_DOCS } from '../../features/proposal/words.ts';
 import { owedBlocks } from '@almash/kit/payments/owed';
 
 const act = (a: string, label: string, o: Omit<Act, 'act' | 'label'> = {}): Act => ({ act: a, label, ...o });
@@ -23,7 +24,7 @@ const card = (...blocks: Block[]): Block => ({ t: 'card', blocks });
 const LIVE: object = { live_only: true };
 const live = (b: Block): Block => ({ ...b, ...LIVE });
 /** Updates that name an amount or a transaction. */
-const WITH_MONEY = new Set(['proposal_updated', 'crypto_awaiting', 'crypto_underpaid', 'project_price_changed', 'referral_reward_owed', 'refund_issued']);
+const WITH_MONEY = new Set(['proposal_updated', 'payment_reminder', 'crypto_awaiting', 'crypto_underpaid', 'project_price_changed', 'referral_reward_owed', 'refund_issued']);
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' });
 const withNumber = (text: string, n: unknown) => (n && !text.includes(String(n)) ? `${text} (${String(n)})` : text);
 /** Still to pay: the kit's blocks. A row with a page opens it (sign first); the others press the pay act, which makes a fresh pay link. */
@@ -39,6 +40,7 @@ const FOOT: Block = { t: 'quiet', text: 'Questions? Write on your project page, 
 
 export interface Me { id: string; name: string; email: string; company: string | null; country: string | null; second_name: string | null; second_email: string | null; terms_ok: boolean; terms_version: string; delete_asked_at: string | null }
 export interface Home {
+  codes?: ClientCode[]
   projects: Array<{ id: string; number: string; project_name: string; status: string; currency: string; next: { title: string; due_on: string | null; status: string } | null; open_cents: number; to_answer: number
     done: number; milestones: number; waiting: Waiting[]; report: { week_start: string; published_at: string; summary: string } | null; message: { author: string; from: string | null; body: string; at: string } | null }>;
   proposals: Array<{ number: string; project_name: string; expires_at: string; token: string; total_cents: number; currency: string }>;
@@ -65,6 +67,7 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
   ] });
   else blocks.push({ t: 'quiet', text: 'Your projects appear here once you accept a proposal.' });
   if (h.invoices.length) blocks.push(live({ t: 'button', label: 'Statement of account (PDF)', act: act('file', 'Statement', { params: { kind: 'statement' } }), kind: 'quiet' }));
+  if (h.codes?.length) blocks.push(live({ t: 'h2', text: 'Your discount codes' }), ...h.codes.map((c) => live(card({ t: 'code', text: c.code, copy: true }, { t: 'quiet', text: clientCodeLine(c) }))));
   blocks.push({ t: 'list', title: 'Latest updates', items: h.updates.slice(0, 5).map((u, i) => ({ id: String(i), title: updateText(u), detail: longDate(u.at), ...(WITH_MONEY.has(u.code) ? LIVE : {}) })), empty: 'Nothing yet.' },
     { t: 'button', label: 'See every update', to: '/account/updates', kind: 'quiet' }, { t: 'button', label: 'Client guide', to: '/guide', kind: 'quiet' }, FOOT);
   return { title: `Hello ${c.name.split(/\s+/)[0]}`, path: '/account', blocks };
@@ -72,7 +75,7 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
 
 export interface Project {
   id: string; number: string; project_name: string; status: string; currency: string; starts_on: string | null; signed_at: string | null; lead: string | null;
-  proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null };
+  proposal: { summary: string | null; lines: Array<{ name: string; detail: string | null; qty: number; amount_cents: number }>; discount_cents?: number; discount_code?: string | null; subtotal_cents: number; tax_cents: number; total_cents: number; token: string | null };
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; note: string | null; needs_approval: boolean; done_at: string | null }>;
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; issued_at: string }>;
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; answer: string | null; answer_by?: string | null; asked_by: string; created_at: string }>;
@@ -114,7 +117,7 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   else b.push({ t: 'quiet', text: 'No invoices yet.' });
 
   b.push({ t: 'h2', text: 'Documents' });
-  if (p.documents.length) for (const d of p.documents) b.push({ t: 'button', kind: 'quiet', label: `${d.kind === 'signed_sow' ? 'Signed statement of work (certified copy)' : d.filename ?? 'Document'}, ${longDate(d.created_at)}`, act: act('file', 'Open', { params: { kind: 'document', id: d.id } }) });
+  if (p.documents.length) for (const d of p.documents) b.push({ t: 'button', kind: 'quiet', label: `${SOW_DOCS[d.kind] ?? d.filename ?? 'Document'}, ${longDate(d.created_at)}`, act: act('file', 'Open', { params: { kind: 'document', id: d.id } }) });
   else b.push({ t: 'quiet', text: p.signed_at ? 'Your certified copy is being made. It appears here in a minute.' : 'Your signed statement of work appears here once you sign it.' });
 
   b.push({ t: 'h2', text: 'Changes to the scope' });
@@ -127,7 +130,7 @@ export function projectDoc(p: Project, walletOn: boolean): ViewDoc {
   for (const m of p.messages) b.push(card({ t: 'quiet', text: `${m.author === 'client' ? 'You' : m.from ?? 'The team'}, ${longDate(m.at)}` }, { t: 'p', text: m.body }));
 
   b.push({ t: 'h2', text: 'What we agreed' }, ...(p.proposal.summary ? [{ t: 'p', text: p.proposal.summary } as Block] : []),
-    { t: 'kv', rows: p.proposal.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, p.currency)]) },
+    { t: 'kv', rows: [...p.proposal.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, p.currency)]), ...discountRow(p.proposal, p.currency)] },
     { t: 'p', text: `Total when you accepted: ${money(p.proposal.total_cents, p.currency)}${p.proposal.tax_cents > 0 ? ' with HST' : ''}` });
   liveFrom(mark);
   b.push(FOOT);
@@ -292,11 +295,12 @@ export function payDoc(v: PayView, token: string, qr: string[] | null, test: boo
 }
 
 export interface Proposal {
-  number: string; project_name: string; status: string; live: boolean; version?: number; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; subtotal_cents: number; tax_cents: number; total_cents: number
+  number: string; project_name: string; status: string; live: boolean; version?: number; currency: string; summary: string | null; weeks: number | null; deposit_pct: number; discount_cents?: number; discount_code?: string | null; subtotal_cents: number; tax_cents: number; total_cents: number
   expires_at: string | null; start_by?: string | null; launch_on?: string | null; lines: Array<{ name: string; detail: string | null; qty: number; unit_cents: number; amount_cents: number }>; milestones: Array<{ title: string; week: number }>; client: { name: string }; sow: Record<string, string> | null
-  project: { id: string; status: string; signed: boolean; deposit: { id: string; number: string; status: string; total_cents: number; paid_cents?: number; seen?: Seen | null; currency: string } | null; document_id: string | null } | null
+  project: { id: string; status: string; signed: boolean; signed_outside?: { on: string } | null; deposit: { id: string; number: string; status: string; total_cents: number; paid_cents?: number; seen?: Seen | null; currency: string } | null; document_id: string | null } | null
   newer?: string | null; asked?: boolean
 }
+const discountRow = (p: { discount_cents?: number; discount_code?: string | null }, currency: string): Array<[string, string]> => (p.discount_code ? [[`Discount, code ${p.discount_code}`, `-${money(p.discount_cents, currency)}`]] : []);
 export type SowBlock = { t: string; text: string };
 /** Read the proposal, accept and sign the statement of work, pay the deposit: the page's three steps. */
 export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: SowBlock[]; contentSha256: string } | null, consent: string): ViewDoc {
@@ -315,8 +319,10 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
   if (step !== 'closed') b.push({ t: 'kv', rows: [['Total', v.sow?.total ?? money(v.total_cents, v.currency)], ['Deposit to start', v.sow?.deposit ?? `${v.deposit_pct} percent`], ...(v.weeks ? [['Length', `${v.weeks} weeks`] as [string, string]] : [])] });
   b.push({ t: 'h2', text: 'What we will do' }, ...(v.summary ? [{ t: 'p', text: v.summary } as Block] : []),
     { t: 'list', items: v.lines.map((l, i) => ({ id: String(i), title: l.name, detail: [l.detail, `Qty ${l.qty}`].filter(Boolean).join(' · '), trailing: money(l.amount_cents, v.currency) })) },
-    { t: 'kv', rows: [['Project price', money(v.subtotal_cents, v.currency)], ...(v.tax_cents > 0 ? [['HST', money(v.tax_cents, v.currency)] as [string, string]] : []), ['Total', money(v.total_cents, v.currency)]] },
+    { t: 'kv', rows: [...discountRow(v, v.currency), ['Project price', money(v.subtotal_cents, v.currency)], ...(v.tax_cents > 0 ? [['HST', money(v.tax_cents, v.currency)] as [string, string]] : []), ['Total', money(v.total_cents, v.currency)]] },
     { t: 'quiet', text: `Deposit to start: ${v.deposit_pct} percent of the project price${v.tax_cents > 0 ? ', with its HST' : ''}. The rest is invoiced on delivery.${v.expires_at && step === 'sign' && !accepted ? ` Open until ${longDate(v.expires_at)}.` : ''}` });
+  if (step === 'sign' && !accepted) b.push(v.discount_code ? note(`The code ${v.discount_code} takes ${money(v.discount_cents, v.currency)} off.`, 'ok')
+    : { t: 'form', id: 'code', fields: [{ id: 'code', kind: 'text', label: 'I have a discount code', required: true }], submit: act('code', 'Use the code', { kind: 'quiet' }) });
   if (v.milestones.length) b.push({ t: 'h3', text: 'Milestones' }, { t: 'list', items: v.milestones.map((m, i) => ({ id: String(i), title: `Week ${m.week}: ${m.title}` })) });
   if (sow && step !== 'closed') {
     b.push({ t: 'h2', text: 'Statement of work' }, card(...sow.blocks.map((x): Block => x.t === 'title' ? { t: 'h2', text: x.text } : x.t === 'h' ? { t: 'h3', text: x.text } : { t: 'p', text: x.t === 'li' ? `• ${x.text}` : x.text })));
@@ -325,7 +331,7 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
       { id: 'terms', kind: 'switch', label: 'I accept this proposal, the statement of work above and the TokenRocket terms.', value: false },
       { id: 'consent', kind: 'switch', label: consent, value: false }], submit: act('sign', accepted ? 'Sign the statement of work' : 'Accept and sign', { params: { content_sha256: sow.contentSha256, ...(v.version ? { version: v.version } : {}) } }) },
       { t: 'button', label: 'Read the TokenRocket terms', to: '/terms', kind: 'quiet' });
-    if (signed) b.push(note(`Signed. ${v.project?.document_id ? 'Your certified copy is in your account under Documents.' : 'Your certified copy is being made and appears in your account in a minute.'}`, 'ok'));
+    if (signed) b.push(note(v.project?.signed_outside ? `Signed another way on ${longDate(v.project.signed_outside.on)}. The signed copy is in your account under Documents.` : `Signed. ${v.project?.document_id ? 'Your certified copy is in your account under Documents.' : 'Your certified copy is being made and appears in your account in a minute.'}`, 'ok'));
   }
   if (step === 'pay' && dep) b.push(card({ t: 'h2', text: `Pay the deposit: ${money(depositLeft(dep), dep.currency)}` },
     ...((dep.paid_cents ?? 0) > 0 ? [{ t: 'quiet', text: `${money(dep.paid_cents, dep.currency)} of ${money(dep.total_cents, dep.currency)} is paid.` } as Block] : []),
@@ -337,6 +343,13 @@ export function proposalDoc(v: Proposal | null, token: string, sow: { blocks: So
     { t: 'button', label: 'Open my project', to: `/account/projects/${v.project.id}` }));
   b.push({ t: 'quiet', text: 'Nothing in this proposal is financial, investment or legal advice, and no part of it depends on a token price, listing or return.' });
   return { title: `Proposal for ${v.project_name}`, path, blocks: b };
+}
+
+/** The same page for staff, before or after it is sent: every button and form is written out as words, so nothing can be pressed or sent. */
+export function proposalPreviewDoc(v: Proposal & { preview: string }, id: string, sow: { blocks: SowBlock[]; contentSha256: string } | null, consent: string): ViewDoc {
+  const still = (b: Block): Block[] => b.t === 'card' ? [{ ...b, blocks: b.blocks.flatMap(still) }] : b.t === 'form' ? [...b.fields.map((f): Block => ({ t: 'quiet', text: f.label })), { t: 'quiet', text: `Button: ${b.submit.label}` }] : b.t === 'button' && b.act ? [{ t: 'quiet', text: `Button: ${b.label}` }] : [b];
+  return { title: `Proposal for ${v.project_name}`, path: `/staff/proposals/${id}/preview`, blocks: [note(`${v.preview === 'draft' ? 'Preview: the client sees this page once you send the proposal.' : 'Preview: the client sees this page now.'} Nothing is sent or counted from here, and the buttons do not work.`, 'warn'),
+    ...proposalDoc(v, '', sow, consent).blocks.flatMap(still), { t: 'button', label: 'Back to the proposal', to: `/staff/proposals/${id}`, kind: 'quiet' }] };
 }
 
 // ---------------------------------------------------------------- investor portal (kit investor words)

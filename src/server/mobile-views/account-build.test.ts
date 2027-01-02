@@ -46,6 +46,9 @@ test('project: milestones to approve, invoices with PDF and pay, changes, messag
   assert.ok(!acts(way).includes('pay') && text(way).includes('3 of 30 confirmations'), 'a payment on its way takes the button away');
   assert.ok(text(d).includes('Plan x 2') && text(d).includes('with HST') && !text(d).includes('Apple Wallet'));
   assert.ok(B.projectDoc(p, true).blocks.some((b) => b.t === 'button' && b.label === 'Add to Apple Wallet'));
+  const f = B.projectDoc({ ...p, files: [{ id: 'f1', name: 'TR-1-file-1.pdf', type: 'application/pdf', bytes: 2097152, created_at: '2026-12-04T15:00:00Z' }], files_note: { months: 24, gone: 1, gone_at: '2026-12-04T15:00:00Z' } }, false);
+  assert.ok(text(f).includes('TR-1-file-1.pdf (PDF, 2.0 MB)') && text(f).includes('1 file was deleted on December 4, 2026. Files are deleted 24 months after the project ends.') && acts(f).includes('add_file'));
+  assert.ok(!acts(B.projectDoc({ ...p, status: 'closed' }, false)).includes('add_file'), 'a closed project takes no file');
   assert.ok(!acts(B.projectDoc({ ...p, status: 'closed', changes: [] }, false)).includes('change'), 'a closed project takes no new change');
   clean(d);
 });

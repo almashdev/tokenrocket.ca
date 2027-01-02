@@ -7,6 +7,7 @@ test.beforeEach(freshVisitor);
 // What staff do with a client's account (0163): View as, emails from the record, put a step right, files, and two accounts of one person.
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 const K = () => test.info().project.name.replace(/\D/g, '').slice(0, 4);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const USD = (key: string) => `cs-${key}@example.test`;
 /** A client with an account and a project in `status`, as the sale leaves it. */
 function project(key: string, status: 'deposit_paid' | 'live' | 'delivered' = 'live', name = 'Cleo Client', company = `Orbit Labs ${key}`) {
@@ -223,4 +224,86 @@ test('A step put right: the day, an undo and an Admin who passes a blocked one, 
   // the client reads the correction in the account
   await clientIn(page, pj.email, '/account/updates');
   await expect(page.getByText('Two pages follow on Friday')).toBeVisible();
+});
+
+test('A client sends files; only the people of the project open them; they go after the months set', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  await allStaff(page);
+  const pj = project(`u${K()}`), box = page.getByTestId('project-files'), at = `/account/projects/${pj.id}`;
+  await clientIn(page, pj.email, at);
+  await box.locator('input[type=file]').setInputFiles([{ name: 'brand guide.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 brand guide') }, { name: 'logo.png', mimeType: 'image/png', buffer: PNG }]);
+  const list = page.getByTestId('my-files');
+  await expect(list.getByRole('link')).toHaveCount(2);
+  await expect(list).toContainText('PNG picture');
+  // a file that says it is a PDF and is not: refused by its bytes, in plain words
+  await box.locator('input[type=file]').setInputFiles({ name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<script>alert(1)</script>') });
+  await expect(page.getByText('Only a PDF, JPG or PNG file can be used.').first()).toBeVisible();
+  await box.getByRole('button', { name: /^Remove/ }).first().click();
+  await checkPage(page, at);
+  // the phone app: the same file form and the same rules, and a link that opens the file for five minutes
+  const ip = { 'cf-connecting-ip': `203.0.113.${10 + Number(K()) % 200}` }, app = (p: string, token?: string) => ({ url: `/api/m/v1${p}`, headers: { ...ip, 'x-tr-build': '1', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const a1 = app('/auth/link'); await request.post(a1.url, { headers: a1.headers, data: { email: pj.email } });
+  const a2 = app('/auth/exchange'), token = (await (await request.post(a2.url, { headers: a2.headers, data: { token: sql(`select data ->> 'token' from app.email_job where code = 'client_sign_in_link' and to_address = '${pj.email}' order by created_at desc limit 1`) } })).json()).data.token as string;
+  const up = app(`/v${at}?act=add_file`, token), sendApp = (buffer: Buffer) => request.post(up.url, { headers: up.headers, multipart: { file: { name: 'x.png', mimeType: 'image/png', buffer } } });
+  expect(await (await sendApp(PNG)).text()).toContain('file-3.png');
+  expect(await (await sendApp(Buffer.from('not a picture'))).text()).toContain('Only a PDF, JPG or PNG file can be used.');
+  const fl = app(`/v${at}?act=file`, token), one = (await (await request.post(fl.url, { headers: fl.headers, data: { kind: 'file', id: sql(`select id from app.project_file where project_id = '${pj.id}' and n = 3`), name: `TR-Cu${K()}-file-3.png` } })).json()).data.file as { url: string; mime: string };
+  expect([one.mime, (await request.get(one.url)).status(), (await request.get(one.url.replace(/c=[0-9a-f]/, 'c=0').replace('sig=', 'sig=0'))).status()]).toEqual(['image/png', 200, 404]);
+  const pdf = sql(`select id from app.project_file where project_id = '${pj.id}' and content_type = 'application/pdf'`);
+  const open = (who: string) => page.request.get(`/${who}/files/${pdf}`).then((r) => r.status());
+  const got = await page.request.get(`/account/files/${pdf}`);
+  expect([got.status(), got.headers()['content-type'], await got.text()]).toEqual([200, 'application/pdf', '%PDF-1.4 brand guide']);
+  expect((await request.get(`/account/files/${pdf}`)).status()).toBe(404);
+  // another client, and a project of somebody else
+  const other = project(`w${K()}`);
+  await clientIn(page, other.email, `/account/projects/${other.id}`);
+  expect(await open('account')).toBe(404);
+  const sent = await page.request.post(`${at}/files`, { multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: PNG } }, headers: { origin: new URL(page.url()).origin } });
+  expect([sent.status(), (await sent.json()).message]).toEqual([422, 'That project was not found.']);
+  // the delivery lead: the alert opens the row, the row opens the file
+  sql(`update app.alert set snoozed_until = null where code = 'client_file'`);   // the test may run in the quiet hours
+  await signIn(page, 'delivery');
+  await page.goto('/staff/alerts');
+  await page.getByRole('link', { name: new RegExp(`3 files on TR-Cu${K()}`) }).first().click();
+  await expect(page).toHaveURL(new RegExp(`${pj.id}#file-`));
+  await expect(page.getByTestId('client-files').getByRole('link')).toHaveCount(3);
+  await checkPage(page, `/staff/projects/${pj.id}`);
+  expect(await open('staff')).toBe(200);
+  await signIn(page, 'finance');
+  await page.goto(`/staff/projects/${pj.id}`);
+  await expect(page.getByTestId('client-files')).toHaveCount(0);
+  expect(await open('staff')).toBe(404);
+  // an Admin who views the account opens it and sends nothing
+  await signIn(page, 'admin');
+  await page.goto(`/admin/clients?q=${pj.email}`);
+  await page.getByRole('button', { name: `View as ${pj.name}` }).first().click();
+  await expect(page.getByTestId('view-as')).toBeVisible();
+  expect(await open('account')).toBe(200);
+  const viewed = await page.request.post(`${at}/files`, { multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: PNG } }, headers: { origin: new URL(page.url()).origin } });
+  expect([viewed.status(), (await viewed.json()).message]).toEqual([403, 'You are viewing this account as the client sees it. Nothing can be changed here.']);
+  await page.goto(at);
+  await expect(box.getByRole('button', { name: 'Choose files' })).toBeDisabled();
+  await page.getByTestId('view-as').getByRole('button', { name: 'Stop' }).click();
+  // the clean-up: an Admin switches it on, the delivery lead is warned, and 14 days later the files are gone for everybody
+  sql(`set session_replication_role = replica; update app.project set status = 'closed', closed_at = now() - interval '3 years' where id = '${pj.id}'`);
+  const tick = async () => { expect((await request.post('/api/tick?job=project_files', { headers: { authorization: 'Bearer tick-secret-123' } })).ok()).toBe(true); };
+  await tick();
+  expect(sql(`select count(*) from app.todo where subject = 'files_go:${pj.id}'`), 'off at first').toBe('0');
+  await page.goto('/admin/settings?section=files');
+  await page.getByLabel("Delete a client's files after the project ends").check();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => sql(`select value from app.setting where key = 'files.retention_on'`)).toBe('true');
+  await checkPage(page, '/admin/settings?section=files');
+  await tick();
+  expect(await open('staff'), 'warned, not deleted').toBe(200);
+  await signIn(page, 'delivery');
+  await page.goto('/staff/tasks');
+  await expect(page.getByText(`files on TR-Cu${K()} are deleted on`).first()).toBeVisible();
+  sql(`update app.project set files_warned_at = now() - interval '15 days' where id = '${pj.id}'`);
+  await tick();
+  expect(await open('staff')).toBe(404);
+  sql(`update app.setting set value = 'false' where key = 'files.retention_on'`);
+  await clientIn(page, pj.email, at);
+  await expect(page.getByText('3 files were deleted on')).toBeVisible();
+  await expect(box).toHaveCount(0);
 });

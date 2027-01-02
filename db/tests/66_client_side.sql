@@ -66,10 +66,11 @@ select test.throws('no sign-in', format('select app.client_session_start(%L)', :
 select test.throws('no sign-out everywhere', format('select app.client_session_end_all(%L)', :'v'), '%Nothing can be changed%');
 select test.throws('no phone added', format($$select app.client_native_push_put(%L, 'push-token-of-an-admin-000001', 'ios')$$, :'v'), '%Nothing can be changed%');
 select test.throws('no phone removed', format('select app.client_native_push_remove(%L, null)', :'v'), '%Nothing can be changed%');
+select test.throws('no file added', format('select app.client_file_add(%L, %L, %L)', :'v', test.id('cs-pj'), '{"type":"image/png","bytes":10}'), '%Nothing can be changed%');
 select test.throws('no referral link made', format('select app.client_referral(%L)', :'v'), '%Nothing can be changed%');
 -- a new function with a client's id must be thought of here: it reads (view_as_read names it) or it is tried above
 select test.eq('every callable function that takes a client is a read of the view or refused above', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'app'::regnamespace and has_function_privilege('service_role', p.oid, 'execute') and 'p_client' = any (p.proargnames)),
-  'client_checks,client_delete_begin,client_delete_state,client_document,client_glance,client_home,client_me,client_native_push_put,client_native_push_remove,client_notify_get,client_notify_set,client_post,client_project,client_referral,client_reports,client_session_end_all,client_session_start,client_statement,invoice_doc');
+  'client_checks,client_delete_begin,client_delete_state,client_document,client_file,client_file_add,client_glance,client_home,client_me,client_native_push_put,client_native_push_remove,client_notify_get,client_notify_set,client_post,client_project,client_referral,client_reports,client_session_end_all,client_session_start,client_statement,invoice_doc');
 select test.eq('nothing changed', (select m.status || s.status || (select count(*) from app.project_message where project_id = test.id('cs-pj')) || (select count(*) from app.pay_link where client_id = test.id('cs-c')) from app.milestone m, app.scope_change s where m.id = test.id('cs-ms') and s.id = test.id('cs-sc')), 'reviewquoted00');
 select test.eq('the client''s own session is as it was, and the only one', (select count(*) || '/' || count(*) filter (where ended_at is null and last_seen_at = created_at) from app.client_session where client_id = test.id('cs-c')), '1/1');
 select test.ok('the last sign-in did not move', (select last_sign_in_at is null from app.client where id = test.id('cs-c')));
@@ -197,3 +198,76 @@ select pg_temp.fx('admin', 'start_undo', 'project', '{}', 'cs-fs');
 select test.eq('undone, it waits for the deposit again', (select status from app.project where id = test.id('cs-fs')), 'signed');
 update app.project set status = 'cancelled', cancel_reason = 'Stopped' where id = test.id('cs-fs');
 select test.throws('a cancelled project is not undone here', $$select pg_temp.fx('admin', 'close_undo', 'project', '{}', 'cs-fs')$$, '%not undone here%');
+
+-- ---------------------------------------------------------------- files a client puts on their project
+select test.suite('client files');
+insert into app.client (id, email, name, activated_at) values (test.id('cs-fl'), 'files@example.test', 'Fia Files', now()), (test.id('cs-fl2'), 'other@example.test', 'Otto Other', now());
+select pg_temp.pj('cs-f1', test.id('cs-fl'), 'live');
+select pg_temp.pj('cs-f2', test.id('cs-fl2'), 'live');
+create function pg_temp.add(k text, more jsonb default '{}', c text default 'cs-fl', pj text default 'cs-f1') returns jsonb language sql as $$
+  select app.client_file_add(test.id(c), test.id(pj), jsonb_build_object('type', 'application/pdf', 'bytes', 1200, 'sha256', encode(sha256(k::bytea), 'hex'), 'storage_key', 'projects/' || test.id(pj) || '/' || k) || more) $$;
+select pg_temp.add('one') ->> 'id' as f1 \gset
+select test.eq('the same file again is the same file', pg_temp.add('one') ->> 'id', :'f1');
+select test.eq('each person of the project has an alert that opens the file', (select string_agg(s.name, ',' order by s.name) from app.alert a join app.staff s on s.id = a.staff_id where a.code = 'client_file' and a.url = '/staff/projects/' || test.id('cs-f1') || '#file-' || :'f1' and s.id::text in (select test.id('cs-' || x)::text from unnest(array['admin', 'sales', 'sales2', 'del', 'del2', 'fin']) x)), 'Ari Admin,Dee Delivery,Sol Sales');
+select pg_temp.add('two', '{"type":"image/png"}') ->> 'id' as f2 \gset
+select test.eq('a second one joins the alert', (select string_agg(title, '/') from app.alert where code = 'client_file' and staff_id = test.id('cs-del') and url like '/staff/projects/' || test.id('cs-f1') || '#%'), '2 files on ' || (select number from app.project where id = test.id('cs-f1')));
+select test.throws('a type that is not read from the list', $$select pg_temp.add('x', '{"type":"image/svg+xml"}')$$, '%Only a PDF, JPG or PNG%');
+select test.throws('no type', $$select pg_temp.add('x', '{"type":null}')$$, '%Only a PDF, JPG or PNG%');
+select test.throws('an empty file', $$select pg_temp.add('x', '{"bytes":0}')$$, '%empty%');
+select test.throws('a file over 20 MB', $$select pg_temp.add('x', '{"bytes":20971521}')$$, '%over 20 MB%');
+select test.throws('a project of somebody else', $$select pg_temp.add('x', '{}', 'cs-fl2', 'cs-f1')$$, '%not found%');
+select test.throws('nobody', $$select app.client_file_add(gen_random_uuid(), test.id('cs-f1'), '{}')$$, '%Sign in again%');
+select test.eq('the client opens it', app.client_file(test.id('cs-fl'), :'f1') ->> 'filename', (select number || '-file-1.pdf' from app.project where id = test.id('cs-f1')));
+select test.eq('another client does not', app.client_file(test.id('cs-fl2'), :'f1'), null::jsonb);
+select test.ok(x || ' of the project opens it', app.staff_file(test.id('cs-' || x), :'f1') is not null) from unnest(array['admin', 'sales', 'del']) x;
+select test.eq(x || ' does not', app.staff_file(test.id('cs-' || x), :'f1'), null::jsonb) from unnest(array['sales2', 'del2', 'fin']) x;
+select test.eq('the page lists them for its people', jsonb_array_length(pg_temp.d('del', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-f1'))) -> 'files'), 2);
+select test.eq('and not for Finance', pg_temp.d('fin', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-f1'))) ->> 'files', null);
+select test.eq('the client sees both, newest first', (select string_agg(x ->> 'type', ',') from jsonb_array_elements(app.client_project(test.id('cs-fl'), test.id('cs-f1')) -> 'files') x), 'image/png,application/pdf');
+select pg_temp.d('admin', 'admin_do', 'view_as_start', jsonb_build_object('id', test.id('cs-fl'))) ->> 'id' as vf \gset
+select test.eq('a view opens it as the client does', pg_temp.v(:'vf', 'file', jsonb_build_object('id', :'f1')) ->> 'content_type', 'application/pdf');
+select pg_temp.d('admin', 'admin_do', 'view_as_end', jsonb_build_object('id', :'vf'));
+insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) select test.id('cs-f2'), g, 'image/png', 5, repeat('a', 64), 'projects/full/' || g from generate_series(1, 100) g;
+select test.throws('a hundred files is the most', $$select pg_temp.add('x', '{}', 'cs-fl2', 'cs-f2')$$, '%100 files%');
+update app.project_file set removed_at = now(), removed_why = 'retention' where project_id = test.id('cs-f2');
+select app.rate_check('client_file:' || test.id('cs-fl'), 60, '1 hour') from generate_series(1, 60);
+select test.throws('too many in an hour', $$select pg_temp.add('x')$$, '%a lot of files%');
+-- how long they stay
+create function pg_temp.due(k text default 'cs-f1') returns bigint language sql as $$ select count(*) from jsonb_array_elements(app.project_files_due()) x join app.project_file f on f.id = (x ->> 'id')::uuid and f.project_id = test.id(k) $$;
+create function pg_temp.go_todo() returns bigint language sql as $$ select count(*) from app.todo where subject = 'files_go:' || test.id('cs-f1') and done_at is null $$;
+select pg_temp.pj('cs-f3', test.id('cs-fl'), 'closed');
+select test.throws('no file on a closed project', $$select pg_temp.add('x', '{}', 'cs-fl', 'cs-f3')$$, '%closed%');
+set session_replication_role = replica;
+update app.project set status = 'closed', closed_at = now() - interval '5 years' where id = test.id('cs-f1');
+set session_replication_role = origin;
+select test.eq('the clean-up is off at first', app.setting('files.retention_on'), 'false'::jsonb);
+select test.eq('so nothing goes, however old', pg_temp.due() + pg_temp.go_todo(), 0::bigint);
+select test.throws('Sales does not switch it on', $$select pg_temp.d('sales', 'admin_do', 'setting_set', '{"key":"files.retention_on","value":true}')$$, '%administrators%');
+select test.throws('zero months is refused', $$select pg_temp.d('admin', 'admin_do', 'setting_set', '{"key":"files.retention_months","value":0}')$$, '%1 to 120%');
+select pg_temp.d('admin', 'admin_do', 'setting_set', '{"key":"files.retention_on","value":true}');
+select test.eq('switched on: a warning first, no file', pg_temp.due(), 0::bigint);
+select test.eq('to the delivery lead, 14 days ahead', (select assignee_id::text || title from app.todo where subject = 'files_go:' || test.id('cs-f1') and done_at is null), test.id('cs-del') || 'The client''s files on ' || (select number from app.project where id = test.id('cs-f1')) || ' are deleted on ' || to_char((now() + interval '14 days') at time zone 'America/Toronto', 'FMMonth FMDD, YYYY'));
+update app.project set files_warned_at = now() - interval '13 days' where id = test.id('cs-f1');
+select test.eq('not on day 13', pg_temp.due(), 0::bigint);
+update app.setting set value = 'false' where key = 'files.retention_on';
+select test.eq('switched off: the warning goes', pg_temp.due() + pg_temp.go_todo(), 0::bigint);
+update app.setting set value = 'true' where key = 'files.retention_on';
+select pg_temp.due();
+select test.ok('on again: 14 new days', (select files_warned_at > now() - interval '1 minute' from app.project where id = test.id('cs-f1')));
+update app.project set files_warned_at = now() - interval '15 days' where id = test.id('cs-f1');
+select test.eq('after that both go', pg_temp.due(), 2::bigint);
+select test.eq('the app says which it deleted', app.project_files_gone(jsonb_build_array(jsonb_build_object('id', :'f1', 'storage_key', 'projects/' || test.id('cs-f1') || '/one'), jsonb_build_object('id', :'f2', 'storage_key', 'another key'))), 1);
+select test.eq('a file that is gone opens for nobody', coalesce(app.client_file(test.id('cs-fl'), :'f1'), app.staff_file(test.id('cs-admin'), :'f1')), null::jsonb);
+select test.eq('one is left, so the To do stays', pg_temp.go_todo(), 1::bigint);
+select app.project_files_gone(app.project_files_due());
+select test.eq('the last one ends it', pg_temp.due() + pg_temp.go_todo(), 0::bigint);
+select test.eq('the client reads that they are deleted', app.client_project(test.id('cs-fl'), test.id('cs-f1')) #>> '{files_note,gone}', '2');
+select test.eq('it is in the log', (select sum((detail ->> 'files')::int) from app.audit_log where action = 'client_files_deleted' and subject = 'project:' || test.id('cs-f1')), 2::bigint);
+select test.ok('the rows stay', (select count(*) = 2 from app.project_file where project_id = test.id('cs-f1')));
+select test.ok('no function of it names a document or an invoice', (select bool_and(prosrc !~ 'app\.(document|invoice)') from pg_proc where proname in ('project_files_due', 'project_files_gone')));
+update app.setting set value = 'false' where key = 'files.retention_on';
+-- an account that is deleted
+insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) values (test.id('cs-f3'), 1, 'image/png', 5, repeat('a', 64), 'projects/f3/1');
+select app.client_delete_begin(test.id('cs-fl'), 'DELETE', repeat('t', 43), encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
+select app.client_delete_finish(encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
+select test.eq('a deleted account takes its files with it, with the clean-up off', pg_temp.due('cs-f3'), 1::bigint);

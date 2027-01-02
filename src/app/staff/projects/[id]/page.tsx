@@ -11,6 +11,7 @@ import { changePrice } from "@/features/proposal/words"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
 import { emailClient } from "@/server/actions/staff"
+import { fileFacts, filesNote, type FilesNote, type ProjectFile } from "@/features/projects/files"
 import { fixLine, fixWhy, type FixLine } from "@/features/projects/step-fix"
 import { History } from "@/features/inbox/Inbox"
 
@@ -28,6 +29,7 @@ interface Pj {
   changes: Array<{ id: string; body: string; status: string; amount_cents: number | null; weeks: number | null; asked_by: string; created_at: string }>
   messages: Array<{ id: string; author: string; staff_name: string | null; body: string; at: string }>
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
+  files: ProjectFile[] | null; files_note: FilesNote
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
   notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
   may_email: boolean; fixes: FixLine[]; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
@@ -158,6 +160,12 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client {p.client.email_ok ? "(emailed to them, signed with your first name)" : "(in their account only)"}<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
       {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/65 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
     </Card>
+
+    {p.files && <div id="files" className="scroll-mt-20"><Card title="Files from the client">
+      {p.files.length ? <ul className="divide-y divide-white/10 text-sm font-mono" data-testid="client-files">{p.files.map((f) => <li key={f.id} id={`file-${f.id}`} className="flex flex-wrap items-center gap-x-3 pb-2 sm:pb-0 scroll-mt-20 target:bg-white/10"><a href={`/staff/files/${f.id}`} className="inline-flex min-h-11 items-center underline break-all">{f.name}</a> <span className="text-white/65">{fileFacts(f)}, {when(f.created_at)}</span></li>)}</ul>
+        : <Empty>No files. The client adds them on their project page.</Empty>}
+      {p.files.length > 0 && <p className="text-xs font-mono text-white/65">Only the client, the seller, the delivery lead and the Admins open these.</p>}
+      {filesNote(p.files_note, when) && <p className="text-sm font-mono text-white/70">{filesNote(p.files_note, when)}</p>}</Card></div>}
 
     {p.may_email && p.client.email && <Card title="Email the client"><p className="text-sm font-mono text-white/70">For a longer text or one that is not about this project. It is in the client&apos;s conversation in the inbox, and you get a To do when they answer.</p><LeadEmailBox to={p.client.email} send={emailClient.bind(null, p.client_id)} /></Card>}
 

@@ -24,7 +24,7 @@ test('a kept project page keeps the milestones and leaves out money, papers and 
     invoices: [{ id: ID, number: 'I-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 5000, paid_cents: 0, due_on: '2027-01-04', issued_at: '2026-12-20' }],
     changes: [{ id: ID, body: 'Add a page', status: 'quoted', amount_cents: 7700, weeks: 1, answer: null, asked_by: 'client', created_at: '2026-12-20' }],
     messages: [{ author: 'staff', from: 'Sam', body: 'SECRET words', at: '2026-12-20T10:00:00Z' }], documents: [{ id: ID, kind: 'signed_sow', filename: null, created_at: '2026-12-20' }], report: null, case_study: { status: 'sent', token: KEY, title: 'Moon' } };
-  const t = phone(projectDoc(p, false));
+  const t = phone(projectDoc({ ...p, files: [{ id: ID, name: 'TR-1-file-1.pdf', type: 'application/pdf', bytes: 9, created_at: '2026-12-20' }] }, false));
   assert.ok(t.includes('Launch plan') && t.includes('Waiting for your approval') && t.includes('show with a signal'));
-  for (const no of [KEY, 'SECRET', '1,234', '50.00', '77.00', 'I-1', 'Signed statement', 'Add a page', 'Invoices', 'Messages']) assert.ok(!t.includes(no), no);
+  for (const no of [KEY, 'SECRET', '1,234', '50.00', '77.00', 'I-1', 'Signed statement', 'Add a page', 'Invoices', 'Messages', 'file-1.pdf']) assert.ok(!t.includes(no), no);
 });

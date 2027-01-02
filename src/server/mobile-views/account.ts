@@ -21,6 +21,8 @@ import type { ActResult } from '@almash/kit/native-app/view';
 import * as B from './account-build';
 import { deleteBegin, deleteFinish, deleteState } from './account-delete';
 import { clientFileLink, isFileKind } from './account-files';
+import { projectFileName } from './staff-files-logic';
+import { saveProjectFile } from '../project-files';
 import { investorExchange } from './account-investor';
 
 // Views for the account area (REQ-094): the client portal, the investor portal and the emailed-link pages (pay,
@@ -63,14 +65,20 @@ export async function file(c: Ctx): Promise<ActResult> {
   const kind = c.body.kind, id = kind === 'statement' ? reader(c).view?.view ?? me(c) : str(c.body.id, 36);
   if (!isFileKind(kind) || !/^[0-9a-f-]{36}$/.test(id)) return refuse('bad_request', 'That file was not found.');
   const url = await clientFileLink(kind, reader(c), id);
+  if (kind === 'file') return { file: { url, ...projectFileName(str(c.body.name, 60)) } };
   return kind === 'invoice' || kind === 'document' || kind === 'statement' ? { file: { url, name: `${kind}-${id.slice(0, 8)}.pdf`, mime: 'application/pdf' } } : { to: url };
+}
+/** A file the client puts on their project (the website's POST /account/projects/:id/files). */
+async function addFile(c: Ctx): Promise<ActResult> {
+  const r = await saveProjectFile(me(c), c.params.id ?? '', c.body.file, c.key ?? null);
+  return r.ok ? { message: `Sent: ${r.name}. Your team is told.` } : refuse('refused', r.message, r.status ?? 422);
 }
 const client = async (c: Ctx) => readClient<B.Me>(reader(c), 'me');
 
 view({ route: '/account', auth: 'client', acts: { terms: post('terms'), pay, file },
   get: async (c) => { const [m, h, k] = await Promise.all([client(c), readClient<B.Home>(reader(c), 'home'), readClient<B.Check[]>(reader(c), 'checks').catch(() => [])]); return B.homeDoc(m, h, k); } });
 view({ route: '/account/projects/:id', auth: 'client',
-  acts: { milestone_answer: post('milestone_answer'), change_answer: post('change_answer'), change: post('change'), message: post('message'), pay, file },
+  acts: { milestone_answer: post('milestone_answer'), change_answer: post('change_answer'), change: post('change'), message: post('message'), pay, file, add_file: addFile },
   get: async (c) => {
     const p = /^[0-9a-f-]{36}$/.test(c.params.id ?? '') ? await readClient<B.Project | null>(reader(c), 'project', c.params.id) : null;
     return p ? B.projectDoc(p, walletReady()) : refuse('not_found', 'That project was not found.', 404);

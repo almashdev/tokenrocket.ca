@@ -7,6 +7,11 @@ export function canonicalFilePath(u: URL): string {
   const s = q.toString();
   return `${u.pathname}${s ? `?${s}` : ''}`;
 }
+/** A client's file (0163) by the name we gave it, and its type from that name. */
+export function projectFileName(name: string): { name: string; mime: string } {
+  const ext = /\.(pdf|png|jpg)$/.exec(name)?.[1] ?? 'pdf';
+  return { name: fileName(name, 'file', ext), mime: { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }[ext]! };
+}
 /** A file name the phone can keep: letters, digits, dot, dash and underscore only, with the given extension. */
 export function fileName(base: string, fallback: string, ext: string): string {
   const b = base.replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 80).toLowerCase();

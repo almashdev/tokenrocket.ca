@@ -321,6 +321,127 @@ do $$ declare f record; begin
   end loop;
 end $$;
 
--- @part4
+-- ---------------------------------------------------------------- 4. files a client puts on their project
+-- Private: the client, the seller and the delivery lead of that project and an Admin open them, nobody else. Apart from app.document, so no clean-up here
+-- can ever reach a signed copy or an invoice. Kept until an Admin switches the clean-up on; then a To do comes 14 days before the files of an ended project go.
+create table app.project_file (
+  id           uuid primary key default gen_random_uuid(),
+  project_id   uuid not null references app.project (id) on delete restrict,
+  n            integer not null check (n > 0),
+  content_type text not null check (content_type in ('application/pdf', 'image/png', 'image/jpeg')),
+  bytes        bigint not null check (bytes between 1 and 20971520),
+  sha256       text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  storage_key  text not null unique,
+  created_at   timestamptz not null default now(),
+  delete_at    timestamptz,
+  removed_at   timestamptz,
+  removed_why  text check (removed_why in ('retention', 'account_deleted')),
+  unique (project_id, n)
+);
+create index project_file_on_disk on app.project_file (project_id) where removed_at is null;
+alter table app.project_file enable row level security;
+revoke all on app.project_file from public, anon, authenticated;
+alter table app.project add column files_warned_at timestamptz;
+insert into app.setting (key, value, grp, label) values ('files.retention_on', 'false', 'files', 'Delete the files of a client some months after their project ends'),
+  ('files.retention_months', '24', 'files', 'Months after the end of a project until its files are deleted');
+select pg_temp.patch_fn('app.admin_setting_set(jsonb)'::regprocedure, $o$  update app.setting set value = p -> 'value', updated_at$o$, $n$  if p ->> 'key' = 'files.retention_months' and (p ->> 'value')::numeric not between 1 and 120 then raise exception 'Write a number of months from 1 to 120.'; end if;
+  update app.setting set value = p -> 'value', updated_at$n$);
+insert into app.alert_rule (rule, label, grp, who, tier, topic, enabled, fixed, hint) values ('client_file', 'A client put a file on a project', 'projects', '{admin,sales,delivery}', 'normal', 'projects', true, false, 'To the seller and the delivery lead of the project and the Admins. Several files in a short time are one alert.');
+insert into app.todo_rule (src, role, admin_only) values ('files_go', 'delivery', 'Nobody has this project any more, so an Admin looks.');
+
+create function app._file_name(pj app.project, f app.project_file) returns text language sql immutable set search_path = pg_catalog as $$
+  select pj.number || '-file-' || f.n || case f.content_type when 'application/pdf' then '.pdf' when 'image/png' then '.png' else '.jpg' end $$;
+create function app._project_files(pj app.project) returns jsonb language sql stable set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', app._file_name(pj, f), 'type', f.content_type, 'bytes', f.bytes, 'created_at', f.created_at) order by f.n desc), '[]') from app.project_file f where f.project_id = pj.id and f.removed_at is null and f.delete_at is null $$;
+-- what both sides read about it: how long the files stay, and what was deleted
+create function app._files_note(pj app.project) returns jsonb language sql stable set search_path = app, pg_temp as $$
+  select jsonb_build_object('months', case when app.setting('files.retention_on') = 'true'::jsonb then app.setting_int('files.retention_months', 24) end,
+    'gone', (select count(*) from app.project_file f where f.project_id = pj.id and f.removed_at is not null), 'gone_at', (select max(f.removed_at) from app.project_file f where f.project_id = pj.id)) $$;
+
+create function app.client_file_add(p_client uuid, p_project uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare pj app.project; f app.project_file; a app.alert; t record; v_bytes bigint := (p ->> 'bytes')::bigint; v_what text;
+begin
+  perform app.view_as_refuse(p_client);
+  if not exists (select 1 from app.client where id = p_client and closed_at is null) then raise exception 'Sign in again to continue.' using errcode = '42501'; end if;
+  select * into pj from app.project where id = p_project and client_id = p_client for update;
+  if pj.id is null then raise exception 'That project was not found.' using errcode = 'P0001'; end if;
+  -- the same file again after a lost answer: nothing twice
+  select * into f from app.project_file where storage_key = p ->> 'storage_key' and project_id = pj.id;
+  if f.id is not null then return jsonb_build_object('ok', true, 'id', f.id, 'name', app._file_name(pj, f)); end if;
+  if pj.status in ('closed', 'cancelled') then raise exception 'This project is closed, so no file can be added. Write to us on this page.' using errcode = 'P0001'; end if;
+  if p ->> 'type' is null or p ->> 'type' not in ('application/pdf', 'image/png', 'image/jpeg') then raise exception 'Only a PDF, JPG or PNG file can be used.' using errcode = 'P0001'; end if;
+  if v_bytes is null or v_bytes < 1 then raise exception 'That file is empty. Choose another one.' using errcode = 'P0001'; end if;
+  if v_bytes > 20971520 then raise exception 'The file is over 20 MB. Choose a smaller one.' using errcode = 'P0001'; end if;
+  if (select count(*) from app.project_file where project_id = pj.id and removed_at is null) >= 100 then raise exception 'This project has 100 files, the most it can hold. Send a link in a message.' using errcode = 'P0001'; end if;
+  if not app.rate_check('client_file:' || p_client, 60, '1 hour') then raise exception 'That is a lot of files in a short time. Wait a little and try again.' using errcode = 'P0001'; end if;
+  insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key)
+    values (pj.id, (select coalesce(max(n), 0) + 1 from app.project_file where project_id = pj.id), p ->> 'type', v_bytes, p ->> 'sha256', p ->> 'storage_key') returning * into f;
+  v_what := (select name from app.client where id = p_client) || ': ' || app._file_name(pj, f);
+  for t in select id from app.staff s where s.active and app._client_staff(s.id, p_client, pj.id) loop
+    -- several at once are one alert: it opens the first of them, with the others above it in the list
+    select * into a from app.alert where staff_id = t.id and code = 'client_file' and read_at is null and url like '/staff/projects/' || pj.id || '#file-%' and created_at > now() - interval '30 minutes' order by created_at desc limit 1;
+    if a.id is null then perform app.alert_raise('client_file', 'A file on ' || pj.number, v_what, '/staff/projects/' || pj.id || '#file-' || f.id, t.id);
+    else update app.alert set title = (select count(*) from app.project_file x where x.project_id = pj.id and x.created_at >= a.created_at) || ' files on ' || pj.number where id = a.id; end if;
+  end loop;
+  insert into app.audit_log (actor, action, subject, detail) values ('client:' || p_client, 'client_file', 'project:' || pj.id, jsonb_build_object('file', f.id, 'bytes', f.bytes, 'type', f.content_type));
+  perform app.live_bump(array['projects']);
+  return jsonb_build_object('ok', true, 'id', f.id, 'name', app._file_name(pj, f));
+end $$;
+create function app.client_file(p_client uuid, p_file uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select jsonb_build_object('storage_key', f.storage_key, 'content_type', f.content_type, 'filename', app._file_name(pj, f))
+    from app.project_file f join app.project pj on pj.id = f.project_id join app.client c on c.id = pj.client_id where f.id = p_file and pj.client_id = p_client and c.closed_at is null and f.removed_at is null and f.delete_at is null $$;
+create function app.staff_file(p_staff uuid, p_file uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select jsonb_build_object('storage_key', f.storage_key, 'content_type', f.content_type, 'filename', app._file_name(pj, f))
+    from app.project_file f join app.project pj on pj.id = f.project_id where f.id = p_file and f.removed_at is null and f.delete_at is null and app._client_staff(p_staff, pj.client_id, pj.id) $$;
+
+-- the day a project ended: the close, or the day it was cancelled
+create function app._project_end(pj app.project) returns timestamptz language sql stable set search_path = app, pg_temp as $$
+  select case when pj.status = 'closed' and pj.closed_at is not null then pj.closed_at when pj.status in ('closed', 'cancelled') then coalesce((select max(l.at) from app.status_log l where l.entity = 'project' and l.entity_id = pj.id and l.to_status = pj.status), pj.updated_at) end $$;
+-- the hourly job: warns 14 days before, and answers the files to delete now. The app deletes each file first, then says so
+create function app.project_files_due() returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare pj app.project; v_on boolean := app.setting('files.retention_on') = 'true'::jsonb; v_due timestamptz; v_who app.staff; v_day timestamptz; v_ids uuid[] := '{}';
+begin
+  for pj in select j.* from app.project j where j.files_warned_at is not null or v_on and j.status in ('closed', 'cancelled') and exists (select 1 from app.project_file f where f.project_id = j.id and f.removed_at is null) for update skip locked loop
+    v_due := case when v_on then app._project_end(pj) + make_interval(months => app.setting_int('files.retention_months', 24)) end;
+    if v_due is null or now() < v_due - interval '14 days' then
+      -- switched off, more months, or the project is open again: no file goes, and a later warning gives 14 days again
+      if pj.files_warned_at is not null then update app.project set files_warned_at = null where id = pj.id; perform app.todo_done('files_go:' || pj.id); end if;
+    elsif pj.files_warned_at is null then
+      v_day := greatest(v_due, now() + interval '14 days');
+      update app.project set files_warned_at = now() where id = pj.id;
+      select s.* into v_who from app.staff s where s.id in (pj.delivery_id, pj.sales_id) and s.active and not app._agent_is(s.id) order by s.id = pj.delivery_id desc limit 1;
+      insert into app.todo (subject, kind, title, role, assignee_id, url, priority, detail, source) values ('files_go:' || pj.id, 'files_go', 'The client''s files on ' || pj.number || ' are deleted on ' || to_char(v_day at time zone 'America/Toronto', 'FMMonth FMDD, YYYY'), coalesce(v_who.role, 'admin'), v_who.id, '/staff/projects/' || pj.id || '#files', 2,
+        'Save what we still need before that day. Signed documents and invoices stay.', 'system') on conflict (subject) where done_at is null and subject is not null do nothing;
+    elsif now() >= greatest(v_due, pj.files_warned_at + interval '14 days') then v_ids := v_ids || pj.id; end if;
+  end loop;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'storage_key', x.storage_key)), '[]') from (select f.id, f.storage_key from app.project_file f where f.removed_at is null and (f.project_id = any (v_ids) or f.delete_at <= now()) order by f.created_at limit 200) x);
+end $$;
+create function app.project_files_gone(p jsonb) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
+declare r record; v_n integer := 0;
+begin
+  for r in with d as (update app.project_file f set removed_at = now(), removed_why = case when f.delete_at is not null then 'account_deleted' else 'retention' end from jsonb_to_recordset(p) as x(id uuid, storage_key text)
+      where f.id = x.id and f.storage_key = x.storage_key and f.removed_at is null returning f.project_id, f.removed_why) select d.project_id, d.removed_why, count(*)::integer as c from d group by 1, 2 loop
+    v_n := v_n + r.c;
+    insert into app.audit_log (actor, action, subject, detail) values ('system', 'client_files_deleted', 'project:' || r.project_id, jsonb_build_object('files', r.c, 'why', r.removed_why));
+    if not exists (select 1 from app.project_file where project_id = r.project_id and removed_at is null) then
+      update app.project set files_warned_at = null where id = r.project_id; perform app.todo_done('files_go:' || r.project_id);
+    end if;
+  end loop;
+  if v_n > 0 then perform app.live_bump(array['projects', 'todos']); end if;
+  return v_n;
+end $$;
+revoke all on function app._file_name(app.project, app.project_file), app._project_files(app.project), app._files_note(app.project), app.client_file_add(uuid, uuid, jsonb), app.client_file(uuid, uuid), app.staff_file(uuid, uuid), app._project_end(app.project), app.project_files_due(), app.project_files_gone(jsonb) from public, anon, authenticated, service_role;
+grant execute on function app.client_file_add(uuid, uuid, jsonb), app.client_file(uuid, uuid), app.staff_file(uuid, uuid), app.project_files_due(), app.project_files_gone(jsonb) to service_role;
+select pg_temp.patch_fn('app.client_project(uuid, uuid)'::regprocedure, $o$    'documents', (select$o$, $n$    'files', app._project_files(pj), 'files_note', app._files_note(pj),
+    'documents', (select$n$);
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$    'history', (select$o$, $n$    'files', case when app._client_staff(app.me(), pj.client_id, pj.id) then app._project_files(pj) end, 'files_note', app._files_note(pj),
+    'history', (select$n$);
+select pg_temp.patch_fn('app.view_as_read(uuid, uuid, text, jsonb)'::regprocedure, $o$        when 'invoice' then app.invoice_doc$o$, $n$        when 'file' then app.client_file(c, v_id)
+        when 'invoice' then app.invoice_doc$n$);
+-- a deleted account takes its private files with it, whatever the setting says
+select pg_temp.patch_fn('app.client_delete_finish(text)'::regprocedure, $o$  update app.referral_partner set name = 'Deleted client'$o$, $n$  update app.project_file f set delete_at = now() from app.project pj where pj.id = f.project_id and pj.client_id = c.id and f.removed_at is null;
+  update app.referral_partner set name = 'Deleted client'$n$);
+
+-- @part5
 
 update app.schema_marker set version = 163, applied_at = now();

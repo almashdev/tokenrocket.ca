@@ -26,6 +26,7 @@ import { isoDay } from '@almash/kit/time';
 import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
+import { fileFacts, filesNote, type FilesNote, type ProjectFile } from '../../features/projects/files.ts';
 import { NOT_HERE, TELL_ABOUT, fixLine, fixWhy, sentIntro, stepTitle, type FixLine, type StepFix } from '../../features/projects/step-fix.ts';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { asideBlocks } from './inbox-view.ts';
@@ -502,7 +503,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
 export interface Project {
-  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; may_email?: boolean; fixes?: FixLine[]; data_checks?: CheckIssue[]
+  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; may_email?: boolean; files?: ProjectFile[] | null; files_note?: FilesNote; fixes?: FixLine[]; data_checks?: CheckIssue[]
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; /** false when email to them came back */ email_ok?: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -590,6 +591,8 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
     ...(inbox ? [go('Open in the inbox', `/staff/inbox?c=text:${id}`), go(`Everything with ${p.client.name}`, `/staff/inbox?person=${p.client_id}`)] : []),
     section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
       ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
+    ...(p.files ? [section('Files from the client', [...(p.files.length ? p.files.map((f): Block => card([{ t: 'h3', text: f.name }, { t: 'quiet', text: `${fileFacts(f)}, ${when(f.created_at)}` }, btn(a('file', 'Open', { kind: 'client_file', id: f.id, name: f.name }))])) : [{ t: 'quiet', text: 'No files. The client adds them on their project page.' } as Block]),
+      p.files.length ? { t: 'quiet', text: 'Only the client, the seller, the delivery lead and the Admins open these.' } : null, p.files_note && filesNote(p.files_note, when) ? { t: 'quiet', text: filesNote(p.files_note, when) } : null])] : []),
     section('Documents', p.documents.length ? p.documents.map((d): Block => {
       const title = d.kind === 'signed_sow' ? 'Signed statement of work' : d.kind;
       return card([{ t: 'h3', text: title }, { t: 'quiet', text: `${when(d.created_at)}, sha256 ${d.sha256.slice(0, 12)}` }, btn(a('file', 'Open', { kind: 'document', id: d.id, name: title }))]);

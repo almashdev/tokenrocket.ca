@@ -17,6 +17,7 @@ export const SECTIONS: Section[] = [
   { id: "seo", title: "Search engines", about: "Which pages may be indexed and the daily limits.", groups: ["seo"] },
   { id: "social", title: "Social plan", about: "Channels, how often and what the plan is about.", groups: ["social"] },
   { id: "game", title: "Prize game", about: "The game on the site and its prize.", groups: ["game"] },
+  { id: "files", title: "Files from clients", about: "How long the files a client puts on a project are kept.", groups: ["files"] },
   { id: "account", title: "Client account", about: "Sign-in links and reminders in the client account.", groups: ["portal"] }]
 /** The Admin's own email choices are a section too; they are kept per person, not in the settings table. */
 export const MY_EMAILS: Section = { id: "my-emails", title: "Emails to you", about: "Which staff emails reach you at once, once a day or not at all.", groups: [] }
@@ -114,6 +115,8 @@ const PLAIN: Record<string, Plain> = {
   "game.valid_days": { label: "A prize code works for", unit: "days" },
   "game.remind_days": { label: "Remind a player before a prize code ends", unit: "days before", help: "Once, to people who agreed to marketing email. 0 turns it off." },
   "reports.remind_days": { label: "Remind the delivery lead when a live project has had no report for", unit: "days" },
+  "files.retention_on": { label: "Delete a client's files after the project ends", help: "The delivery lead gets a To do 14 days before. Signed documents and invoices are never touched." },
+  "files.retention_months": { label: "Delete them after", unit: "months from the end of the project", help: "1 to 120. Used only while the switch above is on." },
   "portal.link_minutes": { label: "A sign-in link works for", unit: "minutes", help: "Each link works once." },
   "portal.data_check_later_hours": { label: "\"Remind me later\" hides a data check for", unit: "hours" }
 }

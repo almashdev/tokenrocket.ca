@@ -7,6 +7,7 @@ import { KeepPlace } from "@almash/kit/ui/keep-place"
 import { AccountLinks } from "@/features/account/Nav"
 import { NAV_LINK, NAV_QUIET } from "@/features/account/nav-look"
 import { currentClient, readClient } from "@/server/client-session"
+import { ClientTray } from "@/features/account/Files"
 import { ViewBar } from "@/features/account/ViewBar"
 import { currentView } from "@/server/view-as"
 import { signOut } from "@/server/actions/client"
@@ -42,6 +43,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
         {checks.map((k) => <p key={k.code} role={k.severity === "block" ? "alert" : "status"} className={`print:hidden rounded-md border px-4 py-3 text-sm font-mono ${k.severity === "block" ? "border-red-600/40 bg-red-600/10 text-red-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200"}`}>{k.message} <Link href={k.fix} className="underline">Fix it now</Link></p>)}
         {c?.view && path !== "/account/viewing" ? <fieldset disabled className="min-w-0 space-y-6 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-60">{children}</fieldset> : children}
       </main>
+      {!v && <ClientTray user={c?.id ?? null} />}
       <KeepPlace />
       <footer className="print:hidden max-w-5xl mx-auto px-4 py-6 text-xs font-mono text-white/65">Questions? Write on your project page, or reply to any email from us. <Link href="/guide" className="underline">Client guide</Link> · <Link href="/terms" className="underline">Terms</Link> · <Link href="/privacy" className="underline">Privacy</Link></footer>
     </div>)

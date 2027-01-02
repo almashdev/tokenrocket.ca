@@ -49,6 +49,19 @@ export async function dropBugPictures(): Promise<number> {
   return old.length ? rpc<number>('bug_pictures_gone', { p: old }) : 0;
 }
 
+/** A file a client put on a project (0163), a PDF or a picture: shown in the browser, sandboxed, never cached, never indexed. */
+export async function serveProjectFile(f: { storage_key: string; content_type: string; filename: string } | null): Promise<Response> {
+  const got = f ? await files().get(f.storage_key) : null;
+  return got ? pdfResponse(got.body, f!.filename, f!.content_type) : new Response('Not found', { status: 404 });
+}
+
+/** The tick: files of projects that ended long ago (the Setting, off at first) and of deleted accounts. The file leaves the store first, then its record says so. */
+export async function dropProjectFiles(): Promise<number> {
+  const due = await rpc<Array<{ id: string; storage_key: string }>>('project_files_due');
+  for (const x of due) await files().delete(x.storage_key);
+  return due.length ? rpc<number>('project_files_gone', { p: due }) : 0;
+}
+
 /** A stored PDF as a response: inline, sandboxed, never cached, never indexed. */
 export async function serveDocument(f: { storage_key: string; content_type: string; filename: string | null } | null): Promise<Response> {
   if (!f) return new Response('Not found', { status: 404 });
@@ -56,8 +69,8 @@ export async function serveDocument(f: { storage_key: string; content_type: stri
   if (!got) return new Response('Not found', { status: 404 });
   return pdfResponse(got.body, f.filename ?? 'document.pdf');
 }
-export function pdfResponse(body: Uint8Array, filename: string): Response {
+export function pdfResponse(body: Uint8Array, filename: string, type = 'application/pdf'): Response {
   const name = filename.replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 80) || 'document.pdf';
-  return new Response(Buffer.from(body), { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name}"`, 'cache-control': 'private, no-store',
+  return new Response(Buffer.from(body), { headers: { 'content-type': type, 'content-disposition': `inline; filename="${name}"`, 'cache-control': 'private, no-store',
     'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'x-robots-tag': 'noindex' } });
 }

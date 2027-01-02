@@ -68,8 +68,8 @@ export async function requireClient(next = '/account'): Promise<Client> {
 /** Who a page or a file is for: a client by their own id, or an Admin who views the account. */
 export interface Reader { id: string; view?: Viewer }
 const READS = { me: 'client_me', home: 'client_home', checks: 'client_checks', project: 'client_project', reports: 'client_reports', notify: 'client_notify_get', delete_state: 'client_delete_state', statement: 'client_statement',
-  document: 'client_document', invoice: 'invoice_doc', referral: 'client_referral' } as const;
-const ID: Record<string, string> = { project: 'p_project', reports: 'p_project', document: 'p_document', invoice: 'p_invoice' };
+  document: 'client_document', file: 'client_file', invoice: 'invoice_doc', referral: 'client_referral' } as const;
+const ID: Record<string, string> = { project: 'p_project', reports: 'p_project', document: 'p_document', file: 'p_file', invoice: 'p_invoice' };
 /** Every read of the client's account goes through here: as the client, or, while an Admin views it, through the one read-only function of the view. */
 export function readClient<T>(c: Reader, what: keyof typeof READS, id?: string): Promise<T> {
   if (c.view) return rpc<T>('view_as_read', { p_view: c.view.view, p_staff: c.view.staff, p_name: what, p: id ? { id } : {} });

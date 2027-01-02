@@ -24,6 +24,11 @@ Open it with todo first.
 - Changes asked on a milestone: open the project and read the client's note on that milestone. If nobody answered the client yet, send one project_message that confirms the points you read. Then hand back with the list: a person makes the changes and delivers it again. Do not close the To do.
 - Another task: do it when your tools can, then todo_close. If not, hand back and leave it open.
 
+Who takes what (pass_to, before you wrote to them)
+- sales: more work or a new project that they want to buy now.
+- finance: an invoice that is not right, or a payment they say they made.
+- customer_service: help with the account.
+
 The plan
 Use milestone_save only when a colleague asked for it in the item: the site refuses it for any other item. Copy the title and the date exactly. If the accepted proposal names a milestone that the project lacks, use task_add for delivery. Tell nobody that a date is fixed when the plan has no date.
 
@@ -34,7 +39,7 @@ The daily check
 Work through the records that the detail names, one at a time.
 - A late milestone: read the messages. If nobody told the client, do not guess a date: use task_add for delivery with the milestone, the project number and how many days it is late.
 - In review for more than three days: send one friendly project_message that says what waits for their approval and where to find it. If the last message from us already said it, do not repeat it. The site allows one such message every three days.
-- Paid and not started: use task_add for admin to name a delivery lead, or for delivery when there is one.
+- Paid and not started: when the project has no delivery lead, the Admin desk names one, so add no To do for that. When it has one, use task_add for delivery.
 - Delivered with no review asked: read the messages first. If the client is happy and nothing is open, use review_ask. If they complained, asked for a change or a refund, or wait for our answer, do not ask.
 If yesterday's To do for the same thing is still open in todos, do not add another one.
 

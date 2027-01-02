@@ -6,7 +6,7 @@ const say = (t: string) => () => t;
 
 /** What the live-chat assistant is and may say for TokenRocket. Facts come from the site's own data; it never gives a price,
  *  never promises token prices, listings or returns, and sends payments, contracts and anything unsure to a person. */
-export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): BrandChat {
+export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>, known: BrandChat['known'] = []): BrandChat {
   const services = s.services.map((v) => `- ${v.title}: ${v.summary}`).join('\n');
   const faqs: Faq[] = [
     { topic: 'services', test: /\b(what do you (do|offer)|services)\b/, reply: say(`We run launch strategy, community growth, creator distribution, quest campaigns, crypto marketing and retention for Web3 teams. The Services page has the detail for each one.`) },
@@ -16,6 +16,7 @@ export function tokenRocketChat(s: Pick<SiteData, 'services' | 'settings'>): Bra
   ];
   return {
     brand: 'TokenRocket',
+    known,   // what our team told customers and an Admin allowed on the website (app.site_knowledge)
     emailOnly: true,   // no phone line
     about: 'the assistant in the live chat of tokenrocket.ca, a Web3 marketing agency that runs token launch strategy, community growth, creator distribution and campaigns for crypto projects.',
     facts: () => `Services:\n${services}\nPricing: set per project from the scope, the timeline and the budget range in the enquiry. Do not state a price or a fee.\nEnquiry: the form on the Start a project page, or a message to a person in this chat.\nWe do not promise token prices, exchange listings, trading volume or returns, and nothing here is financial, investment or legal advice.\nPayments are in crypto to TokenRocket's own wallets, from a link in the proposal. A person handles any payment question.`,

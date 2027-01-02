@@ -55,7 +55,7 @@ select test.eq('is kept as ended', (select active from app.staff where id = '000
 select test.eq('the owner needs no membership', concat_ws(' ', app.staff_sync('{"staff_id":"00000000-0000-4000-8000-0000000000d7","email":"d7@example.test","name":"Boss","role":"admin","mv":3,"status":"ended"}'), pg_temp.comes('d7', 0, true)), '0 t');
 select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none","status":"active"}]}')), 1);
 select test.ok('and access ends at once', not app.session_ok('any', '00000000-0000-4000-8000-0000000000a3'));
-select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 169);
+select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 171);
 select test.ok('no call scripts, phone tables or shared number remain', not exists (select 1 from pg_class where relnamespace = 'app'::regnamespace and relname in ('call_script', 'phone_thread', 'phone_call', 'phone_message', 'phone_note')) and not exists (select 1 from app.setting where key = 'phone.shared_number'));
 update app.service set updated_at = now() where slug = 'community-growth';
 select test.eq('a service change queues IndexNow', (select count(*) from app.indexnow_queue where sent_at is null), 3::bigint);

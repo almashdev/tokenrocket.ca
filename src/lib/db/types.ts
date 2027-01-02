@@ -234,6 +234,7 @@ export interface RpcFunctions {
   site_alert_emails: [];
   site_error_log: ['p'];
   site_errors_read: ['p'];
+  site_knowledge: [];
   site_public: [];
   site_words_error: ['p_body'];
   slow_pages_tick: ['p_now'];

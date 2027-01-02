@@ -65,19 +65,26 @@ select test.ok('the daily check comes from 09:00 and says what to look at', extr
 
 -- ---------------------------------------------------------------- each role finishes one real item
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed) select r.staff_id, ps.section_id, 1, 1, 10000, true
-  from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
-create function pg_temp.op(p_role text, p_op text, p jsonb default '{}') returns jsonb language sql as $$ select app.agent_op((select key_hash from app.agent_role where role = p_role), p_op, p) $$;
+  from app.agent_role r join app.academy_path p on app._agent_staff_role(r.role) = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+create function pg_temp.op(p_role text, p_op text, p jsonb default '{}') returns jsonb language sql as $$ select app.agent_op((select g.key_hash from app.agent_role d join app.agent_role g on g.role = coalesce(d.gone_to, d.role) where d.role = p_role), p_op, p) $$;
 select test.throws('staff cannot switch an agent on', format($$select app.agent_desk_do(%L, 'switch', '{"role":"sales","on":true}')$$, :'sal'), '%administrators%');
-select app.agent_desk_do(:'adm', 'switch', jsonb_build_object('role', r.role, 'on', true)) from app.agent_role r;
-select test.eq('an Admin switches the trained agents on', (select count(*) from app.agent_role where enabled), 4::bigint);
+select app.agent_desk_do(:'adm', 'switch', jsonb_build_object('role', r.role, 'on', true)) from app.agent_role r where r.gone_to is null and r.split_from is null;
+select test.eq('an Admin switches the trained agents on, a desk with its agent, and support stays off', (select string_agg(role, ',' order by role) from app.agent_role where enabled), 'admin,delivery,finance,growth,sales');
 update app.agent_setting set swept_at = null;
-select test.ok('the sweep queues what waits', (pg_temp.op('sales', 'sweep') ->> 'queued')::int >= 6);
+select test.ok('the sweep queues one thing for each person who waits', (pg_temp.op('sales', 'sweep') ->> 'queued')::int >= 5);
 -- one item at a time: the rest is put aside
 create function pg_temp.take(p_role text, p_ref text) returns text language plpgsql as $$
 declare v jsonb;
 begin
-  update app.agent_item set status = 'cancelled' where role = p_role and status = 'queued';
+  -- one person has one open item: with the others put aside, the sweep queues this one
+  update app.agent_item set status = 'cancelled' where status = 'queued';
   update app.agent_item set status = 'queued' where role = p_role and source_ref like p_ref || '%' and status = 'cancelled';
+  if not found then
+    update app.agent_role set enabled = role = p_role or exists (select 1 from app.agent_role d where d.role = p_role and d.gone_to = agent_role.role) where true;
+    update app.agent_setting set swept_at = null; perform pg_temp.op(p_role, 'sweep');
+    update app.agent_item set status = 'cancelled' where status = 'queued' and source_ref not like p_ref || '%';
+    update app.agent_role set enabled = role <> 'support' where true;
+  end if;
   v := pg_temp.op(p_role, 'next');
   perform test.ok(p_role || ' gets its item with the brief and the rules', v -> 'item' ->> 'id' is not null and length(v ->> 'brief') > 1000 and length(v ->> 'rules') > 1000, v ->> 'why');
   return v -> 'item' ->> 'id';
@@ -131,7 +138,8 @@ select test.ok('a second message to the same client in one run is refused', pg_t
 select pg_temp.op('delivery', 'finish', jsonb_build_object('id', :'it', 'result', 'done', 'summary', 'Answered TR-9802.'));
 select test.eq('answered, the project waits for nobody', pg_temp.who('project:' || test.id('ra-pj') || '@'), 'nobody');
 
--- Finance: an overdue invoice
+-- Finance: an overdue invoice. The client waits for an answer about another project: that goes first, then the reminder
+update app.reply_event set replied_at = now() where channel = 'project' and ref = test.id('ra-pj2')::text and replied_at is null;
 select id as todo from app.todo where subject = 'invoice_overdue:' || test.id('ra-inv') \gset
 select pg_temp.take('finance', :'todo') as it \gset
 select test.eq('the invoice shows what is due', (select x ->> 'due_cents' from jsonb_array_elements(pg_temp.use('finance', :'it', 'invoices', '{"q":"TR-9802","overdue":true,"limit":5}') #> '{result,invoices}') x where x ->> 'number' = 'TR-9802-B'), '50000');
@@ -146,7 +154,7 @@ select test.ok('a To do about a refund or a transfer is closed by a person', (se
 select test.ok('a project with an open invoice cannot be closed', pg_temp.use('finance', :'it', 'project_close', jsonb_build_object('id', test.id('ra-pj'))) ->> 'message' ~ 'delivered');
 select pg_temp.op('finance', 'finish', jsonb_build_object('id', :'it', 'result', 'done', 'summary', 'Reminded about TR-9802-B.'));
 
--- Admin: prepares, never does
+-- The Admin desk: a plain task is done, a decision is prepared
 select id as todo from app.todo where subject = 'project_kickoff:' || test.id('ra-pj2') \gset
 select pg_temp.take('admin', :'todo') as it \gset
 select pg_temp.use('admin', :'it', 'project', jsonb_build_object('id', test.id('ra-pj2')));
@@ -155,10 +163,12 @@ select jsonb_build_object('id', test.id('ra-pj2'), 'staff_id', :'del') as a \gse
 select test.ok('the person is opened first', pg_temp.use('admin', :'it', 'project_assign', :'a') ->> 'refused' = 'true');
 select test.eq('and shows the role', pg_temp.use('admin', :'it', 'person', jsonb_build_object('id', :'del')) #>> '{result,person,role}', 'delivery');
 select pg_temp.use('admin', :'it', 'person', jsonb_build_object('id', :'adel'));
-select test.ok('the Admin agent previews', (pg_temp.use('admin', :'it', 'project_assign', :'a') ->> 'preview')::boolean);
-select test.ok('and cannot confirm', pg_temp.use('admin', :'it', 'project_assign', :'a', true) ->> 'message' ~ 'only preview' and (select delivery_id is null from app.project where id = test.id('ra-pj2')));
 select test.ok('an agent is not a delivery lead', pg_temp.use('admin', :'it', 'project_assign', jsonb_build_object('id', test.id('ra-pj2'), 'staff_id', :'adel')) ->> 'message' ~ 'not read this record');
-select test.eq('it hands back', pg_temp.op('admin', 'finish', jsonb_build_object('id', :'it', 'result', 'hand_back', 'summary', 'Assign the free lead.')) ->> 'status', 'handed_back');
+select test.ok('the Admin desk previews first', (pg_temp.use('admin', :'it', 'project_assign', :'a') ->> 'preview')::boolean and (select delivery_id is null from app.project where id = test.id('ra-pj2')));
+select test.ok('then names the delivery lead itself', pg_temp.use('admin', :'it', 'project_assign', :'a', true) ? 'result');
+select test.ok('who is on the project', (select delivery_id from app.project where id = test.id('ra-pj2')) = :'del'::uuid);
+select test.ok('and the To do for it is closed', (select done_at is not null from app.todo where id = :'todo'));
+select test.eq('it is done, with no person', pg_temp.op('admin', 'finish', jsonb_build_object('id', :'it', 'result', 'done', 'summary', 'Named the free lead.')) ->> 'status', 'done');
 
 -- ---------------------------------------------------------------- the account is not a colleague
 select app.alert_raise('proposal_accepted', 'RA alert', 'RA', '/staff');
@@ -187,7 +197,7 @@ select test.eq('the person who sends the draft is its author', (select created_b
 select test.throws('an agent cannot run the agents', format($$select app.agent_desk_do(%L, 'ask', '{"role":"sales","title":"More work"}')$$, :'asal'), '%cannot run%');
 select test.ok('a salesperson asks the agent of their own role, and no other', app.agent_desk_do(:'sal', 'ask', '{"role":"sales","title":"Look at TR-9801"}') ->> 'ok' = 'true');
 select test.throws('another role is refused', format($$select app.agent_desk_do(%L, 'ask', '{"role":"finance","title":"Look at TR-9801"}')$$, :'sal'), '%your own role%');
-select test.eq('staff see their own agent, an Admin sees all four', jsonb_array_length(app.agent_overview(:'sal') -> 'roles') || ',' || jsonb_array_length(app.agent_overview(:'adm') -> 'roles'), '1,4');
+select test.eq('staff see their own agent, an Admin sees all five', jsonb_array_length(app.agent_overview(:'sal') -> 'roles') || ',' || jsonb_array_length(app.agent_overview(:'adm') -> 'roles'), '3,5');
 select test.ok('the server role calls three functions and none of the helpers', has_function_privilege('service_role', 'app.agent_op(text,text,jsonb)', 'execute') and has_function_privilege('service_role', 'app.agent_overview(uuid)', 'execute') and has_function_privilege('service_role', 'app.agent_desk_do(uuid,text,jsonb)', 'execute')
   and not exists (select 1 from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like '\_agent\_%' and has_function_privilege('service_role', p.oid, 'execute')));
 -- ---------------------------------------------------------------- every change an agent can make works: read, preview, confirm
@@ -199,17 +209,20 @@ begin
   return v::text;
 end $$;
 create function pg_temp.why(p jsonb) returns text language sql as $$ select coalesce(p ->> 'message', p ->> 'error', p::text) $$;
--- one step: a read opens the record; a change previews, then runs (the Admin agent only previews)
+-- one step: a read opens the record; a change previews, then runs (a decision of an Admin only previews)
 create function pg_temp.works(p_role text, p_item text, p_tool text, p_args jsonb) returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := pg_temp.use(p_role, p_item, p_tool, p_args);
-  if p_tool in ('chat', 'lead', 'project', 'proposal', 'prices', 'todo', 'data_check', 'review', 'person', 'bug_reports') then
+  if p_tool in ('chat', 'lead', 'project', 'proposal', 'prices', 'todo', 'data_check', 'review', 'person', 'bug_reports', 'social_post') then
     if v ? 'result' is not true then perform test.ok(p_role || ' reads ' || p_tool, false, pg_temp.why(v)); end if;
     return;
   end if;
   perform test.ok(p_role || ' previews ' || p_tool, coalesce((v ->> 'preview')::boolean, false), pg_temp.why(v));
-  if p_role = 'admin' then return; end if;
+  if (select coalesce(t.preview, g.preview_only) from app.agent_tool t join app.agent_role g on g.role = t.role where t.role = p_role and t.tool = p_tool) then
+    perform test.ok(p_role || ' cannot confirm ' || p_tool, pg_temp.use(p_role, p_item, p_tool, p_args, true) ->> 'message' ~ 'only preview');
+    return;
+  end if;
   v := pg_temp.use(p_role, p_item, p_tool, p_args, true);
   perform test.ok(p_role || ' does ' || p_tool, coalesce(v #>> '{result,ok}', case when v ? 'result' then 'true' end) = 'true', pg_temp.why(v));
 end $$;
@@ -236,7 +249,7 @@ insert into app.project (id, number, proposal_id, enquiry_id, client_id, sales_i
   select test.id('ga-j' || n), 'TR-972' || n, test.id('ga-p' || n), test.id('ga-ep' || n), test.id('ga-c'), :'sal', 'Guard P' || n, 'usd', case n when 1 then 'live' else 'delivered' end, now() - interval '30 days', case when n > 1 then now() - interval '5 days' end from generate_series(1, 3) n;
 insert into app.review (id, project_id, client_id, token_sha256, status, rating, body, received_at) select test.id('ga-r'), test.id('ga-j3'), test.id('ga-c'), encode(sha256('ga-r'::bytea), 'hex'), 'received', 5, 'Good work', now();
 insert into app.invoice (id, number, project_id, client_id, kind, label, currency, subtotal_cents, total_cents, due_on) values (test.id('ga-inv'), 'TR-9721-B', test.id('ga-j1'), test.id('ga-c'), 'other', 'Extra work', 'usd', 98000, 98000, (now() at time zone 'America/Toronto')::date + 5);
-select pg_temp.todo('ga-t' || n, 'task', case when n < 3 then 'sales' when n < 5 then 'delivery' when n < 7 then 'finance' else 'admin' end, 'Guard work RA ' || n) from generate_series(1, 7) n;
+select pg_temp.todo('ga-t' || n, 'task', case when n < 3 then 'sales' when n < 5 then 'delivery' when n < 7 then 'finance' else 'admin' end, 'Guard work RA ' || n) from generate_series(1, 9) n;
 
 select pg_temp.item('sales', 'staff') as it \gset
 select pg_temp.works('sales', :'it', t, a) from (values
@@ -265,12 +278,24 @@ delete from app.data_check_reminder where subject_id = test.id('ga-c');
 insert into app.bug_report (reporter_id, happened, severity, page_path) values (:'sal', 'The RA guard page shows nothing after I press the button', 'blocks_work', '/staff') returning 'BR-' || number as bug \gset
 select pg_temp.item('admin', 'staff') as it \gset
 update app.lead set owner_id = null where id = test.id('ga-l3');
-select pg_temp.works('admin', :'it', t, a) from (values (1, 'todo', pg_temp.j('ga-t7')), (2, 'person', jsonb_build_object('id', :'del')), (3, 'todo_assign', pg_temp.j('ga-t7', jsonb_build_object('staff_id', :'del'))), (4, 'todo_close', pg_temp.j('ga-t7')), (5, 'todo_snooze', pg_temp.j('ga-t7', '{"days":1}')),
+select pg_temp.works('admin', :'it', t, a) from (values (1, 'todo', pg_temp.j('ga-t7')), (2, 'person', jsonb_build_object('id', :'del')), (3, 'todo_assign', pg_temp.j('ga-t7', jsonb_build_object('staff_id', :'del'))), (4, 'todo', pg_temp.j('ga-t8')), (4, 'todo_close', pg_temp.j('ga-t8')), (5, 'todo', pg_temp.j('ga-t9')), (5, 'todo_snooze', pg_temp.j('ga-t9', '{"days":1}')),
   (6, 'project', pg_temp.j('ga-j1')), (7, 'project_assign', pg_temp.j('ga-j1', jsonb_build_object('staff_id', :'del'))), (8, 'milestone_save', pg_temp.j('ga-j1', '{"title":"Launch plan"}', 'project_id')), (9, 'project_message', pg_temp.j('ga-j1', '{"body":"Thank you, our team has your message."}', 'project_id')),
   (10, 'lead', pg_temp.j('ga-l1')), (11, 'lead_status', pg_temp.j('ga-l1', '{"status":"lost","reason":"They stopped the project"}')), (12, 'lead_note', pg_temp.j('ga-l1', '{"body":"Checked."}')), (13, 'review', pg_temp.j('ga-r')), (14, 'review_decide', pg_temp.j('ga-r', '{"to":"published"}')),
-  (15, 'bug_reports', jsonb_build_object('id', :'bug')), (16, 'bug_report_update', jsonb_build_object('id', :'bug', 'status', 'triaged', 'note', 'Seen')), (17, 'data_check', pg_temp.j('ga-c', '{"subject":"client"}')), (18, 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}')), (19, 'task_add', '{"title":"Look at the guard bug","role":"admin"}')) x(n, t, a) order by n;
+  (15, 'bug_reports', jsonb_build_object('id', :'bug')), (16, 'bug_report_update', jsonb_build_object('id', :'bug', 'status', 'triaged', 'note', 'Seen')), (17, 'data_check', pg_temp.j('ga-c', '{"subject":"client"}')), (18, 'data_check_remind', pg_temp.j('ga-c', '{"subject":"client"}')), (19, 'task_add', '{"title":"Look at the guard bug","role":"admin"}')) x(n, t, a) order by n, t <> 'todo';
+-- Customer Service answers a chat and a project, Growth writes a draft again
+select app._agent_switch('support', true);
+update app.chat_conversation set status = 'waiting', assigned_to = null, closed_at = null, closed_reason = null where id = :'chat2';
+select pg_temp.item('support', 'staff') as it \gset
+select pg_temp.works('support', :'it', t, a) from (values (1, 'chat', jsonb_build_object('id', :'chat2')), (2, 'prices', '{}'), (3, 'chat_reply', jsonb_build_object('id', :'chat2', 'body', 'Write it in the messages of your project, there we can answer about it.')), (4, 'chat_note', jsonb_build_object('id', :'chat2', 'body', 'Says they are a client.')),
+  (5, 'chat_release', jsonb_build_object('id', :'chat2')), (6, 'chat_close', jsonb_build_object('id', :'chat2')), (7, 'project', pg_temp.j('ga-j1')), (8, 'project_message', pg_temp.j('ga-j1', '{"body":"The plan is on your project page. Write here when something is missing."}', 'project_id')), (9, 'task_add', '{"title":"Help the client of TR-9721 to sign in","role":"admin"}')) x(n, t, a) order by n;
+insert into app.social_plan_post (id, month, channel, day, pillar, format, caption) select test.id('ga-post'), date_trunc('month', d)::date, 'racheck', d, 'Launch checklist', 'photo', 'The first words of this post are weak.' from (select (now() at time zone 'America/Toronto')::date as d) x;
+select pg_temp.item('growth', 'staff') as it \gset
+select pg_temp.works('growth', :'it', t, a) from (values (1, 'social_post', pg_temp.j('ga-post')), (2, 'social_draft', pg_temp.j('ga-post', '{"caption":"A launch has one first day. What does your team still have to decide before it?"}')), (3, 'task_add', '{"title":"Words for /services","role":"admin"}')) x(n, t, a) order by n;
+select test.eq('the draft has the new words and still waits for a person', (select status || ' ' || left(caption, 27) from app.social_plan_post where id = test.id('ga-post')), 'draft A launch has one first day.');
+delete from app.social_plan_post where id = test.id('ga-post');
+update app.agent_role set enabled = false where role = 'support';
 select test.eq('every change of every role was tried', (select string_agg(t.role || '.' || t.tool, ', ' order by t.role, t.tool) from app.agent_tool t join app.agent_role r on r.role = t.role where t.call like '%\_do'
-  and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = case when r.preview_only then 'preview' else 'done' end)), null);
+  and not exists (select 1 from app.agent_call c join app.agent_item i on i.id = c.item_id where i.role = t.role and c.tool = t.tool and c.state = case when coalesce(t.preview, r.preview_only) then 'preview' else 'done' end)), null);
 
 -- ---------------------------------------------------------------- stricter rules: what a call may name and what a message may carry
 select pg_temp.item('sales', 'staff', null, 'About LC-12 and TR-9712') as it \gset
@@ -358,7 +383,7 @@ select pg_temp.todo('ga-x1', 'task', 'finance', 'Approve the refund RA'), pg_tem
 update app.todo set assignee_id = :'sal' where id = test.id('ga-x3');
 select pg_temp.item('finance', 'todo', test.id('ga-t6')::text, 'To do id ' || test.id('ga-t6')) as it \gset
 select pg_temp.use('finance', :'it', 'todo', pg_temp.j(x)) from unnest(array['ga-x1', 'ga-x2', 'ga-x3', 'ga-x4', 'ga-t2']) x;
-select pg_temp.no('a person closes ' || x, 'finance', :'it', 'todo_close', pg_temp.j(x), w) from (values ('ga-x1', 'person closes'), ('ga-x2', 'about money'), ('ga-x3', 'colleague has'), ('ga-x4', 'another record'), ('ga-t2', 'not read')) v(x, w);
+select pg_temp.no('a person closes ' || x, 'finance', :'it', 'todo_close', pg_temp.j(x), w) from (values ('ga-x1', 'person settles'), ('ga-x2', 'about money'), ('ga-x3', 'colleague has'), ('ga-x4', 'another record'), ('ga-t2', 'not read')) v(x, w);
 select pg_temp.no('the same open To do is not added twice', 'finance', :'it', 'task_add', '{"title":"guard other RA","role":"finance"}', 'already open');
 -- a lead moves forward only
 select pg_temp.item('sales', 'staff') as it \gset

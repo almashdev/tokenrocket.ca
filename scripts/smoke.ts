@@ -179,6 +179,8 @@ try {
   // TokenRocket does not use the shared phone line (0030): the hub's calls about it are acknowledged and ignored
   const mc = await signed('POST', '/internal/v1/calls/missed', JSON.stringify({ phone: '+15550100009' }));
   check('a missed call is ignored: no lead, no to-do', mc.status === 200 && ((await mc.json()) as { data: { ignored: boolean } }).data.ignored === true && sql(`select count(*) from app.lead where phone = '+15550100009'`) === '0');
+  const steps = await signed('POST', '/internal/v1/calls/steps', JSON.stringify({ event_id: '00000000-0000-4000-8000-0000000000e1', phone: '+15550100009', ended_at: '2027-01-02T15:00:00Z', steps: ['Call back'] }));
+  check('the steps of a call are not taken', steps.status === 200 && ((await steps.json()) as { data: { taken: boolean } }).data.taken === false);
   const line = await signed('POST', '/internal/v1/comms/line', JSON.stringify({ e164: '+15550100000' }));
   check('the shared number is not stored', line.status === 200 && sql(`select count(*) from app.setting where key = 'phone.shared_number'`) === '0');
   const lp = await (await signed('GET', '/internal/v1/customers/lookup?phone=%2B15550100009')).json() as { data: { found: boolean; customers: unknown[] } };

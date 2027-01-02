@@ -92,7 +92,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
       </Card>
     </div>
 
-    <Card title="Results reports" action={<Link href={`/staff/projects/${id}/reports`} className="underline text-sm font-mono text-white/80">Open reports</Link>}>
+    <Card title="Results reports" action={<Link href={`/staff/projects/${id}/reports`} className={BTN_QUIET}>Open reports</Link>}>
       <p className="text-sm font-mono text-white/70">One a week while the work is live: figures with their sources, what happened, what is next. The delivery lead or an Admin publishes it to the client.{["delivered", "closed"].includes(p.status) && me.role !== "finance" && <> The work is delivered: <Link href="/staff/case-studies" className="underline">write a case study</Link> from its figures.</>}</p>
     </Card>
 

@@ -92,6 +92,21 @@
   --akbr-error: #fca5a5; --akbr-focus: #f87171;
 }
 
+/* the Today head of the staff portal (kit today.css, REQ-159) in this brand's dark colours: white on red 4.8:1, tile words and notes 4.5:1 and more */
+.dark {
+  --today-bg: #0a0d16; --today-accent: #dc2626; --today-accent-ink: #ffffff; --today-tile: #181d29; --today-tile-ink: #ffffff;
+  --today-note: #b9bdc7; --today-mark: #f87171; --today-danger: #f87171; --today-radius: 0.5rem;
+}
+.dark .today-hero { border: 1px solid #2b313e; }
+.dark .today-hero .today-tile:not(.is-urgent) { border-top-color: #4a5162; }
+.dark .today-hero__action { border-radius: 0.375rem; }
+/* with the largest text a phone offers the greeting and the row buttons stay whole words */
+.dark .today-hero__title { font-size: clamp(min(2.25rem, 11vw), 8vw, 3rem); }
+.dark .today-row__acts { flex-wrap: wrap; }
+.dark .today-row__acts button { white-space: nowrap; }
+/* three tiles a row on a phone, fewer with large text */
+@media (max-width: 47.99rem) { .dark .today-hero__tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.75rem), 1fr)); } }
+
 @theme inline {
   /* one red on every button: the brand's, not Tailwind's own brighter one */
   --color-red-600: #dc2626;
@@ -310,6 +325,8 @@ main .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: vi
   .pt td:first-child { font-size: 0.95rem; color: #fff; }
   .pt td:is(:first-child, [data-label=""])::before { content: none; }
   .pt td:empty { display: none; }
+  /* a link that names a card or a cell of it is a 44 pixel target */
+  .pt td > :is(a, span > a).underline { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
   .pt td > :is(form, div) { flex-wrap: wrap; }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }

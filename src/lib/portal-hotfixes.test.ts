@@ -13,6 +13,6 @@ test("sql errors in deploy and CI logs: the value part is hidden, the rest is ke
   assert.ok(!b.includes("(5)") && b.includes("psql:db/migrations/0001_platform.sql:9: DETAIL:"))
 })
 test("the Today tiles show three a row on a phone, fewer with large text (CarmaCars b7ac4b3f)", () => {
-  assert.match(readFileSync("src/features/portal/ui.tsx", "utf8"), /TILE_GRID = "grid grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,6\.5rem\)/)
-  assert.ok(readFileSync("src/app/staff/page.tsx", "utf8").includes("className={TILE_GRID}"))
+  assert.match(readFileSync("src/app/globals.css", "utf8"), /\.today-hero__tiles \{ grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 5\.75rem\)/)
+  assert.ok(readFileSync("src/app/staff/page.tsx", "utf8").includes("<TodayHero "))
 })

@@ -9,7 +9,7 @@ What exists and where. History is in `docs/changes`, `docs/releases` and git. Ch
 - Hosting is the Almash server (container behind Caddy, Cloudflare in front, Postgres on the same server): `docs/hosting/README.md`.
 - Status of every owner request: `docs/owner/requirements.md`. Open security points: `docs/security/audit-2026-12.md`.
 - **An agent for every staff role** (REQ-050, `0087`, `docs/changes/0087_role_agents.md`): Sales, Delivery, Finance and Admin, each a staff account with only the tools in `docs/agents/agents.json`; after a change there, write a new migration with the output of `almash-agents-sql`. All are off until an Admin switches them on in Admin > Agents. The runner calls `POST /api/agent`.
-- **Five agents** (REQ-162, `0168`, `docs/changes/2027-01-02-0168_five_agents.md`): Olivia `support`, Felix `sales`, Gordon `delivery` with the desk `admin`, Victoria `finance`, Skye `growth`. What our team tells clients is in `app.agent_knowledge`; the website's assistant reads the lines an Admin allowed (`src/server/brand-chat.ts`).
+- **Five agents** (REQ-162, `0170`, `docs/changes/2027-01-02-0170_five_agents.md`): Olivia `support`, Felix `sales`, Gordon `delivery` with the desk `admin`, Victoria `finance`, Skye `growth`. What our team tells clients is in `app.agent_knowledge`; the website's assistant reads the lines an Admin allowed (`src/server/brand-chat.ts`).
 
 ## Who uses what
 

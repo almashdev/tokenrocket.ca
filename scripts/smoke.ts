@@ -188,6 +188,27 @@ try {
   const meta = await (await signed('GET', '/internal/v1/meta')).json() as { data: { phone_line: boolean } };
   check('meta says there is no phone line', meta.data.phone_line === false);
 
+  // staff access follows the hub's list, with the messages as the hub sends them
+  const inside = async () => `${(await get('/staff', { headers: { cookie: session ?? '' } })).status} ${(await get('/api/live', { headers: { cookie: session ?? '' } })).status}`;
+  const hubSays = async (path: string, body: object) => (await signed('POST', `/internal/v1/staff/${path}`, JSON.stringify(body))).status;
+  const person = { staff_id: STAFF.id, email: STAFF.email, name: STAFF.name, role: STAFF.role, functions: [], mv: 2 };
+  check('the session works before', (await inside()) === '200 200', await inside());
+  const old = [await hubSays('sync', { ...person, status: 'active' }), await hubSays('sync', { ...person, mv: 1, status: 'ended' }), await hubSays('revoke', { staff_id: STAFF.id, before: '2026-01-01T00:00:00.123456+00:00' })].join(' ');
+  check('an older message, and a revoke of the sessions from before a moment, leave a newer session alone', old === '200 200 200' && (await inside()) === '200 200', `${old} / ${await inside()}`);
+  check('a person the hub ended is out on the next request, pages and staff routes', (await hubSays('sync', { ...person, status: 'ended' })) === 200 && (await inside()) === '307 401', await inside());
+  check('the hub lets them back in', (await hubSays('sync', { ...person, status: 'active' })) === 200 && sql(`select active from app.staff where id = '${STAFF.id}'`) === 't');
+  check('a revoke by person is taken, a message without a status is not', (await hubSays('revoke', { staff_id: STAFF.id })) === 200 && (await hubSays('sync', { staff_id: STAFF.id })) === 400);
+
+  // a sign-in under way at the moment the hub ends somebody: the assertion is good, and nothing opens
+  {
+    const me = { ...STAFF }; Object.assign(STAFF, { id: '00000000-0000-4000-8000-0000000000b8', email: 'late@example.test', name: 'Lena Late', role: 'sales', owner: false });
+    const from = await get('/sso/start'), to = new URL((await fetch(from.headers.get('location')!, { redirect: 'manual' })).headers.get('location')!);
+    const ended = await hubSays('sync', { staff_id: STAFF.id, email: STAFF.email, name: STAFF.name, role: STAFF.role, functions: [], mv: 1, status: 'ended' });
+    const late = await get(to.pathname + to.search, { headers: { cookie: cookieOf(from, '__Host-tokenrocket_sso') ?? '' } });
+    check('a sign-in under way when the hub ends the person opens nothing', ended === 200 && (late.headers.get('location') ?? '').includes('problem=role') && !cookieOf(late, '__Host-tokenrocket_staff') && sql(`select active from app.staff where id = '${STAFF.id}'`) === 'f', `${ended} ${late.headers.get('location')}`);
+    Object.assign(STAFF, me);
+  }
+
   // suspended member loses access within one request
   const sid = (JSON.parse(Buffer.from(session!.split('=')[1]!.split('.')[0]!, 'base64url').toString()) as { sid: string }).sid;
   await signed('POST', '/internal/v1/staff/revoke', JSON.stringify({ sid }));

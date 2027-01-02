@@ -246,7 +246,8 @@ export interface RpcFunctions {
   staff_file: ['p_staff', 'p_file'];
   staff_invites_sync: ['p_now'];
   staff_session: ['p_sid', 'p_staff'];
-  staff_sign_in: ['p_id', 'p_email', 'p_name', 'p_role', 'p_owner', 'p_sid', 'p_via'];
+  staff_sessions_end: ['p_staff', 'p_before'];
+  staff_sign_in: ['p_id', 'p_email', 'p_name', 'p_role', 'p_owner', 'p_sid', 'p_via', 'p_mv'];
   staff_sync: ['p'];
   tick_minute: [];
   track: ['p', 'p_rate_key', 'p_country'];

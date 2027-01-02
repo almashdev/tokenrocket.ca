@@ -17,10 +17,10 @@ const THEME: GameThemeValue = {
 }
 const COLOURS = ['#dc2626', '#f5f5f5', '#f59e0b', '#7f1d1d']
 const SEEN = 'tr_jar_seen'
-// never over a page where somebody decides, pays or writes to us, and never while a form is being filled in
+// never over a page where somebody decides, pays or writes to us, never while a form is being filled in, and never over an open chat or search
 const KEEP_OFF = /^\/(proposal|pay|approve|review|my-request|contact|unsubscribe|p|sign)(\/|$)/
 const writing = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea')].some((e) => e === document.activeElement || e.value.trim() !== '')
-const mayOpen = () => !KEEP_OFF.test(window.location.pathname) && !writing()
+const mayOpen = () => !KEEP_OFF.test(window.location.pathname) && !writing() && !document.querySelector('.akch-panel, dialog[open]')
 type Play = { token: string; prize: string; valid_days: number }
 
 async function call(body: Record<string, unknown>) {
@@ -35,6 +35,8 @@ export function JarGame() {
   const [code, setCode] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const close = () => { try { window.localStorage.setItem(SEEN, '1') } catch { /* private mode */ } setPlay(null) }
 
   useEffect(() => {
     let off = false
@@ -53,8 +55,14 @@ export function JarGame() {
     return () => { off = true; window.clearInterval(t) }
   }, [])
 
+  useEffect(() => {
+    if (!play) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [play])
+
   if (!play || KEEP_OFF.test(path)) return null
-  const close = () => { try { window.localStorage.setItem(SEEN, '1') } catch { /* private mode */ } setPlay(null) }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? '')
   const word = { key: 'prize', short: play.prize, label: play.prize }
 

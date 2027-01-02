@@ -13,7 +13,8 @@ export const readGroups = (q: URLSearchParams): GroupIn[] => Array.from({ length
 const bp = (s: string): number | null => { const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(s.replace(/%$/, '').trim()); if (!m) return null; const v = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')); return v <= 10000 ? v : null; };
 const months = (s: string): number | null => (s === '' ? 0 : /^\d{1,3}$/.test(s) && Number(s) <= 120 ? Number(s) : null);
 export const pctText = (b: number): string => (b % 100 ? (b / 100).toFixed(2).replace(/0$/, '') : String(b / 100));
-export const readSupply = (s: string): bigint | null => { const d = s.replace(/[\s,_]/g, ''); return /^\d{1,15}$/.test(d) && BigInt(d) > 0n ? BigInt(d) : null; };
+/** A comma or a space is a thousands mark only: "12,50" is refused, never read as 1250. */
+export const readSupply = (s: string): bigint | null => { const t = s.trim(), d = /^\d{1,3}([\s,_]\d{3})+$/.test(t) ? t.replace(/[\s,_]/g, '') : t; return /^\d{1,15}$/.test(d) && BigInt(d) > 0n ? BigInt(d) : null; };
 
 /** What one group has unlocked in all by the end of month m. The first monthly part comes one month after the cliff. */
 function unlockedBy(g: Group, m: number): bigint {

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { PUBLIC_PAGES, checkPage, freshVisitor } from './helpers.ts';
 
@@ -13,7 +14,8 @@ test('the home page keeps its five anchors and links each service card to its pa
   await expect(page.locator('a[href="/services/token-launch-strategy"]').first()).toBeVisible();
 });
 
-test('a missing address is a real 404 and a moved one redirects in one hop', async ({ page }) => {
+test('a missing address is a real 404 and a moved one redirects in one hop', async ({ page, request }) => {
+  expect((await request.get('/favicon.ico')).status()).toBe(200);
   expect((await page.goto('/nope-not-here'))?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveCount(1);
 });
@@ -82,4 +84,20 @@ test('a POST from the site itself behind the proxy is accepted, one from another
   const post = (origin: string) => request.post('/api/client-error', { headers: { origin, 'x-forwarded-host': 'tokenrocket.example', 'content-type': 'application/json' }, data: {} });
   expect((await post('https://tokenrocket.example')).status()).not.toBe(403);
   expect((await post('https://other.example')).status()).toBe(403);
+});
+
+test('the prize game never opens over a chat somebody has open', async ({ page }) => {
+  const sql = (q: string) => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qc', q], { stdio: 'ignore' });
+  sql(`update app.setting set value = '"5% off your first project"' where key = 'game.prize'; update app.setting set value = 'true' where key = 'game.on'`);
+  try {
+    await page.goto('/about');
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
+    await page.waitForTimeout(13_000); // the game looks after 12 seconds
+    await expect(page.getByRole('dialog', { name: 'Guess the cookies' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await expect(page.getByRole('dialog', { name: 'Guess the cookies' })).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Guess the cookies' })).toHaveCount(0);
+  } finally { sql(`update app.setting set value = 'false' where key = 'game.on'; update app.setting set value = '""' where key = 'game.prize'`); }
 });

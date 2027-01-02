@@ -1006,6 +1006,9 @@ $o$, $n$  select * into l from app.lead where id = p_id::uuid;
   if l.id is not null and exists (select 1 from app._inbox_thread('lead:' || l.id) x where x.conv = 'lead:' || l.id and app._inbox_is_person(x.key) and app._inbox_can(p_staff, 'email', x.key, null)) then return l.email; end if;
 $n$);
 
+select pg_temp.patch_fn('app._lead_email_to(uuid,text)'::regprocedure, $o$  if l.id is null or not app.lead_seen$o$, $n$  perform app.need_role('admin', 'sales');
+  if l.id is null or not app.lead_seen$n$);
+
 -- the alert of a client's message opens the conversation, for who may see it. A colleague who does not work with this client still gets the project
 select pg_temp.patch_fn('app.client_post(uuid, jsonb)'::regprocedure, $o$perform app.alert_raise('client_message', 'Message on ' || pj.number, left(v_body, 140), '/staff/projects/' || pj.id);$o$,
   $n$perform app.alert_raise('client_message', 'Message on ' || pj.number, left(v_body, 140), case when app._inbox_sees(t.id, p_client::text, null) then '/staff/inbox?c=text:' || pj.id else '/staff/projects/' || pj.id end, t.id) from app.staff t where t.active;$n$);

@@ -163,6 +163,7 @@ export interface RpcFunctions {
   live_versions: [];
   local_admin_attempt: ['p_ok', 'p_sid'];
   local_admin_read: [];
+  local_admin_seal: ['p_old', 'p_new'];
   local_admin_step: ['p_step'];
   message_is_closing: ['p_body'];
   my_request: ['p_token'];

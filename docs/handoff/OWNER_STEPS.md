@@ -10,7 +10,7 @@ Only the clicks that are left for the owner, in order (checked against the code 
 | 2 | Company name and address | Admin > Settings > Brand: check the legal name (Almash Corp) and type the mailing address, which is empty. They stand under every email and invoice. Marketing email, also the holiday greetings, stays off without the address. |
 | 3 | Receiving wallets | Admin > Wallets: for each network clients may pay on, paste the PUBLIC receiving address and press Save (for Bitcoin, the account zpub). Never a private key or recovery phrase: the site refuses them. A network with no wallet is not offered. |
 | 4 | Legal review | Have counsel read `/terms`, `/privacy` and Admin > Statement of work, and the refused countries in Admin > Settings > Compliance (CU, IR, KP, SY). |
-| 5 | Break-glass sign-in | Once, after the first deploy, on the server: `node --experimental-strip-types scripts/local-admin.ts on`. Keep the password and the authenticator secret in the password manager. |
+| 5 | Break-glass sign-in | Once, after the first deploy, on the server, with the site's `SESSION_SECRET` in the environment: `node --experimental-strip-types scripts/local-admin.ts on`. Run it again if `SESSION_SECRET` ever changes. Keep the password and the authenticator secret in the password manager. |
 
 ## To sell and keep the books
 

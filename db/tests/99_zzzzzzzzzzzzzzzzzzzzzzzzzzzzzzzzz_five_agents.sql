@@ -81,6 +81,20 @@ declare v uuid; begin
 select test.eq('the tools of the Admin desk that do and the ones that only prepare', (select string_agg(tool, ',' order by tool) filter (where not coalesce(preview, true)) || ' | ' || string_agg(tool, ',' order by tool) filter (where coalesce(preview, true)) from app.agent_tool where role = 'admin' and call like '%\_do'),
   'bug_report_update,data_check_remind,lead_note,milestone_save,project_assign,project_message,task_add,todo_assign,todo_close,todo_snooze | lead_status,review_decide');
 select test.throws('no seed can free a decision', $$update app.agent_tool set preview = false where role = 'admin' and tool = 'review_decide'$$, '%agent_tool_preview%');
+-- a bug report that stops somebody's work: its To do is a task for the close check, and stays open until the report is fixed or will not be fixed
+select (app.bug_report_create(:'adm', '{"happened":"The five page does not open at all.","severity":"blocks_work"}') ->> 'id') as bug \gset
+select id as bugtodo, kind as bugkind from app.todo where source = 'bug:' || :'bug' \gset
+select pg_temp.item('admin', 'todo', :'bugtodo', 'To do id ' || :'bugtodo') as it \gset
+select test.eq('the To do of a bug that blocks work is a task, and the Admin desk may take it', :'bugkind' || ' ' || app._agent_todo_can((select t from app.todo t where t.id = :'bugtodo'), 'admin'), 'task true');
+select pg_temp.use('delivery', :'it', 'todo', jsonb_build_object('id', :'bugtodo'));
+select test.ok('the Admin desk does not ' || tool || ' it while the bug is open', r ->> 'message' ~ 'Only an Admin settles' and r ->> 'refused' = 'true', r::text)
+  from (values ('todo_close', '{}'::jsonb), ('todo_snooze', '{"days":2}')) v(tool, more) cross join lateral pg_temp.use('delivery', :'it', tool, jsonb_build_object('id', :'bugtodo') || more) r;
+select pg_temp.use('delivery', :'it', 'todo_close', jsonb_build_object('id', :'bugtodo'), true);
+select test.ok('also when it confirms: the To do is open', (select done_at is null from app.todo where id = :'bugtodo'));
+select app.bug_report_update(:'adm', jsonb_build_object('id', :'bug', 'status', 'triaged'));
+select test.ok('a triaged bug leaves it open', (select done_at is null from app.todo where id = :'bugtodo'));
+select app.bug_report_update(:'adm', jsonb_build_object('id', :'bug', 'status', 'wont_fix'));
+select test.ok('the decision of an Admin closes it', (select done_at is not null from app.todo where id = :'bugtodo'));
 
 -- ---------------------------------------------------------------- Growth: at most one new item of each kind a week, drafts and To dos only
 insert into app.social_plan_post (id, month, channel, day, pillar, format, caption, status) select test.id('f5-s' || n), date_trunc('month', d)::date, 'fivech' || chr(96 + n), d, 'Launch checklist', 'photo', 'The first words of this post are weak.', case n when 1 then 'draft' else 'approved' end from (select (now() at time zone 'America/Toronto')::date as d) x, generate_series(1, 2) n;

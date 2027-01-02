@@ -383,7 +383,7 @@ select pg_temp.todo('ga-x1', 'task', 'finance', 'Approve the refund RA'), pg_tem
 update app.todo set assignee_id = :'sal' where id = test.id('ga-x3');
 select pg_temp.item('finance', 'todo', test.id('ga-t6')::text, 'To do id ' || test.id('ga-t6')) as it \gset
 select pg_temp.use('finance', :'it', 'todo', pg_temp.j(x)) from unnest(array['ga-x1', 'ga-x2', 'ga-x3', 'ga-x4', 'ga-t2']) x;
-select pg_temp.no('a person closes ' || x, 'finance', :'it', 'todo_close', pg_temp.j(x), w) from (values ('ga-x1', 'person closes'), ('ga-x2', 'about money'), ('ga-x3', 'colleague has'), ('ga-x4', 'another record'), ('ga-t2', 'not read')) v(x, w);
+select pg_temp.no('a person closes ' || x, 'finance', :'it', 'todo_close', pg_temp.j(x), w) from (values ('ga-x1', 'person settles'), ('ga-x2', 'about money'), ('ga-x3', 'colleague has'), ('ga-x4', 'another record'), ('ga-t2', 'not read')) v(x, w);
 select pg_temp.no('the same open To do is not added twice', 'finance', :'it', 'task_add', '{"title":"guard other RA","role":"finance"}', 'already open');
 -- a lead moves forward only
 select pg_temp.item('sales', 'staff') as it \gset

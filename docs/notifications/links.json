@@ -10,6 +10,7 @@
     "/reports app.r2_jobs": "the end of an address: the project comes before it",
     "/admin/settings app.ledger_sweep": "the rate is set on this page",
     "/admin/emails app.comms_sweep": "it is about the mail service, and the failed emails are listed here",
-    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open"
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/health app._slow_pages_todo": "it names up to three staff pages that opened slowly yesterday; the page shows all of them with their times"
   }
 }

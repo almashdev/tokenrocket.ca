@@ -115,6 +115,8 @@ test('leads and one lead', () => {
   assert.deepEqual(V.quietIds({ [`lead:${ID}`]: true, 'lead:b': false, other: true }), { ids: ID }, 'only the ticked leads are sent');
   assert.ok(!text(V.leads({ rows: [], pool: 0 }, 'pool', 'delivery')).includes('Gone quiet'));
   assert.ok(!text(V.lead({ ...lead, mine: false, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, 'sales')).includes('Send email'), 'Sales writes to a lead they hold');
+  const pool = { ...lead, mine: false, owner_id: null, enquiries: [], notes: [], visits: [] } as unknown as V.Lead, inbox = (role: string) => JSON.stringify(V.lead(pool, role)).includes('/staff/inbox?c=lead:');
+  assert.deepEqual(['admin', 'sales', 'delivery', 'finance'].map(inbox), [true, true, false, false], 'only who may open the conversation of a lead gets the link');
   shape(V.leadOrigins({ rows: [] }, { rows: [{ key: 'a@example.test', ids: [ID, 'b'], names: ['A', 'B'] }] }), '/staff/leads/origins');
 });
 test('live, money', () => {

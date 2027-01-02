@@ -382,7 +382,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
     section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${stop(when(l.claimed_at))}` : '.'}` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${stop(when(l.first_reply_at))}` : '.'}`.replaceAll('m..', 'm.') },
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
-    role !== 'finance' && l.source !== 'unfinished_form' && (!l.owner_id || l.mine || role === 'admin') ? go('Open in the inbox', `/staff/inbox?c=lead:${id}`) : null,
+    l.source !== 'unfinished_form' && (role === 'admin' || (role === 'sales' && (!l.owner_id || l.mine))) ? go('Open in the inbox', `/staff/inbox?c=lead:${id}`) : null,
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     l.email && (l.mine || role === 'admin') ? section(`Email ${l.email}`, [form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('lead_email', 'Send email', { id }, 'primary'))]) : null,
     l.email && (l.mine || role === 'admin') && canAnswer(l) ? section('Answer the enquiry', [form('ask', [txt('body', 'Your question', { kind: 'long', required: true, hint: 'They answer it on their request page' })], a('enquiry_answer', 'Ask for more details', { id, do: 'ask' }, 'primary')),

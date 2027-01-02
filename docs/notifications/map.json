@@ -57,7 +57,7 @@
   "staff_proposal_accepted": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_payment_received": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_approval_needed": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/staff/approvals"},
-  "staff_client_message": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/staff/unanswered"},
+  "staff_client_message": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/staff/inbox"},
   "staff_change_request": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_change_answered": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_milestone_answered": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},

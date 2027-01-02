@@ -18,10 +18,12 @@ test('an email that was set aside becomes a lead in the inbox', async ({ page })
   mail(`bank-${n}`, `bank-${n}@example.test`, `Statement ${n}`, 'Balance of the account', 'bank');
   await signIn(page, 'sales');
   await checkPage(page, '/staff/leads?tab=aside');
-  const rows = page.getByTestId('mail-aside').locator('li'), row = rows.filter({ has: page.getByRole('button', { name: 'This is a customer' }) }).first(), bank = rows.filter({ hasText: `Statement ${n}` });
+  const rows = page.getByTestId('mail-aside').locator('li'), row = rows.filter({ has: page.getByRole('button', { name: 'This is a customer' }) }).first(), bank = rows.filter({ hasText: 'From the bank' }).first();
   await expect(row).toContainText('Somebody who sells to us');
   await expect(row).not.toContainText(from);
-  await expect(bank).toContainText('From the bank');
+  // Sales reads that mail of the bank is there, not what or who
+  await expect(bank).toContainText('Kept for an Admin');
+  await expect(page.getByTestId('mail-aside')).not.toContainText(/Statement|bank-/);
   await expect(bank.getByRole('button')).toHaveCount(0);
   await noOverflow(page);
   await shot(page, 'aside');

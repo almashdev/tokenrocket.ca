@@ -23,7 +23,8 @@ export function inboxDoc(l: InboxList, tab: InboxTab, find: string, role: string
     ...(l.more ? [quiet('The first 50. Search for the others.')] : []),
     ...(tab === 'aside' && !find && ['admin', 'sales'].includes(role) ? [go('Was a customer set aside by mistake?', '/staff/leads?tab=aside')] : [])] };
 }
-export function threadDoc(t: InboxThread, role: string): ViewDoc {
+/** can_take and can_done: who may answer may take it, give it back and say it needs no answer. To read it is not enough */
+export function threadDoc(t: InboxThread & { can_take?: boolean; can_done?: boolean }, role: string): ViewDoc {
   const here = { c: t.c }, by = wayFirst(t), mail = t.ways.find((w) => w.channel === 'email');
   const fields: Field[] = [...(t.ways.length > 1 ? [{ id: 'by', kind: 'select', label: 'Answer by', value: by?.channel, options: t.ways.map((w) => ({ value: w.channel, label: channel(w.channel) })) } as Field] : []),
     ...(mail ? [{ id: 'subject', kind: 'text', label: t.ways.length > 1 ? 'Subject, for an email' : `Subject of the email to ${mail.to}`, value: answerSubject(t.lines, 'Your message to TokenRocket') } as Field] : []),
@@ -35,7 +36,7 @@ export function threadDoc(t: InboxThread, role: string): ViewDoc {
     ...(t.guess && t.can_link ? [{ t: 'note', tone: 'warn', text: `Is this ${t.guess.label ?? 'the same person'}?` } as Block, button('link', 'Yes, link', { ...here, to: t.guess.key }), button('unlink', 'Not them', here)] : []),
     { t: 'list', empty: 'No messages yet.', items: t.lines.map((l, i) => ({ id: String(i), title: l.body ?? '', detail: join([l.note ? 'Only staff' : l.sent ? l.who ?? 'Us' : 'Them', channel(l.channel), when(l.at), l.state], ', ') })) },
     ...(by ? [{ t: 'form', id: 'answer', fields, submit: { act: 'answer', label: 'Send', kind: 'primary', params: { ...here, way: by.channel, to: mail?.to ?? '' } } } as Block] : []),
-    ...(t.ways.length || t.can_link ? [t.mine ? button('release', 'Give back', here) : button('take', t.with ? `Take from ${t.with}` : 'Take it', here), ...(t.waits ? [button('done', 'No answer needed', { ...here, at: newestShown(t.lines) ?? '' })] : [])] : [])
+    ...(t.can_take ? [t.mine ? button('release', 'Give back', here) : button('take', t.with ? `Take from ${t.with}` : 'Take it', here)] : []), ...(t.can_done && t.waits ? [button('done', 'No answer needed', { ...here, at: newestShown(t.lines) ?? '' })] : [])
   ], pull: [{ id: 'inbox', label: 'Inbox', to: PAGE }] };
 }
 export const historyDoc = (rows: HistoryRow[]): ViewDoc => ({ title: 'History', path: PAGE, blocks: [{ t: 'list', empty: 'Nothing yet.', items: rows.map((r, i) => ({ id: String(i), title: join([r.title, r.detail], ': '), detail: join([when(r.at), r.channel && channel(r.channel), r.kind === 'message' && (r.sent ? 'from us' : 'from them')], ', '), to: r.url })) }] });

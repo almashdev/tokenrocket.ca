@@ -15,7 +15,7 @@ import type { ProjectReports } from '@/features/account/reports';
 import { answerCase } from '../case-studies';
 import { CLIENT_COOKIE } from '../client-session';
 import { walletReady } from '../wallet';
-import { acceptAndSign, askAgain, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
+import { acceptAndSign, applyCode, askAgain, chooseCoin, payDeposit, payHelp, payTest, type PayState } from '../actions/pay';
 import { BUSINESS, investorDeps, investorFeedItems } from '../investor';
 import { refuse, view, type Ctx } from './index';
 import type { ActResult } from '@almash/kit/native-app/view';
@@ -161,6 +161,7 @@ view({ route: '/proposal/:token', auth: 'public',
       return session ? Object.assign(done, { token: session }) : done;
     },
     ask: async (c) => said(await askAgain({ ok: true, message: '' }, form({ token: token(c) }))),
+    code: async (c) => said(await applyCode({ ok: true, message: '' }, form({ token: token(c), code: str(c.body.code, 60) }))),
     pay: async (c) => said(await payDeposit({ ok: true, message: '' }, form({ token: token(c), invoice_id: str(c.body.invoice_id, 36) })))
   } });
 

@@ -38,8 +38,8 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: ['This email address was left in the chat on our site, so our team can reach you when you are away.', 'Open the site in the same browser to read our answers and keep talking. You can also reply to this email.'],
     facts: [['Reference', d.number]], cta: ['Open the chat', c.appUrl], after: ['Was it not you? You can ignore this email. We add you to no mailing list.'] }),
   game_code: (d, c) => mail(d, c, { subject: 'Your TokenRocket prize code', title: 'Your prize code', preview: 'Keep this email: the code is in it.',
-    lines: ['Thanks for playing. Here is your code. Write it in the message of your enquiry and we apply it to your proposal.'],
-    facts: [['Prize', d.prize], ['Code', d.code], ['Valid until', longDate(d.valid_until)]], cta: ['Start a project', `${c.appUrl}/contact`] }),
+    lines: ['Thanks for playing. Here is your code. Write it in the message of your enquiry and we apply it to your proposal, or type it on the proposal yourself before you accept.'],
+    facts: [['Prize', d.prize], ['Code', d.code], ['Takes off', s(d.worth).replace(/ off$/, '')], ['Valid until', longDate(d.valid_until)]], cta: ['Start a project', `${c.appUrl}/contact`] }),
   enquiry_unfinished: (d, c) => mail(d, c, { subject: 'Your TokenRocket enquiry is still saved', title: 'Your enquiry is still saved', preview: `The link works until ${longDate(d.until)}.`,
     lines: [`You saved ${s(d.project_name) ? `your enquiry about ${s(d.project_name)}` : 'your enquiry'} to finish it later. Your answers are still there. Nothing has been sent to our team yet.`],
     cta: ['Finish my enquiry', `${c.appUrl}/contact?continue=${encodeURIComponent(s(d.token))}`], after: [`The link works until ${longDate(d.until)}. This is the only reminder.`] }),
@@ -88,8 +88,9 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
       'If you have not finished yet, sign the statement of work and pay the deposit on your proposal page. Work starts once the deposit is paid.',
       'Your client account follows the project from here: milestones, invoices, your signed documents and messages with the team. Sign in with this email address; we send you a one-time link each time.'],
     cta: ['Open my account', `${c.appUrl}/account`] }),
-  sow_signed: (d, c) => mail(d, c, { subject: `Signed: statement of work ${num(d)}`, title: 'Your statement of work is signed', preview: 'A certified copy is in your account.',
-    lines: [`Your statement of work for ${name(d)} is signed. A certified copy, with the record of your signature, is kept in your client account under Documents.`, 'Next step: the deposit. Work starts once it is paid.'],
+  sow_signed: (d, c) => mail(d, c, { subject: `Signed: statement of work ${num(d)}`, title: 'Your statement of work is signed', preview: d.outside_on ? 'The signed copy is in your account.' : 'A certified copy is in your account.',
+    lines: [d.outside_on ? `We have your statement of work for ${name(d)}, signed on ${longDate(d.outside_on)}. It counts as signed, and the signed copy is kept in your client account under Documents.`
+      : `Your statement of work for ${name(d)} is signed. A certified copy, with the record of your signature, is kept in your client account under Documents.`, 'Next step: the deposit. Work starts once it is paid.'],
     cta: ['Open my project', projectUrl(d, c)] }),
   // ---- the client: money
   invoice_ready: (d, c) => mail(d, c, { subject: `Invoice ${s(d.invoice)} for ${short(name(d))}`, title: 'A new invoice', preview: `${money(d.amount_cents, d.currency)} due.`,
@@ -134,6 +135,9 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Still due', money(d.amount_cents, d.currency)]], cta: ['Pay now', projectUrl(d, c)] }),
   invoice_credited: (d, c) => mail(d, c, { subject: `We lowered invoice ${s(d.invoice)}`, title: 'Your invoice is lower', preview: Number(d.due_cents) > 0 ? `${money(d.due_cents, d.currency)} is due now.` : 'Nothing is due any more.',
     lines: [`We took ${money(d.amount_cents, d.currency)} off invoice ${s(d.invoice)} for ${name(d)}.`, `Why: ${s(d.reason)}`], facts: [['Still due', money(d.due_cents, d.currency)]], cta: [Number(d.due_cents) > 0 ? 'View and pay' : openIt(d), projectUrl(d, c)] }),
+  payment_reminder: (d, c) => mail(d, c, { subject: `A reminder: invoice ${s(d.invoice)} is open`, title: 'An invoice is open', preview: `${money(d.amount_cents, d.currency)} ${d.overdue ? 'was' : 'is'} due on ${longDate(d.due_on)}.`,
+    lines: [`A short reminder: invoice ${s(d.invoice)} for ${name(d)} ${d.overdue ? 'was' : 'is'} due on ${longDate(d.due_on)}.`, 'If your transfer is already on its way, thank you and ignore this email. If something is wrong with the invoice, reply and we sort it out.'],
+    facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Still due', money(d.amount_cents, d.currency)]], cta: ['Pay now', projectUrl(d, c)] }),
   // ---- the client: the project's moments
   scope_change_quoted: (d, c) => mail(d, c, { subject: `A change to ${short(name(d))} is ready for your answer`, title: 'Your change is priced', preview: 'Accept or decline it in your account.',
     lines: [`We priced the change to ${name(d)}: "${s(d.change)}"`, ...(s(d.answer) ? [s(d.answer)] : []), Number(d.amount_cents) < 0 ? 'Nothing changes until you accept it. Then the price goes down: it comes off what is still open, and what you already paid above the new price goes back to you once a person approves it.' : 'Nothing changes until you accept it. Accepting adds the change to the price.'],

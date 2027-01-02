@@ -49,9 +49,10 @@ Scale | We keep what works going after launch.
 
 1. Open the link in your proposal email. Read what we will do, the lines, the price and the milestones.
 2. Read the statement of work under it. It is the agreement for your project.
-3. Type your full name as it shows, tick both boxes and press **Accept and sign**.
-4. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
-5. A certified copy of what you signed is kept in your client account.
+3. You have a discount code? Press **I have a discount code**, type it and press **Use the code**. The new total shows at once. Do this before you accept.
+4. Type your full name as it shows, tick both boxes and press **Accept and sign**.
+5. Press the pay button. Pick a coin and network, then send the exact amount shown to the address shown. Work starts once the transfer is confirmed.
+6. A certified copy of what you signed is kept in your client account.
 
 > Good to know: if you gave us a launch day, the page says the day to sign by, so the work has its full time. We remind you when that day is near.
 

@@ -33,6 +33,7 @@ export const MENU: MenuGroup[] = [
     { label: "Case studies", href: "/staff/case-studies", roles: ["admin", "sales", "delivery"], words: "story approve publish" },
     { label: "Data checks", href: "/staff/data-checks", roles: [], words: "missing details" },
     { label: "Prices", href: "/admin/prices", roles: ADMIN, words: "packages add-ons" },
+    { label: "Discount codes", href: "/staff/discount-codes", roles: SALES, words: "promo coupon prize price off" },
     { label: "Statement of work", href: "/admin/sow", roles: ADMIN, words: "contract sow terms" }] },
   { id: "money", label: "Money", items: [
     { label: "Money", href: "/staff/money", roles: MONEY, words: "owed received" },

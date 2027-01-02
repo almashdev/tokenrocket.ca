@@ -8,13 +8,16 @@ import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
 import { chainName, txUrl } from "@/lib/crypto/chains"
 import { door, doorRecord, requireStaff } from "@/server/staff-session"
-import { changePrice } from "@/features/proposal/words"
+import { changePrice, signedLine, SOW_DOCS } from "@/features/proposal/words"
+import { SignedElsewhere } from "@/features/proposal/SignedElsewhere"
+import { PayLink } from "@/features/portal/PayLink"
+import { torontoToday } from "@/lib/dates"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
 import { History } from "@/features/inbox/Inbox"
 
 interface Pj {
   id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null
-  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
+  total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; signed_outside: { on: string; why: string; by: string | null } | null; proposal_id: string; may_collect: boolean; stops: Record<string, { kind: string; why: string; at: string; by: string | null }>; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; email_ok: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   proposal: { summary: string | null; deposit_pct: number; lines: Array<{ name: string; qty: number; amount_cents: number }> }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -54,6 +57,16 @@ function ChangeMilestone({ ms, back }: { ms: Pj["milestones"][number]; back: str
       <label className={label}>Why it is taken out (the client reads it)<input name="p.why" required minLength={3} maxLength={500} className={INPUT} /></label>
       <button data-bm="ghost" className={BTN_QUIET}>Remove it</button></Do></div></details>
 }
+/** An open invoice for who collects it: the link to pay it, one reminder a day, and a stop when the client will not pay or disputes it. */
+function Collect({ i, stop, back, end }: { i: Pj["invoices"][number]; stop?: Pj["stops"][string]; back: string; end: boolean }) {
+  if (stop) return <div className="space-y-2 rounded-md border border-amber-400/40 bg-amber-400/10 p-3"><p className="text-sm font-mono text-amber-100">{stop.kind === "refused" ? "The client says they will not pay." : "The client disputes this invoice."} No reminder goes out. {stop.by}, {when(stop.at)}: {stop.why}</p>
+    {end && <Do name="invoice_stop" back={back} params={{ invoice_id: i.id, kind: "end" }} className="flex flex-wrap gap-2"><input name="p.why" required minLength={3} maxLength={300} aria-label={`What changed on ${i.number}`} placeholder="What changed" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Allow reminders again</button></Do>}</div>
+  return <><div className="flex flex-wrap gap-2"><PayLink invoice={i.id} number={i.number} /><Do name="invoice_remind" back={back} params={{ invoice_id: i.id }}><button data-bm="ghost" className={BTN_QUIET}>Send a payment reminder</button></Do></div>
+    <details><summary className="cursor-pointer min-h-11 content-center text-sm font-mono text-white/80 underline">They will not pay, or dispute it</summary>
+      <Do name="invoice_stop" back={back} params={{ invoice_id: i.id }} className="space-y-2">
+        <select name="p.kind" required defaultValue="" aria-label={`What happened with ${i.number}`} className={INPUT}><option value="" className="bg-gray-900">What happened?</option><option value="refused" className="bg-gray-900">They refuse to pay</option><option value="disputed" className="bg-gray-900">They dispute the invoice</option></select>
+        <input name="p.why" required minLength={3} maxLength={300} aria-label={`What the client said about ${i.number}`} placeholder="What they said" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Stop the reminders and tell Finance</button></Do></details></>
+}
 export default async function StaffProject({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Q }) {
   const [{ id }, q, me] = await Promise.all([params, searchParams, requireStaff()])
   const p = await read(id)
@@ -75,7 +88,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
           ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />
       </Card>
       <Card title="Where it stands">
-        <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Invoiced on delivery", p.later_cents > 0 ? m(p.later_cents) : null], ["To send back", p.back_cents > 0 ? m(p.back_cents) : null], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
+        <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Invoiced on delivery", p.later_cents > 0 ? m(p.later_cents) : null], ["To send back", p.back_cents > 0 ? m(p.back_cents) : null], ["Signed", p.signed_outside ? signedLine(p.signed_outside) : when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />
+        {me.role === "admin" && !closed && !p.signed_at && <SignedElsewhere proposalId={p.proposal_id} back={back} today={torontoToday()} />}
         {me.role === "admin" && !closed && <Do name="project_assign" back={back} params={{ id }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Delivery lead<select name="p.staff_id" defaultValue={p.delivery_id ?? ""} className={INPUT}>{p.staff.map((s) => <option key={s.id} value={s.id} className="bg-gray-900">{s.name} ({s.role})</option>)}</select></label>
           <button data-bm="ghost" className={BTN_QUIET}>Assign</button></Do>}
@@ -112,11 +126,12 @@ export default async function StaffProject({ params, searchParams }: { params: P
       {p.back_cents > 0 && <p role="status" className="rounded-md border border-amber-400/40 bg-amber-400/10 p-3 text-sm font-mono text-amber-100" data-testid="credit-back">The price went down after the client paid: {m(p.back_cents)} goes back to them. Finance asks for their address, then for the refund beside the payment: pick The lower price.</p>}
       <Table head={["Invoice", "For", "Total", "Paid", "Status", "Due", ""]} rows={p.invoices.map((i) => [<a key="n" id={i.number} href={`/staff/invoices/${i.id}`} className="underline whitespace-nowrap scroll-mt-20">{i.number}</a>, i.label, m(i.total_cents), m(i.paid_cents),
         <Badge key="s" tone={i.status === "paid" ? "ok" : "warm"}>{i.status}{i.chase_count ? `, ${i.chase_count} reminder(s)` : ""}</Badge>, i.due_on,
-        money_ && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
+        (money_ || p.may_collect) && i.status === "open" ? <div key="a" className="space-y-2 min-w-64">
+          {p.may_collect && (i.kind !== "deposit" || p.signed_at) && <Collect i={i} stop={p.stops[i.id]} back={back} end={money_} />}{money_ && <>
           <Do name="invoice_record_payment" back={back} params={{ invoice_id: i.id }} className="flex flex-wrap gap-2"><input name="p.amount" aria-label={`Amount credited on ${i.number}`} placeholder={`Credit (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
             <select name="p.asset_code" aria-label="Coin it was paid in" className={`${INPUT} w-40`}>{p.assets.map((a) => <option key={a.code} value={a.code} className="bg-gray-900">{a.symbol} on {chainName(a.chain)}</option>)}</select>
             <input name="p.tx_hash" aria-label="Transaction hash" placeholder="Transaction hash" className={`${INPUT} w-40`} /><input name="p.units" aria-label="Coin amount" placeholder="Coin amount" inputMode="decimal" className={`${INPUT} w-28`} /><button data-bm="ghost" className={BTN_QUIET}>Record by hand</button></Do>
-          {i.paid_cents === 0 && <Do name="invoice_void" back={back} params={{ id: i.id }} className="flex gap-2"><input name="p.reason" aria-label={`Why ${i.number} is voided`} placeholder="Why void it" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Void</button></Do>}
+          {i.paid_cents === 0 && <Do name="invoice_void" back={back} params={{ id: i.id }} className="flex gap-2"><input name="p.reason" aria-label={`Why ${i.number} is voided`} placeholder="Why void it" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Void</button></Do>}</>}
         </div> : null])} />
       {money_ && !closed && <Do name="invoice_other" back={back} params={{ project_id: id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Another invoice: what for<input name="p.label" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Amount before tax<input name="p.amount" inputMode="decimal" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Issue invoice</button></Do>}
@@ -159,7 +174,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
     {inbox && <Card title={`Everything with ${p.client.name}`}><details><summary className="cursor-pointer min-h-11 content-center text-sm font-mono text-white/80 underline">Show emails, chats, forms and messages</summary><History person={p.client_id} /></details></Card>}
 
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/65">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
+      <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{SOW_DOCS[d.kind] ?? d.kind}</a> {when(d.created_at)} <span className="text-white/65">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
       <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}</Card>
     </div>
     <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To", ""]} rows={p.notices.map((n) => [when(n.at), `${n.code.replace(/_/g, " ")}${n.quiet ? " (not emailed)" : ""}`, n.audience,

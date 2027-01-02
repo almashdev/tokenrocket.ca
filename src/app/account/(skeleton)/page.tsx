@@ -4,6 +4,7 @@ import { Act, BOX, BTN, BTN_QUIET, H1, H2, Progress, STATUS, Said, UPDATE } from
 import type { Home } from "@/server/mobile-views/account-build"
 import { WAITING_WORDS, waitingUrl } from "@/features/account/words"
 import { TodayHero } from "@almash/kit/ui/today"
+import { clientCodeLine } from "@/features/discounts/words"
 import { StillToPay } from "@/features/pay/StillToPay"
 import { rpc } from "@/lib/db/repo"
 import { longDate, money } from "@/lib/money"
@@ -50,6 +51,8 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {h.invoices.some((i) => !i.project_id) && <ul className="today-rows font-sans text-sm" aria-label="Your invoices">{h.invoices.filter((i) => !i.project_id).map((i) => <li key={i.id} className="today-row"><div className="today-row__main text-white/90">{i.number} {i.label}<span className="block text-xs text-white/65">{money(i.total_cents, i.currency)}, {i.status === "paid" ? "paid" : `due ${longDate(i.due_on)}`}</span></div><div className="today-row__acts"><a href={`/account/invoices/${i.id}`} data-bm="ghost" className={BTN_QUIET}>PDF</a></div></li>)}</ul>}
       {h.invoices.length > 0 && <p><a href="/account/statement" data-bm="ghost" className={BTN_QUIET}>Download my statement of account (PDF)</a></p>}
     </section>
+    {(h.codes ?? []).length > 0 && <section className={BOX} aria-labelledby="codes"><h2 id="codes" className={H2}>Your discount codes</h2>
+      <ul className="today-rows font-sans text-sm">{h.codes!.map((c) => <li key={c.code} className="today-row"><div className="today-row__main text-white/85"><strong className="text-white">{c.code}</strong>: {clientCodeLine(c)}</div></li>)}</ul></section>}
     <section className={BOX} aria-labelledby="latest"><h2 id="latest" className={H2}>Latest updates</h2>
       {h.updates.length ? <ul className="today-rows font-sans text-sm">{h.updates.slice(0, 5).map((u, i) => <li key={i} className="today-row"><div className="today-row__main text-white/90">{UPDATE[u.code]?.(u.vars) ?? "An update on your project."}<span className="block text-xs text-white/65 mt-0.5">{longDate(u.at)}</span></div></li>)}</ul>
         : <p className="font-sans text-sm text-white/70">Nothing yet.</p>}

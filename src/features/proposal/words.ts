@@ -18,3 +18,7 @@ export const changePrice = (cents: number | null, currency: string): string => (
 /** For the person who decides a refund: what it is for, and what the client still owes on that project now. */
 export const refundLine = (a: { credit?: boolean; owes_cents?: number; status: string; currency: string }): string | null => !a.credit || a.status !== 'waiting' ? null
   : `For a lower price.${a.owes_cents ? ` The client owes ${money(a.owes_cents, a.currency)} on this project now. Decline, and the lower price comes off that first.` : ''}`
+/** A signed statement of work in a list of documents. Any other document keeps the name it has. */
+export const SOW_DOCS: Record<string, string> = { signed_sow: 'Signed statement of work (certified copy)', signed_sow_other: 'Signed statement of work (signed another way)' }
+/** For staff: when and how it was signed. */
+export const signedLine = (x: { on: string; why?: string; by?: string | null }): string => `${longDate(x.on)}, another way${x.by ? ` (marked by ${x.by})` : ''}${x.why ? `: ${x.why}` : ''}`

@@ -64,7 +64,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
   const openMs = p.milestones.some((x) => x.status !== "done"), openInv = p.invoices.some((x) => x.status === "open")
   const m = (c: number | null) => money(c ?? 0, p.currency)
   return (<>
-    <p className="text-sm font-mono text-white/50"><Link href="/staff/projects" className="underline">Projects</Link> / <CopyText value={p.number} label="project number" /></p>
+    <p className="text-sm font-mono text-white/65"><Link href="/staff/projects" className="underline">Projects</Link> / <CopyText value={p.number} label="project number" /></p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{p.number} {p.project_name}</h1><Badge tone={p.status === "live" ? "ok" : "warm"}>{p.status.replace("_", " ")}</Badge>{p.overdue && <Badge tone="hot">overdue</Badge>}</div>
     <Notice q={q} />
     <ProjectDataChecks issues={p.data_checks} projectId={p.id} clientId={p.client_id} who={`${p.number}, ${p.client.name}`} />
@@ -90,7 +90,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
         </div>}
         {me.role === "admin" && !closed && p.status !== "delivered" && <Do name="project_status" back={back} params={{ id, status: "cancelled" }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Why it is cancelled (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Cancel the project</button>
-          <p className="text-xs font-mono text-white/50 w-full">Open invoices are voided. Before work starts the statement of work refunds {p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.</p></Do>}
+          <p className="text-xs font-mono text-white/65 w-full">Open invoices are voided. Before work starts the statement of work refunds {p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.</p></Do>}
         {p.cancel_reason && <p className="text-sm font-mono text-white/70">Cancelled: {p.cancel_reason}</p>}
       </Card>
     </div>
@@ -101,7 +101,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
 
     <Card title="Milestones">
       {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Notes", "", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
-        [ms.note && <span key="u" className="block">We sent: <Linked>{ms.note}</Linked></span>, ms.client_note && <span key="c" className="block">Client: <Linked>{ms.client_note}</Linked></span>], delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note to the client, with the link to the work" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null, delivery && !closed && ms.status !== "done" ? <ChangeMilestone key="c" ms={ms} back={back} /> : null])} />
+        [ms.note && <span key="u" className="block">We sent: <Linked>{ms.note}</Linked></span>, ms.client_note && <span key="c" className="block">Client: <Linked>{ms.client_note}</Linked></span>], delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note and link" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null, delivery && !closed && ms.status !== "done" ? <ChangeMilestone key="c" ms={ms} back={back} /> : null])} />
         : <Empty>No milestones yet.</Empty>}
       {delivery && !closed && <Do name="milestone_save" back={back} params={{ project_id: id }} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto] items-end">
         <label className="text-sm font-mono text-white/70">New milestone<input name="p.title" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Date<input type="date" name="p.due_on" className={INPUT} /></label>
@@ -133,7 +133,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
       })} />}
       {p.quotes.length > 0 && <Table head={["Quoted", "Invoice", "Asked", "Received", "Status", "Held until"]} rows={p.quotes.map((x) => [when(x.created_at), x.invoice, `${x.amount} ${x.symbol} on ${chainName(x.chain)}`, `${x.received} ${x.symbol}`,
         <Badge key="s" tone={x.status === "paid" ? "ok" : ["underpaid", "overpaid", "seen"].includes(x.status) ? "hot" : "muted"}>{x.status}{x.late ? ", late" : ""}</Badge>, when(x.expires_at)])} />}
-      {money_ && <p className="text-xs font-mono text-white/50">Refunds up to {m(p.refund_limit_cents)} are approved at once; above it an Admin who did not ask approves them. Then send the coin from our wallet and record the hash in Approvals. Nothing here sends funds.</p>}
+      {money_ && <p className="text-xs font-mono text-white/65">Refunds up to {m(p.refund_limit_cents)} are approved at once; above it an Admin who did not ask approves them. Then send the coin from our wallet and record the hash in Approvals. Nothing here sends funds.</p>}
       {p.refunds.length > 0 && <Table head={["Asked", "Amount", "To", "Reason", "By", "Status", "Decided by"]} rows={p.refunds.map((a) => [when(a.created_at), m(a.amount_cents), <span key="t" className="break-all">{a.to_address}</span>, a.reason, a.asked_by,
         a.status === "done" ? "sent" : a.status === "approved" ? "approved, to send" : a.status, a.decided_by ?? ""])} />}
     </Card>
@@ -153,13 +153,13 @@ export default async function StaffProject({ params, searchParams }: { params: P
     <Card title="Messages with the client" action={inbox ? <Link href={`/staff/inbox?c=text:${id}`} className="inline-flex items-center min-h-11 text-sm font-mono underline text-white/80">Open in the inbox</Link> : undefined}>
       {!p.client.email_ok && <p role="alert" className="rounded-md border border-red-600/40 bg-red-600/10 p-3 text-sm font-mono text-red-200">Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.</p>}
       <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client {p.client.email_ok ? "(emailed to them, signed with your first name)" : "(in their account only)"}<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
-      {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/50 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
+      {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/65 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
     </Card>
 
     {inbox && <Card title={`Everything with ${p.client.name}`}><details><summary className="cursor-pointer min-h-11 content-center text-sm font-mono text-white/80 underline">Show emails, chats, forms and messages</summary><History person={p.client_id} /></details></Card>}
 
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/40">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
+      <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/65">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
       <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}</Card>
     </div>
     <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To", ""]} rows={p.notices.map((n) => [when(n.at), `${n.code.replace(/_/g, " ")}${n.quiet ? " (not emailed)" : ""}`, n.audience,

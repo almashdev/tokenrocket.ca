@@ -46,7 +46,7 @@ const TITLE: Record<string, string> = { overview: 'Admin home', money: 'Money', 
 export interface Health { client_errors: Array<{ path: string; message: string; hits: number; last_at: string }>; bug_reports: Array<{ id: string; number: string; path: string | null; body: string; status: string; severity: string; at: string; by: string | null }>; outbox_queued: number; outbox_failed: number; email_jobs_pending: number; gsc: { status?: string } | null; schema: number }
 
 export type Received = Desk & { aging: Array<{ currency: string; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>; last_close: string | null };
-export function hubDoc(group: string, h: Health | null, setup: Array<{ label: string; why: string; href: string }> = [], home: { decide: Need[]; money: Received | null } | null = null): ViewDoc {
+export function hubDoc(group: string, h: Health | null, setup: Array<{ label: string; why: string; href: string }> = [], home: { decide: Need[]; money: Received | null; heal?: { open: number; escalated: number; healed_7d: number } | null } | null = null): ViewDoc {
   const pages = PAGES[group] ?? [];
   const blocks: Block[] = [];
   if (home) {   // the website's Admin home: what only an Admin can decide first, then the money
@@ -56,7 +56,9 @@ export function hubDoc(group: string, h: Health | null, setup: Array<{ label: st
       return { t: 'kv', rows: [[`${u}, in this month`, money(r?.month_cents ?? 0, cur)], [`${u}, in this year`, money(r?.year_cents ?? 0, cur)], [`${u}, still owed`, money(owed(cur), cur)]] }; }),
       { t: 'quiet', text: `${m.open_invoices} open ${m.open_invoices === 1 ? 'invoice' : 'invoices'}, ${m.overdue_invoices} overdue. Books closed through ${m.last_close ?? 'no month yet'}.` }] });
   }
-  if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn']]));
+  if (h) blocks.push(stats([['Emails queued', h.outbox_queued + h.email_jobs_pending], ['Emails failed', h.outbox_failed, h.outbox_failed ? 'bad' : 'ok'], ['Open reports', h.bug_reports.length, h.bug_reports.length ? 'warn' : 'ok'], ['Search Console', h.gsc?.status === 'connected' ? 'Connected' : 'Not connected', h.gsc?.status === 'connected' ? 'ok' : 'warn'], ...(home ? [['Browser errors', h.client_errors.length, h.client_errors.length ? 'warn' : 'ok'] as [string, number, 'ok' | 'warn']] : [])]));
+  const heal = home?.heal, still = heal ? heal.open + heal.escalated : 0;
+  if (heal) blocks.push(stats([['Fixed by itself, 7 days', heal.healed_7d], ['Still open', still, still ? 'warn' : 'ok']]));
   if (setup.length) blocks.push({ t: 'h2', text: 'Still to set up' }, list(setup.map((s) => ({ id: s.label, title: s.label, detail: s.why, to: s.href })), ''));
   blocks.push(list(pages.map(([to, title, detail]) => ({ id: to, title, detail, to })), 'Nothing here.'));
   return { title: TITLE[group] ?? 'Admin', blocks, path: group === 'overview' ? '/admin' : undefined };

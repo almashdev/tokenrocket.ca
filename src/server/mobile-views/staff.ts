@@ -62,9 +62,9 @@ const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<s
 
 staff('/staff', async (c) => {
   const role = me(c).role, part = <T>(name: string, params?: Record<string, unknown>) => read<T>(c, name, params).catch(() => null);
-  const [counts, waiting, todos, live, money] = await Promise.all([part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
-    role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined]);
-  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, live, money: money as V.TodayIn['money'] });
+  const [counts, waiting, todos, live, money, behind] = await Promise.all([part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
+    role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined, role === 'finance' ? null : part<{ rows: unknown[] }>('projects', { status: 'late', limit: 200 })]);
+  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, late_projects: behind?.rows.length, live, money: money as V.TodayIn['money'] });
 }, todo);
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
 staff('/staff/agents', async (c) => agentsDoc(await agentOverview(me(c).id), '/staff/agents'), agentActs);

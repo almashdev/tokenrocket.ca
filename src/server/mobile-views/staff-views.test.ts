@@ -34,6 +34,8 @@ test('today: each role sees its own work first', () => {
   assert.ok(text(delivery).includes('1 milestone is past its date') && text(delivery).includes('/staff/projects/' + ID) && text(delivery).includes('Projects live'));
   assert.ok(!/New leads|"Open pool"|Visitors now|Invoices open/.test(text(delivery)));
   assert.ok(!text(delivery).includes(hash) && text(delivery).includes('0xababab...ababab'), 'a long hash is shortened');
+  const due = text(V.today({ role: 'delivery', ...all, late_projects: 2, todos: [{ ...all.todos[0]!, due: '2026-12-01' }] }));
+  assert.ok(due.includes('2 projects are late') && !due.includes('milestone') && due.includes('"text":"late"') && due.includes('Add a task'), 'late projects, a late task and the way to add one, as on the site');
   const finance = V.today({ role: 'finance', ...all, waiting: { leads: [], messages: [] }, money: { refunds_waiting: 0, refunds_approved: 0, transfers_to_match: 2, open_invoices: 3, overdue_invoices: 1 } });
   assert.ok(text(finance).includes('2 transfers match no invoice') && text(finance).includes('Invoices open') && !/New leads|Open enquiries|milestone/.test(text(finance)));
   assert.ok(text(V.today({ role: 'sales', ...all })).includes('New leads'));

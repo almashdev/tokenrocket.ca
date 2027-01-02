@@ -26,7 +26,7 @@ export default async function Approvals({ searchParams }: { searchParams: Q }) {
       <Link key="p" href={`/staff/projects/${a.project_id}`} className="underline">{a.number}</Link>, a.client_name, `${money(a.amount_cents, a.currency)} in ${a.coin}`,
       <span key="t" className="break-all"><CopyText value={a.to_address} label="address" /> ({chainName(a.chain)})</span>, <span key="r">{a.reason}{refundLine(a) ? <span className="block text-amber-300">{refundLine(a)}</span> : null}</span>, a.asked_by,
       <Badge key="s" tone={a.status === "waiting" || a.status === "approved" ? "hot" : a.status === "done" ? "ok" : "muted"}>{a.status === "approved" ? "approved, to send" : a.status === "done" ? "sent" : a.status}{a.decided_by ? `, ${a.decided_by}` : ""}</Badge>,
-      a.status === "waiting" && me.role === "admin" ? (a.mine ? <span key="m" className="text-white/50">Another Admin decides</span> : <div key="d" className="flex gap-2">
+      a.status === "waiting" && me.role === "admin" ? (a.mine ? <span key="m" className="text-white/65">Another Admin decides</span> : <div key="d" className="flex gap-2">
         <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "true" }}><button data-bm="primary" className={BTN}>Approve</button></Do>
         <Do name="refund_decide" admin back="/staff/approvals" params={{ id: a.id, approve: "false" }}><button data-bm="ghost" className={BTN_QUIET}>Decline</button></Do></div>)
       : a.status === "approved" && money_ ? <Do key="x" name="refund_sent" back="/staff/approvals" params={{ id: a.id }} className="flex flex-wrap gap-2 min-w-64">

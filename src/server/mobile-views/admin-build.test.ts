@@ -114,6 +114,9 @@ test('Admin home starts with what only an Admin decides, then the money, as on t
   const d = B.hubDoc('overview', null, [], home), l = d.blocks[0] as Extract<Block, { t: 'list' }>, m = d.blocks[1] as Extract<Block, { t: 'card' }>;
   assert.deepEqual([d.title, l.title, l.items[0]!.title, l.items[0]!.to], ['Admin home', 'Needs your decision', '1 transfer matches no invoice', '/staff/payments']);
   assert.deepEqual((m.blocks[1] as Extract<Block, { t: 'kv' }>).rows[2], ['USD, still owed', 'USD 5,817.29']);
+  const h = { client_errors: [{}], bug_reports: [], outbox_queued: 0, outbox_failed: 0, email_jobs_pending: 0, gsc: null, schema: 1 } as unknown as B.Health;
+  const figures = B.hubDoc('overview', h, [], { ...home, heal: { open: 1, escalated: 1, healed_7d: 4 } }).blocks.filter((b) => b.t === 'stats').flatMap((b) => (b as Extract<Block, { t: 'stats' }>).items.map((x) => `${x.value} ${x.label}`));
+  assert.ok(['1 Browser errors', '4 Fixed by itself, 7 days', '2 Still open'].every((x) => figures.includes(x)), 'the site health figures of the website');
   assert.equal((B.hubDoc('overview', null, [], { decide: [], money: null }).blocks[0] as { text: string }).text, 'Nothing waits for a decision.'); noDash(d);
 });
 test('reply channels: a card a channel with the kit words, late rows warn', () => {

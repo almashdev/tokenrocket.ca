@@ -7,7 +7,7 @@ import { refuse, type Ctx } from './index';
 import { historyDoc, inboxDoc, threadDoc } from './inbox-view';
 import { mobileDoor } from './staff-auth';
 
-// The inbox in the app (0155): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
+// The inbox in the app (0156): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
 const KEY = /^[\w:-]{1,120}$/;
 const ask = async <T>(c: Ctx, body: Record<string, unknown>): Promise<T> => {
   const s = c.staff!, r = await inboxAction(await inboxDeps(s.id, (call, name, p) => mobileDoor(s, call, name, p)), body);

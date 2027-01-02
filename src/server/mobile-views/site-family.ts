@@ -89,7 +89,7 @@ export function seoDoc(d: SeoPage, mods: Mods, passing: string[], services: Serv
 }
 
 // ---- the coin grid ------------------------------------------------------------------------------------------------------
-export interface CoinCtx { services: Array<{ slug: string; title: string }>; passing: string[]; chainOptions: string[] }
+export interface CoinCtx { services: Array<{ slug: string; title: string }>; passing: string[]; chainOptions: string[]; prices?: Array<{ slug: string; from: string }> }
 export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | null {
   const coin = coinBySlug(slug), m = parseCrypto(rest);
   if (!coin || !m) return null;
@@ -112,6 +112,7 @@ export function coinDoc(slug: string, rest: string[], x: CoinCtx): ViewDoc | nul
     ...intro,
     ...board([factsSection(`${coin.name} in the open token lists`, coinRows(coin), ['Source: the open token lists (CoinGecko ids). We show no price, rank or market figure.']), ...contractSection(coin.name, coin.slug), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map(textSection), ...(x.services.length ? [servicesSection(x.services)] : [])]),
     { t: 'h2', text: 'Request a proposal' },
+    ...(x.prices ?? []).filter((p) => p.slug === svc?.slug).map((p): Block => ({ t: 'kv', rows: [['Packages start from', p.from]] })),
     ...blocks.filter((b) => b.id === 'next').map((b): Block => ({ t: 'p', text: b.paragraphs[0]! })),
     ask('Request a proposal', svc?.slug, chainOption),
     ...faqBlock(t.faq.map((q) => ({ q: q.q, a: q.a })), `Questions about ${coin.name}`),

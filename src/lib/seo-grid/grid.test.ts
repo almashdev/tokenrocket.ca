@@ -10,7 +10,7 @@ import type { Family, SeoPage } from '../../features/seo-pages/types.ts';
 import { STAGES, USE_CASES } from './dims.ts';
 import { compareBases, modPath, parseCompare, parseMods, STAGE_VARIANTS, USE_VARIANTS } from './grid.ts';
 import { childrenOf, nearby, placeBySlug, placeCount, placeCtx, placeTwin, servedPlaces, serviceGridPlaces } from './places.ts';
-import { compareText, gridBlocks, gridFaq, gridH1, hubTitle, pageBlocks, unsafe, variantTitle, type Ctx } from './text.ts';
+import { compareText, gridBlocks, gridFaq, gridH1, hubDescription, hubTitle, pageBlocks, unsafe, variantTitle, type Ctx } from './text.ts';
 
 const site = readFileSync(new URL('../../../db/migrations/0007_site.sql', import.meta.url), 'utf8');
 const seo = readFileSync(new URL('../../../db/migrations/0016_seo_pages.sql', import.meta.url), 'utf8');
@@ -106,4 +106,23 @@ test('a Canadian place carries its census figures, and a place with no row carri
 test('a variant page repeats little of its sibling', () => {
   const d = page('tr1', SERVICES[0]!, CHAINS[0]!), text = (pl: string) => { const c = ctxOf(null, null, pl); return pageBlocks(d, c, `${d.path}/in/${pl}`).flatMap((b) => b.paragraphs).join(' '); };
   assert.ok(similarity(text('canada-ontario-toronto'), text('japan')) < 0.5, String(similarity(text('canada-ontario-toronto'), text('japan'))));
+});
+
+test('a description ends in a whole sentence: every comparison, and place hubs of short and long names', () => {
+  const whole = (d: string, where: string) => assert.ok(d.length >= 70 && d.length <= 160 && d.endsWith('.'), `${where}: ${d.length} ${d}`);
+  const none = ctxOf(null, null, null);
+  for (const s of SERVICES) for (const a of CHAINS) {
+    for (const b of CHAINS) if (a !== b) whole(compareText('chains', page('tr1', s, a), page('tr1', s, b), none).description, `chains ${a.slug} ${b.slug}`);
+    for (const t of SERVICES) if (s !== t) whole(compareText('services', page('tr1', s, a), page('tr1', t, a), none).description, `services ${s.slug} ${t.slug}`);
+    for (const k of ['in-house-vs-agency', 'launchpad-vs-own-launch'] as const) whole(compareText(k, page('tr1', s, a), null, none).description, `${k} ${s.slug} ${a.slug}`);
+  }
+  // with a kind of project and a place the long forms no longer fit: the shortest one must still be a sentence
+  for (const s of SERVICES) for (const a of CHAINS) for (let u = 0; u < USE_CASES.length; u++) {
+    const c = ctxOf(null, u, 'canada-ontario-toronto'), end = /(timeline|price|each|runs|cost|sources|team|TokenRocket|Toronto, Ontario)\.$/, b = CHAINS.find((x) => x !== a)!, t = SERVICES.find((x) => x !== s)!;
+    for (const [k, x, y] of [['chains', page('tr1', s, a), page('tr1', s, b)], ['services', page('tr1', s, a), page('tr1', t, a)], ['in-house-vs-agency', page('tr1', s, a), null], ['launchpad-vs-own-launch', page('tr1', s, a), null]] as const) {
+      const d = compareText(k, x, y, c).description; whole(d, k); assert.match(d, end, `${k}: ${d}`);
+    }
+  }
+  const rows = servedPlaces(), longest = [...rows].sort((a, b) => placeCtx(b).label.length - placeCtx(a).label.length).slice(0, 50);
+  for (const r of [...longest, ...rows.filter((_, i) => i % 500 === 0), placeBySlug('canada')!]) whole(hubDescription(placeCtx(r)), r.slug);
 });

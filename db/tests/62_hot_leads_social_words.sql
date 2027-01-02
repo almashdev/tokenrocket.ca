@@ -1,4 +1,4 @@
--- 0156 (REQ-008, REQ-009): the lead lists start with the hottest open lead and say why; the social plan has written captions in
+-- 0157 (REQ-008, REQ-009): the lead lists start with the hottest open lead and say why; the social plan has written captions in
 -- three formats.
 select test.suite('hot leads and social words');
 select test.mk_staff('hladm', 'admin') as adm \gset

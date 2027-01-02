@@ -5,7 +5,7 @@ import { staffDbFor } from './chat';
 import { investorDeps } from './investor';
 
 type Go = <T>(call: 'staff_read' | 'staff_do', name: string, p?: Record<string, unknown>) => Promise<T>;
-/** What the inbox needs (0155, kit inbox). `go` is the door of the person: the website's (door) or the app's (mobileDoor). The database decides what they see and may do. */
+/** What the inbox needs (0156, kit inbox). `go` is the door of the person: the website's (door) or the app's (mobileDoor). The database decides what they see and may do. */
 export async function inboxDeps(id: string, go: Go): Promise<InboxDeps> {
   const { name } = await go<{ name: string }>('staff_read', 'whoami');
   return {

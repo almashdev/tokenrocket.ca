@@ -19,7 +19,7 @@ function totpKeys(secret: string | undefined): FieldKeys {
   if (!secret || secret.length < 32) throw new Error('SESSION_SECRET is missing or shorter than 32 characters');
   return { current: 1, keys: { 1: Buffer.from(hkdfSync('sha256', secret, '', 'tokenrocket:local-admin:totp:v1', 32)).toString('base64') } };
 }
-/** A value from before 0157: the secret itself, in base32. */
+/** A value from before 0158: the secret itself, in base32. */
 const isClear = (stored: string): boolean => /^[A-Z2-7]{16,}=*$/.test(stored);
 export const sealTotp = async (totp: string, secret: string | undefined): Promise<string> => encryptField(totp, totpKeys(secret));
 /** The authenticator secret and whether it is still stored in the clear. Throws when it cannot be read; the message names no value. */

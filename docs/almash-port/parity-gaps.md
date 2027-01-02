@@ -7,7 +7,7 @@ Columns: what CarmaCars does, what TokenRocket did, the fix, status. Method: Car
 |---|---|---|---|---|
 | 1 | Tasks desk (add, assign, snooze, done list) | To dos only on Today and in alerts | `/staff/tasks`, `task_add`, migration 0046 | done |
 | 2 | Unanswered desk (leads and messages, late marked) | Only leads on Today | `/staff/unanswered`, setting `unanswered.message_target_minutes` | done |
-| 3 | Messages inbox | Messages only inside each project | `/staff/messages` (Needs a reply first), since 0155 one inbox at `/staff/inbox` | done |
+| 3 | Messages inbox | Messages only inside each project | `/staff/messages` (Needs a reply first), since 0156 one inbox at `/staff/inbox` | done |
 | 4 | Live now | Visitors page only | `/staff/live` with counts that need a person | done |
 | 5 | Reports and KPIs | Results stats (public numbers) only | `/staff/reports`, `/admin/kpis`, setting `kpi.reply_rate_target_pct` | done |
 | 6 | Money desk | Payments and Accounting, no overview | `/staff/money` (aging, received, refunds, transfers to match) | done |

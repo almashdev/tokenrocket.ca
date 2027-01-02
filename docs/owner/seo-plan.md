@@ -20,7 +20,7 @@ Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap
 | Comparisons | /compare/... | built; offered when both chains are switched on |
 | Coins | /crypto, /crypto/<coin>/<reason>/<feature>, /crypto-list/<letter> | live; 10,618 coins, every page offered |
 | Places | /in, /in/<place> | live; all 265,125 offered |
-| Playbooks | /playbooks, /playbooks/<guide> | 13 guides with sources and dates (REQ-033) |
+| Playbooks | /playbooks, /playbooks/<guide> | 14 guides with sources and dates (REQ-033) |
 | Notes | /notes, /notes/<note> | 5 written by hand; a model adds one every 3 days when a key is set |
 Exact counts and measurements: docs/seo/grid.md. The kit SEO audit runs in the smoke test family and by hand with `almash-seo-audit`.
 The guides are at /playbooks because /guide is the client guide (one letter apart) and "learn" is the staff academy.

@@ -1,4 +1,4 @@
--- 0159 The notes and the visits of a lead are for Sales and Admin (REQ-150). Delivery and Finance open a lead from Enquiries to read what the
+-- 0160 The notes and the visits of a lead are for Sales and Admin (REQ-150). Delivery and Finance open a lead from Enquiries to read what the
 -- client asked for; what Sales wrote about the person was there too, though their menu has no Leads.
 -- Test: db/tests/65_lead_notes_seen.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -16,4 +16,4 @@ select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, 'where visitor = l.
 select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, '''outcome_reason'', l.outcome_reason', $n$'outcome_reason', case when app.my_role() in ('admin', 'sales') then l.outcome_reason end$n$);
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$when 'staff_do:lead_note' then return$o$, $n$when 'staff_do:lead_note' then perform app.need_role('admin', 'sales'); return$n$);
 
-update app.schema_marker set version = 159, applied_at = now();
+update app.schema_marker set version = 160, applied_at = now();

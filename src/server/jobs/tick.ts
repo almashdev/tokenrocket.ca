@@ -53,7 +53,7 @@ export const JOBS: Job[] = [
   // digests of held notices, stale and failed mail, and next month's social plan (from the 20th)
   { name: 'digests', every: 15, run: async () => { await rpc('notify_digest_sweep'); await rpc('comms_sweep'); await rpc('social_plan_sweep'); } },
   { name: 'push', every: 1, run: pushJob },
-  // pages of staff that opened slowly yesterday (0155): one To do for Admin at most
+  // pages of staff that opened slowly yesterday (0156): one To do for Admin at most
   { name: 'slow_pages', every: 60, run: () => rpc('slow_pages_tick') },
   // the Lock Screen card of a payment in progress (0091)
   { name: 'glance', every: 1, run: glanceJob },

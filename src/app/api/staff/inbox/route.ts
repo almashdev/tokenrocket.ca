@@ -4,7 +4,7 @@ import { inboxDeps } from '@/server/inbox';
 import { json } from '@/server/request';
 import { currentStaff } from '@/server/staff-session';
 
-// The inbox of the staff portal (0155, kit inbox): the signed-in staff member only; the database decides what they see and may do.
+// The inbox of the staff portal (0156, kit inbox): the signed-in staff member only; the database decides what they see and may do.
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
   const s = await currentStaff();

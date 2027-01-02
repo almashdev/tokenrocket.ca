@@ -371,7 +371,7 @@ export interface Lead extends LeadRow { hot?: string | null; telegram: string | 
   enquiries: Array<{ id: string; number: string; status: string; created_at: string; plan?: { tool: string; title: string; lines: string[]; query: string } | null }>; notes: Array<{ id: string; body: string; at: string; author: string | null }>; visits: Array<{ at: string; kind: string; path: string }> }
 export const LEAD_STATUSES = ['contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
 export function lead(l: Lead, role = 'admin'): ViewDoc {
-  const seller = role === 'admin' || role === 'sales'; // notes and visits are for Sales and Admin (0159)
+  const seller = role === 'admin' || role === 'sales'; // notes and visits are for Sales and Admin (0160)
   const id = l.id;
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? '');
   const facts: Array<[string, unknown]> = [['Name', l.name], ['Email', l.email], ['Phone', l.phone], ['Telegram', l.telegram], ['Stage', l.stage], ['Budget', l.budget_band], ['Chain', l.chain], ['Launch date', l.launch_date], ['Timeline', l.timeline],

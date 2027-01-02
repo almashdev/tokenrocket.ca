@@ -28,7 +28,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!UUID.test(id)) notFound()
   const [l, me] = await Promise.all([read(id), currentStaff()])
   if (!l) notFound()
-  const back = `/staff/leads/${id}`, seller = me?.role === "admin" || me?.role === "sales"   // notes and visits are for Sales and Admin (0159)
+  const back = `/staff/leads/${id}`, seller = me?.role === "admin" || me?.role === "sales"   // notes and visits are for Sales and Admin (0160)
   // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? "")
   const facts: Array<[string, ReactNode]> = [["Name", l.name], ["Email", l.email && !l.email.includes("*") ? <CopyText key="e" value={l.email} label="email" /> : l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],

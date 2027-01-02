@@ -1,4 +1,4 @@
--- 0155 One inbox (REQ-150): one conversation a person over chat, emails, forms and the messages on projects; a typed address opens no client;
+-- 0156 One inbox (REQ-150): one conversation a person over chat, emails, forms and the messages on projects; a typed address opens no client;
 -- each role sees and answers what it may; the answer comes back to the same conversation; emails that were set aside; slow pages; failed jobs.
 select test.suite('one inbox');
 insert into app.staff (id, email, name, role, active) select test.id('ib:' || n), 'ib-' || n || '@example.test', initcap(n) || ' Inbox', r, true

@@ -28,4 +28,4 @@ end $$;
 revoke all on function app.local_admin_seal(text, text) from public, anon, authenticated;
 grant execute on function app.local_admin_seal(text, text) to service_role;
 
-update app.schema_marker set version = 157, applied_at = now();
+update app.schema_marker set version = 158, applied_at = now();

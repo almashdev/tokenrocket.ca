@@ -31,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
   const ok = checkPassword(password, la.password_hash) && step !== null && (await rpc<boolean>('local_admin_step', { p_step: step }));
   const id = await rpc<string | null>('local_admin_attempt', { p_ok: ok, p_sid: sid });
   if (!ok || !id) return back('wrong');
-  // a value stored in the clear before 0157 is written back encrypted; the sign-in does not wait on it
+  // a value stored in the clear before 0158 is written back encrypted; the sign-in does not wait on it
   if (opened.clear) await sealTotp(opened.totp, secret).then((v) => rpc('local_admin_seal', { p_old: la.totp_secret, p_new: v })).catch((e: unknown) => console.error(`break-glass: the authenticator secret was not encrypted: ${e instanceof Error ? e.name : 'error'}`));
   const nowS = Math.floor(Date.now() / 1000);
   const session: StaffSession = { sid, staff_id: id, role: 'admin', functions: [LOCAL_FN], aal: 'aal2', sfa: nowS, mv: 0, checked_at: nowS, exp: nowS + 3600 };

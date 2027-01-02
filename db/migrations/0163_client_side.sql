@@ -182,6 +182,145 @@ do $$ declare f record; begin
 end $$;
 select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$'client_id', pj.client_id,$o$, $n$'client_id', pj.client_id, 'may_email', c.closed_at is null and app._client_staff(app.me(), c.id, pj.id),$n$);
 
--- @part3
+-- ---------------------------------------------------------------- 3. a step put right, with a written reason
+-- Undo or backdate a milestone or a project step; an Admin also passes a step that is blocked. The reason is in the log. The client is emailed only when
+-- the person ticks it, and the page first says what the client was already sent. A paid deposit, a cancelled project and a refund are money: not here.
+create function app._step_sent(pj app.project, m app.milestone) returns jsonb language sql stable set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('code', n.code, 'at', n.created_at, 'emailed', not n.quiet and exists (select 1 from app.email_job j where j.dedupe_key = 'notice|' || n.id)) order by n.created_at desc), '[]')
+    from app.notice n where n.project_id = pj.id and n.audience = 'client' and case when m.id is not null
+      then n.code in ('milestone_done', 'deliverable_ready', 'project_step_corrected') and n.vars ->> 'milestone' = m.title
+      else n.code = any (case pj.status when 'live' then array['project_started', 'project_step_corrected'] when 'delivered' then array['project_delivered', 'review_request', 'project_step_corrected'] when 'closed' then array['project_step_corrected'] else '{}' end) and not n.vars ? 'milestone'
+        or pj.status = 'delivered' and n.code = 'invoice_ready' and exists (select 1 from app.invoice i where i.id::text = n.vars ->> 'invoice_id' and i.kind = 'balance') end $$;
+
+create function app._step_options(pj app.project, m app.milestone) returns jsonb language plpgsql stable set search_path = app, pg_temp as $$
+declare o jsonb := '[]'; v_role text := app.my_role(); v_work boolean := v_role in ('admin', 'delivery'); v_money boolean := v_role in ('admin', 'finance'); v_today date := (now() at time zone 'America/Toronto')::date;
+  v_from date := coalesce(pj.signed_at, pj.created_at) at time zone 'America/Toronto'; v_open integer; v_paid boolean;
+begin
+  if pj.status in ('accepted', 'cancelled') then return o; end if;
+  if m.id is not null then
+    if not v_work or pj.status not in ('deposit_paid', 'live') then return o; end if;
+    if m.status <> 'open' then o := o || jsonb_build_object('key', 'ms_undo', 'label', 'Undo: it is not delivered', 'note', 'The milestone is open again. The note and link you sent stay in the log of the client''s updates.'); end if;
+    if m.status = 'done' then o := o || jsonb_build_object('key', 'ms_date', 'label', 'Change the day it was done', 'day', (m.done_at at time zone 'America/Toronto')::date, 'min', v_from, 'max', v_today); end if;
+    if m.status = 'review' and v_role = 'admin' then o := o || jsonb_build_object('key', 'ms_done', 'label', 'Mark it done without the client''s answer', 'note', 'The client has not approved it. Write how you know that they agree.', 'tells', 'milestone_done'); end if;
+    return o;
+  end if;
+  select count(*) filter (where status <> 'open'), count(*) filter (where status <> 'done') into v_open from app.milestone where project_id = pj.id;
+  v_paid := not exists (select 1 from app.invoice where project_id = pj.id and kind = 'deposit' and status = 'open');
+  if pj.status = 'signed' and v_role = 'admin' and not v_paid then
+    o := o || jsonb_build_object('key', 'start_anyway', 'label', 'Start the work before the deposit is paid', 'note', 'The deposit invoice stays open and its reminders go on.', 'tells', 'project_started');
+  elsif pj.status = 'live' and v_work then
+    if v_open = 0 then o := o || jsonb_build_object('key', 'start_undo', 'label', 'Undo: the work has not started', 'note', 'The payments stay as they are.'); end if;
+    o := o || jsonb_build_object('key', 'start_date', 'label', 'Change the day the work started', 'day', (pj.started_at at time zone 'America/Toronto')::date, 'min', v_from, 'max', v_today);
+    if v_role = 'admin' and exists (select 1 from app.milestone where project_id = pj.id and status <> 'done') then
+      o := o || jsonb_build_object('key', 'deliver_anyway', 'label', 'Mark it delivered with milestones still open', 'note', 'The balance invoice is issued now, as at every delivery. The open milestones stay open.', 'tells', 'project_delivered');
+    end if;
+  elsif pj.status = 'delivered' and v_work then
+    o := o || jsonb_build_object('key', 'deliver_undo', 'label', 'Undo: back to live', 'note', 'The balance invoice stays as it is. Finance voids it on the project page when it should not be paid yet.')
+           || jsonb_build_object('key', 'deliver_date', 'label', 'Change the day it was delivered', 'day', (pj.delivered_at at time zone 'America/Toronto')::date, 'min', coalesce((pj.started_at at time zone 'America/Toronto')::date, v_from), 'max', v_today, 'note', 'The due date of the balance invoice does not move.');
+  elsif pj.status = 'closed' and v_money then
+    o := o || jsonb_build_object('key', 'close_undo', 'label', 'Undo: open the project again', 'note', 'It is delivered again. Changes that were withdrawn when it closed stay withdrawn.')
+           || jsonb_build_object('key', 'close_date', 'label', 'Change the day it was closed', 'day', (pj.closed_at at time zone 'America/Toronto')::date, 'min', coalesce((pj.delivered_at at time zone 'America/Toronto')::date, v_from), 'max', v_today);
+  end if;
+  return o;
+end $$;
+
+create function app._step_of(p jsonb, out pj app.project, out m app.milestone) language plpgsql set search_path = app, pg_temp as $$
+begin
+  select * into pj from app.project where id = app._inbox_uuid(p ->> 'id');
+  if p ->> 'step' is not null and p ->> 'step' <> 'project' then select * into m from app.milestone where id = app._inbox_uuid(p ->> 'step') and project_id = pj.id; end if;
+  if pj.id is null or (m.id is null and coalesce(p ->> 'step', 'project') <> 'project') then raise exception 'That step was not found.' using errcode = 'P0001'; end if;
+end $$;
+
+-- the page: the step, what the client was already sent about it, and what this person may put right
+create function app.step_fix_get(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare r record; pj app.project; m app.milestone;
+begin
+  perform app.need_role('admin', 'delivery', 'finance', 'sales');
+  select * into r from app._step_of(p); pj := r.pj; m := r.m;
+  return jsonb_build_object('id', pj.id, 'number', pj.number, 'project_name', pj.project_name, 'status', pj.status, 'client', (select jsonb_build_object('name', c.name, 'email_ok', app.email_may_send(c.email, 'transactional')) from app.client c where c.id = pj.client_id),
+    'milestone', case when m.id is not null then jsonb_build_object('id', m.id, 'title', m.title, 'status', m.status, 'done_at', m.done_at) end,
+    'sent', app._step_sent(pj, m), 'options', app._step_options(pj, m));
+end $$;
+
+create function app.step_fix(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare r record; pj app.project; m app.milestone; o jsonb; v_key text := p ->> 'do'; v_why text := btrim(coalesce(p ->> 'reason', '')); v_say text := btrim(coalesce(p ->> 'say', '')); v_tell boolean := coalesce((p ->> 'tell')::boolean, false);
+  v_day date; v_at timestamptz; v_was text; v_to text; v_step text;
+begin
+  if app._agent_is(app.me()) then raise exception 'A person puts a step right.' using errcode = '42501'; end if;
+  perform app.need_role('admin', 'delivery', 'finance');
+  perform 1 from app.project where id = app._inbox_uuid(p ->> 'id') for update;
+  select * into r from app._step_of(p); pj := r.pj; m := r.m;
+  if m.id is null and v_key like '%\_undo' and pj.status in ('accepted', 'signed', 'deposit_paid', 'cancelled') then
+    raise exception 'A paid deposit, a signature and a cancelled project are not undone here. Money goes back with a refund, beside the payment.' using errcode = 'P0001';
+  end if;
+  select x into o from jsonb_array_elements(app._step_options(pj, m)) x where x ->> 'key' = v_key;
+  if o is null then raise exception 'That cannot be changed on this step, or not by you. Open the page again to see what can.' using errcode = '42501'; end if;
+  if length(v_why) not between 5 and 300 then raise exception 'Write why, in 5 to 300 characters. It stays in the log.' using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'sent', '') <> jsonb_array_length(app._step_sent(pj, m))::text then raise exception 'The client was sent something about this step since you opened the page. Read it, then confirm again.' using errcode = 'P0001'; end if;
+  if v_tell and not o ? 'tells' and length(v_say) not between 3 and 500 then raise exception 'Write what the client reads, in 3 to 500 characters, or switch off Tell the client.' using errcode = 'P0001'; end if;
+  if o ? 'max' then
+    begin v_day := (p ->> 'day')::date; exception when others then v_day := null; end;
+    if v_day is null or v_day not between (o ->> 'min')::date and (o ->> 'max')::date then
+      raise exception 'Pick a day from % to %.', to_char((o ->> 'min')::date, 'FMMonth FMDD, YYYY'), to_char((o ->> 'max')::date, 'FMMonth FMDD, YYYY') using errcode = 'P0001';
+    end if;
+    if v_day = (o ->> 'day')::date then raise exception 'That is the day it already has.' using errcode = 'P0001'; end if;
+    v_at := (v_day + time '12:00') at time zone 'America/Toronto'; v_was := o ->> 'day';
+  end if;
+  v_step := coalesce(m.title, 'Project ' || pj.number);
+  perform set_config('app.status_reason', v_why, true);
+  if not v_tell then perform set_config('app.quiet', 'on', true); end if;
+  case v_key
+    when 'ms_undo' then update app.milestone set status = 'open', done_at = null, sent_at = null, client_note = null where id = m.id;
+    when 'ms_date' then update app.milestone set done_at = v_at where id = m.id;
+    when 'ms_done' then
+      update app.milestone set status = 'done', done_at = now() where id = m.id;
+      if v_tell then perform app.notify('milestone_done', 'client', pj.client_id, pj.id, null, jsonb_build_object('milestone', m.title), false, 'milestone|' || m.id || '|' || floor(extract(epoch from clock_timestamp()))); end if;
+    when 'start_date' then update app.project set started_at = v_at, updated_at = now() where id = pj.id;
+    when 'deliver_date' then update app.project set delivered_at = v_at, updated_at = now() where id = pj.id;
+    when 'close_date' then update app.project set closed_at = v_at, updated_at = now() where id = pj.id;
+    when 'deliver_anyway' then
+      perform set_config('app.step_fix', pj.id || ':delivered', true);
+      perform app.project_set_status(jsonb_build_object('id', pj.id, 'status', 'delivered', 'reason', v_why));
+      v_to := 'delivered';
+    else
+      v_to := case v_key when 'start_anyway' then 'live' when 'deliver_undo' then 'live' when 'close_undo' then 'delivered'
+        when 'start_undo' then case when exists (select 1 from app.invoice where project_id = pj.id and kind = 'deposit' and status = 'open') then 'signed' else 'deposit_paid' end end;
+      perform set_config('app.step_fix', pj.id || ':' || v_to, true);
+      update app.project set status = v_to, started_at = case v_key when 'start_anyway' then now() when 'start_undo' then null else started_at end, starts_on = case v_key when 'start_anyway' then coalesce(starts_on, (now() at time zone 'America/Toronto')::date) else starts_on end,
+        delivered_at = case v_key when 'deliver_undo' then null else delivered_at end, closed_at = case v_key when 'close_undo' then null else closed_at end where id = pj.id;
+      if v_key = 'start_anyway' then
+        update app.milestone x set due_on = (now() at time zone 'America/Toronto')::date + 7 * pm.week from app.proposal_milestone pm where x.project_id = pj.id and pm.proposal_id = pj.proposal_id and pm.title = x.title and x.due_on is null;
+        if v_tell then perform app.notify('project_started', 'client', pj.client_id, pj.id, null, '{}'::jsonb, false, 'project_started|' || pj.id); end if;
+      end if;
+  end case;
+  if v_tell and not o ? 'tells' then
+    perform app.notify('project_step_corrected', 'client', pj.client_id, pj.id, null, jsonb_strip_nulls(jsonb_build_object('say', v_say, 'step', v_step, 'milestone', m.title)), false, 'step_fix|' || pj.id || '|' || floor(extract(epoch from clock_timestamp())));
+  end if;
+  perform set_config('app.step_fix', '', true), set_config('app.quiet', '', true), set_config('app.status_reason', '', true);
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'step_fix', 'project:' || pj.id, jsonb_strip_nulls(jsonb_build_object('do', v_key, 'what', o ->> 'label', 'step', v_step, 'milestone', m.id, 'from', coalesce(m.status, pj.status), 'to', v_to, 'day_was', v_was, 'day', v_day, 'reason', v_why, 'told', v_tell)));
+  perform app.note_activity('step_fix', v_step || ': ' || (o ->> 'label'), '/staff/projects/' || pj.id, app.me()::text, 'project', pj.id::text);
+  perform app.live_bump(array['projects', 'activity']);
+  return jsonb_build_object('ok', true, 'note', case when v_tell then 'Saved, with your reason in the log. The client is told.' else 'Saved, with your reason in the log. The client was not emailed.' end);
+end $$;
+revoke all on function app._step_sent(app.project, app.milestone), app._step_options(app.project, app.milestone), app._step_of(jsonb), app.step_fix_get(jsonb), app.step_fix(jsonb) from public, anon, authenticated, service_role;
+
+select pg_temp.patch_fn('app.project_status_guard()'::regprocedure, $o$    if not exists (select 1 from app.status_flow where entity = 'project' and from_status = old.status and to_status = new.status) then$o$,
+  $n$    if not exists (select 1 from app.status_flow where entity = 'project' and from_status = old.status and to_status = new.status) and coalesce(current_setting('app.step_fix', true), '') <> new.id || ':' || new.status then$n$);
+select pg_temp.patch_fn('app.project_set_status(jsonb)'::regprocedure, $o$  if v_to = 'delivered' and exists (select 1$o$, $n$  if v_to = 'live' and pj.status = 'delivered' and length(btrim(coalesce(p ->> 'reason', ''))) < 5 then raise exception 'Write why the project goes back to live. It stays in the log.' using errcode = 'P0001'; end if;
+  if v_to = 'delivered' and coalesce(current_setting('app.step_fix', true), '') <> pj.id || ':delivered' and exists (select 1$n$);
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$    'notices', (select$o$, $n$    'fixes', (select coalesce(jsonb_agg(jsonb_build_object('at', l.at, 'by', (select name from app.staff where id::text = l.actor), 'step', l.detail ->> 'step', 'what', l.detail ->> 'what', 'day_was', l.detail ->> 'day_was', 'day', l.detail ->> 'day', 'reason', l.detail ->> 'reason', 'told', (l.detail ->> 'told')::boolean) order by l.at desc), '[]')
+      from app.audit_log l where l.action = 'step_fix' and l.subject = 'project:' || pj.id),
+    'notices', (select$n$);
+create index audit_log_step_fix on app.audit_log (subject) where action = 'step_fix';
+insert into app.notice_topic (code, audience, topic, label, locked) values ('project_step_corrected', 'client', 'projects', 'A correction on your project', false);
+do $$ declare f record; begin
+  for f in select oid::regprocedure sig from pg_proc where pronamespace = 'app'::regnamespace and proname = 'door_route' loop
+    perform pg_temp.patch_fn(f.sig, $o$    when 'staff_do:project_status' then$o$, $n$    when 'staff_read:step_fix' then return app.step_fix_get(p);
+    when 'staff_do:step_fix' then return app.step_fix(p);
+    when 'staff_do:project_status' then$n$);
+  end loop;
+end $$;
+
+-- @part4
 
 update app.schema_marker set version = 163, applied_at = now();

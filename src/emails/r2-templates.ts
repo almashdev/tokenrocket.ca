@@ -153,6 +153,8 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
   project_delivered: (d, c) => mail(d, c, { subject: `${short(name(d))} is delivered`, title: 'Your project is delivered', preview: 'Thank you for working with us.',
     lines: [`Every milestone of ${name(d)} is delivered. Thank you for working with us.`, 'If a balance is due, its invoice is in your account. Want to keep the momentum going after launch? Reply and we plan the next stage with you.'],
     cta: ['Open my project', projectUrl(d, c)] }),
+  project_step_corrected: (d, c) => mail(d, c, { subject: `A correction on ${short(name(d))}`, title: 'We corrected your project', preview: short(d.say, 90),
+    lines: [`We changed ${s(d.milestone) ? `"${s(d.milestone)}"` : 'a step'} on ${name(d)}.`, s(d.say), 'Your project page shows where the work stands now.'], cta: ['See the project', projectUrl(d, c)] }),
   project_cancelled: (d, c) => mail(d, c, { subject: `${short(name(d))} is cancelled`, title: 'Your project is cancelled', preview: 'What happens to payments is set out in your statement of work.',
     lines: [`Project ${num(d)} (${name(d)}) is cancelled.`, ...(s(d.reason) ? [`Reason: ${s(d.reason)}`] : []), 'Open invoices are voided. Any refund due under your statement of work follows in a separate email.'],
     cta: ['Open my account', `${c.appUrl}/account`] }),

@@ -128,3 +128,72 @@ select test.eq('a colleague who answers closes it', pg_temp.open_answers(), null
 select pg_temp.back('<cs-re3@example.test>', 'And who is on the call from your side?');
 select pg_temp.d('del', 'staff_do', 'inbox_do', jsonb_build_object('do', 'done', 'c', test.id('cs-cem')));
 select test.eq('so does No answer needed', pg_temp.open_answers(), null);
+
+-- ---------------------------------------------------------------- 3. a step put right
+select test.suite('step fix');
+insert into app.client (id, email, name, company, activated_at) values (test.id('cs-cf'), 'fix@example.test', 'Fay Fix', 'Fix Co', now());
+select pg_temp.pj('cs-fx', test.id('cs-cf'), 'live');
+update app.project set started_at = now() - interval '10 days', signed_at = now() - interval '20 days' where id = test.id('cs-fx');
+insert into app.milestone (id, project_id, title, status, needs_approval, done_at, sort) values (test.id('cs-fx1'), test.id('cs-fx'), 'Strategy', 'open', false, null, 1), (test.id('cs-fx2'), test.id('cs-fx'), 'Brief', 'open', true, null, 2);
+create function pg_temp.fx(who text, do_ text, step text default 'project', more jsonb default '{}', k text default 'cs-fx') returns jsonb language plpgsql as $$
+begin return pg_temp.d(who, 'staff_do', 'step_fix', jsonb_build_object('id', test.id(k), 'step', step, 'do', do_, 'reason', 'Marked on the wrong project',
+  'sent', (select jsonb_array_length(app._step_sent(j, m)) from app.project j left join app.milestone m on m.id::text = step where j.id = test.id(k))) || more); end $$;
+create function pg_temp.mails() returns bigint language sql as $$ select count(*) from app.email_job where to_address = 'fix@example.test' $$;
+create function pg_temp.opts(who text, step text default 'project', k text default 'cs-fx') returns text language sql as $$ select string_agg(x ->> 'key', ',' order by x ->> 'key') from jsonb_array_elements(pg_temp.d(who, 'staff_read', 'step_fix', jsonb_build_object('id', test.id(k), 'step', step)) -> 'options') x $$;
+select pg_temp.d('del', 'staff_do', 'milestone_deliver', jsonb_build_object('id', test.id('cs-fx1'), 'note', 'The plan'));
+select pg_temp.d('del', 'staff_do', 'milestone_deliver', jsonb_build_object('id', test.id('cs-fx2'), 'note', 'The brief'));
+select test.eq('the page says what the client was sent about it', pg_temp.d('del', 'staff_read', 'step_fix', jsonb_build_object('id', test.id('cs-fx'), 'step', test.id('cs-fx1'))) -> 'sent' -> 0 ->> 'code', 'milestone_done');
+select test.eq('and that it was emailed', pg_temp.d('del', 'staff_read', 'step_fix', jsonb_build_object('id', test.id('cs-fx'), 'step', test.id('cs-fx1'))) #>> '{sent,0,emailed}', 'true');
+select pg_temp.mails() as n \gset
+select test.throws('Sales does not put a step right', $$select pg_temp.fx('sales', 'ms_undo', test.id('cs-fx1')::text)$$, '%');
+select test.throws('Finance does not undo a milestone', $$select pg_temp.fx('fin', 'ms_undo', test.id('cs-fx1')::text)$$, '%not by you%');
+select test.throws('no reason, no change', $$select pg_temp.fx('del', 'ms_undo', test.id('cs-fx1')::text, '{"reason":" no "}')$$, '%Write why%');
+select test.throws('something was sent meanwhile', $$select pg_temp.fx('del', 'ms_undo', test.id('cs-fx1')::text, '{"sent":0}')$$, '%since you opened the page%');
+select test.throws('told, but with no words for the client', $$select pg_temp.fx('del', 'ms_undo', test.id('cs-fx1')::text, '{"tell":true}')$$, '%what the client reads%');
+select test.throws('a day in the future', format($$select pg_temp.fx('del', 'ms_date', test.id('cs-fx1')::text, '{"day":"%s"}')$$, current_date + 3), '%Pick a day%');
+select test.throws('a day before the signature', format($$select pg_temp.fx('del', 'ms_date', test.id('cs-fx1')::text, '{"day":"%s"}')$$, current_date - 40), '%Pick a day%');
+select test.throws('no day', $$select pg_temp.fx('del', 'ms_date', test.id('cs-fx1')::text)$$, '%Pick a day%');
+select test.throws('a milestone of another project', $$select pg_temp.d('del', 'staff_do', 'step_fix', jsonb_build_object('id', test.id('cs-fx'), 'step', test.id('cs-ms'), 'do', 'ms_undo', 'reason', 'Marked wrongly', 'sent', 0))$$, '%not found%');
+select test.throws('only an Admin answers for the client', $$select pg_temp.fx('del', 'ms_done', test.id('cs-fx2')::text)$$, '%not by you%');
+select pg_temp.fx('del', 'ms_date', test.id('cs-fx1')::text, jsonb_build_object('day', current_date - 4));
+select test.eq('the milestone has its real day', (select (done_at at time zone 'America/Toronto')::date from app.milestone where id = test.id('cs-fx1')), current_date - 4);
+select pg_temp.fx('del', 'ms_undo', test.id('cs-fx1')::text);
+select test.eq('the milestone is open again', (select status || coalesce(done_at::text, '') from app.milestone where id = test.id('cs-fx1')), 'open');
+select pg_temp.fx('admin', 'ms_done', test.id('cs-fx2')::text);
+select test.eq('an Admin answered for the client', (select status from app.milestone where id = test.id('cs-fx2')), 'done');
+select test.throws('the start is not undone under a finished milestone', $$select pg_temp.fx('del', 'start_undo')$$, '%cannot be changed%');
+select pg_temp.fx('del', 'start_date', 'project', jsonb_build_object('day', current_date - 12));
+select test.throws('Delivery does not pass an open milestone', $$select pg_temp.fx('del', 'deliver_anyway')$$, '%not by you%');
+select pg_temp.fx('admin', 'deliver_anyway');
+select test.eq('delivered by an Admin, with its balance invoice', (select j.status || (select count(*) from app.invoice where project_id = j.id and kind = 'balance') from app.project j where id = test.id('cs-fx')), 'delivered1');
+select test.throws('a finished milestone of a delivered project waits for the project', $$select pg_temp.fx('del', 'ms_undo', test.id('cs-fx2')::text)$$, '%cannot be changed%');
+select test.throws('back to live needs its reason on the old way too', $$select pg_temp.d('del', 'staff_do', 'project_status', jsonb_build_object('id', test.id('cs-fx'), 'status', 'live'))$$, '%Write why%');
+select pg_temp.fx('del', 'deliver_date', 'project', jsonb_build_object('day', current_date - 1));
+select pg_temp.fx('del', 'deliver_undo');
+select test.eq('live again, and the invoice stays', (select j.status || coalesce(j.delivered_at::text, '') || (select count(*) from app.invoice where project_id = j.id and kind = 'balance' and status = 'open') from app.project j where id = test.id('cs-fx')), 'live1');
+select test.eq('nobody was emailed by any of it', pg_temp.mails(), :n::bigint);
+select pg_temp.fx('del', 'ms_undo', test.id('cs-fx2')::text, '{"tell":true,"say":"We marked the brief done too early."}');
+select test.eq('ticked, the client is told in those words', (select data ->> 'say' from app.email_job where to_address = 'fix@example.test' and code = 'project_step_corrected'), 'We marked the brief done too early.');
+select pg_temp.fx('del', 'start_undo');
+select test.eq('the work has not started', (select status || coalesce(started_at::text, '') from app.project where id = test.id('cs-fx')), 'deposit_paid');
+select test.throws('a paid deposit is not undone here', $$select pg_temp.fx('admin', 'start_undo')$$, '%Money goes back with a refund%');
+select test.eq('nor offered', pg_temp.opts('admin'), null);
+select test.eq('each has who, what, when and why in the log', (select count(*) from app.audit_log where action = 'step_fix' and subject = 'project:' || test.id('cs-fx') and detail ->> 'reason' = 'Marked on the wrong project'), 9::bigint);
+select test.ok('and on the project', jsonb_array_length(pg_temp.d('fin', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-fx'))) -> 'fixes') = 9);
+select test.ok('no status slips by without the fix', coalesce(current_setting('app.step_fix', true), '') = '' and coalesce(current_setting('app.quiet', true), '') = '');
+select test.throws('a project still skips no step', format('update app.project set status = ''closed'' where id = %L', test.id('cs-fx')), '%cannot go from%');
+-- closed, and the unpaid deposit
+select pg_temp.pj('cs-fc', test.id('cs-cf'), 'closed');
+update app.project set closed_at = now(), delivered_at = now() - interval '5 days', started_at = now() - interval '9 days', signed_at = now() - interval '12 days' where id = test.id('cs-fc');
+select test.eq('Delivery does not open a closed project', pg_temp.opts('del', 'project', 'cs-fc'), null);
+select pg_temp.fx('fin', 'close_date', 'project', jsonb_build_object('day', current_date - 2), 'cs-fc');
+select pg_temp.fx('fin', 'close_undo', 'project', '{}', 'cs-fc');
+select test.eq('Finance opens it again', (select status || coalesce(closed_at::text, '') from app.project where id = test.id('cs-fc')), 'delivered');
+select pg_temp.pj('cs-fs', test.id('cs-cf'), 'signed', false);
+select test.throws('Delivery waits for the deposit', $$select pg_temp.fx('del', 'start_anyway', 'project', '{}', 'cs-fs')$$, '%not by you%');
+select pg_temp.fx('admin', 'start_anyway', 'project', '{}', 'cs-fs');
+select test.eq('an Admin starts before the deposit, which stays open', (select j.status || i.status from app.project j join app.invoice i on i.project_id = j.id where j.id = test.id('cs-fs')), 'liveopen');
+select pg_temp.fx('admin', 'start_undo', 'project', '{}', 'cs-fs');
+select test.eq('undone, it waits for the deposit again', (select status from app.project where id = test.id('cs-fs')), 'signed');
+update app.project set status = 'cancelled', cancel_reason = 'Stopped' where id = test.id('cs-fs');
+select test.throws('a cancelled project is not undone here', $$select pg_temp.fx('admin', 'close_undo', 'project', '{}', 'cs-fs')$$, '%not undone here%');

@@ -111,6 +111,7 @@
   "/staff/payments": "StaffView",
   "/staff/projects": "StaffView",
   "/staff/projects/[id]": "StaffView",
+  "/staff/projects/[id]/fix": "StaffView",
   "/staff/projects/[id]/reports": "StaffView",
   "/staff/proposals/[id]": "StaffView",
   "/staff/referrals": "StaffView",

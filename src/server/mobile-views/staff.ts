@@ -27,6 +27,7 @@ import { agentsDoc } from './agents-view';
 import { inboxActs, inboxView, mail_customer } from './inbox';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { findInDoc } from './find-in-doc';
+import type { StepFix } from '@/features/projects/step-fix';
 import { isRefusal, signDocs } from '../sign-docs';
 import type { DocRow, DocView } from '@almash/kit/sign-docs';
 import { bugPicture, sendBugReport } from './staff-bug';
@@ -218,6 +219,9 @@ staff('/staff/referrals', async (c) => {
 }, { referral_partner_add: act('referral_partner_add', { params: (c) => { const { reward_pct, ...p } = doorParams(c.body); return reward_pct === undefined ? p : { ...p, reward_bp: Math.round(Number(reward_pct) * 100) }; } }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
 staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
 staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
+staff('/staff/projects/:id/fix', async (c) => V.stepFix(await read<StepFix>(c, 'step_fix', { id: uuid(c), step: c.query.get('step') ?? 'project' }).catch((e: unknown) => isRefusal(e) ? refuse('not_found', 'That step was not found.', 404) : Promise.reject(e))), {
+  step_fix: act('step_fix', { to: (c) => `/staff/projects/${uuid(c)}`, params: (c) => ({ ...doorParams(c.body), id: uuid(c) }) })
+});
 staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
   report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),
   report_publish: async (c) => { const r = await act('report_publish')(c); await kickEmail().catch(() => undefined); return r; }, report_discard: act('report_discard') });

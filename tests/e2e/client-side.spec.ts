@@ -18,7 +18,7 @@ function project(key: string, status: 'deposit_paid' | 'live' | 'delivered' = 'l
     insert into app.project (number, proposal_id, enquiry_id, client_id, status, project_name, currency, delivery_id, sales_id) select '${n}', p.id, p.enquiry_id, p.client_id, 'accepted', 'Orbit ${key}', 'usd',
       (select id from app.staff where role = 'delivery' and active order by created_at limit 1), (select id from app.staff where role = 'sales' and active order by created_at limit 1) from p returning id`);
   const all = ['signed', 'deposit_paid', 'live', 'delivered'];
-  for (const s of all.slice(0, all.indexOf(status) + 1)) sql(`update app.project set status = '${s}', signed_at = coalesce(signed_at, now())${s === 'live' ? ", started_at = now() - interval '20 days'" : ''}${s === 'delivered' ? ', delivered_at = now()' : ''} where id = '${id}'`);
+  for (const s of all.slice(0, all.indexOf(status) + 1)) sql(`update app.project set status = '${s}', signed_at = coalesce(signed_at, now() - interval '30 days')${s === 'live' ? ", started_at = now() - interval '20 days'" : ''}${s === 'delivered' ? ', delivered_at = now()' : ''} where id = '${id}'`);
   sql(`insert into app.milestone (project_id, title, sort, status, due_on) values ('${id}', 'Strategy', 1, 'done', current_date - 5), ('${id}', 'First campaign', 2, 'review', current_date + 9)`);
   return { id, email, name, company, client: sql(`select client_id from app.project where id = '${id}'`) };
 }
@@ -164,4 +164,63 @@ test('Email a client from the project: in their conversation, and the answer is 
   await page.getByRole('button', { name: /^Send/ }).click();
   await expect(page.getByText('Sent.')).toBeVisible();
   expect(sql(`select count(*) from app.todo where kind = 'mail_answer' and done_at is null and url like '%${pj.client}'`), 'answered, so the To do is done').toBe('0');
+});
+
+test('A step put right: the day, an undo and an Admin who passes a blocked one, with a reason and nobody emailed', async ({ page }) => {
+  test.setTimeout(180_000);
+  await allStaff(page);
+  const pj = project(`f${K()}`), ms = sql(`select id from app.milestone where project_id = '${pj.id}' and title = 'Strategy'`), form = page.getByTestId('step-fix');
+  sql(`update app.milestone set done_at = now() where id = '${ms}'`);
+  sql(`select app.notify('milestone_done', 'client', '${pj.client}', '${pj.id}', null, '{"milestone":"Strategy"}', false, 'e2e-fix-${pj.id}')`);
+  const mails = () => sql(`select count(*) from app.email_job where to_address = '${pj.email}'`), before = mails();
+  await signIn(page, 'delivery');
+  await page.goto(`/staff/projects/${pj.id}`);
+  await page.getByRole('link', { name: 'Undo or change the day' }).first().click();
+  await expect(page.getByTestId('step-sent')).toContainText('was already sent this about it');
+  await expect(page.getByText('milestone done')).toBeVisible();
+  await checkPage(page, `/staff/projects/${pj.id}/fix?step=${ms}`);
+  // what is missing is said beside the button, and what was typed stays
+  await form.getByLabel('Why').fill('It was done on Monday');
+  await form.getByRole('button', { name: 'Save the change' }).click();
+  await expect(form.getByRole('alert')).toContainText('what to change');
+  await form.getByText('Change the day it was done').click();
+  await form.getByLabel('The real day').fill(sql(`select to_char(now() at time zone 'America/Toronto' + interval '5 days', 'YYYY-MM-DD')`));
+  await form.getByRole('button', { name: 'Save the change' }).click();
+  await expect(form.getByRole('alert')).toContainText('Pick a day from');
+  await expect(form.getByLabel('Why')).toHaveValue('It was done on Monday');
+  const day = sql(`select to_char(now() at time zone 'America/Toronto' - interval '2 days', 'YYYY-MM-DD')`);
+  await form.getByLabel('The real day').fill(day);
+  await form.getByRole('button', { name: 'Save the change' }).click();
+  await expect(page.getByText('The client was not emailed.').first()).toBeVisible();
+  await expect(page.getByTestId('step-fixes')).toContainText('It was done on Monday');
+  expect(sql(`select to_char(done_at at time zone 'America/Toronto', 'YYYY-MM-DD') from app.milestone where id = '${ms}'`)).toBe(day);
+  expect(mails()).toBe(before);
+  // undone, and the client told
+  await page.goto(`/staff/projects/${pj.id}/fix?step=${ms}`);
+  await form.getByText('Undo: it is not delivered').click();
+  await form.getByLabel('Why').fill('Two pages are still missing');
+  await form.getByLabel('Tell the client').check();
+  await form.getByLabel('What the client reads').fill('We marked the strategy done too early. Two pages follow on Friday.');
+  await form.getByRole('button', { name: 'Save the change' }).click();
+  await expect(page.getByText('The client is told.').first()).toBeVisible();
+  expect(sql(`select count(*) from app.email_job where to_address = '${pj.email}' and code = 'project_step_corrected'`)).toBe('1');
+  // delivery cannot pass what is open; an Admin can, and it is in the log
+  await page.goto(`/staff/projects/${pj.id}/fix`);
+  await expect(form.getByText('Mark it delivered with milestones still open')).toHaveCount(0);
+  await signIn(page, 'admin');
+  await page.goto(`/staff/projects/${pj.id}`);
+  await page.getByRole('link', { name: 'Undo this step or change its day' }).click();
+  await form.getByText('Mark it delivered with milestones still open').click();
+  await form.getByLabel('Why').fill('The client took the rest over');
+  await form.getByRole('button', { name: 'Save the change' }).click();
+  await expect(page.getByTestId('step-fixes')).toContainText('The client took the rest over');
+  await checkPage(page, `/staff/projects/${pj.id}`);
+  // money is not undone here
+  sql(`update app.project set status = 'cancelled', cancel_reason = 'Stopped' where id = (select id from app.project where id = '${project(`g${K()}`, 'deposit_paid').id}')`);
+  const g = sql(`select id from app.project where project_name = 'Orbit g${K()}'`);
+  await page.goto(`/staff/projects/${g}/fix`);
+  await expect(page.getByText('money goes back with a refund')).toBeVisible();
+  // the client reads the correction in the account
+  await clientIn(page, pj.email, '/account/updates');
+  await expect(page.getByText('Two pages follow on Friday')).toBeVisible();
 });

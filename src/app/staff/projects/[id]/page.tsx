@@ -11,6 +11,7 @@ import { changePrice } from "@/features/proposal/words"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
 import { emailClient } from "@/server/actions/staff"
+import { fixLine, fixWhy, type FixLine } from "@/features/projects/step-fix"
 import { History } from "@/features/inbox/Inbox"
 
 interface Pj {
@@ -29,7 +30,7 @@ interface Pj {
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
   notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
-  may_email: boolean; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
+  may_email: boolean; fixes: FixLine[]; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -85,7 +86,6 @@ export default async function StaffProject({ params, searchParams }: { params: P
           {delivery && p.can_start && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="primary" className={BTN} data-guide="project-start">Start the work</button></Do>}
           {delivery && p.status === "live" && openMs && <p className="text-sm font-mono text-white/70">Finish or remove the open milestones, then mark the project delivered here.</p>}
           {delivery && p.status === "live" && !openMs && <Do name="project_status" back={back} params={{ id, status: "delivered" }}><button data-bm="primary" className={BTN} data-guide="project-deliver">Mark delivered (issues the balance invoice)</button></Do>}
-          {delivery && p.status === "delivered" && <Do name="project_status" back={back} params={{ id, status: "live" }}><button data-bm="ghost" className={BTN_QUIET}>Back to live</button></Do>}
           {money_ && p.status === "delivered" && openInv && <p className="text-sm font-mono text-white/70">An invoice is still open. Once it is paid or voided you can close the project here.</p>}
           {money_ && p.status === "delivered" && !openInv && <Do name="project_status" back={back} params={{ id, status: "closed" }}><button data-bm="primary" className={BTN}>Close the project</button></Do>}
           {(p.status === "delivered" || p.status === "closed") && me.role !== "finance" && <Do name="review_ask" back={back} params={{ project_id: id }}><button data-bm="ghost" className={BTN_QUIET}>Ask for a review</button></Do>}
@@ -93,6 +93,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
         {me.role === "admin" && !closed && p.status !== "delivered" && <Do name="project_status" back={back} params={{ id, status: "cancelled" }} className="flex flex-wrap gap-2 items-end">
           <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Why it is cancelled (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Cancel the project</button>
           <p className="text-xs font-mono text-white/65 w-full">Open invoices are voided. Before work starts the statement of work refunds {p.cancel_refund_pct} percent of the deposit: ask for it on the payment below.</p></Do>}
+        {(p.status === "closed" ? money_ : delivery && (["live", "delivered"].includes(p.status) || (me.role === "admin" && p.status === "signed"))) && <Link href={`${back}/fix`} className="inline-flex items-center min-h-11 text-sm font-mono underline text-white/80">Undo this step or change its day</Link>}
         {p.cancel_reason && <p className="text-sm font-mono text-white/70">Cancelled: {p.cancel_reason}</p>}
       </Card>
     </div>
@@ -103,7 +104,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
 
     <Card title="Milestones">
       {p.milestones.length ? <Table head={["Milestone", "Date", "Status", "Notes", "", ""]} rows={p.milestones.map((ms) => [ms.title, ms.due_on ?? "", <Badge key="s" tone={ms.status === "done" ? "ok" : ms.status === "review" ? "warm" : "muted"}>{ms.status === "review" ? "with the client" : ms.status}</Badge>,
-        [ms.note && <span key="u" className="block">We sent: <Linked>{ms.note}</Linked></span>, ms.client_note && <span key="c" className="block">Client: <Linked>{ms.client_note}</Linked></span>], delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note and link" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null, delivery && !closed && ms.status !== "done" ? <ChangeMilestone key="c" ms={ms} back={back} /> : null])} />
+        [ms.note && <span key="u" className="block">We sent: <Linked>{ms.note}</Linked></span>, ms.client_note && <span key="c" className="block">Client: <Linked>{ms.client_note}</Linked></span>], delivery && ms.status === "open" && ["deposit_paid", "live"].includes(p.status) ? <Do key="d" name="milestone_deliver" back={back} params={{ id: ms.id }} className="flex gap-2"><input name="p.note" aria-label={`Note for ${ms.title}`} placeholder="Note and link" className={INPUT} /><button data-bm="ghost" className={BTN_QUIET}>Deliver</button></Do> : null, delivery && !closed && <div key="c" className="space-y-2">{ms.status !== "done" && <ChangeMilestone ms={ms} back={back} />}{ms.status !== "open" && ["deposit_paid", "live"].includes(p.status) && <Link href={`${back}/fix?step=${ms.id}`} className="inline-flex items-center min-h-11 text-sm font-mono underline text-white/80">{ms.status === "done" ? "Undo or change the day" : "Put it right"}</Link>}</div>])} />
         : <Empty>No milestones yet.</Empty>}
       {delivery && !closed && <Do name="milestone_save" back={back} params={{ project_id: id }} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto] items-end">
         <label className="text-sm font-mono text-white/70">New milestone<input name="p.title" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Date<input type="date" name="p.due_on" className={INPUT} /></label>
@@ -164,7 +165,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
 
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Documents">{p.documents.length ? <ul className="space-y-1 text-sm font-mono">{p.documents.map((d) => <li key={d.id}><a href={`/staff/documents/${d.id}`} className="underline">{d.kind === "signed_sow" ? "Signed statement of work" : d.kind}</a> {when(d.created_at)} <span className="text-white/65">sha256 {d.sha256.slice(0, 12)}</span></li>)}</ul> : <Empty>The certified copy appears once the client signs.</Empty>}</Card>
-      <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}</Card>
+      <Card title="History">{p.history.length ? <Table head={["When", "Move", "By", "Why"]} rows={p.history.map((h) => [when(h.at), `${h.from ? `${h.from.replace("_", " ")} to ` : ""}${h.to.replace("_", " ")}`, h.by, h.reason ?? ""])} /> : <Empty>No moves yet.</Empty>}
+        {p.fixes.length > 0 && <><h3 className="pt-3 font-sans font-semibold text-white">Put right by hand</h3><ul className="space-y-2 text-sm font-mono text-white/80" data-testid="step-fixes">{p.fixes.map((f) => <li key={f.at}>{fixLine(f)}<span className="block text-white/65">{when(f.at)}, {f.by}. {fixWhy(f)}</span></li>)}</ul></>}</Card>
     </div>
     <Card title="What the client was sent">{p.notices.length ? <Table head={["When", "Notice", "To", ""]} rows={p.notices.map((n) => [when(n.at), `${n.code.replace(/_/g, " ")}${n.quiet ? " (not emailed)" : ""}`, n.audience,
       n.can_email ? <Do key="e" name="notice_email" back={back} params={{ id: n.id }}><button data-bm="ghost" className={BTN_QUIET}>Email it now</button></Do> : null])} /> : <Empty>Nothing sent yet.</Empty>}</Card>

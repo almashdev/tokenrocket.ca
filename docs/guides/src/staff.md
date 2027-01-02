@@ -173,6 +173,8 @@ To change a proposal that is with the client:
 5. A date moves? Press **Change or remove** beside the milestone, pick the new date and write why. The client gets a message with both dates and the reason. The same place takes a milestone out of the plan.
 6. Sent the wrong link? Press **Take it back** while it waits for the client, then deliver it again.
 7. When every milestone is done, press **Mark delivered**. The balance invoice goes to the client by itself.
+8. Marked the wrong step or the wrong day? Press **Undo or change the day** beside the milestone, or **Undo this step or change its day** for the project. The page first says what the client was already sent. Pick the change and write why: it stays in the log. Nobody is emailed unless you switch on **Tell the client**. An Admin can also pass a blocked step there, such as a start before the deposit. A payment or a refund is never undone there.
+9. **Email the client** on the project sends a longer text in our look. The sales person and the delivery lead of the project can use it, and an Admin. It goes into the client's one conversation in the inbox. When the client answers, you get a To do.
 8. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
 
 | Status | What it means |

@@ -30,6 +30,7 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   deliverable_ready: (v) => `Ready for your approval: ${String(v.milestone ?? "a deliverable")}.`,
   project_started: () => "Work has started.",
   project_delivered: () => "Your project is delivered.",
+  project_step_corrected: (v) => `A correction on your project: ${String(v.say ?? "")}`,
   project_cancelled: () => "The project was cancelled.",
   review_request: () => "Please tell us how the project went.",
   referral_reward_owed: (v) => `Your referral reward is recorded: ${String(v.amount_cents ? Number(v.amount_cents) / 100 : "")} ${String(v.currency ?? "").toUpperCase()}.`,

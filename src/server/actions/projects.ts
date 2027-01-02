@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { DbError } from "@/lib/db/repo"
 import { linkTokenHash, newLinkToken } from "@/lib/link-token"
 import { kickEmail } from "../email-pipeline"
-import { door } from "../staff-session"
+import { door, doorAction } from "../staff-session"
 
 // Staff steps that need more than one door call: sending a proposal (the link is made here, the database keeps its
 // hash) and saving a proposal from the editor's rows. Refunds are plain door calls: nothing on this site sends funds.
@@ -43,4 +43,13 @@ export async function sendProposal(f: FormData): Promise<void> {
   try { await door("staff_do", "proposal_send", { id, token, token_sha256: await linkTokenHash(token) }); await kickEmail() } catch (e) { r = { ok: false, message: said(e) } }
   revalidatePath(path)
   back(path, r)
+}
+
+/** A step undone, backdated or passed by an Admin (0163). The database checks the reason, the day, the role and what the client was sent. */
+export async function stepFix(v: { id: string; step: string; do: string; day: string; reason: string; tell: boolean; say: string; sent: number }): Promise<{ ok: boolean; message: string }> {
+  const r = await doorAction("staff_do", "step_fix", { ...v })
+  if (!r.ok) return r
+  if (v.tell) await kickEmail().catch(() => undefined)
+  revalidatePath(`/staff/projects/${v.id}`)
+  return { ok: true, message: r.note ?? "Saved." }
 }

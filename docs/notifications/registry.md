@@ -60,6 +60,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `deliverable_ready` | client | transactional | A milestone that needs the client's approval is delivered | yes |
 | `project_started` | client | transactional | Work starts on a project | yes |
 | `project_delivered` | client | transactional | Every milestone is done and the project is delivered | yes |
+| `project_step_corrected` | client | transactional | Staff put a milestone or a project step right and tick Tell the client | yes (migration 0163) |
 | `project_cancelled` | client | transactional | An Admin cancels a project | yes |
 | `client_staff_message` | client | transactional | Staff write to the client from the project page | yes |
 | `client_data_check` | client | transactional | Staff remind a client of details to check (at most once a day) | yes (migration 0067) |

@@ -185,7 +185,7 @@ select pg_temp.change(:'sal', :'j3', :'c3', -250, 'Less work');
 select test.ok('the open invoice is lower, its link asks the new amount', pg_temp.owed(:'c3') = 'TR-9603-1=75000' and app.crypto_pay_view(pg_temp.hash('pay3')) ->> 'due_cents' = '75000' and app.crypto_pay_view(pg_temp.hash('pay3')) -> 'quote' = 'null'
   and app.crypto_pay_view(pg_temp.hash('pay3')) ->> 'moved' = 'usdc-base');
 select app.door(:'fin', 'aal2', 'staff_do', 'invoice_void', jsonb_build_object('id', :'b3', 'reason', 'Wrong label'));
-select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'j3', 'status', 'live'));
+select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'j3', 'status', 'live', 'reason', 'The invoice was wrong'));
 select app.door(:'del', 'aal2', 'staff_do', 'project_status', jsonb_build_object('id', :'j3', 'status', 'delivered'));
 select test.eq('a balance that is voided and made again keeps the lower price', pg_temp.owed(:'c3'), 'TR-9603-2=75000');
 

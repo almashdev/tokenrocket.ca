@@ -51,6 +51,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `crypto_quote_expired` | client | transactional | The held amount expires with no transfer seen | yes |
 | `crypto_dropped` | client | transactional | A transfer that was seen leaves the network before it confirms (the payment did not complete) | yes |
 | `refund_issued` | client | transactional | A refund is sent from the wallet and its transaction recorded | yes |
+| `payment_reminder` | client | transactional | Sales, Finance or an Admin sends a reminder for an open invoice by hand (one a day for a client) | yes |
 | `balance_overdue` | client | transactional | An invoice is past its due date (every 7 days, 3 at most) | yes |
 | `scope_change_quoted` | client | transactional | Staff price a change to the scope | yes |
 | `scope_change_expired` | client | transactional | The price of a change passes its last day without an answer | yes |

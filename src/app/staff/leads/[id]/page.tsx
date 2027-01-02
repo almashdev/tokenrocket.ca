@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
 import { CopyText } from "@/features/portal/copy"
 import type { LeadRow, Q } from "@/features/portal/types"
-import { canAnswer, canClaim, unfinished } from "@/features/portal/lead-claim"
+import { canAnswer, canClaim, offerLine, unfinished } from "@/features/portal/lead-claim"
 import { currentStaff, door } from "@/server/staff-session"
 import { emailLead } from "@/server/actions/staff"
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
@@ -41,6 +41,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     {/* density-allow: one lead on one page, and most parts show only when there is something in them */}
     <Card title="Owner" action={l.owner_id ? (l.mine ? <Do name="lead_release" back={back} params={{ id }}><button data-bm="ghost" className={BTN_QUIET}>Release to the pool</button></Do> : undefined) : !canClaim(me?.role ?? "", l.status) ? undefined : <Do name="lead_claim" back={back} params={{ id }}><button data-bm="primary" className={BTN}>Claim this lead</button></Do>}>
       <p className="text-sm font-mono text-white/70">{l.owner_id ? `${l.mine ? "You" : l.owner_name}${l.claimed_at ? ` since ${stop(when(l.claimed_at))}` : "."}` : "In the open pool. Contact details show in full once the lead is yours."} {l.owner_id && l.claimed_at ? <br /> : null}{l.first_reply_at ? `First reply sent ${when(l.first_reply_at)}` : `First reply due ${when(l.reply_due_at)}`}</p>
+      {l.offer && <p role="status" className="text-sm font-mono text-amber-200">{offerLine(l.offer, when)}</p>}
       {l.mine && <Do name="lead_hold" back={back} params={{ id, "minutes:int": "10" }}><button data-bm="ghost" className={BTN_QUIET}>I am with this lead: hold 10 minutes</button></Do>}
     </Card>
     <Card title="Details"><Facts rows={facts} />

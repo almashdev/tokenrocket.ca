@@ -40,6 +40,7 @@
   "crypto_quote_expired": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},
   "crypto_dropped": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},
   "refund_issued": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/projects/:id"},
+  "payment_reminder": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
   "balance_overdue": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
   "scope_change_quoted": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
   "scope_change_expired": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/account/projects/:id"},

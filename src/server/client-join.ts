@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { linkTokenHash, newLinkToken } from '@/lib/link-token';
 import { kickEmail } from './email-pipeline';
 
-/** Joins two accounts (0163), for the website and the app: the confirm link of the second address is made here, and both emails go out at once. */
+/** Joins two accounts (0165), for the website and the app: the confirm link of the second address is made here, and both emails go out at once. */
 export async function joinAccounts(send: (p: Record<string, unknown>) => Promise<unknown>, v: { keep: string; drop: string; seen: string; sure: boolean }): Promise<void> {
   const token = newLinkToken();
   await send({ keep: v.keep, drop: v.drop, seen: v.seen, sure: v.sure ? 'true' : '', token, token_sha256: await linkTokenHash(token) });

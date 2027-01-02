@@ -4,7 +4,7 @@ import { currentStaff, doorAction } from '@/server/staff-session';
 import { VIEW_COOKIE, VIEW_MINUTES, openView, sealView } from '@/server/view-as';
 import { DbError, rpc } from '@/lib/db/repo';
 
-// View as (0163): start and Stop. The database decides who may (an Admin, never for a colleague), keeps the time and writes the log.
+// View as (0165): start and Stop. The database decides who may (an Admin, never for a colleague), keeps the time and writes the log.
 export const dynamic = 'force-dynamic';
 const go = (path: string) => new Response(null, { status: 303, headers: { location: path, 'cache-control': 'no-store' } });
 export async function POST(req: Request): Promise<Response> {

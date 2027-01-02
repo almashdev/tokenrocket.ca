@@ -3,7 +3,7 @@ import { BOX, BTN, H1 } from "@/features/account/ui"
 import { JOINED, JOIN_ASK } from "@/features/account/words"
 import { joinConfirm } from "@/server/actions/client"
 
-// The link we send to the second address when two accounts were joined (0163). The button confirms the address; a mail scanner that opens the link does not.
+// The link we send to the second address when two accounts were joined (0165). The button confirms the address; a mail scanner that opens the link does not.
 export default async function JoinAddress({ searchParams }: { searchParams: Promise<{ t?: string; error?: string; done?: string }> }) {
   const q = await searchParams
   return (<>

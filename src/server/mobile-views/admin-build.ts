@@ -75,7 +75,7 @@ const clientDoc = (c: Client): ViewDoc => ({ title: c.name, path: `/admin/client
   ...(c.closed_at ? [] : [{ t: 'button', label: 'Join with another account', kind: 'quiet', to: joinUrl(c.id) } as Block]),
   ...(c.closed_at ? [] : [{ t: 'h2', text: `Email ${c.email}` }, { t: 'quiet', text: 'It is in this client\'s conversation in the inbox, and you get a To do when they answer.' },
     form('email', [txt('subject', 'Subject', '', { required: true }), long('body', 'Message', '', { required: true })], act('client_email', 'Send email', { kind: 'primary', params: { id: c.id } }))] as Block[])] });
-/** Two accounts of one person (0163): which one, what moves, the press. */
+/** Two accounts of one person (0165): which one, what moves, the press. */
 export function joinDoc(j: Join, asked: string | null): ViewDoc {
   const top: Block[] = [{ t: 'button', label: 'Clients', to: '/admin/clients', kind: 'quiet' }], page = (path: string, blocks: Block[]): ViewDoc => ({ title: 'Join two accounts', path, blocks: [...top, ...blocks] });
   const side = (title: string, s: Side): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: title }, { t: 'h3', text: s.name }, { t: 'kv', rows: sideLines(s, when) }] });

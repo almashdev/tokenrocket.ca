@@ -49,7 +49,7 @@ export async function dropBugPictures(): Promise<number> {
   return old.length ? rpc<number>('bug_pictures_gone', { p: old }) : 0;
 }
 
-/** A file a client put on a project (0163), a PDF or a picture: shown in the browser, sandboxed, never cached, never indexed. */
+/** A file a client put on a project (0165), a PDF or a picture: shown in the browser, sandboxed, never cached, never indexed. */
 export async function serveProjectFile(f: { storage_key: string; content_type: string; filename: string } | null): Promise<Response> {
   const got = f ? await files().get(f.storage_key) : null;
   return got ? pdfResponse(got.body, f!.filename, f!.content_type) : new Response('Not found', { status: 404 });

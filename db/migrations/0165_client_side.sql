@@ -1,4 +1,4 @@
--- 0163 The client's side of the work: view as, email from the record, correct a step, files on a project, join two accounts.
+-- 0165 The client's side of the work: view as, email from the record, correct a step, files on a project, join two accounts.
 -- Part 1, view as (REQ-150). An Admin opens a client or investor account as that person sees it, for 30 minutes, and can change nothing. The server never
 -- holds the account's own id while it is open: every read goes through app.view_as_read with the id of the view, in a read-only
 -- step that is undone at its end, and every write function gets the id of the view, which is nobody's account. Nothing is marked as read and no
@@ -613,4 +613,4 @@ do $$ declare f record; begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 163, applied_at = now();
+update app.schema_marker set version = 165, applied_at = now();

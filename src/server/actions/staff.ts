@@ -63,13 +63,13 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "lead_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
 }
 
-/** Email a client from their project or their page (0163): the same box, sent into their one conversation in the inbox. */
+/** Email a client from their project or their page (0165): the same box, sent into their one conversation in the inbox. */
 export async function emailClient(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const me = await door<{ name: string }>("staff_read", "whoami")
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "client_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
 }
 
-/** Join two accounts of one person (0163). The door checks the Admin, and that what moves is what the page said. */
+/** Join two accounts of one person (0165). The door checks the Admin, and that what moves is what the page said. */
 export async function joinClients(f: FormData): Promise<void> {
   const v = { keep: String(f.get("keep") ?? ""), drop: String(f.get("drop") ?? ""), seen: String(f.get("seen") ?? ""), sure: f.get("sure") === "true" }
   let error = ""

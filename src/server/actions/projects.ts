@@ -45,7 +45,7 @@ export async function sendProposal(f: FormData): Promise<void> {
   back(path, r)
 }
 
-/** A step undone, backdated or passed by an Admin (0163). The database checks the reason, the day, the role and what the client was sent. */
+/** A step undone, backdated or passed by an Admin (0165). The database checks the reason, the day, the role and what the client was sent. */
 export async function stepFix(v: { id: string; step: string; do: string; day: string; reason: string; tell: boolean; say: string; sent: number }): Promise<{ ok: boolean; message: string }> {
   const r = await doorAction("staff_do", "step_fix", { ...v })
   if (!r.ok) return r

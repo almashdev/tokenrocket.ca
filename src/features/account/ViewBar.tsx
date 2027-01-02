@@ -1,6 +1,6 @@
 import type { View } from "@/server/view-as"
 
-/** On every page of an account an Admin views (0163): whose it is, until when, and the way out. In the look of an alert, so nobody takes it for the client's own page. */
+/** On every page of an account an Admin views (0165): whose it is, until when, and the way out. In the look of an alert, so nobody takes it for the client's own page. */
 export function ViewBar({ v }: { v: View }) {
   const until = new Date(v.until).toLocaleTimeString("en-CA", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Toronto" })
   return (

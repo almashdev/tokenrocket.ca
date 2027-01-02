@@ -41,7 +41,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const guest = guestHost(seenHost, env.appUrl), at = guest ? guestRoute(path, guest) : 'pass';
   if (at === 'site') return NextResponse.redirect(env.appUrl + path, { status: 307, headers: base });
 
-  // while an Admin views an account (0163) no private link of a client or an investor opens in this browser, and nothing is sent to one:
+  // while an Admin views an account (0165) no private link of a client or an investor opens in this browser, and nothing is sent to one:
   // those links sign, pay or answer by themselves. The pages of the account refuse their own writes, and the database refuses them again
   if (req.cookies.has('tr_view_as') && (path === '/account/join' || /^\/(proposal|pay|approve|review|my-request|sign)\//.test(path) || /^\/(investor\/in|account\/almash)\//.test(path) || (path.startsWith('/investor') && req.method !== 'GET'))) {
     return req.method === 'GET' ? NextResponse.redirect(new URL('/account/viewing?link=1', env.appUrl), { status: 307, headers: base }) : new Response('You are viewing this account. Nothing can be changed here.', { status: 403, headers: base });

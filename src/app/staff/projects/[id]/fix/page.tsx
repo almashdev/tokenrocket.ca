@@ -7,7 +7,7 @@ import { DbError } from "@/lib/db/repo"
 import { notFound } from "next/navigation"
 
 export const metadata = { title: "Put a step right" }
-// One step of a project, undone, backdated or passed by an Admin (0163). It first says what the client was already sent about it.
+// One step of a project, undone, backdated or passed by an Admin (0165). It first says what the client was already sent about it.
 export default async function FixStep({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams])
   const s = await door<StepFix>("staff_read", "step_fix", { id, step: q.step ?? "project" }).catch((e: unknown) => { if (e instanceof DbError) notFound(); throw e })

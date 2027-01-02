@@ -12,7 +12,7 @@ import { file, reader } from './account';
 import * as B from './account-build';
 import { notifyDoc, viewedDoc, type NotifyPrefs, type Viewed } from './view-as-doc';
 
-// View as in the app (0163): the same pages as /account and /investor, read through app.view_as_read with the Admin's own sign-in. There is no
+// View as in the app (0165): the same pages as /account and /investor, read through app.view_as_read with the Admin's own sign-in. There is no
 // client token here, so no action of the account exists under these addresses: only a file, a library document and Stop.
 const UUID = /^[0-9a-f-]{36}$/;
 const clock = (at: string) => new Date(at).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Toronto' });

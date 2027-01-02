@@ -56,6 +56,6 @@ export const DONE: Record<string, string> = { message: "Message sent. The team i
 export const invoiceLine = (i: { status: string; total_cents: number; paid_cents: number; due_on: string }, project: string, currency: string): string =>
   i.status === "paid" ? (i.total_cents > 0 ? "Paid" : "Nothing due: the price went down") : project === "cancelled" ? "Not due: the project was cancelled" : `${i.paid_cents > 0 ? `${money(i.paid_cents, currency)} paid, the rest is due` : "Due"} ${longDate(i.due_on)}`
 
-/** The second address of two joined accounts (0163), on the page and in the app. */
+/** The second address of two joined accounts (0165), on the page and in the app. */
 export const JOIN_ASK = "We joined two accounts of yours into one. Press the button to confirm this email address. Then you can sign in with it too."
 export const JOINED = "From now on you can sign in with this email address too. It opens your one account."

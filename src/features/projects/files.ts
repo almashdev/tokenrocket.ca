@@ -1,4 +1,4 @@
-// The files a client puts on a project (0163): the words both sides read, for the pages and the app views. Pure.
+// The files a client puts on a project (0165): the words both sides read, for the pages and the app views. Pure.
 export const FILE_MAX = 20 * 1024 * 1024;
 export const FILE_TYPES = 'application/pdf,image/jpeg,image/png';
 export interface ProjectFile { id: string; name: string; type: string; bytes: number; created_at: string }

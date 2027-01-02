@@ -1,7 +1,7 @@
 import { ViewAs } from '@/features/account/ViewBar';
 import { BTN_QUIET, Card } from '@/features/portal/ui';
 
-/** The portal as one investor sees it, read only (0163). Beside the kit's People list, which every brand shares. */
+/** The portal as one investor sees it, read only (0165). Beside the kit's People list, which every brand shares. */
 export const ViewPortal = ({ people }: { people: Array<{ id: string; name: string; email: string; status: string }> }) => {
   const open = people.filter((p) => p.status === 'active');
   return open.length ? (

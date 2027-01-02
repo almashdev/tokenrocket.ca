@@ -6,7 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { currentStaff } from './staff-session';
 
-// View as (0163): an Admin opens a client's or an investor's account as that person sees it, for 30 minutes, and can change nothing. This cookie
+// View as (0165): an Admin opens a client's or an investor's account as that person sees it, for 30 minutes, and can change nothing. This cookie
 // holds only the id of the view, signed. It works only together with the staff session of the Admin who started it. Every read asks the database
 // again (app.view_as_read: role, time and end), and the account's own id never reaches this server.
 export const VIEW_COOKIE = 'tr_view_as';

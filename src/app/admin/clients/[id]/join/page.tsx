@@ -8,7 +8,7 @@ import { DbError } from "@/lib/db/repo"
 import { door } from "@/server/staff-session"
 
 export const metadata = { title: "Join two accounts" }
-// Two accounts of one person become one (0163). First which account, then what moves, then the press. Nothing happens by itself.
+// Two accounts of one person become one (0165). First which account, then what moves, then the press. Nothing happens by itself.
 export default async function JoinAccounts({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ with?: string; q?: string; error?: string; done?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams]), top = (<><p className="text-sm font-mono text-white/65"><Link href="/admin/clients" className="underline">Clients</Link></p>
     <h1 className="text-2xl font-sans font-extrabold text-white">Join two accounts</h1><Notice q={q} /></>)

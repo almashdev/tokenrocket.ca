@@ -1,6 +1,6 @@
 import { longDate } from '../../lib/money.ts';
 
-// A step put right (0163): what the website page and the app's view both say. The database gives the options of this person and checks them again.
+// A step put right (0165): what the website page and the app's view both say. The database gives the options of this person and checks them again.
 export interface StepOption { key: string; label: string; note?: string; day?: string; min?: string; max?: string; tells?: string }
 export interface StepFix { id: string; number: string; project_name: string; status: string; client: { name: string; email_ok: boolean }; milestone: { id: string; title: string; status: string } | null; sent: Array<{ code: string; at: string; emailed: boolean }>; options: StepOption[] }
 export interface FixLine { at: string; by: string | null; step: string; what: string; day_was: string | null; day: string | null; reason: string; told: boolean }

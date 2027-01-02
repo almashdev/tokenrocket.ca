@@ -1,4 +1,4 @@
-// Two accounts of one person, joined by an Admin (0163): the words of the page and of the app view. Pure.
+// Two accounts of one person, joined by an Admin (0165): the words of the page and of the app view. Pure.
 export interface Side { id: string; name: string; email: string; company: string | null; country: string | null; created_at: string; activated_at: string | null; last_sign_in_at: string | null; projects: number }
 export interface Join { keep: Side; drop?: Side; twin: { id: string; name: string; email: string } | null; block?: string | null; moves?: Record<string, number>; same_name?: boolean; no_marketing?: boolean; seen?: string }
 

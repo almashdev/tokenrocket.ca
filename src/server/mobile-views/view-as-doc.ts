@@ -1,6 +1,6 @@
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 
-// An account as its owner sees it, for an Admin in the app (0163). Pure: takes the page the client or the investor gets and takes out every way
+// An account as its owner sees it, for an Admin in the app (0165). Pure: takes the page the client or the investor gets and takes out every way
 // to change something, so a page added to the account later is read only here too.
 export const VIEW_BASE = '/admin/view-as';
 const OFF = 'switched off while you view this account';

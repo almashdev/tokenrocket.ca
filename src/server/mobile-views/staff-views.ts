@@ -606,7 +606,7 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
   ], { pull: [{ id: 'projects', label: 'Projects', to: '/staff/projects' }, ...(p.lead_id ? [{ id: 'lead', label: 'Lead', to: `/staff/leads/${p.lead_id}` }] : [])] });
 }
 
-/** One step of a project put right (0163): a form for each change this person may make, after what the client was already sent. */
+/** One step of a project put right (0165): a form for each change this person may make, after what the client was already sent. */
 export const stepFix = (s: StepFix): ViewDoc => doc('Put a step right', `/staff/projects/${s.id}/fix?step=${s.milestone?.id ?? 'project'}`, [
   go(s.number, `/staff/projects/${s.id}`), { t: 'p', text: `${stepTitle(s)}${s.milestone ? `, on ${s.project_name}` : ''}` },
   section('What the client was sent', [{ t: 'quiet', text: sentIntro(s) }, s.sent.length ? list(s.sent.map((n, i) => ({ id: String(i), title: n.code.replace(/_/g, ' '), detail: `${when(n.at)}, ${n.emailed ? 'email and account' : 'account only'}` })), '') : null]),

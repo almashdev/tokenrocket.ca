@@ -76,7 +76,7 @@ export function readClient<T>(c: Reader, what: keyof typeof READS, id?: string):
   return rpc<T>(READS[what], { p_client: c.id, ...(ID[what] ? { [ID[what]]: id } : {}), ...(what === 'invoice' ? { p_staff: null } : {}) });
 }
 export async function startClientSession(id: string): Promise<boolean> {
-  if (await viewing()) return false;   // an Admin who views an account never gets a session of it (0163)
+  if (await viewing()) return false;   // an Admin who views an account never gets a session of it (0165)
   const token = await newClientToken(id);
   if (!token) return false;
   (await cookies()).set(CLIENT_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: env.appUrl.startsWith('https://'), path: '/', maxAge: DAYS * 86400 });

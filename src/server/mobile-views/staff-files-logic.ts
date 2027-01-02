@@ -7,7 +7,7 @@ export function canonicalFilePath(u: URL): string {
   const s = q.toString();
   return `${u.pathname}${s ? `?${s}` : ''}`;
 }
-/** A client's file (0163) by the name we gave it, and its type from that name. */
+/** A client's file (0165) by the name we gave it, and its type from that name. */
 export function projectFileName(name: string): { name: string; mime: string } {
   const ext = /\.(pdf|png|jpg)$/.exec(name)?.[1] ?? 'pdf';
   return { name: fileName(name, 'file', ext), mime: { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }[ext]! };

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { BOX, BTN, BTN_QUIET, H1 } from "@/features/account/ui"
 import { currentView } from "@/server/view-as"
 
-// Where an Admin lands from a view that ended, or from a private link of the client that stays closed while they view the account (0163).
+// Where an Admin lands from a view that ended, or from a private link of the client that stays closed while they view the account (0165).
 export default async function Viewing({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
   const [v, q] = await Promise.all([currentView(), searchParams])
   if (!v) redirect("/account/sign-in")

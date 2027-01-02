@@ -1,4 +1,4 @@
--- 0163: view as, email from the record, correct a step, files on a project, join two accounts.
+-- 0165: view as, email from the record, correct a step, files on a project, join two accounts.
 select test.suite('view as');
 insert into app.staff (id, email, name, role, owner, active) values
   (test.id('cs-admin'), 'cs-admin@example.test', 'Ari Admin', 'admin', false, true), (test.id('cs-admin2'), 'cs-admin2@example.test', 'Ada Admin', 'admin', false, true),

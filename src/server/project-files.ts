@@ -10,7 +10,7 @@ import { once, type No } from './uploads';
 /** The database said no, in its own words; anything else may be a lost answer. */
 const refused = (e: unknown): e is DbError => e instanceof DbError && ['P0001', '42501'].includes(e.code ?? '');
 type Saved = { ok: true; name: string };
-/** A file the client puts on their own project, for the website and the app (0163). The type is read from the bytes; whose project it is, how many
+/** A file the client puts on their own project, for the website and the app (0165). The type is read from the bytes; whose project it is, how many
  *  and how often is decided in the database (app.client_file_add). The key the device made stores a retry in the same place, once. */
 export async function saveProjectFile(client: string, project: string, file: unknown, key: string | null): Promise<Saved | No> {
   if (!/^[0-9a-f-]{36}$/.test(project)) return { ok: false, message: 'That project was not found.' };

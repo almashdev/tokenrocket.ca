@@ -19,7 +19,7 @@ import { deleteBegin, deleteFinish } from '../mobile-views/account-delete';
 const NEXT_COOKIE = 'tr_client_next';
 /** A page of the client's own account from a form or a cookie, or null. */
 const clientPage = (v: unknown): string | null => { const p = typeof v === 'string' ? safeNext(v, '') : ''; return /^\/account(\/(projects|updates|notifications|rewards|profile)[A-Za-z0-9/_-]*)?$/.test(p) ? p : null; };
-/** An Admin who views an account (0163) changes nothing: every write of this file asks first, and the database refuses it again. */
+/** An Admin who views an account (0165) changes nothing: every write of this file asks first, and the database refuses it again. */
 async function notInView(back: string): Promise<void> { if (await viewing()) redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(VIEW_ONLY)}`); }
 export interface ClientState { ok: boolean; message: string }
 

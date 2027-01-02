@@ -77,7 +77,7 @@ export function doorParams(body: Record<string, unknown>, ints: string[] = []): 
 
 // ---- Today (/staff) --------------------------------------------------------------------------------------------------------------
 interface Todo { id: string; kind: string; title: string; detail: string | null; priority: number; due?: string | null; url: string | null; created_at: string; role: string | null }
-interface LeadRow { id: string; created_at: string; status: string; name: string | null; project_name: string | null; source: string; stage: string | null; budget_band: string | null; intent_score: number; intent_level: string; owner_id: string | null; owner_name: string | null; mine: boolean | null; email: string | null; phone: string | null; reply_due_at: string }
+interface LeadRow { id: string; created_at: string; status: string; name: string | null; project_name: string | null; source: string; stage: string | null; budget_band: string | null; intent_score: number; intent_level: string; why?: string | null; owner_id: string | null; owner_name: string | null; mine: boolean | null; email: string | null; phone: string | null; reply_due_at: string }
 interface SiteAlert { id: string; code: string; severity: string; title: string; detail: string | null; url: string | null; raised_at: string }
 interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
 export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
@@ -360,7 +360,7 @@ export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine'
     { t: 'chips', items: TABS.map(([id, label]) => ({ label: `${label}${id === 'pool' ? ` (${r.pool})` : ''}`, to: `/staff/leads?tab=${id}`, on: tab === id })) },
     ...(r.rows.length ? r.rows.map((l) => card([{ t: 'h3', text: leadTitle(l) },
       { t: 'badges', items: [intent(l.intent_level, l.intent_score), { text: l.status, tone: l.status === 'won' ? 'ok' : undefined }] },
-      kv([['Contact', [l.name, l.email ?? l.phone].filter(Boolean).join(', ')], ['Stage', l.stage], ['Budget', l.budget_band], ['Received', when(l.created_at)], ['Owner', l.owner_id ? (l.mine ? 'You' : l.owner_name) : 'Open pool']]),
+      kv([['Contact', [l.name, l.email ?? l.phone].filter(Boolean).join(', ')], ['Stage', l.stage], ['Budget', l.budget_band], ['Why this score', l.why], ['Received', when(l.created_at)], ['Owner', l.owner_id ? (l.mine ? 'You' : l.owner_name) : 'Open pool']]),
       l.owner_id || !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim', { id: l.id }, 'primary'))], `/staff/leads/${l.id}`))
       : [{ t: 'quiet', text: tab === 'pool' ? 'The pool is empty. New enquiries land here first.' : 'No leads in this list yet.' } as Block])
   ], { pull: TABS.map(([id, label]): PullAct => ({ id, label, to: `/staff/leads?tab=${id}` })).concat(role === 'admin' || role === 'sales' ? [{ id: 'origins', label: 'Lead origins', to: '/staff/leads/origins' }] : []) });
@@ -374,7 +374,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
   const id = l.id;
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? '');
   const facts: Array<[string, unknown]> = [['Name', l.name], ['Email', l.email], ['Phone', l.phone], ['Telegram', l.telegram], ['Stage', l.stage], ['Budget', l.budget_band], ['Chain', l.chain], ['Launch date', l.launch_date], ['Timeline', l.timeline],
-    ['Services', (l.services ?? []).join(', ')], ['Links', l.links], ['Heard from', l.heard_from], ['Country', countryName(l.country)], ['Form', l.form], ['Source', [l.utm?.source, l.referrer].filter(Boolean).join(' / ') || l.source], ['Why now', l.hot], ['Next step', l.next_step]];
+    ['Services', (l.services ?? []).join(', ')], ['Links', l.links], ['Heard from', l.heard_from], ['Country', countryName(l.country)], ['Form', l.form], ['Source', [l.utm?.source, l.referrer].filter(Boolean).join(' / ') || l.source], ['Why this score', l.why], ['Why now', l.hot], ['Next step', l.next_step]];
   const unlocks = l.phone_unlocks ?? [];
   return doc(leadTitle(l), `/staff/leads/${id}`, [
     { t: 'badges', items: [{ text: l.status, tone: l.status === 'won' ? 'ok' : undefined }, intent(l.intent_level, l.intent_score)] },

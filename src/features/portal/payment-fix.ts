@@ -7,7 +7,7 @@ export interface Fixable { id: string; reference: string; kind: string; amount_c
 interface Target { number: string; client_name: string; currency: string; total_cents: number; paid_cents: number; takes?: boolean }
 
 export const FIX_HELP = "Was it put on the wrong invoice? The old row stays on record with your reason, and both invoices and the books follow at once. The client is not emailed until you press Email the client."
-export const kindWords = (y: Pick<Fixable, "kind" | "recorded_by" | "mark" | "currency">): string => {
+export const kindWords = (y: Pick<Fixable, "reference" | "kind" | "recorded_by" | "mark" | "currency">): string => {
   const was = (k?: string) => (k === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.recorded_by ? `crypto, linked by ${y.recorded_by}` : "crypto")
   if (y.kind === "refund") return `refund sent${y.recorded_by ? `, ${y.recorded_by}` : ""}`
   if (y.kind !== "void") return `${was(y.kind)}${y.mark?.from ? (y.mark.from === y.reference ? ". What stayed after a split" : `. Moved from ${y.mark.from}`) : ""}`

@@ -7,6 +7,8 @@ import updates from './deck-updates.json' with { type: 'json' };
 test('the newest release keeps its title and its first lines on the investor page', () => {
   const [first] = investorFeed(updates), written = updates[0]!;
   assert.equal(first!.id, written.id);
-  assert.equal(first!.title, written.title);
+  // an investor reads no release code: "Release 2.24: lead sources" becomes "Lead sources" (kit 0.121.29)
+  const said = written.title.replace(/^Release [\d.]+: /, '');
+  assert.equal(first!.title, said.charAt(0).toUpperCase() + said.slice(1));
   assert.deepEqual(first!.points, written.points.slice(0, 6));
 });

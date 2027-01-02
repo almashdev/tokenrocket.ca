@@ -277,7 +277,7 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 
 1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
 2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
-3. Open **Lead origins** to see where leads came from and to merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
+3. Open **Lead origins** to see where leads came from. A source reads in plain words: "Own page of" and a name is a lead from that person's own page, "Not known" is a lead without a source, and "No page known" means the page was not recorded. On the same page, merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
 ## Tasks, unanswered and messages {#desks}
 > blurb: One list of what needs doing and who is waiting.

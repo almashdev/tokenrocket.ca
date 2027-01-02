@@ -14,6 +14,7 @@ import { changeText, figureText, sourceText, type Report } from '../../features/
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
+import { sourceName } from '../../lib/source-words.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
@@ -396,7 +397,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
 export function leadOrigins(o: { rows: Array<{ source: string; path: string; leads: number; won: number }> }, d: { rows: Array<{ key: string; ids: string[]; names: string[] }> }): ViewDoc {
   const opts = (g: { ids: string[]; names: string[] }) => g.ids.map((id, i): [string, string] => [id, `${g.names[i] || 'No name'} (${id.slice(0, 8)})`]);
   return doc('Lead origins', '/staff/leads/origins', [
-    section('Where leads came from (90 days)', [list(o.rows.map((r, i) => ({ id: String(i), title: r.source, detail: r.path || '(none)', trailing: `${r.leads} ${Number(r.leads) === 1 ? 'lead' : 'leads'}, ${r.won} won` })), 'No leads yet.')]),
+    section('Where leads came from (90 days)', [list(o.rows.map((r, i) => ({ id: String(i), title: sourceName(r.source), detail: r.path || 'No page known', trailing: `${r.leads} ${Number(r.leads) === 1 ? 'lead' : 'leads'}, ${r.won} won` })), 'No leads yet.')]),
     section('Possible duplicates', d.rows.length ? d.rows.map((g) => card([{ t: 'h3', text: g.key },
       form(`merge-${g.key}`, [sel('from', 'Merge this one', opts(g), g.ids[1] ?? g.ids[0]), sel('into', 'Keep this one', opts(g), g.ids[0])], a('lead_merge', 'Merge', {}, 'quiet', 'Merge these two leads? The one merged is folded into the one kept.'))])) : [{ t: 'quiet', text: 'No two leads share an email address.' }])
   ]);
@@ -714,7 +715,7 @@ export interface Rep { weeks: Array<{ week: string; leads: number; won: number; 
 export function reports(r: Rep): ViewDoc {
   return doc('Reports', '/staff/reports', [
     section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `New leads ${w.leads}, won ${w.won}. Proposals sent ${w.proposals_sent}, accepted ${w.proposals_accepted}. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
-    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: s.source, trailing: `${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}, ${s.won} won` })), 'No leads in the last 90 days.')]),
+    section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: sourceName(s.source), trailing: `${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}, ${s.won} won` })), 'No leads in the last 90 days.')]),
     r.money.length ? section('Money received by month (after refunds)', [list(r.money.map((m, i) => ({ id: String(i), title: m.month, detail: m.currency.toUpperCase(), trailing: money(m.cents, m.currency) })), '')]) : null
   ].filter(Boolean) as Block[]);
 }

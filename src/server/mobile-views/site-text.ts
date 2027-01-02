@@ -34,13 +34,13 @@ export function htmlBlocks(html: string): Block[] {
   let list: string[] = [], m: RegExpExecArray | null;
   const flush = () => { if (list.length) out.push({ t: 'bullets', items: list }); list = []; };
   while ((m = re.exec(html))) {
-    const tag = (m[1] ?? '').toLowerCase(), text = plain(m[2] ?? '');
+    const tag = (m[1] ?? '').toLowerCase(), text = plain((m[2] ?? '').replace(/(<span class="gd-lbl">[^<]*)(<\/span>)/, '$1: $2'));
     if (!text) continue;
     if (tag === 'li') { list.push(text); continue; }
     flush();
     if (tag === 'ol') {   // numbered steps keep their numbers; the guide writes the number inside the row
       const start = Number(/^<ol[^>]*\bstart="(\d+)"/i.exec(m[0])?.[1] ?? 1);
-      [...(m[2] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].forEach((x, i) => out.push({ t: 'p', text: `${start + i}. ${plain((x[1] ?? '').replace(/^\s*<(span|b)\b[^>]*>\d+<\/\1>/i, ''))}` }));
+      [...(m[2] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].forEach((x, i) => out.push({ t: 'p', text: `${start + i}. ${plain((x[1] ?? '').replace(/^\s*<(span|b)\b[^>]*>\d+<\/\1>/i, '').replace(/^(\s*<span>[^<]*)(<\/span><em>)/i, '$1: $2'))}` }));
       continue;
     }
     if (tag === 'table') {

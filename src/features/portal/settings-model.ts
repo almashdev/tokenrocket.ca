@@ -63,7 +63,6 @@ const PLAIN: Record<string, Plain> = {
   "intent.return_visit_score": { label: "Points for coming back another day", unit: "points" },
   "proposals.valid_days": { label: "A proposal can be accepted for", unit: "days" },
   "proposals.start_warn_days": { label: "Chase an unsigned proposal", unit: "days before the work must start", help: "The day comes from the client's launch day and the weeks in the proposal." },
-  "proposals.reminder_days": { label: "Remind the client before it expires", unit: "days before" },
   "proposals.change_valid_days": { label: "The price of a change holds for", unit: "days" },
   "proposals.change_reminder_days": { label: "Remind the client before the price of a change closes", unit: "days before", help: "Once. 0 turns it off." },
   "billing.deposit_pct": { label: "Deposit", unit: "percent of the price" },

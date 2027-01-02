@@ -18,7 +18,7 @@ export async function greetingsJob(): Promise<unknown> {
     next: async (n) => (room > 0 ? rpc<GreetingRow[]>('greeting_next', { p_limit: Math.min(n, room) }) : []),
     queue: (row, words) => {
       const unsubscribe = unsubscribeUrl(env.appUrl, row.email, secret);
-      const m = renderEmail('holiday_greeting', { ...words, solemn: row.solemn }, { ...ctx, unsubscribeUrl: unsubscribe })!;
+      const m = renderEmail('holiday_greeting', { ...words, solemn: row.solemn, partner: row.partner === true }, { ...ctx, unsubscribeUrl: unsubscribe })!;
       return rpc<boolean>('greeting_queue', { p_run: row.run_id, p_email: row.email, p_subject: m.subject, p_html: m.html, p_text: m.text, p_unsubscribe: unsubscribe });
     }
   });

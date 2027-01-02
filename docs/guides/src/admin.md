@@ -136,14 +136,14 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 ## Holiday greetings {#greetings}
 > blurb: One email to each client on a holiday.
 
-On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is on.
+On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is on. Your referral partners get the same words, with nothing to press.
 
 1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
 2. Open **Marketing email**, **Holiday greetings**, and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
 3. Press **Edit** beside a holiday to change its subject, its message or its day (7 days either way), or to leave that holiday out. **Audit** keeps the old and the new words.
 4. After the day, the line says how many people got it.
 
-> Good to know: nobody gets a greeting while an invoice is due or a refund is waiting, and nobody who unsubscribed. Greetings use at most half of the day's email limit in **Settings**. Who does not fit in that day is not greeted late.
+> Good to know: nobody gets a greeting while an invoice is due or a refund is waiting, and nobody who unsubscribed. Nobody gets two marketing emails within two days: a greeting is then left out for a client, and a scheduled email or an offer waits for its turn. Greetings use at most half of the day's email limit in **Settings**. Who does not fit in that day is not greeted late.
 
 ## Emails that go out by themselves {#auto-emails}
 > blurb: What the site sends, and where you change it.
@@ -225,7 +225,6 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 | --- | --- | --- |
 | Chase an unsigned proposal | 3 | Days before the work must start: the client gets a reminder, Sales a to-do and an alert |
 | Proposal open days | 7 | Days to accept before it closes |
-| Reminder days | 2 | When the one reminder goes |
 | Deposit percent | 50 | Taken after signing |
 | HST for Canadian clients | 13 percent | Other clients pay no Canadian tax |
 | Invoice due days | 14 | After an invoice is issued |

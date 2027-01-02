@@ -160,7 +160,8 @@ select test.ok('a manual payment needs a role with a limit', (select max_cents f
 -- expiry becomes a lead
 select app.door(:'adm', 'aal2', 'staff_do', 'proposal_save', jsonb_build_object('enquiry_id', :'enq2', 'lines', jsonb_build_array(jsonb_build_object('name', 'Audit', 'amount', '500'))));
 select app.door(:'adm', 'aal2', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = :'enq2'), 'token', 'tokentokentokentokentoken04', 'token_sha256', repeat('4', 64)));
-update app.proposal set expires_at = now() + interval '1 day' where enquiry_id = :'enq2';
+-- sent three days ago: the first of the reminders is due (0171)
+update app.proposal set sent_at = now() - interval '3 days', expires_at = now() + interval '1 day' where enquiry_id = :'enq2';
 select app.r2_jobs();
 select test.ok('one reminder before it expires', (select reminded_at is not null from app.proposal where enquiry_id = :'enq2') and exists (select 1 from app.email_job where code = 'proposal_reminder'));
 update app.proposal set expires_at = now() - interval '1 minute' where enquiry_id = :'enq2';

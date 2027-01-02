@@ -787,7 +787,7 @@ export function proposal(e: Editor, id: string, role = ''): ViewDoc {
         go('Preview what you saved', `/staff/proposals/${id}/preview`),
         btn(a('send', 'Send the proposal', { id: draft.id }, 'primary', `It goes to ${e.client.email ?? 'the client'}.`)),
         { t: 'quiet', text: `It goes to ${e.client.email ?? 'the client'}.` } as Block,
-        { t: 'quiet', text: `The client has ${e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.` } as Block] : [])]), id: 'write' } : null,
+        { t: 'quiet', text: `The client has ${e.defaults.valid_days} days to accept. While it is open they get a reminder after 2, 5 and 10 days. A closed proposal goes back to the lead.` } as Block] : [])]), id: 'write' } : null,
     may && edit ? section('Discount code', [edit.discount_code ? { t: 'p', text: `The code ${edit.discount_code} takes ${money(edit.discount_cents, edit.currency)} off.` } : null,
       edit.discount_code ? (sent ? form('code-off', [TELL], a('proposal_code', 'Take the code off', { id: edit.id, do: 'off' })) : btn(a('proposal_code', 'Take the code off', { id: edit.id, do: 'off' }))) : form('code', [txt('code', 'Code', { required: true }), ...(sent ? [TELL] : [])], a('proposal_code', 'Put it on this proposal', { id: edit.id })),
       { t: 'quiet', text: 'One code for each proposal. The client can type one too, before they accept.' }, go('See every code', '/staff/discount-codes')]) : null,

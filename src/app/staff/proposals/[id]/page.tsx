@@ -102,7 +102,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
         <form action={sendProposal}><input type="hidden" name="id" value={draft.id} /><input type="hidden" name="back" value={back} />
           <button data-bm="primary" className={BTN} data-guide="proposal-send">Send the proposal</button></form>
         <p className="text-xs font-mono text-white/65">It goes to {e.client.email ?? "the client"}.</p>
-        <p className="text-xs font-mono text-white/65">The client has {e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.</p>
+        <p className="text-xs font-mono text-white/65">The client has {e.defaults.valid_days} days to accept. While it is open they get a reminder after 2, 5 and 10 days. A closed proposal goes back to the lead.</p>
       </div>}
     </Card>}
     {may && edit && <Card title="Discount code">

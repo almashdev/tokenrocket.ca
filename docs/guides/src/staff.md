@@ -163,7 +163,8 @@ To change a proposal that is with the client:
 | What happens | When |
 | --- | --- |
 | A to-do: a client asks for a fresh proposal | They pressed the button on a closed one. Send the new one and the to-do closes |
-| One reminder email to the client | Two days before the proposal closes (a setting) |
+| A reminder email to the client | 2, 5 and 10 days after it was sent or changed, while it is open |
+| A to-do: write to the client | Four days after the last reminder, if it is still open |
 | One reminder to the client that the start day is near, and one on the day | Three days before the work must start (a setting), if it is not signed |
 | A to-do and an alert for you to get the proposal signed | The same days. The alert comes back until you close the to-do or the client signs |
 | The proposal closes and the lead comes back to you with a to-do | On its last day, if nobody accepted |
@@ -218,7 +219,9 @@ A closed or cancelled project leaves nothing open: a change that waited for a pr
 6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
 7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
 
-Sales, Delivery and Finance each have their own desk; an Admin sees every document. A statement of work is signed with its proposal. This page is for every other paper: a confidentiality agreement, a letter, a contract with a partner.
+Sales, Delivery and Finance each have their own desk; an Admin sees every document. Who has not signed gets a reminder by itself 2, 5 and 10 days after the first email. A reminder that you send counts as one of them. Four days after the last one, or when no email gets through, your desk gets one to-do to write to the person. It closes when they sign or when you withdraw the document. A document sent more than 45 days ago is left to you.
+
+A statement of work is signed with its proposal. This page is for every other paper: a confidentiality agreement, a letter, a contract with a partner.
 
 ## Weekly results reports {#reports}
 > blurb: For Delivery: figures with their sources, every week.

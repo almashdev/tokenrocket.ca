@@ -66,7 +66,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [`Here is our proposal for ${name(d)}: what we will do, in what order, and the price.`, 'Read it, then accept, sign the statement of work and pay the deposit in crypto from the same page. It takes a few minutes.'],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)], ['Deposit to start', money(d.deposit_cents, d.currency)], ['Open until', longDate(d.expires_at)]],
     cta: ['Open my proposal', proposalUrl(d, c)], after: ['Questions about any line? Reply to this email and the person who wrote it answers.'] }),
-  proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'One reminder before it expires.',
+  proposal_reminder: (d, c) => mail(d, c, { subject: `Your proposal for ${short(name(d))} is open until ${longDate(d.expires_at)}`, title: 'Your proposal is still open', preview: 'A reminder that your proposal is open.',
     lines: [`Your proposal for ${name(d)} is open until ${longDate(d.expires_at)}. After that date we close it and the price and dates are no longer held.`],
     facts: [['Reference', num(d)], ['Total', money(d.total_cents, d.currency)]], cta: ['Open my proposal', proposalUrl(d, c)], after: ['Need more time or a change? Reply to this email.'] }),
   proposal_start_near: (d, c) => {

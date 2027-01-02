@@ -84,8 +84,8 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = s(d.subject);
     return {
       subject: subjectLine(title),
-      html: layout({ title, preview: s(d.message), ctx: c, body: para(esc(d.hello)) + para(esc(d.message)) + (d.solemn === true ? '' : button('Visit TokenRocket', c.appUrl)) + para('Your TokenRocket team') }),
-      text: [s(d.hello), '', s(d.message), '', ...(d.solemn === true ? [] : [`Visit TokenRocket: ${c.appUrl}`, '']), 'Your TokenRocket team', textFooter(c)].join('\n')
+      html: layout({ title, preview: s(d.message), ctx: c, body: para(esc(d.hello)) + para(esc(d.message)) + (d.solemn === true || d.partner === true ? '' : button('Visit TokenRocket', c.appUrl)) + para('Your TokenRocket team') }),
+      text: [s(d.hello), '', s(d.message), '', ...(d.solemn === true || d.partner === true ? [] : [`Visit TokenRocket: ${c.appUrl}`, '']), 'Your TokenRocket team', textFooter(c)].join('\n')
     };
   },
   staff_enquiry_new(d, c) {

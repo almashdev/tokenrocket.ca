@@ -84,6 +84,8 @@ export const JOBS: Job[] = [
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
   { name: 'sign_check', dailyAt: '03:45', run: () => signDocs.check() },
+  // 0171: who has not signed is reminded 2, 5 and 10 days after the first email, then the desk gets one To do
+  { name: 'sign_chase', dailyAt: '09:20', run: () => signDocs.chase() },
   // crypto payments: rate windows, the chain watcher, confirmations and credit
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   // the page where a client pays: nothing added, no protection gone (0121)

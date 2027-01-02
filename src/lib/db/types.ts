@@ -221,6 +221,7 @@ export interface RpcFunctions {
   sign_copy_filed: ['p_id', 'p_key', 'p_sha256'];
   sign_doc_untold: ['p_signers'];
   sign_docs_chain_watch: [];
+  sign_docs_chase: ['p_now'];
   sign_files_due: [];
   sign_files_gone: ['p_ids'];
   sign_notices_sent: ['p_ids'];

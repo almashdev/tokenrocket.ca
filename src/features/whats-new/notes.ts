@@ -2,6 +2,12 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-chase-and-rest", date: "2027-01-02", summary: "Unsigned documents and open proposals are followed up by themselves.",
+    items: [
+      "Everyone: who has not signed a document gets a reminder after 2, 5 and 10 days. Then your desk gets one to-do to write to them.",
+      "Sales, Admin: an open proposal gets the same reminders after it is sent or changed. With no answer four days after the last one, you get one to-do.",
+      "Admins: referral partners get the holiday greeting too. Nobody gets two marketing emails within two days."
+    ] },
   { release: "p2027-01-02-desks", date: "2027-01-02", summary: "New desks for Finance, Sales and Admin, and a second role for who needs one.",
     items: [
       "Finance, Admin: Invoices writes an invoice to anyone, without a project. Correct moves, splits or voids a payment that was put on the wrong invoice.",

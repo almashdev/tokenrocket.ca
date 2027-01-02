@@ -1,4 +1,4 @@
--- 0161 money made and cost for each project and month (ledger line finance-overview-reports): every amount once, also after a refund, a credit,
+-- 0163 money made and cost for each project and month (ledger line finance-overview-reports): every amount once, also after a refund, a credit,
 -- a void and a payment that moved; currencies apart.
 select test.suite('project_money');
 select test.mk_staff('pmadm', 'admin') as adm \gset

@@ -527,7 +527,7 @@ export function payments(p: Pay, on?: string | null): ViewDoc {
   ]);
 }
 
-// ---- Expenses (0161) -----------------------------------------------------------------------------------------------------------
+// ---- Expenses (0163) -----------------------------------------------------------------------------------------------------------
 const receiptField = (required: boolean): Field => ({ id: 'file', kind: 'file', label: `Receipt: PDF, JPG or PNG, up to 10 MB${required ? '' : ' (you can add it later)'}`, accept: RECEIPT_TYPES, maxBytes: RECEIPT_MAX, required });
 const costFields = (d: ExpenseDesk): Field[] => [txt('supplier', 'Who was paid', { required: true }), txt('what', 'What for', { required: true }), sel('account', 'Kind of cost', d.kinds.map((k): [string, string] => [k.code, k.name]), d.kinds[0]?.code), sel('project', 'Project', onProject(d), ''),
   txt('amount', 'Amount', { kind: 'number', required: true }), txt('tax', 'HST in it', { kind: 'number' }), sel('currency', 'Currency', [['cad', 'CAD'], ['usd', 'USD']], 'cad')];

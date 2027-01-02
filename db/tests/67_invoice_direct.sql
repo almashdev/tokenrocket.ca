@@ -1,4 +1,4 @@
--- 0161 an invoice to any person or company (ledger line invoices-to-anyone): written by Finance with no project, paid on the same crypto
+-- 0163 an invoice to any person or company (ledger line invoices-to-anyone): written by Finance with no project, paid on the same crypto
 -- payment page, reminded, in the ageing and the books, credited or voided with a reason.
 select test.suite('invoice_direct');
 select test.mk_staff('idadm', 'admin') as adm \gset

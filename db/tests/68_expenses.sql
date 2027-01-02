@@ -1,4 +1,4 @@
--- 0161 expenses with receipts (ledger line expenses-receipts): staff add what they paid themselves and see only their own, somebody else says
+-- 0163 expenses with receipts (ledger line expenses-receipts): staff add what they paid themselves and see only their own, somebody else says
 -- yes, what is owed is marked paid back once, a repeated cost proposes its entry each month, and the books follow every step.
 select test.suite('expenses');
 select test.mk_staff('exadm', 'admin') as adm \gset

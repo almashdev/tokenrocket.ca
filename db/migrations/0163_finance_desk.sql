@@ -1,4 +1,4 @@
--- 0161 The finance desk (ledger lines record-manual-payments, invoices-to-anyone, expenses-receipts, finance-overview-reports): a payment put on the wrong invoice is voided, moved or split; an invoice to anyone; expenses with
+-- 0163 The finance desk (ledger lines record-manual-payments, invoices-to-anyone, expenses-receipts, finance-overview-reports): a payment put on the wrong invoice is voided, moved or split; an invoice to anyone; expenses with
 -- receipts; what each project made and cost.
 -- Tests: db/tests/66_payment_fix.sql, 67_invoice_direct.sql, 68_expenses.sql, 69_project_money.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -700,4 +700,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 161, applied_at = now();
+update app.schema_marker set version = 163, applied_at = now();

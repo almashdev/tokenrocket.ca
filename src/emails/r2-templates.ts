@@ -13,7 +13,7 @@ const first = (v: unknown): string => s(v).split(/\s+/)[0] ?? '';
 export { money, longDate };
 const timeOf = (v: unknown) => { const d = new Date(s(v)); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-CA', { hour: 'numeric', minute: '2-digit', month: 'long', day: 'numeric', timeZone: 'America/Toronto', timeZoneName: 'short' }); };
 const paidLines = (d: Data): Array<[string, unknown]> => (Array.isArray(d.paid) ? d.paid : []).map((x: Record<string, unknown>) => ['Sent', `${s(x.amount)}, transaction ${s(x.tx_hash)}`]);
-/** Where a client opens it: their project, or the payment page of an invoice that has none (0161). */
+/** Where a client opens it: their project, or the payment page of an invoice that has none (0163). */
 const projectUrl = (d: Data, c: EmailContext) => (!d.project_id && d.pay_token ? `${c.appUrl}/pay/${encodeURIComponent(s(d.pay_token))}` : `${c.appUrl}/account/projects/${encodeURIComponent(s(d.project_id))}`);
 const openIt = (d: Data) => (!d.project_id && d.pay_token ? 'Open the invoice' : 'Open my project');
 const staffUrl = (d: Data, c: EmailContext) => (!d.project_id && d.invoice_id ? `${c.appUrl}/staff/invoices?on=${encodeURIComponent(s(d.invoice_id))}` : `${c.appUrl}/staff/projects/${encodeURIComponent(s(d.project_id))}`);
@@ -99,7 +99,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     lines: [d.kind === 'deposit' ? `Thank you. Your deposit for ${name(d)} is confirmed on the network, so the work starts now. Your milestone dates count from today.` : `Thank you. Your payment for ${name(d)} is confirmed on the network.`],
     facts: [['Invoice', s(d.invoice)], ['For', s(d.label)], ['Paid', money(d.amount_cents, d.currency)], ...paidLines(d)], cta: [openIt(d), projectUrl(d, c)],
     after: [d.project_id ? 'A PDF of the invoice is in your account any time you need it.' : 'Sign in with this email address on our site to download the invoice as a PDF.'] }),
-  // Finance corrected a payment and pressed Email the client (0161); what: void, move, split, or part (the rest went to somebody else's invoice, not named)
+  // Finance corrected a payment and pressed Email the client (0163); what: void, move, split, or part (the rest went to somebody else's invoice, not named)
   payment_corrected: (d, c) => mail(d, c, { subject: `A correction on invoice ${s(d.invoice)}`, title: 'We corrected a payment', preview: Number(d.due_cents) > 0 ? `${money(d.due_cents, d.currency)} is due on ${s(d.invoice)}.` : 'Your balance is right again.',
     lines: [s(d.to_invoice) ? `We recorded ${money(d.amount_cents, d.currency)} on invoice ${s(d.invoice)} that belongs to your invoice ${s(d.to_invoice)}. We moved it there.` : `We recorded ${money(d.amount_cents, d.currency)} on invoice ${s(d.invoice)} by mistake. We took it off. Nothing was sent or charged.`,
       ...(d.receipt ? [`Please ignore the receipt we sent you for ${s(d.invoice)}.`] : []), 'We are sorry for the mix-up. Reply to this email if something looks wrong.'],

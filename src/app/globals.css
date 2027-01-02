@@ -325,8 +325,8 @@ main .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: vi
   .pt td:first-child { font-size: 0.95rem; color: #fff; }
   .pt td:is(:first-child, [data-label=""])::before { content: none; }
   .pt td:empty { display: none; }
-  /* a link that names a card or a cell of it is a 44 pixel target */
-  .pt td > :is(a, span > a).underline { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  /* a link that is a whole cell of the card is a 44 pixel target */
+  .pt td > a.underline { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
   .pt td > :is(form, div) { flex-wrap: wrap; }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }

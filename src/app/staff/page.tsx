@@ -60,7 +60,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Q }) {
     {waiting.length > 0 && <Card title="Waiting for an answer" action={waiting.length > 5 ? <Link href="/staff/unanswered" className={BTN_QUIET}>See all {waiting.length}</Link> : null}>
       <ul className="today-rows">{waiting.slice(0, 5).map((x) => <li key={`${x.kind}-${x.id}`} className="today-row">
         <div className="today-row__main"><Link href={x.url} className="today-row__open text-white">{x.title}</Link>
-          <p className="flex flex-wrap items-center gap-2 mt-1 text-sm font-mono text-white/60"><Badge tone={x.late ? "hot" : "muted"}>{waitWords(x.waiting_min)}</Badge><Badge>{x.kind === "lead" ? "Lead" : "Message"}</Badge>{x.who && <span>{x.who}</span>}<span>Owner: {x.owner ?? "Open pool"}</span></p></div>
+          <p className="flex flex-wrap items-center gap-2 mt-1 text-sm font-mono text-white/60"><Badge tone={x.late ? "hot" : "muted"}>{waitWords(x.waiting_min)}</Badge><Badge>{x.kind === "lead" ? "Lead" : "Message"}</Badge>{x.who && <><span>{x.who}</span><span aria-hidden="true">·</span></>}<span>Owner: {x.owner ?? "Open pool"}</span></p></div>
       </li>)}</ul></Card>}
     <Card title="To do" action={<Link href="/staff/tasks" className={BTN_QUIET}>{tasks.length > 10 ? `See all ${tasks.length}` : "Add a task"}</Link>}>
       {soon.length ? <ul className="today-rows">{soon.map((d) => <li key={d.id} className="today-row">

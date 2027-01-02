@@ -1,10 +1,10 @@
 # TokenRocket knowledge base
 
-What exists and where. History is in `docs/changes`, `docs/releases` and git. Correct at migration 0076, Dec 24, 2026.
+What exists and where. History is in `docs/changes`, `docs/releases` and git. Checked Jan 2, 2027; the newest database change is in `src/lib/schema-marker.ts`.
 
 ## Where things stand
 
-- The website, client account, investor portal, staff portal, internal API and phone app are built. Nothing is live yet: `docs/handoff/GO_LIVE.md`.
+- The website, client account, investor portal, staff portal, internal API and phone app are built and on the server. The site is not open to visitors before the domain points to it: `docs/handoff/GO_LIVE.md`.
 - Payments are crypto only. There is no card processor, no phone line and no texts. Email is Amazon SES only.
 - Hosting is the Almash server (container behind Caddy, Cloudflare in front, Postgres on the same server): `docs/hosting/README.md`.
 - Status of every owner request: `docs/owner/requirements.md`. Open security points: `docs/security/audit-2026-12.md`.

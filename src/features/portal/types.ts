@@ -1,7 +1,7 @@
 export interface LeadRow {
   phone_unlocked?: boolean; phone_ask_open?: boolean; phone_unlocks?: Array<{ staff_id: string; name: string; since: string; by: string | null; reason: string | null }> | null; phone_people?: Array<{ id: string; name: string }> | null
   id: string; created_at: string; status: string; name: string | null; project_name: string | null; form: string; source: string; stage: string | null; budget_band: string | null; chain: string | null
-  services: string[]; intent_score: number; intent_level: "cold" | "warm" | "hot"; owner_id: string | null; owner_name: string | null; mine: boolean | null; email: string | null; phone: string | null; telegram: string | null
+  services: string[]; intent_score: number; intent_level: "cold" | "warm" | "hot"; why?: string | null; owner_id: string | null; owner_name: string | null; mine: boolean | null; email: string | null; phone: string | null; telegram: string | null
   reply_due_at: string; claimed_at: string | null; first_reply_at: string | null; next_step: string | null; hold_until: string | null; country: string | null
 }
 export interface Todo { id: string; kind: string; title: string; detail: string | null; priority: number; url: string | null; created_at: string; role: string | null; due?: string | null }

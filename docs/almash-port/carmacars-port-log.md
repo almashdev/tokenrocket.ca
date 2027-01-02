@@ -4,6 +4,34 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars origin/r50-hotfix2 `d0b957ff` (2026-12-04, rounds 5 and 6, see below).** Earlier: **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2027-01-02: the one list is the platform ledger
+
+Since Dec 31 2026 every CarmaCars requirement, email and timed job is sorted in one ledger for all businesses: `docs/almash-port/carry-over.json` in almashdev/almash (platform REQ-150), with the file that proves it for each business, or the reason it does not fit. Its daily check says when CarmaCars has something new. Ports are recorded there, and here only what is still open. The work of Dec 5 to Dec 26 is in the platform's `docs/almash-port/carmacars-port-dec22.md`.
+
+Read for TokenRocket on Jan 2 2027, against this code with migration 0157: 87 features have a proof, and every named file and word was found. 61 do not fit, each with its reason. Of the 24 lines marked open, 0154 (one inbox) closed five: one inbox, a failed job stays visible, mail set aside is on a page, a slow page is told, one history for each person. The ledger still has to say so. These 19 are open:
+
+| Ledger line | What is missing here |
+|---|---|
+| marketing-sends | Only holiday greetings can be sent. No newsletter or campaign to consenting people, and no screen with send counts. |
+| promo-calendar | Prize code ending and next project mails exist. A sale or an event still has no screen where a person writes one email to everybody who agreed to get them. |
+| staff-email-from-record | Staff write from a lead and a reply comes back to it. The project and the client page still have no email box. |
+| lead-routing-waves | Claim, hold and claim expiry exist. No timed waves or round-robin that offers a lead to one person after another. |
+| record-manual-payments | Staff can record a payment and link a stray transfer, but cannot void, split or move a payment recorded on the wrong invoice. |
+| invoices-to-anyone | Invoices exist only on a project. Finance cannot invoice another person or company with a pay link. |
+| expenses-receipts | Expenses are manual ledger entries: no receipt file, who paid, reimbursement, recurring cost or monthly reminder. |
+| finance-overview-reports | Books, ageing and a monthly statement exist, but not money made and cost per project. |
+| discount-codes | The game gives a code with a stated validity, but nothing can apply or check it on a proposal, the winner gets no email with it and no credits are listed. |
+| quote-builder-flow | Writing, editing, versions and reopening exist. No preview of what the client will see before sending and no checklist of what is still missing. |
+| overdue-steps-warn | Reopen, void with a reason and silent edits exist. Staff cannot backdate or undo a project or milestone step, or override a blocked one with a logged reason. |
+| customer-agreement-esign | Online signing with audit trail and signed copy works. No Admin way to mark the statement of work signed another way with a reason. |
+| private-files-retention | Only signed copies and staff documents are held. A client cannot upload files to a project, and project files have no timed deletion. |
+| account-merge | One person with two client accounts (two emails) cannot be merged or told; only duplicate leads merge. |
+| sales-portal-tools | Sales writes and sends proposals but has no way to collect on them: no pay link or remind button for Sales. |
+| staff-digests | One morning digest per role. No evening or weekly digest. |
+| role-portals | Each person has one role, so a mix of roles cannot be combined; no view-as. |
+| staff-calendar-invites | Clients can download project dates. Staff get no invite or cancellation by email for events. |
+| view-as-read-only | An Admin cannot open a customer account and see what that person sees. Add "View as" that shows every page and refuses every change (pattern: piggybank _view_as_start). |
+
 ## 2026-12-04 port, rounds 5 and 6 (kit 0.2.0, self-healing, CarmaCars r50-hotfix2 to Dec 4)
 
 **Round 5 copied the CleanGuys port of CarmaCars release 50 (`f4df37d3`, 4701, 4800, 4801, 5051, 5052, 5063); round 6 read CarmaCars origin/r50-hotfix2 to `d0b957ff` (Nov 28 evening to Dec 4), 2026-12-04.** The kit is re-vendored whole from the almash repo main (kit 0.2.0, `packages/kit/VENDORED_FROM`), replacing 0.1.7 and its local patches. `docs-master-spec` is merged (REQ-001 to REQ-021).

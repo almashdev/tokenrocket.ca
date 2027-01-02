@@ -3,14 +3,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { joinDue } from '@almash/kit/email';
 import { CATALOGUE, EMAIL_CODES, renderEmail } from '../src/emails/templates.ts';
-import { investorHtml } from '../src/emails/theme.ts';
+import { BRAND, investorHtml } from '../src/emails/theme.ts';
 import { investorEmail } from '@almash/kit/src/investor/email.ts';
 import { greetingWords } from '@almash/kit/src/greetings/model.ts';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as { emails: Array<{ code: string; category: string; sample: Record<string, unknown> }> };
 const ctx = { appUrl: 'https://tokenrocket.example.test', legalName: 'TokenRocket', mailingAddress: '1 Test Street', deskEmail: 'desk@example.test', complianceNote: 'Not financial advice.' };
-const OTHER_BRANDS = /carma|almash|zillions|cleanguys|piggybank|ejar|adrunners|boook/i;
+const OTHER_BRANDS = /carma|almash|zillions|clean ?guys|piggy ?bank|\b[ae]jar\b|ad ?runners|boook|buy ?back/i;
+// every colour and font of the theme (src/emails/theme.ts), its white and its panel line: anything else is not this brand's
+const COLOURS = new Set<string>([...Object.values(BRAND).filter((v) => v.startsWith('#')), '#ffffff', '#3a1a2a']);
+function ourLook(html: string): void {
+  assert.deepEqual([...new Set((html.match(/#[0-9a-f]{3,8}\b/gi) ?? []).map((c) => c.toLowerCase()))].filter((c) => !COLOURS.has(c)), [], 'only this brand\'s colours (REQ-007)');
+  assert.deepEqual([...new Set([...html.matchAll(/font-family:([^;"]+)/g)].map((m) => m[1]))].filter((f) => f !== BRAND.font), [], 'only this brand\'s font (REQ-007)');
+}
 
 test('the catalogue and the templates list the same codes', () => {
   assert.deepEqual(catalogue.emails.map((e) => e.code).sort(), [...EMAIL_CODES].sort());
@@ -29,6 +35,7 @@ for (const e of catalogue.emails) {
     assert.ok(r.subject.length > 5 && r.subject.length <= 100 && !/[\r\n]/.test(r.subject));
     assert.ok(r.html.includes('Token<span') && r.html.includes('#dc2626') && r.html.includes('1 Test Street'));
     assert.ok(!OTHER_BRANDS.test(r.html + r.text + r.subject), 'no other brand');
+    ourLook(r.html);
     assert.equal(privateName(r.html + r.text + r.subject), null, 'no owner name (REQ-181)');
     assert.ok(!new RegExp("[\\u2014\\u2013]").test(r.html + r.text + r.subject), 'no long dashes');
     assert.ok(!/undefined|\[object/.test(r.html + r.text + r.subject));
@@ -60,9 +67,12 @@ test('a very long project name keeps the point of the subject', () => {
   assert.match(renderEmail('proposal_expired', { number: 'TR-1', project_name: long }, ctx)!.subject, /\.\.\. has closed$/);
 });
 test('the investor emails leave in the same frame', () => {
-  const m = investorEmail({ name: 'TokenRocket', origin: ctx.appUrl, accent: '#dc2626', accentText: '#ffffff', footer: 'TokenRocket', contactEmail: 'desk@example.test' }, { kind: 'invite', name: 'Ada', link: `${ctx.appUrl}/investor/in/x` });
-  const html = investorHtml(m.html, m.subject, ctx);
-  assert.ok(html.includes('Token<span') && html.includes('1 Test Street') && html.includes('/investor/in/x') && !html.includes('background:#f4f4f5'));
+  const brand = { name: 'TokenRocket', origin: ctx.appUrl, accent: '#dc2626', accentText: '#ffffff', footer: 'TokenRocket', contactEmail: 'desk@example.test' }, link = `${ctx.appUrl}/investor/in/x`;
+  for (const mail of [{ kind: 'sign_in', link }, { kind: 'invite', name: 'Ada', link }, { kind: 'document_updated', name: 'Ada', title: 'Business plan', section: 'Plans', version: 2, date: 'January 2, 2027', link }] as const) {
+    const m = investorEmail(brand, mail), html = investorHtml(m.html, m.subject, ctx);
+    assert.ok(html.includes('Token<span') && html.includes('1 Test Street') && html.includes('/investor/in/x') && !html.includes('background:#f4f4f5'), mail.kind);
+    assert.ok(!OTHER_BRANDS.test(html + m.text + m.subject), mail.kind);
+  }
 });
 test('an unknown code renders nothing', () => { assert.equal(renderEmail('nope', {}, ctx), null); });
 

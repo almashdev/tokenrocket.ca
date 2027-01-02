@@ -53,7 +53,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 ## Work a lead {#leads}
 > blurb: For Sales: claim, contact, note, status.
 
-1. Open **Leads**. New leads in the open pool show **Claim**.
+1. Open **Leads**. The hottest open lead is first, and the line under its score says why: budget, launch date, number of services, or a second visit. Leads in the open pool show **Claim**.
 2. Press **Claim** in the list, or open the lead and press **Claim this lead**. It is yours, and the full email and phone show.
 3. Reply first by email. TokenRocket sends no texts and does not use the shared phone line.
 4. Write what was said or agreed and press **Add note**.
@@ -276,7 +276,7 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 > blurb: Choose what reaches you, and plan the month's posts.
 
 1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
-2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
+2. Open **Social** for the month's plan. Each channel has drafts with a caption, a format (photo, carousel or video) and the page to link. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
 3. Open **Lead origins** to see where leads came from. A source reads in plain words: "Own page of" and a name is a lead from that person's own page, "Not known" is a lead without a source, and "No page known" means the page was not recorded. On the same page, merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
 ## Tasks and who waits {#desks}

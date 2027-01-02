@@ -1,13 +1,13 @@
 # TokenRocket: owner steps
 
-Only the clicks that are left for the owner, in order (Dec 24, 2026). Everything else is done by the deploy or by Claude. Secrets are pasted by the owner into the server's env file, never into chat or a commit.
+Only the clicks that are left for the owner, in order (checked against the code on Jan 2, 2027). Everything else is done by the deploy or by Claude. Secrets are pasted by the owner into the server's env file, never into chat or a commit.
 
 ## To open the site
 
 | # | Step | What to click or type |
 |---|---|---|
 | 1 | Domain | `tokenrocket.ca` is already in the Almash Cloudflare account (checked Dec 25). At the registrar of `tokenrocket.ca`, set the nameservers to `karsyn.ns.cloudflare.com` and `oswald.ns.cloudflare.com` and save. It takes from minutes to a day. If Cloudflare still says the setup is not finished, open the site there and press Continue to the end. |
-| 2 | Company name and address | Admin > Settings > Brand: the legal name and the mailing address. They stand under every email and invoice. Marketing email stays off without the address. |
+| 2 | Company name and address | Admin > Settings > Brand: check the legal name (Almash Corp) and type the mailing address, which is empty. They stand under every email and invoice. Marketing email, also the holiday greetings, stays off without the address. |
 | 3 | Receiving wallets | Admin > Wallets: for each network clients may pay on, paste the PUBLIC receiving address and press Save (for Bitcoin, the account zpub). Never a private key or recovery phrase: the site refuses them. A network with no wallet is not offered. |
 | 4 | Legal review | Have counsel read `/terms`, `/privacy` and Admin > Statement of work, and the refused countries in Admin > Settings > Compliance (CU, IR, KP, SY). |
 | 5 | Break-glass sign-in | Once, after the first deploy, on the server: `node --experimental-strip-types scripts/local-admin.ts on`. Keep the password and the authenticator secret in the password manager. |
@@ -30,10 +30,16 @@ Only the clicks that are left for the owner, in order (Dec 24, 2026). Everything
 | 12 | Results numbers | Admin > Results stats: each number stays hidden until you type where it comes from. |
 | 13 | Prices and chains on search pages | Admin > Search pages: switch on only the chains we deliver on. |
 
+| 13a | ChatGPT business profile | After the site is open: chatgpt.com, Business Hub, search TokenRocket, Claim (or Add), choose Website domain and paste the TXT value in the project thread. |
+| 13b | Social accounts | Make the LinkedIn page, the X account and the Telegram channel, and send their names in the project thread. Until then a person posts what is approved in Staff > Social. |
+| 13c | Growth operator | hub.almash.ca > Growth > People: choose who does listings, links and promos for TokenRocket. |
+
 ## When you want them
 
 | # | Step | What to click or type |
 |---|---|---|
 | 14 | App stores | `docs/apps/native-publish.md`: Apple, Google Play, Expo and Firebase accounts. |
+| 14a | Investor documents | Admin > Investors: add the business plan, the financial forecast, the pitch deck and the feature decks. |
+| 14b | Agents | Admin > Agents: switch on the agents you want. |
 | 15 | Prize game | Admin > Settings: write the prize first, then switch the game on. It stays off without a prize. |
 | 16 | Logo in inboxes (BIMI) | Needs a registered trademark and a mark certificate. The logo file is ready (`public/bimi.svg`). |

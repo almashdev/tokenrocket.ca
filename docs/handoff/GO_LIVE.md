@@ -1,6 +1,6 @@
 # TokenRocket go-live
 
-What is left between this code and an open site (Dec 25, 2026, schema 0086, on the server). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` has no nameservers at its registrar yet.
+What is left between this code and an open site (Jan 2, 2027; the newest database change is in `src/lib/schema-marker.ts`, the server shows its own at `/api/health`). Owner clicks: `OWNER_STEPS.md`. The site is not open to visitors yet: `tokenrocket.ca` has no nameservers at its registrar yet.
 
 ## Order
 
@@ -12,10 +12,10 @@ What is left between this code and an open site (Dec 25, 2026, schema 0086, on t
 
 ## State of the checks
 
-| Check | State on Dec 24, 2026 |
+| Check | State (load and outage tests of Dec 24, 2026) |
 |---|---|
 | Security audit, 20 points | Done in November, done again against today's code: `docs/security/audit-2026-12.md`. Nothing high is open. |
-| Database suite, unit tests, types, build, browser tests | Run on every pull request (`.github/workflows/ci.yml`) |
+| Database suite, unit tests, types, build, browser tests, guides, notification registry | Run on every pull request (`.github/workflows/ci.yml`) |
 | Load | 200 visitors at the same moment on the home page and a search page: every answer 200, under 2 seconds on the 4 core test machine |
 | Database away | Public pages stay up, forms say what happened and keep the answers, the health address answers 503 |
 | Hub, price feed or a network away | The site stays up; a coin that cannot be priced is refused in plain words; a transfer on a network we cannot read stays "seen" |

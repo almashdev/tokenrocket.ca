@@ -441,5 +441,82 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
     when 'admin_do:staff_role_set' then return app.staff_role_set(p);
     when 'staff_do:my_emails_save' then$n$);
 
+-- ================================================================ 4. project days in a person's own calendar (REQ-150)
+alter table app.alert_prefs add column calendar_invites boolean not null default false;
+insert into app.notice_topic (code, audience, topic, label, locked) values ('staff_calendar_invite', 'staff', 'system', 'Calendar invitation', true);
+-- one row a person and day in the calendar: its id is the event's UID. "before": it was there when the person switched invitations on
+create table app.staff_invite (
+  id           uuid primary key default gen_random_uuid(),
+  staff_id     uuid not null references app.staff (id) on delete cascade,
+  kind         text not null check (kind in ('milestone', 'start')),
+  ref          uuid not null,
+  project_id   uuid not null references app.project (id) on delete cascade,
+  project_name text not null,
+  on_date      date not null,
+  title        text,
+  sequence     integer not null default 0,
+  status       text not null default 'invited' check (status in ('before', 'invited', 'cancelled', 'past')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index staff_invite_live on app.staff_invite (staff_id, kind, ref) where status in ('before', 'invited');
+create index staff_invite_project on app.staff_invite (project_id);
+alter table app.staff_invite enable row level security;
+revoke all on app.staff_invite from public, anon, authenticated, service_role;
+
+-- What belongs in whose calendar: the open milestones and the start of the projects a person leads, from today on.
+create function app.invite_wanted(p_day date) returns table (staff_id uuid, kind text, ref uuid, project_id uuid, project_name text, on_date date, title text) language sql stable security definer set search_path = app, pg_temp as $$
+  select j.delivery_id, x.kind, x.ref, j.id, left(j.project_name, 120), x.on_date, x.title
+    from app.project j join app.staff s on s.id = j.delivery_id and s.active and not app._agent_is(s.id)
+    cross join lateral (select 'milestone'::text as kind, m.id as ref, m.due_on as on_date, m.title from app.milestone m where m.project_id = j.id and m.status <> 'done'
+      union all select 'start', j.id, j.starts_on, null) x
+   where j.status in ('accepted', 'signed', 'deposit_paid', 'live') and x.on_date >= p_day $$;
+create function app.invite_mail(i app.staff_invite, p_method text, p_was date, p_why text) returns void language sql security definer set search_path = app, pg_temp as $$
+  insert into app.email_job (code, to_address, category, data, dedupe_key)
+  select 'staff_calendar_invite', s.email, 'staff', jsonb_build_object('name', split_part(s.name, ' ', 1), 'method', p_method, 'uid', i.id || '@tokenrocket.ca', 'sequence', i.sequence, 'kind', i.kind, 'on', i.on_date, 'was', p_was, 'why', p_why,
+    'title', i.title, 'project_name', i.project_name, 'project_id', i.project_id), 'invite|' || i.id || '|' || i.sequence from app.staff s where s.id = i.staff_id and s.active
+  on conflict (dedupe_key) do nothing $$;
+-- The minute job. A new day is an invitation (for who switched it on), a changed one an update, one that goes or is handed over a cancellation.
+create function app.staff_invites_sync(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
+declare d date := (p_now at time zone coalesce(nullif(app.setting_text('brand.timezone'), ''), 'America/Toronto'))::date; r record; i app.staff_invite; v_was date; n integer := 0;
+begin
+  perform pg_advisory_xact_lock(hashtext('app.staff_invites_sync'));
+  update app.staff_invite set status = 'past', updated_at = now() where status in ('before', 'invited') and on_date < d;
+  for r in select v.id, w.ref as still, w.project_name, w.on_date, w.title from app.staff_invite v left join app.invite_wanted(d) w on w.staff_id = v.staff_id and w.kind = v.kind and w.ref = v.ref
+            where v.status in ('before', 'invited') and (w.ref is null or (w.on_date, w.project_name, w.title) is distinct from (v.on_date, v.project_name, v.title)) for update of v loop
+    select * into i from app.staff_invite where id = r.id;
+    if r.still is not null then
+      v_was := case when i.on_date <> r.on_date then i.on_date end;
+      update app.staff_invite set on_date = r.on_date, project_name = r.project_name, title = r.title, sequence = sequence + (status = 'invited')::int, updated_at = now() where id = r.id returning * into i;
+      if i.status = 'invited' then perform app.invite_mail(i, 'REQUEST', v_was, null); n := n + 1; end if;
+    else
+      update app.staff_invite set status = case status when 'invited' then 'cancelled' else 'past' end, sequence = sequence + (status = 'invited')::int, updated_at = now() where id = r.id returning * into i;
+      if i.status = 'cancelled' then
+        perform app.invite_mail(i, 'CANCEL', null, case when exists (select 1 from app.project j where j.id = i.project_id and j.delivery_id is distinct from i.staff_id) then 'Somebody else leads this project now.'
+          when exists (select 1 from app.milestone m where m.id = i.ref and m.status = 'done') then 'This milestone is done.' else 'It is not planned for that day any more.' end);
+        n := n + 1;
+      end if;
+    end if;
+  end loop;
+  for r in select w.* from app.invite_wanted(d) w join app.alert_prefs a on a.staff_id = w.staff_id and a.calendar_invites
+            where not exists (select 1 from app.staff_invite v where v.staff_id = w.staff_id and v.kind = w.kind and v.ref = w.ref and v.status in ('before', 'invited')) loop
+    insert into app.staff_invite (staff_id, kind, ref, project_id, project_name, on_date, title) values (r.staff_id, r.kind, r.ref, r.project_id, r.project_name, r.on_date, r.title) returning * into i;
+    perform app.invite_mail(i, 'REQUEST', null, null); n := n + 1;
+  end loop;
+  return n;
+end $$;
+-- Switched on: what is planned already is "before", so only what comes after it is sent. Switched off: nothing new, and what was sent is kept right.
+create function app.invites_from_now(p_staff uuid) returns void language sql security definer set search_path = app, pg_temp as $$
+  insert into app.staff_invite (staff_id, kind, ref, project_id, project_name, on_date, title, status)
+  select w.staff_id, w.kind, w.ref, w.project_id, w.project_name, w.on_date, w.title, 'before' from app.invite_wanted((now() at time zone 'America/Toronto')::date) w where w.staff_id = p_staff on conflict do nothing $$;
+select pg_temp.patch_fn('app.my_emails_save(jsonb)'::regprocedure, $o$  update app.alert_prefs set$o$, $n$  if coalesce(p ->> 'calendar_invites', '') in ('true', 'on', '1') and not (select calendar_invites from app.alert_prefs where staff_id = app.me()) then perform app.invites_from_now(app.me()); end if;
+  update app.alert_prefs set calendar_invites = coalesce(p ->> 'calendar_invites', '') in ('true', 'on', '1'),$n$);
+select pg_temp.patch_fn('app.alert_prefs_get(jsonb)'::regprocedure, $o$'weekly_digest', weekly_digest)$o$, $n$'weekly_digest', weekly_digest, 'calendar_invites', calendar_invites)$n$);
+-- the sender makes the calendar file from the facts of the email
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$'replyTo', reply_to)$o$, $n$'replyTo', reply_to, 'invite', case when code = 'staff_calendar_invite' then (select j.data from app.email_job j where j.id = job_id) end)$n$);
+revoke all on function app.invite_wanted(date), app.invite_mail(app.staff_invite, text, date, text), app.invites_from_now(uuid) from public, anon, authenticated, service_role;
+revoke all on function app.staff_invites_sync(timestamptz) from public, anon, authenticated;
+grant execute on function app.staff_invites_sync(timestamptz) to service_role;
+
 -- MARKER: keep last
 update app.schema_marker set version = 164, applied_at = now();

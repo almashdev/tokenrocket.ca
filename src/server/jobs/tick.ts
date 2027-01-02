@@ -86,6 +86,8 @@ export const JOBS: Job[] = [
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   // the page where a client pays: nothing added, no protection gone (0121)
   { name: 'pay_page', every: 60, run: payPageJob },
+  // 0164: the days of a project in the calendar of the person who leads it
+  { name: 'staff_invites', every: 1, run: () => rpc('staff_invites_sync') },
   { name: 'staff_digests', every: 15, run: staffDigests },
   { name: 'page_domains', every: 5, run: pageDomains },
   { name: 'notes', every: 60, run: () => runNotes() },

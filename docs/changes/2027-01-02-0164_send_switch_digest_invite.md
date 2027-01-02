@@ -24,3 +24,11 @@ An Admin can give a person a second role on the Team page. The person is in one 
 Test: db/tests/68_second_role.sql, tests/e2e/staff-own.spec.ts
 Guide: docs/guides/src/admin.md, A second role, and docs/guides/src/staff.md
 What's new: yes, for every staff role
+
+## Calendar invitations
+
+A person who switches it on under Alerts gets an invitation by email for each new milestone and project start of the projects they lead. When the day moves an update follows, and a cancellation when it goes, is done or is handed over. Days planned before the switch stay out. The subject names the project, never the client. It is off for everybody until they switch it on.
+
+Test: db/tests/69_calendar_invites.sql, src/server/invite-ics.test.ts, tests/e2e/staff-own.spec.ts
+Guide: docs/guides/src/staff.md, Notifications and the social calendar
+What's new: yes, for Delivery and Admins

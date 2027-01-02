@@ -209,7 +209,7 @@ export function accounting(x: Accounting): ViewDoc {
 }
 
 // ---- Alerts --------------------------------------------------------------------------------------------------------------------
-export interface AlertPrefs { prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; emails?: { evening_digest: boolean; weekly_digest: boolean } | null; evening_hour: number; digest_hour: number; held: number; timezone: string; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }
+export interface AlertPrefs { prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; emails?: { evening_digest: boolean; weekly_digest: boolean; calendar_invites: boolean } | null; evening_hour: number; digest_hour: number; held: number; timezone: string; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }
 export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number }, pr: AlertPrefs, halfHours: number[], clock: (m: number) => string): ViewDoc {
   const prefs = pr.prefs ?? { quiet_on: true, quiet_from: 1260, quiet_until: 480, focus_until: null };
   const hours = halfHours.map((m): [string, string] => [String(m), clock(m)]);
@@ -223,8 +223,8 @@ export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number 
         sel('focus_minutes', 'Focus time (hold ordinary alerts now)', [['0', 'Off'], ['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours']], '0')], a('alert_prefs_save', 'Save', {}, 'primary')),
       list(pr.rules.map((x) => ({ id: x.rule, title: x.label, detail: [x.hint, x.tier === 'urgent' ? 'Urgent: always at once' : x.tier === 'digest' ? 'Quiet: listed, no badge rush' : 'Ordinary: waits for quiet hours'].filter(Boolean).join('. '), trailing: x.enabled ? 'On' : 'Off' })), '', 'Alerts for my role')
     ]),
-    section('Emails I asked for', [{ t: 'quiet', text: 'The daily digest comes every morning. These two are extra, and come only when there is something to say.' },
-      form('my-emails', [{ id: 'evening_digest', kind: 'switch', label: `Evening digest: what is still open from today, at ${clock(pr.evening_hour * 60)}`, value: pr.emails?.evening_digest ?? false }, { id: 'weekly_digest', kind: 'switch', label: `Weekly digest: last week in numbers, Monday at ${clock(pr.digest_hour * 60)}`, value: pr.emails?.weekly_digest ?? false }], a('my_emails_save', 'Save', {}, 'primary'))]),
+    section('Emails I asked for', [{ t: 'quiet', text: 'The daily digest comes every morning. These are extra, and come only when there is something to say.' },
+      form('my-emails', [{ id: 'evening_digest', kind: 'switch', label: `Evening digest: what is still open from today, at ${clock(pr.evening_hour * 60)}`, value: pr.emails?.evening_digest ?? false }, { id: 'weekly_digest', kind: 'switch', label: `Weekly digest: last week in numbers, Monday at ${clock(pr.digest_hour * 60)}`, value: pr.emails?.weekly_digest ?? false }, { id: 'calendar_invites', kind: 'switch', label: 'Calendar invitations: each new milestone and start of a project you lead', value: pr.emails?.calendar_invites ?? false }], a('my_emails_save', 'Save', {}, 'primary'))]),
     section('Report a problem', [{ t: 'quiet', text: 'See the problems you reported and where each one stands.' }, go('See your reports', '/staff/bug-reports')])
   ].filter(Boolean) as Block[], { live: 10 });
 }

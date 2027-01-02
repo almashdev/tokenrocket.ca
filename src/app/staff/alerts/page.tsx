@@ -13,7 +13,7 @@ export const metadata = { title: "Alerts" }
 
 export default async function Alerts({ searchParams }: { searchParams: Q }) {
   const r = await door<{ rows: AlertRow[]; site: SiteAlert[]; unread: number }>("staff_read", "alerts", { limit: 100 })
-  const pr = await door<{ prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; held: number; timezone: string; emails: { evening_digest: boolean; weekly_digest: boolean } | null; evening_hour: number; digest_hour: number; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }>("staff_read", "alert_prefs")
+  const pr = await door<{ prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; held: number; timezone: string; emails: { evening_digest: boolean; weekly_digest: boolean; calendar_invites: boolean } | null; evening_hour: number; digest_hour: number; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }>("staff_read", "alert_prefs")
   const prefs = pr.prefs ?? { quiet_on: true, quiet_from: 1260, quiet_until: 480, focus_until: null }
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Alerts</h1>
@@ -34,9 +34,10 @@ export default async function Alerts({ searchParams }: { searchParams: Q }) {
       <Table head={["Alerts for my role", "How loud", ""]} rows={pr.rules.map((x) => [<span key="l">{x.label}{x.hint && <span className="block text-white/65">{x.hint}</span>}</span>, x.tier === "urgent" ? "Urgent: always at once" : x.tier === "digest" ? "Quiet: listed, no badge rush" : "Ordinary: waits for quiet hours", x.enabled ? "On" : "Off"])} />
     </Card>
     <Card title="Emails I asked for">
-      <p className="text-sm font-sans text-white/80">The daily digest comes every morning. These two are extra, and come only when there is something to say.</p>
+      <p className="text-sm font-sans text-white/80">The daily digest comes every morning. These are extra, and come only when there is something to say.</p>
       <Do name="my_emails_save" back="/staff/alerts" className="space-y-3">
-        {([["evening_digest", "Evening digest", `What is still open from today, at ${clock(pr.evening_hour * 60)}.`], ["weekly_digest", "Weekly digest", `Last week in numbers, on Monday at ${clock(pr.digest_hour * 60)}.`]] as const).map(([k, l, about]) => (
+        {([["evening_digest", "Evening digest", `What is still open from today, at ${clock(pr.evening_hour * 60)}.`], ["weekly_digest", "Weekly digest", `Last week in numbers, on Monday at ${clock(pr.digest_hour * 60)}.`],
+          ["calendar_invites", "Calendar invitations", "For each new milestone and start of a project you lead. It moves and goes in your calendar with the plan."]] as const).map(([k, l, about]) => (
           <label key={k} className="flex items-start gap-3 text-sm font-sans text-white min-h-11 sm:min-h-10"><input type="checkbox" role="switch" className="switch shrink-0" name={`p.${k}`} defaultChecked={pr.emails?.[k] ?? false} /><span>{l}<span className="block text-white/65">{about}</span></span></label>))}
         <button data-bm="primary" className={BTN}>Save</button>
       </Do>

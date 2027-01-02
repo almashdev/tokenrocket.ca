@@ -6,13 +6,15 @@ import { setting, site } from '@/lib/site';
 import { CATALOGUE, renderEmail } from '@/emails/templates';
 import type { EmailContext } from '@/emails/theme';
 import { unsubscribeUrl } from './unsubscribe-token';
+import { inviteFile, withInvite, type Invite } from './invite-ics';
 
 // Jobs (a code and its data) are rendered in the TokenRocket theme and moved to the outbox; due outbox rows are sent
 // and the results written back. Every category goes through Amazon SES (kit 0.4), with one-click unsubscribe headers,
 // never to an unsubscribed address.
 interface Job { id: string; code: string; to_address: string; category: MessageCategory; data: Record<string, unknown> }
 interface Due {
-  rows: OutboxRow[]; hard: string[]; unsub: string[]; ses_used: number; fallback_used: number; from: string; ses_enabled: boolean;
+  /** `invite`: the facts of a calendar invitation (0164), for its file */
+  rows: Array<OutboxRow & { invite?: Invite | null }>; hard: string[]; unsub: string[]; ses_used: number; fallback_used: number; from: string; ses_enabled: boolean;
   ses_cap: number; fallback_cap: number; quiet_from: number; quiet_until: number; offset_minutes: number; transactional_fallback: boolean;
 }
 
@@ -56,9 +58,20 @@ export async function renderJobs(limit = 25): Promise<number> {
 export async function sendDue(now = Date.now()): Promise<{ sent: number; outcomes: number }> {
   const due = await rpc<Due>('outbox_due', { p_limit: 50 });
   if (!due.rows.length) return { sent: 0, outcomes: 0 };
-  const outcomes = await runOutbox(due.rows, due.from, senders(), { now, suppressed: new Set(due.hard), unsubscribed: new Set(due.unsub),
-    sesUsedToday: due.ses_used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
-    quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
+  let used = due.ses_used;
+  const run = async (rows: OutboxRow[], by: Senders) => {
+    const o = await runOutbox(rows, due.from, by, { now, suppressed: new Set(due.hard), unsubscribed: new Set(due.unsub),
+      sesUsedToday: used, sesDailyCap: due.ses_cap, sesEnabled: due.ses_enabled,
+      quiet: { from: due.quiet_from, until: due.quiet_until, offsetMinutes: due.offset_minutes } });
+    used += o.filter((x) => x.status === 'sent').length;
+    return o;
+  };
+  const plain = due.rows.filter((r) => !r.invite), by = senders(), outcomes = plain.length ? await run(plain, by) : [];
+  // a calendar invitation leaves alone, with its file: joined with another email a calendar does not find it
+  for (const r of due.rows) if (r.invite) {
+    const file = inviteFile(r.invite, { to: r.to, from: due.from, appUrl: env.appUrl });
+    outcomes.push(...await run([r], withInvite(by, file)));
+  }
   // mail no service can take keeps the reason, so self-healing sees it and tells the Admins (0121)
   const write = outcomes.flatMap<Record<string, unknown>>((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));
   if (write.length) await rpc('outbox_result', { p: write });

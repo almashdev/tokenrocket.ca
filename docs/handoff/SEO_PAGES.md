@@ -44,19 +44,19 @@ Token launch and growth services for project teams anywhere. Not a local busines
 
 "Service for a kind of project" is the `/for/<use>` variant. There is no separate `for`, `answers` or `item` address beyond the ones above. The grid files alone hold 4,866,085,590 pages with chains off and 4,888,546,368 with all nine on (under the 5 billion cap; `retired.test.ts`).
 
-## 3. Sections, mapped to the CarmaCars vehicle page template
+## 3. Sections, mapped to the template (the page spec in REQ-043)
 
-| CarmaCars template section | Here |
+| Template section | Here |
 |---|---|
 | H1, breadcrumb | Every inner page: one h1, visible breadcrumb and Breadcrumb JSON-LD |
 | Intro description | Intro block written from the page's own facts |
 | Specifications table | Chain facts with source and date; coin facts from the open token lists; place figures (GeoNames, census) |
 | Features | What is included; how it runs |
 | Rates table | Our price and timeline (chain, cost, comparison pages, from Search pages); "Packages start from" on service, coin reason and place hub pages once an Admin shows prices |
-| Who can rent it | Official pages we read about crypto marketing, per region; stage and kind of project sections |
-| Pickup and delivery | Work is online: the place paragraph says so |
+| Who it is for | Official pages we read about crypto marketing, per region; stage and kind of project sections |
+| How it is delivered | Work is online: the place paragraph says so |
 | FAQ | Questions answered with the page's own figures; FAQPage JSON-LD |
-| Similar cars | Related pages, nearby places, sibling reasons, playbooks |
+| Similar pages | Related pages, nearby places, sibling reasons, playbooks |
 | Every offer | The list of all services on every search family (`ServiceBar` or the services section of the board), in the app too; `src/site.test.ts` fails if a family loses it |
 | Reviews | Real published reviews only, on service pages and `/reviews` |
 | Photos, live availability, staff note | Not applicable to a service: none is invented |

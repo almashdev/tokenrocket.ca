@@ -11,7 +11,7 @@ State: **has** = a page targets it. **weak** = a page touches it, or the page ex
 
 | Keyword | Intent | Our page | State | Who ranks now |
 |---|---|---|---|---|
-| web3 marketing agency | hire | `/` and `/services` | weak | [list page](https://influencermarketinghub.com/web3-marketing-agencies/), [directory](https://clutch.co/agencies/blockchain-marketing/web3) |
+| web3 marketing agency | hire | `/` and `/services` | has | [list page](https://influencermarketinghub.com/web3-marketing-agencies/), [directory](https://clutch.co/agencies/blockchain-marketing/web3) |
 | crypto marketing agency | hire | `/services/crypto-marketing-campaigns` | weak | [list page](https://marketerhire.com/blog/best-crypto-marketing-agency) |
 | token launch services | hire | `/services/token-launch-strategy` | has | [list page](https://influencermarketinghub.com/web3-marketing-agencies/) |
 | token launch checklist | learn | `/playbooks/token-launch-checklist` | has | guides and list posts, [example](https://www.hypelab.com/blog/token-launch-advertising-playbook) |
@@ -27,15 +27,15 @@ State: **has** = a page targets it. **weak** = a page touches it, or the page ex
 |---|---|---|---|---|
 | token launch marketing cost | price | `/cost/<service>/<chain>` | weak (noindex until chain and price are set) | [price breakdown](https://coinlaunch.space/blog/crypto-marketing-cost/), [budget guide](https://www.wallstreetmojo.com/crypto-marketing-budget-token-launch/) |
 | crypto marketing agency cost | price | FAQ in `/playbooks/vet-a-crypto-marketing-agency` | weak (no figure) | [price breakdown](https://coinlaunch.space/blog/crypto-marketing-cost/) |
-| crypto influencer post price | price | `/services/kol-influencer-distribution` | missing | [price list](https://plasbit.com/blog/crypto-influencer-price-list) |
+| crypto influencer post price | price | `/services/kol-influencer-distribution` | has | [price list](https://plasbit.com/blog/crypto-influencer-price-list) |
 | cost to launch a token on Solana | price | `/cost/token-launch-strategy/solana` | weak (off by default; our fee and network fees only) | [cost guide](https://madeonsol.com/blog/how-much-cost-launch-token-solana) |
-| crypto community manager cost | price | `/services/community-growth` | missing | [freelance marketplace](https://www.upwork.com/services/community-management/get/crypto-blockchain) |
+| crypto community manager cost | price | `/services/community-growth` | has (method, no figure of others) | [freelance marketplace](https://www.upwork.com/services/community-management/get/crypto-blockchain) |
 
 ## 3. Comparison terms
 
 | Keyword | Intent | Our page | State | Who ranks now |
 |---|---|---|---|---|
-| Zealy vs Galxe | choose | one FAQ line on `/services/zealy-galxe-campaigns` | weak | [comparison page](https://madeonsol.com/compare/galxe-vs-zealy), [post](https://dev.to/wevolv3_c2aea5159adf3b85f/galxe-vs-zealy-roi-which-web3-platform-drives-better-results-3b47) |
+| Zealy vs Galxe | choose | `/playbooks/zealy-vs-galxe` | has | [comparison page](https://madeonsol.com/compare/galxe-vs-zealy), [post](https://dev.to/wevolv3_c2aea5159adf3b85f/galxe-vs-zealy-roi-which-web3-platform-drives-better-results-3b47) |
 | crypto agency vs in-house team | choose | `/compare/in-house-vs-agency/<service>/<chain>` | weak (linked only from chain pages) | agency blog posts |
 | launchpad vs own launch | choose | `/compare/launchpad-vs-own-launch/<chain>` | weak (same) | [launchpad list](https://cryptonews.com/cryptocurrency/best-solana-launchpads/) |
 | how to choose a web3 marketing agency | choose | `/playbooks/vet-a-crypto-marketing-agency` | has | [guide](https://beincrypto.com/learn/web3-marketing-agency) |
@@ -59,27 +59,27 @@ The nine chains in the code: Solana, Base, Ethereum, BNB Chain, Arbitrum, TON, S
 
 | Question (seen on a ranking page or in our market) | Where we answer |
 |---|---|
-| How much does a web3 marketing agency cost? ([source](https://coinlaunch.space/blog/crypto-marketing-cost/)) | `/playbooks/vet-a-crypto-marketing-agency`, `/faq` (method, no figure) |
-| What is the minimum budget to market a crypto project? (same source) | missing. Budget bands on the service page are the closest |
-| How much does a crypto press release cost? (same source) | missing. We have a media coverage reason on `/crypto/<coin>/book-media-coverage` |
-| Why do two agencies quote such different prices? (same source) | missing |
+| How much does a web3 marketing agency cost? ([source](https://coinlaunch.space/blog/crypto-marketing-cost/)) | `/services/<service>` cost questions (method, our price when shown) |
+| What is the minimum budget to market a crypto project? (same source) | `/services/<service>` cost questions |
+| How much does a crypto press release cost? (same source) | missing: no cited source held |
+| Why do two agencies quote such different prices? (same source) | `/services/<service>` cost questions |
 | Which questions should we ask an agency on the first call? | `/playbooks/vet-a-crypto-marketing-agency` |
-| Zealy or Galxe, which should we use? | `/services/zealy-galxe-campaigns` FAQ |
+| Zealy or Galxe, which should we use? | `/playbooks/zealy-vs-galxe` |
 | Which chain has the lowest fees? | `/playbooks/choose-a-chain-for-your-launch` (points to chain pages, which are off) |
 | Is #ad enough on a creator post? | `/playbooks/kol-campaigns-and-disclosure` |
 | What share of supply should go to an airdrop? | `/playbooks/plan-an-airdrop` |
 | How long should the plan after launch be? | `/playbooks/retention-after-launch` |
 
-## 6. Gaps, most important first
+## 6. Gaps, most important first (checked against the code, Jan 2, 2027)
 
-1. **Chain and cost pages are invisible by default.** Chains are off and prices are empty, so `/services/<service>/<chain>`, `/cost/...` and their comparisons are not indexed. Owner step in Admin > Search pages and Admin > Prices; the switch is at `db/migrations/0016_seo_pages.sql:29`. Turn on only chains we really deliver on.
-2. **No title or h1 says "web3 marketing agency".** `src/lib/pages.ts:9-10` and `src/features/site/sections/hero-section.tsx:11-13`.
-3. **Cost questions have no plain answer.** `src/app/(site)/services/[slug]/page.tsx:50-52` says there is no price list, then can print "Packages start from". Fix the wording, and answer budget, KOL and press release cost there, using only our own set prices or a cited source with its date.
-4. **No Zealy vs Galxe page.** Only one FAQ line (`db/migrations/0007_site.sql:102`). Add a sourced playbook in `src/features/playbooks/content/community.ts`.
-5. **Comparisons have no front page.** There is no `src/app/(site)/compare/page.tsx`; links come only from chain pages that pass the gate (`src/features/seo-pages/view.tsx:80-81`). Add a hub and a footer link (`src/features/site/footer.tsx:7`).
-6. **Stage and use case pages need a chain.** Memecoin, DeFi, gaming, NFT and infrastructure exist only under a chain (`src/lib/seo-grid/dims.ts:15-27`, `src/features/seo-pages/view.tsx:85-86`), so they are hidden while chains are off.
-7. **No proof pages until something is published.** Case studies and reviews are listed only with real records (`src/lib/pages.ts:37-39`). Publish real ones only.
-8. **"Six services" is typed by hand** in `src/app/(site)/services/page.tsx:18` and `src/lib/pages.ts:10`. It goes wrong if a service is added or switched off.
+1. **Chain and cost pages are off by default.** By design. Owner step: switch on in Admin > Search pages the chains we deliver on, and enter prices (`db/migrations/0016_seo_pages.sql:29`).
+2. **"web3 marketing agency" in a title.** Built: `src/lib/pages.ts` (home and `/services` titles).
+3. **Cost questions.** Built: `src/features/site/costs.ts` (cost, smallest budget, creator post price with its source, why quotes differ). Open: press release cost, no price of ours and no cited source held.
+4. **Zealy vs Galxe page.** Built: `/playbooks/zealy-vs-galxe` (`src/features/playbooks/content/community.ts`).
+5. **Comparison front page.** Built: `src/app/(site)/compare/page.tsx`, linked from the footer.
+6. **Stage and use case pages need a chain.** Open while every chain is off (step 1).
+7. **Proof pages.** Open until something real is published.
+8. **"Six services" typed by hand.** Built: `src/features/site/services.ts` counts the live list.
 
 ## 7. Places to be listed (free and honest only, no paid links)
 
@@ -87,23 +87,19 @@ The nine chains in the code: Solana, Base, Ethereum, BNB Chain, Arbitrum, TON, S
 - [DesignRush, web3](https://www.designrush.com/agency/digital-marketing/web3): check for a free listing. Skip paid placement.
 - List articles such as [this one](https://influencermarketinghub.com/web3-marketing-agencies/): ask for inclusion only if no payment is needed.
 
-## 8. Offer check
+## 8. Offer check (Jan 2, 2027)
 
-Offers: six services (`db/migrations/0007_site.sql:78-116`: token launch strategy, community growth, KOL and influencer distribution, Zealy and Galxe campaigns, crypto marketing campaigns, post-launch retention). Also three free tools (`src/features/tools/plan.ts:7-11`). No separate packages are in the code.
+Offers: six services (`db/migrations/0007_site.sql:78-116`) and three free tools. No separate packages are in the code.
 
-The footer lists all six services and all three tools (`src/features/site/footer.tsx:13`), and it is on every public page (`src/app/(site)/layout.tsx:22`). So **every SEO page family passes**. The list comes from the database, so a new service appears by itself. The top menu has one "Services" link, not the six (`src/features/site/menu.ts:4-5`).
+Every search page family shows all six services in its body, linked, on the website and in the app, and the footer lists them on every public page.
 
-| Page family | All six in the page body | All six on the page |
-|---|---|---|
-| Home | yes, `src/app/(site)/page.tsx:35` | yes |
-| `/services`, `/services/<service>` | yes, `services/page.tsx:19-26`, `services/[slug]/page.tsx:73-75` | yes |
-| `/about`, `/faq` | yes, `about/page.tsx:23`, `faq/page.tsx:16` | yes |
-| `/services/<service>/<chain>`, `/cost/...` | no, own service and a link to all (`view.tsx:119`) | yes, footer |
-| `/compare/...` | no, the compared sides only (`compare-view.tsx:59-62`) | yes, footer |
-| `/crypto`, `/crypto-list/<letter>` | no | yes, footer |
-| `/crypto/<coin>/...` | no, reasons and one service (`crypto-view.tsx:64-66`) | yes, footer |
-| `/in/<place>` | yes, unless chain pages pass, then only services with such pages (`src/lib/seo-grid/hub.ts:23`) | yes, footer |
-| `/playbooks/...` | no, related services only (`playbooks/view.tsx:86`) | yes, footer |
-| `/notes`, `/tools`, `/how-we-work`, `/contact` | not checked in the body | yes, footer |
+| Page family | Where the list is |
+|---|---|
+| `/services`, home, `/about`, `/faq` | the page's own service list |
+| `/services/<service>` | its own title and "Related services" |
+| chain, cost, comparison, coin pages | services section of the board (`src/features/seo-pages/view.tsx`, `compare-view.tsx`, `crypto-view.tsx`) |
+| `/compare` | `src/app/(site)/compare/page.tsx` |
+| `/in/<place>` | "Services for teams in ..." (`src/lib/seo-grid/hub.ts`), all six first, then chain pages |
+| `/in`, `/crypto`, `/crypto-list/<letter>`, `/playbooks`, `/playbooks/<guide>`, `/notes`, `/notes/<note>`, `/tools`, `/tools/<tool>`, `/how-we-work` | `ServiceBar` (`src/features/site/service-bar.tsx`) |
 
-If "a list bar on every page" must mean a visible bar near the top, the chain, comparison, coin and playbook pages do not have one yet. One shared service bar in `src/features/site/inner-shell.tsx:5-24` would cover all inner pages.
+`src/site.test.ts` fails if a family loses the list.

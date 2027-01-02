@@ -5,6 +5,7 @@ import { faq } from "@almash/kit/seo"
 import { EnquiryForm } from "@/features/site/enquiry-form"
 import { formProps } from "@/features/site/form-props"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { PriceFrom } from "@/features/site/ui"
 import { list as settingList, site } from "@/lib/site"
 import { meta, pageGraph, serviceNode } from "@/lib/site-seo"
 import { FEATURES, REASONS, coinBySlug, coinRows, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from "@/lib/seo-grid/crypto"
@@ -55,6 +56,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
       <VizBoard sections={[factsSection(`${coin.name} in the open token lists`, coinRows(coin), ["Source: the open token lists (CoinGecko ids). We show no price, rank or market figure."]), ...blocks.filter((b) => b.id !== "intro" && b.id !== "next").map(textSection), servicesSection(s.services)]} />
       <section aria-labelledby="start" className="space-y-4">
         <h2 id="start" className="text-2xl font-sans font-bold text-white">Request a proposal</h2>
+        {svc && <PriceFrom s={s} slug={svc.slug} />}
         {blocks.filter((b) => b.id === "next").map((b) => <p key={b.id} className="text-white/70 font-mono leading-relaxed">{b.paragraphs[0]}</p>)}
         <div className="grid"><EnquiryForm {...formProps(s, "service", svc?.slug, chainOption ? { chain: chainOption } : undefined)} /></div>
       </section>

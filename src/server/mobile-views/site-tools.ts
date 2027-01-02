@@ -6,13 +6,14 @@ import { TOOLS, planFrom, sendPath, today, toolPath, type Tool } from '../../fea
 import { ANSWERS, QUESTIONS, readAnswers, readiness, unanswered, weeksText } from '../../features/tools/readiness.ts';
 import { SCOPE, dayText, readScope, stepDates, timeline } from '../../features/tools/timeline.ts';
 import { num, readGroups, shareOf, unlock } from '../../features/tools/unlock.ts';
-import { PULL } from './site-pages.ts';
+import { PULL, serviceBar } from './site-pages.ts';
+import type { ServiceRef } from '../../features/site/services.ts';
 
 const FORM_GROUPS = 6;
-export const toolsDoc = (): ViewDoc => ({ title: 'Free planning tools', path: '/tools', pull: PULL, blocks: [
+export const toolsDoc = (services: readonly ServiceRef[]): ViewDoc => ({ title: 'Free planning tools', path: '/tools', pull: PULL, blocks: [
   { t: 'badges', items: [{ text: 'Free tools' }] }, { t: 'p', text: TOOLS_LEAD },
   ...TOOLS.map((t): Block => ({ t: 'card', to: toolPath(t.slug), blocks: [{ t: 'h3', text: t.name }, { t: 'quiet', text: t.blurb }] })),
-  { t: 'button', label: 'Start a project', to: '/contact', kind: 'primary' }] });
+  { t: 'button', label: 'Start a project', to: '/contact', kind: 'primary' }, ...serviceBar(services)] });
 
 function result(tool: Tool, q: URLSearchParams): Block[] {
   const day = today(), plan = planFrom(tool, q.toString(), day);
@@ -50,11 +51,12 @@ function form(tool: Tool, q: URLSearchParams): Block {
       { id: `u${i + 1}`, kind: 'number' as const, label: `Group ${i + 1}: percent at start`, value: g[i]?.start ?? '' }, { id: `c${i + 1}`, kind: 'number' as const, label: `Group ${i + 1}: cliff, months`, value: g[i]?.cliff ?? '' },
       { id: `m${i + 1}`, kind: 'number' as const, label: `Group ${i + 1}: unlocks over, months`, value: g[i]?.months ?? '' }])] };
 }
-export function toolDoc(tool: Tool, q: URLSearchParams): ViewDoc {
+export function toolDoc(tool: Tool, q: URLSearchParams, services: readonly ServiceRef[]): ViewDoc {
   const c = COPY[tool];
   return { title: c.title, path: toolPath(tool), pull: PULL, blocks: [{ t: 'badges', items: [{ text: 'Free tool' }] }, { t: 'p', text: c.lead }, ...result(tool, q), form(tool, q),
     { t: 'h2', text: 'How it works' }, ...c.method.map((text): Block => ({ t: 'p', text })), { t: 'h2', text: 'Questions about this tool' }, { t: 'faq', items: c.faq },
-    { t: 'chips', items: TOOLS.filter((t) => t.slug !== tool).map((t) => ({ label: t.name, to: toolPath(t.slug) })) }] };
+    { t: 'chips', items: TOOLS.filter((t) => t.slug !== tool).map((t) => ({ label: t.name, to: toolPath(t.slug) })) },
+    ...serviceBar(services)] };
 }
 /** A form's values as the website's own query string: switches named scope:<id> become scope=<id>. */
 export function toolQuery(body: Record<string, unknown>): string {

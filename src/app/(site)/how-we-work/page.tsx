@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { faq } from "@almash/kit/seo"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { ServiceBar } from "@/features/site/service-bar"
+import { site } from "@/lib/site"
 import { CtaBand } from "@/features/site/ui"
 import { pageInfo } from "@/lib/pages"
 import { meta, pageGraph, SITE } from "@/lib/site-seo"
@@ -25,7 +27,8 @@ const FAQ: Array<[string, string]> = [
 ]
 
 // How a project runs, from the first enquiry to delivery: the public explainer of R2's client flow.
-export default function HowWeWork() {
+export default async function HowWeWork() {
+  const s = await site()
   const howto = { "@type": "HowTo", "@id": `${SITE.origin}/how-we-work#steps`, name: "How a TokenRocket project works", step: STEPS.map(([name, text], i) => ({ "@type": "HowToStep", position: i + 1, name, text })) }
   return (
     <InnerPage title="How a project works" kicker="How we work" crumbs={[["Home", "/"], ["How we work"]]}>
@@ -36,6 +39,7 @@ export default function HowWeWork() {
       <h2 className="text-2xl font-sans font-bold text-white pt-4">Questions about the process</h2>
       <dl className="space-y-4">{FAQ.map(([q, a]) => <div key={q}><dt className="font-sans font-bold text-white">{q}</dt><dd className="text-white/70 font-mono leading-relaxed">{a}</dd></div>)}</dl>
       <p className="text-white/70 font-mono">Read the <Link href="/guide" className="underline text-red-500">client guide</Link> or the <Link href="/faq" className="underline text-red-500">FAQ</Link>. Already a client? <Link href="/account/sign-in" className="underline text-red-500">Sign in to your account</Link>.</p>
+      <ServiceBar services={s.services} />
       <CtaBand />
     </InnerPage>)
 }

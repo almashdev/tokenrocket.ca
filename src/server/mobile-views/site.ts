@@ -31,6 +31,7 @@ import { publicCase } from '../case-studies';
 import { publicPage } from '../personal-page';
 import { aboutDoc, cancelDoc, careersDoc, casesDoc, caseStudyDoc, reviewsDoc, contactDoc, cryptoIndexDoc, faqDoc, guideDoc, homeDoc, howDoc, legalDoc, letterDoc, moreDoc, noteDoc, notesDoc, personDoc, placeDoc, placesDoc, playbookDoc, playbooksDoc, searchDoc, serviceDoc, servicesDoc, FORM_SERVICE_PREFIX } from './site-pages';
 import { coinDoc, compareDoc, compareIndexDoc, compareNeeds, seoDoc } from './site-family';
+import { priceFrom } from '../../features/site/costs';
 import { unsentFromApp } from '@/server/unsent';
 
 const pub = (route: string, get: (c: Ctx) => ReturnType<Parameters<typeof view>[0]['get']>, acts?: Parameters<typeof view>[0]['acts']) => view({ route, auth: 'public', get, acts });
@@ -49,7 +50,7 @@ pub('/services/:slug', async (c) => {
 pub('/about', async () => aboutDoc(await site()));
 pub('/p/:handle', async (c) => { const h = handleOf(par(c, 'handle')), [s, d] = await Promise.all([site(), h ? publicPage(h) : null]); return d ? personDoc(s, d, d.photo_key ? env.appUrl + photoUrl(d.handle, d.photo_key) : null) : gone(); });
 pub('/faq', async () => faqDoc(await site()));
-pub('/how-we-work', async () => howDoc());
+pub('/how-we-work', async () => howDoc((await site()).services));
 const legal = async (code: Legal['code']) => { const s = await site(); return legalDoc(s.legal.find((l) => l.code === code), s); };
 pub('/privacy', async () => (await legal('privacy')) ?? gone());
 pub('/terms', async () => (await legal('terms')) ?? gone());
@@ -60,15 +61,15 @@ pub('/case-studies', async () => casesDoc(await site()) ?? gone());
 pub('/case-studies/:slug', async (c) => { const x = await publicCase(par(c, 'slug')); return x ? caseStudyDoc(x) : gone(); });
 pub('/reviews', async () => reviewsDoc(await site()) ?? gone());
 pub('/guide', async (c) => { const g = await learn.publicGuide('client').catch(() => null); return g ? guideDoc(g, c.query.get('s') ?? '') : gone(); });
-pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c)));
-pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas) : gone(); });
-pub('/playbooks', async (c) => playbooksDoc(q(c)));
+pub('/notes', async (c) => notesDoc(await publishedNotes(), NOTES.personas, q(c), (await site()).services));
+pub('/notes/:slug', async (c) => { const p = await publishedNote(par(c, 'slug')); return p ? noteDoc(p, NOTES.personas, (await site()).services) : gone(); });
+pub('/playbooks', async (c) => playbooksDoc(q(c), (await site()).services));
 pub('/playbooks/:slug', async (c) => { const p = playbookBySlug(par(c, 'slug')); return p ? playbookDoc(p, await site()) : gone(); });
 pub('/search', async (c) => { const s = await site(), term = q(c); return searchDoc(term, term ? rankItems(searchItems(s), term, 20) : [], GROUPS); });
 
 // ---- the free planning tools (REQ-029): the same rules as /tools on the website -------------------------------------------------
-pub('/tools', async () => toolsDoc());
-for (const { slug } of TOOLS) pub(`/tools/${slug}`, async (c) => toolDoc(slug, c.query), toolActions(slug, env.appUrl));
+pub('/tools', async () => toolsDoc((await site()).services));
+for (const { slug } of TOOLS) pub(`/tools/${slug}`, async (c) => toolDoc(slug, c.query, (await site()).services), toolActions(slug, env.appUrl));
 
 // ---- the programmatic families ----------------------------------------------------------------------------------------------
 const passing = async (): Promise<string[]> => (await seoSitemap().catch(() => [])).map((r) => r.path);
@@ -92,18 +93,19 @@ pub('/compare/*', async (c) => {
 pub('/crypto', async (c) => {
   const MAJOR = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'stellar', 'near'];
   const t = q(c).toLowerCase(), all = allCoins(), found = findCoins(t);
-  return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found });
+  return cryptoIndexDoc({ reasons: REASONS.length, total: all.length, major: MAJOR.map((s) => coinBySlug(s)).filter((x): x is NonNullable<typeof x> => !!x), letters: LETTERS, q: t, found, services: (await site()).services });
 });
-pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], q(c), Number.parseInt(c.query.get('from') ?? '0', 10) || 0); });
+pub('/crypto-list/:letter', async (c) => { if (!LETTERS.includes(par(c, 'letter'))) return gone(); return letterDoc(par(c, 'letter'), [...coinsByLetter(par(c, 'letter'))], (await site()).services, q(c), Number.parseInt(c.query.get('from') ?? '0', 10) || 0); });
 pub('/crypto/:coin/*', async (c) => {
   const s = await site(), pass = await passing();
-  return coinDoc(par(c, 'coin'), rest(c), { services: s.services.map((v) => ({ slug: v.slug, title: v.title })), passing: pass, chainOptions: (s.settings['form.chains'] as string[] | undefined) ?? [] }) ?? gone();
+  return coinDoc(par(c, 'coin'), rest(c), { services: s.services.map((v) => ({ slug: v.slug, title: v.title })), passing: pass, chainOptions: (s.settings['form.chains'] as string[] | undefined) ?? [], prices: s.services.flatMap((v) => { const from = priceFrom(s, v.slug); return from ? [{ slug: v.slug, from }] : []; }) }) ?? gone();
 });
-pub('/in', async (c) => placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), q(c)));
+pub('/in', async (c) => placesDoc(countries().map((p) => ({ slug: p.slug, name: p.name })), q(c), (await site()).services));
 pub('/in/:place', async (c) => {
   const row = placeBySlug(par(c, 'place'));
   if (!row) return gone();
-  return placeDoc(placeHub(row, (await site()).services, await passing(), chainLabel));
+  const s = await site();
+  return placeDoc(placeHub(row, s.services, await passing(), chainLabel), s.services.flatMap((v): Array<[string, string]> => { const from = priceFrom(s, v.slug); return from ? [[v.title, from]] : []; }));
 });
 
 // ---- the enquiry form: contact, and the home page's own copy -----------------------------------------------------------------

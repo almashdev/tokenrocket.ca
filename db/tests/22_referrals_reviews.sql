@@ -83,6 +83,14 @@ select app.review_submit(app.sha256_hex(:'rtok'), '{"rating":5,"body":"A calm, w
 select test.throws('a link works once', format($$select app.review_submit(%L, '{"rating":1}', 'rk')$$, app.sha256_hex(:'rtok')), '%already with us%');
 select test.ok('staff are told and an Admin task waits', exists (select 1 from app.email_job where code = 'staff_review_received') and exists (select 1 from app.todo where subject like 'review:%' and done_at is null));
 select test.throws('Sales cannot publish', format($$select app.door(%L, 'aal2', 'admin_do', 'review_decide', '{"to":"published"}')$$, :'sal'), '%administrators%');
+-- the hub decides it too (0155): an Admin hides it with a reason, or publishes it
+select test.eq('a received review waits in the hub, with no client name', (select a ->> 'kind' || ':' || (a ->> 'decide') || ':' || (a ->> 'requested_by') from jsonb_array_elements(app.internal_approvals()) a where a ->> 'id' = 'review:' || (select id from app.review)), 'review:hub:Client');
+select test.throws('Sales cannot publish it from the hub', format($$select app.internal_approval_decide(%L, 'review:%s', true, null)$$, :'sal', (select id from app.review)), '%administrators%');
+select test.throws('hiding it from the hub needs a reason', format($$select app.internal_approval_decide(%L, 'review:%s', false, null)$$, :'adm', (select id from app.review)), '%why%');
+select app.internal_approval_decide(:'adm', 'review:' || (select id from app.review), false, 'Names a partner');
+select test.eq('the hub hides it', (select status from app.review), 'hidden');
+select app.internal_approval_decide(:'adm', 'review:' || (select id from app.review), true, null);
+select test.ok('the hub publishes it and it leaves the queue', (select status from app.review) = 'published' and not exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'review'));
 select app.door(:'adm', 'aal2', 'admin_do', 'review_decide', jsonb_build_object('id', (select id from app.review), 'to', 'published'));
 select test.ok('published closes the task and shows in the counts', not exists (select 1 from app.todo where subject like 'review:%' and done_at is null) and (app.door(:'adm', 'aal2', 'staff_read', 'reviews', '{}') -> 'counts' ->> 'published')::int = 1);
 select test.throws('Finance cannot open Reviews', format($$select app.door(%L, 'aal2', 'staff_read', 'reviews', '{}')$$, :'fin'), '%Admin, Sales and Delivery%');

@@ -18,6 +18,7 @@ import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { dateWords, dayMonth, shortWhen as when, torontoToday } from '../../lib/dates.ts';
 import { sourceName } from '../../lib/source-words.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
+import { roleName } from '../../features/portal/menu.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
 import type { LeadOffer, Waves } from '../../features/portal/types.ts';
@@ -92,7 +93,7 @@ interface SiteAlert { id: string; code: string; severity: string; title: string;
 interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
 export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
 /** What the page brings: each part is null when it could not be read, and `money` is missing for a role without it. */
-export interface TodayIn { role: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; /** the projects of the list Late, for a role that sees it */ late_projects?: number | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
+export interface TodayIn { role: string; /** a second role the person can switch to (0166) */ other?: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; /** the projects of the list Late, for a role that sees it */ late_projects?: number | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
 /** A transaction hash or wallet address inside a sentence: its first and last characters. The page the card opens has all of it. */
 const brief = (x: string) => x.replace(/\b[A-Za-z0-9]{32,}\b/g, (h) => `${h.slice(0, 8)}...${h.slice(-6)}`);
 const todoCard = (d: Todo, extra: string[] = [], late = false): Block => card([
@@ -122,7 +123,8 @@ export function today(d: TodayIn): ViewDoc {
       ...(n && role !== 'finance' ? [['Open enquiries', n.open_enquiries, '/staff/enquiries'] as [string, unknown, string]] : []),
       ...(l && l.proposals_out !== null ? [['Proposals out', l.proposals_out, '/staff/enquiries?status=proposal'] as [string, unknown, string]] : []),
       ...(m ? [['Invoices open', m.open_invoices, '/staff/payments'], ['Overdue', m.overdue_invoices, '/staff/payments']] as Array<[string, unknown, string]> : []),
-      ...(l ? [['Projects live', l.projects_live, '/staff/projects?status=live'], ['Unread alerts', l.unread_alerts, '/staff/alerts']] as Array<[string, unknown, string]> : [])])
+      ...(l ? [['Projects live', l.projects_live, '/staff/projects?status=live'], ['Unread alerts', l.unread_alerts, '/staff/alerts']] as Array<[string, unknown, string]> : [])]),
+    ...(d.other ? [section('Your roles', [{ t: 'quiet', text: `You work in ${roleName(role)} now. Pages and alerts follow the role you are in.` }, btn(a('role_switch', `Switch to ${roleName(d.other)}`, { role: d.other }))])] : [])
   ], { pull: [{ id: 'tasks', label: 'Tasks', to: '/staff/tasks' }, { id: 'next', label: nextLabel, to: nextTo }, { id: 'alerts', label: 'Alerts', to: '/staff/alerts' }] });
 }
 
@@ -217,7 +219,7 @@ export function accounting(x: Accounting): ViewDoc {
 }
 
 // ---- Alerts --------------------------------------------------------------------------------------------------------------------
-export interface AlertPrefs { prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; held: number; timezone: string; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }
+export interface AlertPrefs { prefs: { quiet_on: boolean; quiet_from: number; quiet_until: number; focus_until: string | null } | null; emails?: { evening_digest: boolean; weekly_digest: boolean; calendar_invites: boolean } | null; evening_hour: number; digest_hour: number; held: number; timezone: string; rules: Array<{ rule: string; label: string; tier: string; enabled: boolean; hint: string | null }> }
 export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number }, pr: AlertPrefs, halfHours: number[], clock: (m: number) => string): ViewDoc {
   const prefs = pr.prefs ?? { quiet_on: true, quiet_from: 1260, quiet_until: 480, focus_until: null };
   const hours = halfHours.map((m): [string, string] => [String(m), clock(m)]);
@@ -225,6 +227,8 @@ export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number 
     list(r.site.map((x) => ({ id: x.id, title: x.title, detail: [x.detail, when(x.raised_at)].filter(Boolean).join(', '), badge: { text: x.severity, tone: x.severity === 'critical' ? 'bad' : 'warn' }, ...(x.url ? { to: x.url } : {}) })), 'The site is healthy.', 'Site alerts'),
     list(r.rows.map((x) => ({ id: x.id, title: x.title, detail: [x.body, when(x.created_at)].filter(Boolean).join(', '), ...(x.tier === 'urgent' ? { badge: { text: 'urgent', tone: 'bad' as Tone } } : x.read_at ? {} : { badge: { text: 'new', tone: 'accent' as Tone } }), to: x.url })), 'No alerts yet.', 'My alerts'),
     r.unread ? btn(a('alert_read', 'Mark all read')) : null,
+    section('Emails I asked for', [{ t: 'quiet', text: 'The daily digest comes every morning. These are extra, and come only when there is something to say.' },
+      form('my-emails', [{ id: 'evening_digest', kind: 'switch', label: `Evening digest: what is still open from today, at ${clock(pr.evening_hour * 60)}`, value: pr.emails?.evening_digest ?? false }, { id: 'weekly_digest', kind: 'switch', label: `Weekly digest: last week in numbers, Monday at ${clock(pr.digest_hour * 60)}`, value: pr.emails?.weekly_digest ?? false }, { id: 'calendar_invites', kind: 'switch', label: 'Calendar invitations: each new milestone and start of a project you lead', value: pr.emails?.calendar_invites ?? false }], a('my_emails_save', 'Save', {}, 'primary'))]),
     section('My quiet hours', [
       { t: 'quiet', text: `During quiet hours ordinary alerts wait and show when the hours end. Urgent alerts always show at once. Times are ${pr.timezone.replace(/_/g, ' ')} time.${pr.held ? ` ${pr.held} alert${pr.held === 1 ? ' is' : 's are'} waiting now.` : ''}${prefs.focus_until ? ` Focus time is on until ${stop(when(prefs.focus_until))}` : ''}` },
       form('quiet', [{ id: 'quiet_on', kind: 'switch', label: 'Quiet hours on', value: prefs.quiet_on }, sel('quiet_from', 'From', hours, String(prefs.quiet_from)), sel('quiet_until', 'Until', hours, String(prefs.quiet_until)),

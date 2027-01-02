@@ -21,13 +21,13 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
-| **Marketing email** | The greeting each client gets on a holiday: its words, its day and the switch |
+| **Marketing email** | Write and schedule an email to everybody who agreed to it, the month's calendar, and the holiday greetings |
 | **Notes** | The notes on the site: take one down or put it back |
 | **Redirects** | Old addresses sent to new ones |
 | **Alert rules** | Which events alert which staff |
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
-| **Team** | Who is on staff and their role |
+| **Team** | Who is on staff, their role, and a second role |
 | **Agents** | One agent for every staff role: its switch, what waits and what it did |
 | **Personal pages** | The public page of each person in Sales |
 | **Audit** | Every sensitive change, by person |
@@ -111,13 +111,35 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 
+## A second role {#second-role}
+> blurb: One person who works in two roles.
+
+1. Open **Team**. The main role comes from the Almash hub. Under Second role pick Sales, Delivery or Finance beside the person, then press **Save**.
+2. The person works in one role at a time. Under their name in the menu, and on Today in the phone app, they press the button Switch to, with the other role. The pages, the alerts and the digests follow the role they are in.
+3. Pick None to take the second role away. Work that is theirs stays theirs.
+
+> Good to know: nobody can change their own roles, and only the hub makes somebody an Admin. When the hub ends a person's access, both roles end at once.
+
+## Marketing email {#marketing-email}
+> blurb: Write one email, test it, and pick the day it goes out.
+
+1. Open **Marketing email** and press **Write an email**. Pick newsletter, event or offer, then write the subject and the message. A button is optional: write its words and a page of our own site.
+2. Press **Save and preview**. The email shows as people will see it. Press **Send a test to me** to get it in your own mailbox.
+3. Read how many people would get it. They all ticked the box for marketing email. Staff, people who unsubscribed, clients with an open invoice and clients who wait for a refund are left out.
+4. Pick the day and the hour (9 a.m. to 6 p.m. Toronto time), then press **Schedule**. The **Mailing address** in **Settings** has to be filled in first.
+5. Changed your mind? Open the email and press **Stop it and change it**. While it goes out, **Stop sending** keeps back everybody who does not have it yet.
+6. Afterwards the email shows how many were sent, how many failed and how many people unsubscribed. We do not track who opens it.
+7. **Calendar** shows a month with its holidays, greetings and emails. Press an email there to open it.
+
+> Good to know: an email that promises a price, a listing or a return cannot be saved, and the page names the words. Marketing email uses at most half of the day's email limit, so a long list takes more than one day.
+
 ## Holiday greetings {#greetings}
 > blurb: One email to each client on a holiday.
 
 On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is on.
 
 1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
-2. Open **Marketing email** and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
+2. Open **Marketing email**, **Holiday greetings**, and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
 3. Press **Edit** beside a holiday to change its subject, its message or its day (7 days either way), or to leave that holiday out. **Audit** keeps the old and the new words.
 4. After the day, the line says how many people got it.
 

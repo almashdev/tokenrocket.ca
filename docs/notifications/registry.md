@@ -16,6 +16,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0110) |
+| `campaign` | visitor | marketing | On the day and hour an Admin picked, once a person, to everybody who agreed to marketing email with a tick | yes (migration 0166) |
+| `campaign_test` | staff | staff | An Admin presses Send a test to me on a marketing email | yes (migration 0166) |
 | `client_next_project` | client | marketing | 60 days after a delivered project (setting), once, to clients who agreed to marketing email and have nothing open | yes |
 | `game_code_ending` | visitor | marketing | Three days before a prize code ends (setting), once, to people who agreed to marketing email | yes |
 | `lead_follow_up` | visitor | transactional | Staff tick leads under Gone quiet and press Send, once for each lead | yes |
@@ -76,6 +78,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_request` | staff | staff | A client asks for a scope change | yes |
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
+| `staff_evening` | staff | staff | At the evening hour (setting), to each person who switched it on, when something of today is still open | yes (migration 0166) |
+| `staff_weekly` | staff | staff | On Monday at the digest hour, to each person who switched it on, with the numbers of last week | yes (migration 0166) |
+| `staff_calendar_invite` | staff | staff | A milestone or the start of a project a person leads is planned, moves or goes, when the person switched calendar invitations on | yes (migration 0166) |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
 | `client_joined` | client | transactional | An Admin joined two accounts of one person: to the address that is kept | yes (migration 0165) |
 | `client_join_confirm` | client | transactional | The same, to the second address, with the link that confirms it. Sent again when that address asks for a sign-in link before it confirmed | yes (migration 0165) |

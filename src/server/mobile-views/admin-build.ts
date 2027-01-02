@@ -6,8 +6,11 @@ import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { money } from '../../lib/money.ts';
+import { roleName, secondRoles, type TeamRow } from '../../features/portal/menu.ts';
+import { calendarMonth, monthStep } from '../../features/marketing/calendar.ts';
+import { HOURS, kindName, KINDS as KINDS_OF_MAIL, peopleWord, reach, STATE, type Campaigns } from '../../features/marketing/model.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
-import { shortWhen as when } from '../../lib/dates.ts';
+import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { FULL_PAGE, pageState, type PageRow } from '../../features/personal-page/admin.ts';
 import type { Desk, Need } from '../../features/portal/needs.ts';
 import { emailName, findSettings, MY_EMAILS, sectionsOf, type Field as Setting, type Filled, type SettingRow } from '../../features/portal/settings-model.ts';
@@ -39,7 +42,7 @@ export { when, money, chainName, pct };
 export const PAGES: Record<string, Array<[string, string, string]>> = {
   overview: [['/admin/settings', 'Settings', 'Everything an Admin may change without a deploy'], ['/admin/investors', 'Investors', 'Documents library and the people let into the investor portal'], ['/admin/academy', 'Academy setup', 'Pass mark, gate, lessons and quizzes'], ['/admin/deck', 'Investor deck', 'The slides and updates'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   money: [['/admin/wallets', 'Wallets', 'Where clients pay, and which coins are offered'], ['/admin/prices', 'Prices', 'Packages and add-ons that proposals are written from']],
-  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/greetings', 'Marketing email', 'The greeting each client gets on a holiday'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
+  content: [['/admin/seo', 'SEO', 'Search Console, index coverage, pages worth writing again'], ['/admin/seo/pages', 'Search pages', 'Chains, figures, prices and every programmatic page'], ['/admin/notes', 'Notes', 'The quiet blog: every note, and take one down'], ['/admin/greetings', 'Marketing email', 'Write one, its calendar, and the holiday greetings'], ['/admin/emails', 'Emails', 'The outbox'], ['/admin/redirects', 'Redirects', 'Old addresses that lead to a current page'], ['/admin/company-documents', 'Company documents', 'The company PDFs with their version history'], ['/admin/sow', 'Statement of work', 'The wording clients sign']],
   team: [['/admin/team', 'Team', 'People and roles'], ['/admin/pages', 'Personal pages', 'The public page of each person: take one down or give it the full page'], ['/admin/agents', 'Agents', 'One agent for every staff role: what each did, and its switch'], ['/admin/audit', 'Audit log', 'Who did what'], ['/admin/alerts', 'Alert rules', 'Which alerts are raised, how loud, and for whom']],
   health: [['/admin/health', 'Site health', 'Schema, email queue, browser errors'], ['/admin/self-healing', 'Self-healing', 'What the site fixed by itself and what it could not'], ['/admin/reply-channels', 'Reply channels', 'Each way customers write to us, and any message waiting too long for a reply'], ['/admin/lens', 'Lens', 'Where people click and get stuck, replays, heat maps and a live visitor\'s page'], ['/admin/stats', 'Results stats', 'Numbers shown on the home page, with their sources'], ['/admin/kpis', 'KPIs', 'Every person\'s week against the targets'], ['/admin/bug-reports', 'Bug reports', 'Reports from staff, to triage']]
 };
@@ -133,10 +136,12 @@ export function statsChart(rows: Stat[]): Block[] {
 }
 
 // ---------------------------------------------------------------- team and audit
-export function teamDoc(r: { rows: Array<{ id: string; name: string; role: string; owner: boolean; active: boolean; last_sign_in_at: string | null }> }, q: string | null): ViewDoc {
-  const rows = r.rows.filter((p) => has(q, p.name, p.role));
-  return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and roles are managed at the Almash hub. Suspending someone there ends their access here at once.' },
-    list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
+export function teamDoc(r: { rows: TeamRow[] }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((p) => has(q, p.name, p.role, p.extra)), can = rows.filter((p) => secondRoles(p).length);
+  return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and their main role are managed at the Almash hub. Suspending someone there ends their access here at once.' },
+    list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${roleName(p.role)}${p.owner ? ' (owner)' : ''}${p.extra ? ` and ${roleName(p.extra)}, now in ${roleName(p.now)}` : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.'),
+    ...(can.length ? [{ t: 'h2', text: 'Second role' } as Block, { t: 'quiet', text: 'The person works in one of the two at a time and switches on Today.' } as Block] : []),
+    ...can.map((p): Block => ({ t: 'card', blocks: [{ t: 'h3', text: p.name }, form(`role-${p.id}`, [pick('role', `Second role beside ${roleName(p.role)}`, p.extra ?? '', [['', 'None'], ...secondRoles(p)])], act('staff_role_set', 'Save', { params: { id: p.id } }))] }))] };
 }
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
   const rows = r.rows.filter((a) => !auditQuiet(a.action, a.subject)).map((a) => ({ ...a, who: auditWho(a.actor), ...auditWords(a.action, a.subject, INBOX_WORDS) })).filter((a) => has(q, a.who, a.what, a.on));
@@ -185,11 +190,38 @@ export function redirectsDoc(r: { rows: Array<{ from: string; to: string; code: 
 }
 
 // ---------------------------------------------------------------- marketing email (REQ-045)
+const MAIL = '/admin/greetings', STATE_TONE = { draft: undefined, scheduled: 'accent', sending: 'accent', sent: 'ok', stopped: 'warn' } as const;
+const mailHead = (on: string, blocked: string | null): Block[] => [
+  ...(blocked ? [note(blocked === 'address' ? 'No marketing email goes out until the mailing address is filled in, under Settings.' : 'No marketing email goes out while email is switched off in Settings.', 'warn')] : []),
+  { t: 'chips', items: [['Emails', ''], ['Calendar', '?view=calendar'], ['Holiday greetings', '?view=greetings']].map(([label, v]) => ({ label: label!, to: MAIL + v, on: on === label })) }];
+/** The emails an Admin writes (0166): the list, one of them (`id`, or `new`), or a month. */
+export function marketingDoc(d: Campaigns, o: { view?: string | null; id?: string | null; q?: string | null }): ViewDoc {
+  const doc = (blocks: Block[], on = 'Emails', more: Partial<ViewDoc> = {}): ViewDoc => ({ title: 'Marketing email', blocks: [...mailHead(on, d.blocked), ...blocks], path: MAIL, ...more });
+  if (o.view === 'calendar') {
+    const m = calendarMonth(d.calendar), days = m.days.filter((x) => x.entries.length);
+    return doc([{ t: 'h2', text: m.title }, { t: 'chips', items: [{ label: 'Earlier', to: `${MAIL}?view=calendar&month=${monthStep(d.calendar.month, -1)}` }, { label: 'Later', to: `${MAIL}?view=calendar&month=${monthStep(d.calendar.month, 1)}` }] },
+      ...(m.allMonth.length ? [{ t: 'quiet', text: `All month: ${m.allMonth.join(', ')}.` } as Block] : []),
+      list(days.flatMap((x) => x.entries.map((e, i) => ({ id: `${x.on}-${i}`, title: e.title, detail: e.detail, trailing: dayMonth(x.on), to: e.id ? `${MAIL}?id=${e.id}` : undefined }))), 'Nothing is planned in this month.')], 'Calendar');
+  }
+  if (!o.id) return doc([{ t: 'quiet', text: reach(d) }, { t: 'button', label: 'Write an email', to: `${MAIL}?id=new`, kind: 'primary' },
+    list(d.rows.filter((r) => has(o.q, r.subject, kindName(r.kind))).map((r) => ({ id: r.id, title: r.subject, detail: [kindName(r.kind), r.send_at ? when(r.send_at) : '', r.people ? `${r.sent} sent, ${r.failed} failed, ${r.unsubscribed} unsubscribed` : ''].filter(Boolean).join(', '),
+      badge: { text: STATE[r.status], tone: STATE_TONE[r.status] }, to: `${MAIL}?id=${r.id}` })), 'No email yet. Write one, look at it, send yourself a test, then pick its day.')], 'Emails', { search: true });
+  const r = d.rows.find((x) => x.id === o.id);
+  if (!r && o.id !== 'new') return doc([note('That email is not here any more.', 'warn')]);
+  const look: Block[] = r ? [{ t: 'h2', text: 'How it reads' }, { t: 'card', blocks: [{ t: 'h3', text: r.subject }, { t: 'p', text: 'Hi Ada,' }, ...r.body.split(/\n\s*\n/).map((text): Block => ({ t: 'p', text })), ...(r.button_label && r.button_path ? [{ t: 'button', label: r.button_label, to: r.button_path, kind: 'quiet' } as Block] : []), { t: 'p', text: 'Your TokenRocket team' }, { t: 'quiet', text: 'With our address and an unsubscribe link below.' }] }] : [];
+  if (r && r.status !== 'draft') return doc([{ t: 'h2', text: r.subject }, { t: 'kv', rows: [['State', STATE[r.status]], ['Kind', kindName(r.kind)], ['Leaves', when(r.send_at)], ...(r.by ? [['Scheduled by', r.by]] : []), ...(r.stop_reason ? [['Why it stopped', r.stop_reason]] : []), ...(r.status === 'scheduled' ? [['Would get it', peopleWord(d.people)]] : [])] as [string, string][] },
+    ...(r.started_at ? [stats([['Sent', r.sent], ['Waiting', r.waiting], ['Failed or came back', r.failed], ['Left out', r.skipped], ['Unsubscribed', r.unsubscribed]])] : []),
+    ...(r.status === 'scheduled' || r.status === 'sending' ? [{ t: 'button', label: r.status === 'scheduled' ? 'Stop it and change it' : 'Stop sending', act: act('campaign_stop', 'Stop', { params: { id: r.id }, confirm: r.status === 'scheduled' ? 'Nobody has it yet. Stop it?' : 'Who waits will not get it. Stop it?' }), kind: 'quiet' } as Block] : []), ...look]);
+  return doc([{ t: 'h2', text: r ? 'Your draft' : 'A new email' },
+    form(`email-${r?.id ?? 'new'}`, [pick('kind', 'What is it?', r?.kind ?? 'newsletter', KINDS_OF_MAIL), txt('subject', 'Subject', r?.subject, { required: true }), long('body', 'Message', r?.body, { required: true, hint: 'An empty line starts a new paragraph. A line that starts with * is a list line.' }),
+      txt('button_label', 'Words on the button', r?.button_label), txt('button_path', 'Page it opens', r?.button_path, { hint: 'A public page of our own site, such as /playbooks. Leave both empty for no button.' })], act('campaign_save', r ? 'Save' : 'Save and preview', { params: { id: r?.id ?? '' } })),
+    ...look, ...(r ? [{ t: 'button', label: 'Send a test to me', act: act('campaign_test', 'Send a test to me', { params: { id: r.id } }), kind: 'quiet' } as Block, { t: 'h2', text: 'Send it' } as Block, { t: 'quiet', text: reach(d) } as Block,
+      form('schedule', [{ id: 'day', kind: 'date', label: 'Day', value: '', required: true }, pick('hour', 'Hour in Toronto', '10', HOURS)], act('campaign_schedule', 'Schedule', { params: { id: r.id } })),
+      { t: 'button', label: 'Remove the draft', act: act('campaign_remove', 'Remove', { params: { id: r.id }, confirm: 'Remove this draft?', kind: 'danger' }), kind: 'quiet' } as Block] : [])]);
+}
 export function greetingsDoc(d: GreetingList & { blocked: string | null }, q: string | null): ViewDoc {
   const rows = d.rows.filter((r) => has(q, r.name, r.greeting));
-  const blocks: Block[] = [
-    ...(d.blocked ? [note(d.blocked === 'address' ? 'No greeting goes out until the mailing address is filled in, under Settings.' : 'No greeting goes out while email is switched off in Settings.', 'warn')] : []),
-    { t: 'h2', text: 'Holiday greetings' }, { t: 'quiet', text: 'Words only, no gift.' },
+  const blocks: Block[] = [...mailHead('Holiday greetings', d.blocked), { t: 'h2', text: 'Holiday greetings' }, { t: 'quiet', text: 'Words only, no gift.' },
     form('greetings', [flag('enabled', 'Send a greeting on each holiday', d.settings.enabled)], act('greeting_save', 'Save'))];
   if (!rows.length) blocks.push(list([], 'No holiday matches that search.'));
   for (const r of rows) blocks.push({ t: 'card', blocks: [{ t: 'h3', text: r.name }, { t: 'kv', rows: [['Next', r.next_on ? greetingDay(r.next_on) : 'No date'], ['Last', r.last ? `${r.last.queued} of ${r.last.people} people` : 'Not sent yet']] },

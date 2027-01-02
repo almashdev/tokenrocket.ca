@@ -2,6 +2,12 @@
 // the quick find, the browser crawl and the phone app's own menu test read it, so a page is added here once. What a role
 // may really do is decided by app.door and requireStaff; this only decides what is offered. Pure, so node --test reads it.
 export type Role = "admin" | "sales" | "delivery" | "finance"
+const ROLES: Array<[Role, string]> = [["admin", "Admin"], ["sales", "Sales"], ["delivery", "Delivery"], ["finance", "Finance"]]
+export const roleName = (r: string): string => ROLES.find(([v]) => v === r)?.[1] ?? r
+/** A line of the Team page: `role` is the hub's, `extra` the second one (0166), `now` the one they work in. */
+export interface TeamRow { id: string; name: string; role: string; extra: string | null; now: string; me: boolean; owner: boolean; active: boolean; last_sign_in_at: string | null }
+/** The second roles this person can get; none for an Admin, for somebody without access and for oneself. app.staff_role_set holds the rule. */
+export const secondRoles = (p: TeamRow): Array<[Role, string]> => p.owner || p.me || !p.active || p.role === "admin" ? [] : ROLES.filter(([v]) => v !== "admin" && v !== p.role)
 /** `roles` empty: every role. `words`: what people type in the quick find. */
 export interface MenuItem { label: string; href: string; roles: Role[]; words?: string }
 export interface MenuGroup { id: string; label: string; items: MenuItem[] }
@@ -50,7 +56,7 @@ export const MENU: MenuGroup[] = [
     { label: "My page", href: "/staff/my-page", roles: SALES, words: "personal page profile photo about me publish" },
     { label: "SEO", href: "/admin/seo", roles: ADMIN, words: "google search console index" },
     { label: "Search pages", href: "/admin/seo/pages", roles: ADMIN, words: "chains seo programmatic" },
-    { label: "Marketing email", href: "/admin/greetings", roles: ADMIN, words: "holiday greetings christmas new year eid diwali" },
+    { label: "Marketing email", href: "/admin/greetings", roles: ADMIN, words: "newsletter campaign event offer send calendar holiday greetings christmas new year eid diwali" },
     { label: "Notes", href: "/admin/notes", roles: ADMIN, words: "blog posts publish take down" },
     { label: "Lens", href: "/admin/lens", roles: ADMIN, words: "recordings heat maps clicks" },
     { label: "Results stats", href: "/admin/stats", roles: ADMIN, words: "home page numbers" }] },

@@ -74,10 +74,10 @@ const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<s
 
 staff('/staff', async (c) => {
   const role = me(c).role, part = <T>(name: string, params?: Record<string, unknown>) => read<T>(c, name, params).catch(() => null);
-  const [counts, waiting, todos, live, money, behind] = await Promise.all([part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
+  const [me_, counts, waiting, todos, live, money, behind] = await Promise.all([part<{ roles?: string[] }>('whoami'), part<V.Today>('today'), part<V.TodayIn['waiting']>('unanswered'), part<{ rows: V.TodayIn['todos'] }>('todos', { limit: 200 }), part<V.TodayIn['live']>('live'),
     role === 'admin' || role === 'finance' ? part<V.TodayIn['money']>('money') : undefined, role === 'finance' ? null : part<{ rows: unknown[] }>('projects', { status: 'late', limit: 200 })]);
-  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, late_projects: behind?.rows.length, live, money: money as V.TodayIn['money'] });
-}, todo);
+  return V.today({ role, today: torontoToday(), counts, waiting, todos: todos?.rows ?? null, late_projects: behind?.rows.length, live, money: money as V.TodayIn['money'], other: me_?.roles?.find((r) => r !== role) });
+}, { ...todo, role_switch: act('role_switch', { to: () => '/staff' }) });
 staff('/staff/activity', async (c) => V.activity(await read(c, 'activity', { limit: 100 })));
 staff('/staff/agents', async (c) => agentsDoc(await agentOverview(me(c).id), '/staff/agents'), agentActs);
 staff('/staff/academy', async (c) => V.academy(await learn.home(me(c).id) as unknown as V.AcademyHome), undefined, true);
@@ -114,7 +114,7 @@ staff('/staff/accounting', async (c) => {
 staff('/staff/alerts', async (c) => {
   const [r, pr] = await Promise.all([read<Parameters<typeof V.alerts>[0]>(c, 'alerts', { limit: 100 }), read<V.AlertPrefs>(c, 'alert_prefs')]);
   return V.alerts(r, pr, HALF_HOURS, clock);
-}, { alert_read: act('alert_read'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
+}, { alert_read: act('alert_read'), my_emails_save: act('my_emails_save'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
 staff('/staff/approvals', async (c) => V.approvals(await read(c, 'approvals', {}), me(c).role), {
   refund_decide: act('refund_decide', { call: 'admin_do' }), refund_sent: act('refund_sent')
 });

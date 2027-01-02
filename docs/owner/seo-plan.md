@@ -18,7 +18,7 @@ Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap
 | Services | /services/<service> | 6, indexed |
 | Service on a chain, cost | /services/<service>/<chain>, /cost/<service>/<chain> | built; offered once an Admin switches the chain on in Admin > Search pages |
 | Comparisons | /compare/... | built; offered when both chains are switched on |
-| Coins | /crypto, /crypto/<coin>/<reason>/<feature>, /crypto-list/<letter> | live; 10,615 coins, every page offered |
+| Coins | /crypto, /crypto/<coin>/<reason>/<feature>, /crypto-list/<letter> | live; 10,618 coins, every page offered |
 | Places | /in, /in/<place> | live; all 265,125 offered |
 | Playbooks | /playbooks, /playbooks/<guide> | 13 guides with sources and dates (REQ-033) |
 | Notes | /notes, /notes/<note> | 5 written by hand; a model adds one every 3 days when a key is set |

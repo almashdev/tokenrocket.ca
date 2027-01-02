@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 import { loadCoins, type Coin } from '@almash/kit/crypto-coins';
 import { placeTitle } from '@almash/kit/src/seo/place-titles.ts';
+import { withAdded } from './coins-added.ts';
 import { list } from '../../features/seo-pages/format.ts';
 import { pick, promises, type Block, type Qa } from '../../features/seo-pages/text.ts';
 import type { PlaceCtx } from './places.ts';
 import { placeRules } from './rules.ts';
 import { placeCensus } from './census.ts';
 
-// The coin grid (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>]. Coins come from the shared kit list (about 10,800),
+// The coin grid (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>]. Coins come from the shared kit list (about 10,800) and coins-added.ts,
 // reasons are why a team would want us, features are what the work includes. A page is built when asked for; nothing is stored per page.
 // Text states how we plan the work. It never states a price, a listing or a return. A rule about a place comes only from rules.ts (official
 // pages, cited); elsewhere the page says "coming soon". Facts about a coin are only what the open list holds: names, symbols, networks, counts.
@@ -68,7 +69,7 @@ export const cleanName = (c: Coin): boolean => promises(`${c.name} ${c.symbol}`)
 const firstWord = (name: string): string => name.toLowerCase().split(/[\s-]+/)[0]!;
 function index() {
   if (cache) return cache;
-  const listed = loadCoins(dir()).all().filter(cleanName), kept = new Map<string, Coin>(), twins = new Map<string, string>();
+  const listed = withAdded(loadCoins(dir()).all()).filter(cleanName), kept = new Map<string, Coin>(), twins = new Map<string, string>();
   // the list names a few coins twice (one name and one symbol, a bridged copy): one page each, the entry with its own network or the most networks
   const strong = (c: Coin) => (NATIVE_OK.has(c.slug) ? 1000 : 0) + c.networks.length, twinKey = (c: Coin) => `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`;
   for (const c of listed) { const o = kept.get(twinKey(c)); if (!o || strong(c) > strong(o)) kept.set(twinKey(c), c); }

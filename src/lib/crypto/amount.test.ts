@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { formatUnits, parseUnits, quoteUnits, rateText, unitsToCents, payLink, shortAddress } from './amount.ts';
 
 test('a stablecoin at one to one: cents become units exactly, rounded to whole cents', () => {
@@ -63,6 +64,17 @@ test('payment links: one per coin, in the form of its network, with the exact am
   assert.equal(payLink({ chain: 'solana', address: SOL, contract: MINT, units: 5_650_370_000n, decimals: 6 }), `solana:${SOL}?amount=5650.37&spl-token=${MINT}`);
   // Tron has no shared form: the page gives the address alone
   assert.equal(payLink({ chain: 'tron', address: 'TAddr', contract: 'TToken', units: 5n, decimals: 6 }), null);
+});
+// EIP-681: ethereum:<contract>@<chain id>/transfer?address=<who is paid>&uint256=<integer in the token's smallest unit>. The contracts are
+// the issuers' own (developers.circle.com/stablecoins/usdc-contract-addresses and tether.to/en/supported-protocols, read Jan 2 2027).
+// Tether names no USDT of its own on Base, so we do not offer one.
+const ISSUED: Record<string, { id: number; contract: string }> = { 'usdt-ethereum': { id: 1, contract: USDT }, 'usdc-ethereum': { id: 1, contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' }, 'usdc-base': { id: 8453, contract: USDC } };
+const assets = [...readFileSync(new URL('../../../db/migrations/0027_crypto_payments.sql', import.meta.url), 'utf8').matchAll(/^ {2}\('([a-z]+-[a-z]+)', '([a-z]+)', '([A-Z]+)', '[^']+', (\d+), (?:'([^']+)'|null),/gm)].map((m) => ({ code: m[1]!, chain: m[2]!, symbol: m[3]!, decimals: Number(m[4]), contract: m[5] ?? null }));
+test('every ERC-20 coin we take has its issuer and network here', () => { assert.ok(assets.length >= 9); assert.deepEqual(assets.filter((a) => a.contract?.startsWith('0x')).map((a) => a.code).sort(), Object.keys(ISSUED).sort()); });
+for (const [code, want] of Object.entries(ISSUED)) test(`the payment link of ${code} is a valid EIP-681 token transfer`, () => {
+  const a = assets.find((x) => x.code === code)!; assert.equal(a.decimals, 6); assert.equal(a.contract, want.contract);
+  const m = /^ethereum:(0x[0-9a-fA-F]{40})@(\d+)\/transfer\?address=(0x[0-9a-fA-F]{40})&uint256=(\d+)$/.exec(payLink({ chain: a.chain, address: EVM, contract: a.contract, units: parseUnits('5650.37', a.decimals), decimals: a.decimals })!);
+  assert.ok(m); assert.deepEqual(m.slice(1), [want.contract, String(want.id), EVM, '5650370000']);
 });
 test('no payment link rounds an amount a floating point number would lose', () => {
   const big = 9_007_199_254_740_993n; // 2^53 + 1

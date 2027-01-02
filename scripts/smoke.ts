@@ -8,7 +8,7 @@ import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { codeAt, newSecret } from '@almash/kit/src/auth/totp.ts';
 import { samplePdf } from '@almash/kit/sign-docs/sample';
-import { hashPassword } from '../src/server/local-admin.ts';
+import { hashPassword, sealTotp } from '../src/server/local-admin.ts';
 import { unsubscribeUrl } from '../src/server/unsubscribe-token.ts';
 
 const ADMIN_DB = process.env.DATABASE_URL!;
@@ -193,11 +193,17 @@ try {
 
   // break-glass
   const totp = newSecret();
-  sql(`select app.local_admin_set('${hashPassword('smoke-break-glass-pass')}', '${totp}', true)`);
+  // a secret stored in the clear before 0158: it signs in, and is encrypted by that sign-in
+  sql(`update app.local_admin set password_hash = '${hashPassword('smoke-break-glass-pass')}', totp_secret = '${totp}', enabled = true where id`);
   const form = (password: string, code: string) => get('/api/local-sign-in', { method: 'POST', body: new URLSearchParams({ password, code }), headers: { origin: BASE } });
   check('break-glass refuses a wrong password', ((await form('wrong', codeAt(totp))).headers.get('location') ?? '').includes('problem=wrong'));
   const bg = await form('smoke-break-glass-pass', codeAt(totp)); const bgCookie = cookieOf(bg, '__Host-tokenrocket_staff');
   check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
+  check('the sign-in encrypted the stored authenticator secret', /^v1\./.test(sql('select totp_secret from app.local_admin')));
+  sql(`select app.local_admin_set(null, '${await sealTotp(totp, 'another-session-secret-0123456789abcdef')}', true)`);
+  check('a secret sealed with another key lets nobody in', ((await form('smoke-break-glass-pass', codeAt(totp, Date.now() + 30_000))).headers.get('location') ?? '').includes('problem=setup'));
+  sql(`update app.local_admin set last_step = null where id`); sql(`select app.local_admin_set(null, '${await sealTotp(totp, SECRET)}', true)`);
+  check('an encrypted secret signs in', (await form('smoke-break-glass-pass', codeAt(totp))).headers.get('location') === '/staff');
   check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
 
   // R2: a proposal sent, its page, the client portal's door, the crypto payment page and the staff project pages

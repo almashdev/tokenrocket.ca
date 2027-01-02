@@ -29,6 +29,8 @@ import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { findInDoc } from './find-in-doc';
 import { isRefusal, signDocs } from '../sign-docs';
 import type { DocRow, DocView } from '@almash/kit/sign-docs';
+import { saveExpense } from '../expense-receipts';
+import type { ProjectMoney } from '@/features/portal/project-money';
 import { bugPicture, sendBugReport } from './staff-bug';
 import { savePagePhoto, savePagePhotoOnce, type MyPage } from '../personal-page';
 
@@ -53,7 +55,7 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
   return get(c);
 };
 // pages that grow into long lists: each has a search bar over the rows it holds
-const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
+const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/unanswered', '/staff/invoices', '/staff/expenses', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
   '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide', '/staff/to-sign']);
 const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
   const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
@@ -173,7 +175,9 @@ staff('/staff/inbox', inboxView, inboxActs);
 staff('/staff/messages', inboxView, inboxActs);   // the old page of messages: links in alerts of phones still open it
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
-staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
+staff('/staff/invoices', async (c) => V.invoices(await read(c, 'invoices', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), env.appUrl), {
+  invoice_direct: act('invoice_direct'), invoice_credit: act('invoice_credit'), invoice_void: act('invoice_void'), invoice_record_payment: act('invoice_record_payment'), refund_ask: act('refund_ask'), notice_email: act('notice_email'), file: staffFile });
+staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), c.query.get('on')), { payment_fix: act('payment_fix'), notice_email: act('notice_email'), crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
 staff('/staff/projects', async (c) => {
   const s = c.query.get('status') ?? '';
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
@@ -214,7 +218,19 @@ staff('/staff/proposals/:id', async (c) => { const id = uuid(c); return V.propos
 staff('/staff/referrals', async (c) => {
   return V.referrals(await read<V.Ref>(c, 'referrals'), me(c).role);
 }, { referral_partner_add: act('referral_partner_add', { params: (c) => { const { reward_pct, ...p } = doorParams(c.body); return reward_pct === undefined ? p : { ...p, reward_bp: Math.round(Number(reward_pct) * 100) }; } }), referral_partner_set: act('referral_partner_set', { call: 'admin_do' }), referral_reward_add: act('referral_reward_add'), referral_reward_decide: act('referral_reward_decide') });
-staff('/staff/reports', async (c) => V.reports(await read(c, 'reports')));
+const months = (from: unknown, to: unknown) => ({ from: typeof from === 'string' ? from.slice(0, 7) : '', to: typeof to === 'string' ? to.slice(0, 7) : '' });
+staff('/staff/reports', async (c) => {
+  const sees = ['admin', 'finance'].includes(me(c).role);
+  const [r, m] = await Promise.all([read<V.Rep>(c, 'reports'), sees ? read<ProjectMoney>(c, 'project_money', months(c.query.get('from'), c.query.get('to'))) : null]);
+  return V.reports(r, m);
+}, { file: staffFile, project_money: async (c) => { const q = months(c.body.from, c.body.to); await read(c, 'project_money', q); return { to: `/staff/reports?${new URLSearchParams(q)}` }; } });
+const expense = (name: 'expense_add' | 'expense_receipt_add') => async (c: Ctx): Promise<ActResult> => {
+  const r = await saveExpense(me(c), name, doorParams(c.body), c.body.file);
+  return r.ok ? { message: r.note ?? 'Saved.' } : refuse('refused', r.message, 422);
+};
+staff('/staff/expenses', async (c) => V.expenses(await read(c, 'expenses', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}), ...(c.query.get('status') ? { status: c.query.get('status') } : {}) }), c.query.get('on')), {
+  expense_add: expense('expense_add'), expense_receipt_add: expense('expense_receipt_add'), expense_decide: act('expense_decide'), expense_paid_back: act('expense_paid_back'), expense_void: act('expense_void'),
+  expense_recurring_add: act('expense_recurring_add'), expense_recurring_stop: act('expense_recurring_stop'), file: staffFile });
 staff('/staff/client-reports', async (c) => V.clientReports(await read(c, 'client_reports')));
 staff('/staff/projects/:id/reports', async (c) => V.projectReports(await read(c, 'project_reports', { project_id: uuid(c) })), {
   report_save: act('report_save', { params: (c) => { const b = c.body, g = (k: string) => String(b[k] ?? ''); return { project_id: uuid(c), id: g('id'), week: g('week'), summary: g('summary'), next_steps: g('next_steps'), note: g('note'), figures: figureRows(g) }; } }),

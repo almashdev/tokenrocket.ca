@@ -66,7 +66,8 @@ test('the menu: grouped, by role, marks the page, remembers what was opened', as
   }
   const menu = phone ? page.getByTestId('portal-sheet') : page.locator('aside');
   await expect(menu.getByRole('link', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(menu.getByRole('button', { name: 'Money', exact: true })).toHaveCount(0);   // nothing in it for Delivery
+  await expect(menu.getByRole('button', { name: 'Site', exact: true })).toHaveCount(0);   // nothing in it for Delivery
+  await expect(menu.getByRole('link', { name: 'Payments', exact: true })).toHaveCount(0);
   await expect(menu.getByRole('link', { name: 'Leads', exact: true })).toHaveCount(0);
   const team = menu.getByRole('button', { name: 'Team and learning' });
   await expect(team).toHaveAttribute('aria-expanded', 'false');

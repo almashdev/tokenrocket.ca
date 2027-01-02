@@ -36,12 +36,14 @@ export const MENU: MenuGroup[] = [
     { label: "Statement of work", href: "/admin/sow", roles: ADMIN, words: "contract sow terms" }] },
   { id: "money", label: "Money", items: [
     { label: "Money", href: "/staff/money", roles: MONEY, words: "owed received" },
+    { label: "Invoices", href: "/staff/invoices", roles: MONEY, words: "bill partner company write pay link credit" },
     { label: "Payments", href: "/staff/payments", roles: MONEY, words: "invoices crypto transfers" },
     { label: "Approvals", href: "/staff/approvals", roles: MONEY, words: "refunds" },
     { label: "Accounting", href: "/staff/accounting", roles: MONEY, words: "books ledger tax gst hst profit" },
+    { label: "Expenses", href: "/staff/expenses", roles: [], words: "receipt cost spent reimbursement pay back recurring" },
     { label: "Wallets", href: "/admin/wallets", roles: ADMIN, words: "coins addresses crypto" }] },
   { id: "growth", label: "Growth", items: [
-    { label: "Reports", href: "/staff/reports", roles: ["admin", "sales", "finance"], words: "funnel weeks" },
+    { label: "Reports", href: "/staff/reports", roles: ["admin", "sales", "finance"], words: "funnel weeks project profit cost money made" },
     { label: "KPIs", href: "/admin/kpis", roles: ADMIN, words: "targets team week" },
     { label: "Social", href: "/staff/social", roles: SALES, words: "calendar posts" },
     { label: "My page", href: "/staff/my-page", roles: SALES, words: "personal page profile photo about me publish" },

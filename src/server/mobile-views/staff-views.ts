@@ -13,13 +13,17 @@ import { staffStartLine } from '../../lib/start-by.ts';
 import { changeText, figureText, sourceText, type Report } from '../../features/account/reports.ts';
 import { CASE_STATUS, nextStep, pickList, type CaseList, type StaffCase } from '../../features/case-studies/staff.ts';
 import { MAX_FIGURES } from '../../features/reports/rows.ts';
-import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
+import { dateWords, dayMonth, shortWhen as when, torontoToday } from '../../lib/dates.ts';
 import { sourceName } from '../../lib/source-words.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
 import { canAnswer, canClaim, unfinished } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
+import { countries, HELP as DIRECT_HELP, KNOWN, LINES, type Desk as InvoiceDesk, type DirectOne } from '../../features/portal/direct-invoice.ts';
+import { factsOf, FILTERS, FROM, INTRO, payers, RECEIPT_MAX, RECEIPT_TYPES, repeatFrom, stateOf, type Expense, type ExpenseDesk } from '../../features/portal/expenses.ts';
+import { figures as sums, HEAD as SUMS, MONEY_HELP, projectName, sumsLine, type ProjectMoney } from '../../features/portal/project-money.ts';
+import { canFix, FIX_HELP, fixTargets, kindWords, voidWords, type Mark } from '../../features/portal/payment-fix.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { WORLD } from '@almash/kit/live-map';
 import { isoDay } from '@almash/kit/time';
@@ -226,7 +230,7 @@ export function alerts(r: { rows: AlertRow[]; site: SiteAlert[]; unread: number 
 }
 
 // ---- Approvals -----------------------------------------------------------------------------------------------------------------
-export interface Approval { id: string; project_id: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; credit?: boolean; owes_cents?: number; status: string; asked_by: string; mine: boolean; decided_by: string | null
+export interface Approval { id: string; project_id: string | null; url: string; number: string; client_name: string; amount_cents: number; currency: string; reason: string; credit?: boolean; owes_cents?: number; status: string; asked_by: string; mine: boolean; decided_by: string | null
   created_at: string; coin: string; chain: string; to_address: string; tx_hash: string | null; sent_by: string | null; sent_at: string | null }
 export function approvals(r: { rows: Approval[] }, role: string): ViewDoc {
   const money_ = ['admin', 'finance'].includes(role);
@@ -235,9 +239,9 @@ export function approvals(r: { rows: Approval[] }, role: string): ViewDoc {
     ...(r.rows.length ? r.rows.map((x): Block => card([
       { t: 'h3', text: `${money(x.amount_cents, x.currency)} in ${x.coin}` },
       { t: 'badges', items: [{ text: `${x.status === 'approved' ? 'approved, to send' : x.status === 'done' ? 'sent' : x.status}${x.decided_by ? `, ${x.decided_by}` : ''}`, tone: x.status === 'waiting' || x.status === 'approved' ? 'bad' : x.status === 'done' ? 'ok' : undefined }] },
-      kv([['Asked', when(x.created_at)], ['Project', x.number], ['Client', x.client_name], ['Send to', `${x.to_address} (${chainName(x.chain)})`], ['Reason', x.reason], ['Asked by', x.asked_by]]),
+      kv([['Asked', when(x.created_at)], [x.project_id ? 'Project' : 'Invoice', x.number], ['Client', x.client_name], ['Send to', `${x.to_address} (${chainName(x.chain)})`], ['Reason', x.reason], ['Asked by', x.asked_by]]),
       ...(refundLine(x) ? [{ t: 'note', tone: 'warn', text: refundLine(x)! } as Block] : []),
-      go('Open the project', `/staff/projects/${x.project_id}`),
+      go(x.project_id ? 'Open the project' : 'Open the invoice', x.url),
       ...(x.status === 'waiting' && role === 'admin' ? (x.mine ? [{ t: 'quiet', text: 'Another Admin decides' } as Block]
         : [btn(a('refund_decide', 'Approve', { id: x.id, approve: 'true' }, 'primary', 'Approve this refund?')), btn(a('refund_decide', 'Decline', { id: x.id, approve: 'false' }))])
         : x.status === 'approved' && money_ ? [form(`sent-${x.id}`, [txt('tx_hash', 'Transaction hash'), txt('units', `${x.coin} sent`, { kind: 'number' })], a('refund_sent', 'Mark sent', { id: x.id }))]
@@ -457,15 +461,54 @@ export function notifyParams(body: R): R {
 }
 
 // ---- Payments ------------------------------------------------------------------------------------------------------------------
-export interface Pay { rows: Array<{ id: string; created_at: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; project_id: string | null; client_name: string | null; note: string | null; recorded_by: string | null }>
-  open: Array<{ id: string; number: string; label: string; project_id: string; client_name: string; total_cents: number; paid_cents: number; currency: string; due_on: string; overdue: boolean; chase_count: number }>
+export interface Pay { rows: Array<{ id: string; created_at: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; project_id: string | null; url: string | null; client_name: string | null; note: string | null; recorded_by: string | null; mark?: Mark | null }>
+  open: Array<{ id: string; number: string; label: string; url: string; client_name: string; total_cents: number; paid_cents: number; currency: string; due_on: string; overdue: boolean; chase_count: number; takes?: boolean }>
   unmatched: Array<{ id: string; chain: string; asset_code: string; amount: string; tx_hash: string; to_address: string; from_address: string | null; status: string; at: string }>
-  watching: Array<{ id: string; invoice: string; project_id: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
+  watching: Array<{ id: string; invoice: string; url: string; client_name: string; asset_code: string; amount: string; received: string; status: string; late: boolean; address: string; expires_at: string }>
   extras: Extra[]
   wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>; totals: Record<string, number> | null }
-export function payments(p: Pay): ViewDoc {
+// ---- Invoices without a project -------------------------------------------------------------------------------------------------
+const invoiceState = (i: { status: string; overdue: boolean }) => ({ text: i.status === 'open' && i.overdue ? 'overdue' : i.status, tone: i.status === 'paid' ? 'ok' as Tone : i.status === 'void' ? undefined : i.overdue ? 'bad' as Tone : 'warn' as Tone });
+function oneInvoice(i: DirectOne, appUrl: string): Block {
+  const m = (c: number) => money(c, i.currency);
+  return section(`${i.number}: ${i.label}`, [{ t: 'badges', items: [invoiceState(i)] }, kv([['To', [i.client.name, i.client.company, i.client.email, countryName(i.client.country)].filter(Boolean).join(', ')], ['Issued', `${when(i.issued_at)}${i.by ? `, ${i.by}` : ''}`], ['Due', longDate(i.due_on)], ['Why it was voided', i.void_reason],
+      ...i.lines.map((l): [string, string] => [l.label, m(l.cents)]), ...(i.tax_cents ? [[`HST (${i.tax_bp / 100} percent)`, m(i.tax_cents)] as [string, string]] : []), ['Total', m(i.total_cents)], ['Paid', m(i.paid_cents)], ['Still due', m(i.status === 'void' ? 0 : i.total_cents - i.paid_cents)]]),
+    i.status !== 'void' ? btn(a('file', 'PDF', { kind: 'invoice', id: i.id, name: i.number })) : null, i.takes ? go('Open the payment page', `${appUrl}/pay/${i.pay_token}`) : null,
+    ...(i.status !== 'open' ? [] : [form('record', [txt('amount', 'Amount received', { kind: 'number', required: true }), sel('asset_code', 'Coin', i.assets.map((x): [string, string] => [x.code, `${x.symbol} on ${chainName(x.chain)}`]), i.assets[0]?.code), txt('tx_hash', 'Transaction hash', { required: true }), txt('units', 'Coin amount', { kind: 'number' })], a('invoice_record_payment', 'Record by hand', { invoice_id: i.id })),
+      form('credit', [txt('amount', 'Take off, before tax', { kind: 'number', required: true }), txt('reason', 'Why, the client reads it', { required: true }), TELL], a('invoice_credit', 'Credit it', { id: i.id })),
+      i.paid_cents === 0 ? form('void', [txt('reason', 'Why it is voided', { required: true })], a('invoice_void', 'Void it', { id: i.id }, 'danger', `Void ${i.number}?`)) : null]),
+    ...i.payments.map((y): Block => card([{ t: 'h3', text: y.kind === 'void' ? `${m(y.amount_cents)}, voided` : m(y.amount_cents) }, kv([['When', when(y.created_at)], ['Kind', kindWords(y)], ['Why', voidWords(y.mark)], ['Coin', `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`], ['Refunded', y.refunded_cents ? m(y.refunded_cents) : '']]), explorer(y.chain, y.tx_hash),
+      y.kind !== 'refund' && y.kind !== 'void' && y.refunded_cents < y.amount_cents ? form(`refund-${y.id}`, [txt('amount', `Refund amount (${i.currency.toUpperCase()})`, { kind: 'number', required: true }), txt('to_address', `Client's ${chainName(y.chain)} address`, { required: true }), txt('reason', 'Why', { required: true })], a('refund_ask', 'Ask for refund', { payment_id: y.id, asset_code: y.asset_code })) : null,
+      canFix(y) ? go('On the wrong invoice? Correct it', `/staff/payments?on=${y.id}`) : null])),
+    list(i.notices.map((n) => ({ id: n.id, title: n.code.replace(/_/g, ' '), detail: when(n.at), trailing: n.quiet ? 'not emailed' : 'emailed' })), 'Nothing sent yet.', 'Updates to the client'),
+    ...i.notices.filter((n) => n.can_email).map((n): Block => btn(a('notice_email', `Email it now: ${n.code.replace(/_/g, ' ')}, ${when(n.at)}`, { id: n.id })))]);
+}
+export function invoices(d: InvoiceDesk, appUrl: string): ViewDoc {
+  const lines: Field[] = Array.from({ length: LINES }, (_, n) => [txt(`line_${n + 1}`, `Line ${n + 1}`, { required: n === 0 }), txt(`amount_${n + 1}`, `Amount ${n + 1}, before tax`, { kind: 'number', required: n === 0 })]).flat();
+  return doc('Invoices', '/staff/invoices', [...(d.one ? [oneInvoice(d.one, appUrl)] : []),
+    section('Invoices without a project', [list(d.rows.map((i) => ({ id: i.id, title: `${i.number} ${i.client_name}`, detail: [money(i.total_cents, i.currency), i.company, i.label, `due ${longDate(i.due_on)}`, i.status === 'open' && i.chase_count ? `${i.chase_count} reminder(s)` : ''].filter(Boolean).join(', '), badge: invoiceState(i), to: `/staff/invoices?on=${i.id}` })), 'No invoice yet. Write the first one below.')]),
+    section('Write an invoice', [{ t: 'quiet', text: DIRECT_HELP }, form('invoice', [txt('name', 'Name of the person or company'), txt('email', 'Email', { kind: 'email', required: true, hint: KNOWN }), txt('company', 'Company, if it is a person'), sel('country', 'Country', countries(), ''), txt('label', 'What it is for', { required: true }),
+      sel('currency', 'Currency', [['usd', 'USD'], ['cad', 'CAD']], 'usd'), { id: 'due_on', kind: 'date', label: `Due (empty: ${d.due_days} days from today)` }, { id: 'canadian', kind: 'switch', label: `Client in Canada: add HST (${d.tax_bp_ca / 100} percent)`, value: false }, ...lines, TELL],
+      a('invoice_direct', 'Issue the invoice', {}, 'primary'), [{ add: 'Add a line', open: 1, rows: Array.from({ length: LINES }, (_, n) => [`line_${n + 1}`, `amount_${n + 1}`]) }])])
+  ]);
+}
+/** One payment (?on=<id>): what was corrected on it, or the three ways to correct it. */
+function onePayment(y: Pay['rows'][number], open: Pay['open']): Block {
+  const to = fixTargets(open, y), why = txt('reason', 'Why', { required: true }), pick = () => sel('invoice', 'To invoice', to, to[0]?.[0]);
+  const fix = (what: string, label: string, kind?: Act['kind']) => a('payment_fix', label, { payment_id: y.id, what }, kind);
+  return section(`Payment of ${money(y.amount_cents, y.currency)} on ${y.reference}`, [{ t: 'p', text: `${when(y.created_at)}, ${y.client_name ?? ''}: ${kindWords(y)}.` },
+    y.kind === 'void' ? { t: 'quiet', text: voidWords(y.mark) } : null,
+    y.mark?.tell ? btn(a('notice_email', 'Email the client', { id: y.mark.tell })) : y.kind === 'void' ? { t: 'quiet', text: 'The client was emailed about it.' } : null,
+    ...(!canFix(y) ? [] : [{ t: 'quiet', text: FIX_HELP } as Block,
+      to.length ? form('move', [pick(), why], fix('move', 'Move it')) : { t: 'quiet', text: `No other open invoice in ${y.currency.toUpperCase()} to move it to. Issue the right invoice first.` } as Block,
+      to.length && y.kind === 'manual' ? form('split', [pick(), txt('amount', 'Amount to move', { kind: 'number', required: true }), why], fix('split', 'Split it')) : null,
+      y.kind === 'manual' ? form('void', [why], fix('void', 'Void it', 'danger')) : { t: 'quiet', text: 'It was seen on the network, so it keeps its transaction: only its invoice can change.' } as Block])]);
+}
+export function payments(p: Pay, on?: string | null): ViewDoc {
+  const one = on ? p.rows.find((y) => y.id === on && y.kind !== 'refund') : undefined;
   return doc('Payments', '/staff/payments', [btn(a('file', 'Download payments (CSV)', { kind: 'payments' })),
     { t: 'stats', items: [...Object.entries(p.totals ?? {}).map(([cur, cents]) => ({ label: `Received this month, ${cur.toUpperCase()}`, value: money(cents, cur) })), { label: 'Invoices open', value: String(p.open.length) }, { label: 'Overdue', value: String(p.open.filter((i) => i.overdue).length) }, { label: 'Transfers to match', value: String(p.unmatched.length) }] },
+    ...(one ? [onePayment(one, p.open)] : []),
     ...(p.unmatched.length ? [section('Transfers that matched no invoice', [{ t: 'quiet', text: 'A transfer to our wallet with an amount no quote asked for. Find the client (the amount, the time, the sender), then link it to their invoice with what it is worth, or ignore it if it is not ours.' },
       ...p.unmatched.map((t): Block => card([{ t: 'h3', text: `${t.amount} (${chainName(t.chain)})` }, kv([['When', when(t.at)], ['From', t.from_address ?? ''], ['Status', t.status]]), explorer(t.chain, t.tx_hash),
         t.status === 'confirmed' ? form(`link-${t.id}`, [sel('invoice_id', 'Invoice', p.open.map((i): [string, string] => [i.id, `${i.number} ${i.client_name}`]), p.open[0]?.id), txt('amount', 'Worth, in the invoice currency', { kind: 'number', required: true })], a('crypto_transfer_link', 'Link', { transfer_id: t.id }))
@@ -475,13 +518,41 @@ export function payments(p: Pay): ViewDoc {
       ...p.extras.map((x): Block => card([{ t: 'h3', text: `${x.amount} extra on ${x.invoice}` }, kv([['Client', x.client_name], ['Worth', money(x.cents, x.currency)], ['Network', chainName(x.chain)]]),
         x.invoices.length ? form(`credit-${x.id}`, [sel('invoice_id', 'Invoice', x.invoices.map((i): [string, string] => [i.id, i.number]), x.invoices[0]!.id)], a('crypto_extra_settle', 'Credit it', { quote_id: x.id, how: 'credited' })) : null,
         !x.can_return ? { t: 'quiet', text: EXTRA_ADMIN } : form(`return-${x.id}`, [txt('to_address', "The client's address", { required: true }), txt('tx_hash', 'Hash of your transfer', { required: true })], a('crypto_extra_settle', 'Mark sent back', { quote_id: x.id, how: 'returned' }))]))])] : []),
-    section('Being paid now', [list(p.watching.map((w) => ({ id: w.id, title: `${w.invoice} ${w.client_name}`, detail: `Asked ${w.amount}, received ${w.received}, held until ${when(w.expires_at)}`, badge: { text: `${w.status}${w.late ? ', late' : ''}`, tone: ['underpaid', 'overpaid'].includes(w.status) ? 'bad' as Tone : w.status === 'seen' ? 'warn' as Tone : undefined }, to: `/staff/projects/${w.project_id}` })), 'No payment on its way.')]),
-    section('Open invoices', [list(p.open.map((i) => ({ id: i.id, title: `${i.number} ${i.client_name}`, detail: `${i.label}. Due ${i.due_on}. Reminders ${i.chase_count}`, trailing: money(i.total_cents - i.paid_cents, i.currency), ...(i.overdue ? { badge: { text: 'overdue', tone: 'bad' as Tone } } : {}), to: `/staff/projects/${i.project_id}` })), 'Every invoice is paid.')]),
+    section('Being paid now', [list(p.watching.map((w) => ({ id: w.id, title: `${w.invoice} ${w.client_name}`, detail: `Asked ${w.amount}, received ${w.received}, held until ${when(w.expires_at)}`, badge: { text: `${w.status}${w.late ? ', late' : ''}`, tone: ['underpaid', 'overpaid'].includes(w.status) ? 'bad' as Tone : w.status === 'seen' ? 'warn' as Tone : undefined }, to: w.url })), 'No payment on its way.')]),
+    section('Open invoices', [list(p.open.map((i) => ({ id: i.id, title: `${i.number} ${i.client_name}`, detail: `${i.label}. Due ${i.due_on}. Reminders ${i.chase_count}`, trailing: money(i.total_cents - i.paid_cents, i.currency), ...(i.overdue ? { badge: { text: 'overdue', tone: 'bad' as Tone } } : {}), to: i.url })), 'Every invoice is paid.')]),
     section('Payments and refunds', [list(p.rows.map((y) => ({ id: y.id, title: `${y.reference}${y.client_name ? ` ${y.client_name}` : ''}`,
-      detail: [when(y.created_at), y.kind === 'manual' ? `by hand, ${y.recorded_by ?? ''}` : y.kind === 'refund' ? 'refund sent' : 'crypto', `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, y.refunded_cents ? `refunded ${money(y.refunded_cents, y.currency)}` : ''].filter(Boolean).join(', '),
-      trailing: money(y.kind === 'refund' ? -y.amount_cents : y.amount_cents, y.currency), ...(y.project_id ? { to: `/staff/projects/${y.project_id}` } : {}) })), 'No payments yet.')]),
+      detail: [when(y.created_at), kindWords(y), voidWords(y.mark), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, y.refunded_cents ? `refunded ${money(y.refunded_cents, y.currency)}` : ''].filter(Boolean).join(', '),
+      trailing: y.kind === 'void' ? 'voided' : money(y.kind === 'refund' ? -y.amount_cents : y.amount_cents, y.currency), ...(y.kind === 'void' || canFix(y) ? { to: `/staff/payments?on=${y.id}` } : y.url ? { to: y.url } : {}) })), 'No payments yet.')]),
     section('Receiving wallets', [list(p.wallets.map((w, i) => ({ id: String(i), title: chainName(w.chain), detail: [w.label, w.xpub ? 'A new address for every invoice' : w.address].filter(Boolean).join(', ') })), 'No wallet yet: an Admin adds them under Wallets.')])
   ]);
+}
+
+// ---- Expenses (0161) -----------------------------------------------------------------------------------------------------------
+const receiptField = (required: boolean): Field => ({ id: 'file', kind: 'file', label: `Receipt: PDF, JPG or PNG, up to 10 MB${required ? '' : ' (you can add it later)'}`, accept: RECEIPT_TYPES, maxBytes: RECEIPT_MAX, required });
+const costFields = (d: ExpenseDesk): Field[] => [txt('supplier', 'Who was paid', { required: true }), txt('what', 'What for', { required: true }), sel('account', 'Kind of cost', d.kinds.map((k): [string, string] => [k.code, k.name]), d.kinds[0]?.code), sel('project', 'Project', onProject(d), ''),
+  txt('amount', 'Amount', { kind: 'number', required: true }), txt('tax', 'HST in it', { kind: 'number' }), sel('currency', 'Currency', [['cad', 'CAD'], ['usd', 'USD']], 'cad')];
+const onProject = (d: ExpenseDesk): Array<[string, string]> => [['', 'No project'], ...d.projects.map((x): [string, string] => [x.number, `${x.number} ${x.name.length > 24 ? `${x.name.slice(0, 22).trim()}...` : x.name}`])];   // one line of a phone
+const dayField = (id: string, label: string): Field => ({ id, kind: 'date', label, value: torontoToday() });
+function oneExpense(e: Expense, d: ExpenseDesk): Block {
+  const st = stateOf(e), cents = (c: number) => (c / 100).toFixed(2), back = e.status === 'waiting';
+  return section(`${e.supplier}, ${money(e.amount_cents, e.currency)}`, [{ t: 'badges', items: [{ text: st.text, tone: tone(st.tone) }] }, kv(factsOf(e)),
+    e.receipt ? btn(a('file', 'Open the receipt', { kind: 'receipt', id: e.id, type: e.receipt, name: `receipt-${e.supplier}` })) : e.can_void ? form('receipt', [receiptField(true)], a('expense_receipt_add', 'Add the receipt', { id: e.id })) : null,
+    ...(e.can_decide ? [form('yes', [sel('account', 'Kind of cost', d.kinds.map((k): [string, string] => [k.code, k.name]), e.account), sel('project', 'Project', onProject(d), e.project ?? ''), ...(e.repeated ? [txt('amount', 'Amount of the bill', { kind: 'number', value: cents(e.amount_cents) })] : []), txt('tax', 'HST in it', { kind: 'number', value: cents(e.tax_cents) })], a('expense_decide', 'Approve', { id: e.id, approve: 'true' }, 'primary')),
+      form('no', [txt('reason', `Why not${e.payer ? ', the person reads it' : ''}`, { required: true })], a('expense_decide', 'Decline', { id: e.id, approve: 'false' }))] : d.all && back ? [{ t: 'quiet', text: 'You paid this yourself, so somebody else in Finance or an Admin checks it.' } as Block] : []),
+    e.can_pay_back ? form('back', [dayField('paid_on', 'Paid back on'), sel('from', 'From', FROM, 'bank'), txt('note', 'Note')], a('expense_paid_back', 'Mark paid back', { id: e.id }, 'primary')) : null,
+    e.can_void && !(e.can_decide && e.payer) ? form('void', [txt('reason', back ? 'Why you take it back' : 'Why it is voided', { required: true })], a('expense_void', back ? 'Take it back' : 'Void it', { id: e.id }, 'danger')) : null]);
+}
+export function expenses(d: ExpenseDesk, on?: string | null): ViewDoc {
+  const one = on ? d.rows.find((e) => e.id === on) : undefined;
+  return doc('Expenses', '/staff/expenses', [{ t: 'quiet', text: INTRO(d.all) },
+    { t: 'stats', items: [{ label: 'Waiting for a yes', value: String(d.waiting) }, ...Object.entries(d.month).map(([cur, c]) => ({ label: `Spent this month, ${cur.toUpperCase()}`, value: money(c, cur) })), ...d.owed.map((o) => ({ label: d.all ? `Owed to ${o.name}` : 'Owed to you', value: money(o.cents, o.currency) }))] },
+    ...(one ? [oneExpense(one, d)] : []),
+    section(d.all ? 'Every expense' : 'Your expenses', [list(d.rows.map((e) => { const st = stateOf(e); return { id: e.id, title: `${e.supplier}: ${e.what}`, detail: [money(e.amount_cents, e.currency), longDate(e.spent_on), e.kind, d.all ? (e.mine ? 'paid by you' : e.payer ? `paid by ${e.payer}` : '') : '', e.project, e.receipt ? '' : 'no receipt'].filter(Boolean).join(', '), badge: { text: st.text, tone: tone(st.tone) }, to: `/staff/expenses?on=${e.id}` }; }), 'No expense here. Add one below.')]),
+    section('Add an expense', [form('expense', [...costFields(d), dayField('spent_on', 'Paid on'), ...(d.all ? [sel('payer', 'Paid by', payers(d), 'bank')] : []), receiptField(!d.all)], a('expense_add', 'Add the expense', {}, 'primary'))]),
+    ...(d.all ? [section('Costs that repeat each month', [{ t: 'quiet', text: 'Each one is proposed on its day and waits for your yes, with one To do a month.' },
+      ...(d.repeats.length ? d.repeats.map((r): Block => card([{ t: 'h3', text: `${r.supplier}, ${money(r.amount_cents, r.currency)}` }, { t: 'quiet', text: [r.what, r.kind, `day ${r.day}`, repeatFrom(r.paid_from), r.project].filter(Boolean).join(', ') }, btn(a('expense_recurring_stop', 'Stop it', { id: r.id }, 'quiet', 'Stop this repeated cost? What is already added stays.'))])) : [{ t: 'quiet', text: 'Nothing repeats yet.' } as Block]),
+      form('repeat', [...costFields(d), txt('day', 'Day of the month, 1 to 28', { kind: 'number', required: true }), sel('from', 'Paid from', FROM, 'bank')], a('expense_recurring_add', 'Save the repeated cost'))])] : [])
+  ], { pull: FILTERS.map(([v, l]) => ({ id: v || 'all', label: l, to: v ? `/staff/expenses?status=${v}` : '/staff/expenses' })) });
 }
 
 // ---- Projects ------------------------------------------------------------------------------------------------------------------
@@ -506,7 +577,7 @@ export interface Project {
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; /** false when email to them came back */ email_ok?: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
-  payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null }>
+  payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null; mark?: Mark | null }>
   quotes: Array<{ id: string; invoice: string; symbol: string; chain: string; amount: string; received: string; status: string; late: boolean; created_at: string; expires_at: string }>
   assets: Array<{ code: string; symbol: string; chain: string }>
   refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; created_at: string; asset_code: string; to_address: string; tx_hash: string | null }>
@@ -571,11 +642,12 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
         money_ && i.status === 'open' && i.paid_cents === 0 ? form(`void-${i.id}`, [txt('reason', 'Why void it')], a('invoice_void', 'Void', { id: i.id }, 'danger', `Void ${i.number}?`)) : null])),
       money_ && !closed ? form('invoice', [txt('label', 'Another invoice: what for', { required: true }), txt('amount', 'Amount before tax', { kind: 'number', required: true }), TELL], a('invoice_other', 'Issue invoice', { project_id: id })) : null,
       ...p.payments.map((y): Block => card([{ t: 'h3', text: `${y.reference}: ${m(y.amount_cents)}` },
-        kv([['When', when(y.created_at)], ['Kind', y.kind === 'manual' ? `by hand, ${y.recorded_by ?? ''}` : y.kind === 'refund' ? `refund sent, ${y.recorded_by ?? ''}` : y.recorded_by ? `linked by ${y.recorded_by}` : 'crypto'], ['Coin', `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`], ['Refunded', y.refunded_cents ? m(y.refunded_cents) : '']]),
+        kv([['When', when(y.created_at)], ['Kind', kindWords(y)], ['Coin', `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`], ['Refunded', y.refunded_cents ? m(y.refunded_cents) : '']]),
         explorer(y.chain, y.tx_hash),
-        money_ && y.kind !== 'refund' && y.refunded_cents < y.amount_cents ? form(`refund-${y.id}`, [txt('amount', `Amount (${cur})`, { kind: 'number', required: true }), txt('to_address', `Client's ${chainName(y.chain)} address`, { required: true }),
+        money_ && y.kind !== 'refund' && y.kind !== 'void' && y.refunded_cents < y.amount_cents ? form(`refund-${y.id}`, [txt('amount', `Amount (${cur})`, { kind: 'number', required: true }), txt('to_address', `Client's ${chainName(y.chain)} address`, { required: true }),
           ...(p.credit_refs?.[y.reference] ? [sel('credit', 'What the refund is for', [['', 'Pick one'], ['true', `The lower price, up to ${m(p.credit_refs[y.reference]!)}`], ['false', 'Something else']], '')] : []), txt('reason', 'Why', { required: true })],
-          a('refund_ask', 'Ask for refund', { payment_id: y.id, asset_code: y.asset_code })) : null])),
+          a('refund_ask', 'Ask for refund', { payment_id: y.id, asset_code: y.asset_code })) : null,
+        money_ && (y.kind === 'void' || canFix(y)) ? go(y.kind === 'void' ? 'Why it was voided' : 'On the wrong invoice? Correct it', `/staff/payments?on=${y.id}`) : null])),
       ...(p.quotes.length ? [list(p.quotes.map((x) => ({ id: x.id, title: `${x.invoice}: ${x.amount} ${x.symbol} on ${chainName(x.chain)}`, detail: `Received ${x.received} ${x.symbol}. Quoted ${when(x.created_at)}, held until ${when(x.expires_at)}`, badge: { text: `${x.status}${x.late ? ', late' : ''}`, tone: x.status === 'paid' ? 'ok' as Tone : ['underpaid', 'overpaid', 'seen'].includes(x.status) ? 'bad' as Tone : undefined } })), '')] : []),
       money_ ? { t: 'quiet', text: `Refunds up to ${m(p.refund_limit_cents)} are approved at once; above it an Admin who did not ask approves them. Then send the coin from our wallet and record the hash in Approvals. Nothing here sends funds.` } : null,
       ...(p.refunds.length ? [list(p.refunds.map((x) => ({ id: x.id, title: `${m(x.amount_cents)} to ${x.to_address}`, detail: [x.reason, x.asked_by, when(x.created_at), x.decided_by].filter(Boolean).join(', '), trailing: x.status === 'done' ? 'sent' : x.status === 'approved' ? 'approved, to send' : x.status })), '')] : [])]),
@@ -715,8 +787,16 @@ export function referrals(r: Ref, role: string): ViewDoc {
   ]);
 }
 export interface Rep { weeks: Array<{ week: string; leads: number; won: number; proposals_sent: number; proposals_accepted: number; median_reply_min: number | null }>; sources: Array<{ source: string; leads: number; won: number }>; money: Array<{ month: string; currency: string; cents: number }> }
-export function reports(r: Rep): ViewDoc {
+/** Money made and cost per project and month: totals, then each project with its months. */
+const madeBlocks = (m: ProjectMoney): Block => section('Money made and cost by project', [{ t: 'quiet', text: MONEY_HELP },
+  form('months', [txt('from', 'First month (YYYY-MM)', { value: m.from }), txt('to', 'Last month (YYYY-MM)', { value: m.to })], a('project_money', 'Show')),
+  m.totals.length ? btn(a('file', 'Download (CSV)', { kind: 'project_money', from: m.from, to: m.to })) : { t: 'quiet', text: 'No money in or out in these months.' },
+  ...m.totals.map((t): Block => card([{ t: 'h3', text: `Total, ${t.currency.toUpperCase()}` }, kv(sums(t).map((v, i): [string, string] => [SUMS[i]!, v]))])),
+  ...m.projects.map((p): Block => card([{ t: 'h3', text: projectName(p) }, kv([...sums(p).map((v, i): [string, string] => [SUMS[i]!, v]), ...m.rows.filter((x) => x.project_id === p.project_id && x.name === p.name && x.currency === p.currency).map((x): [string, string] => [dateWords(x.month), sumsLine(x)])])], p.project_id ? `/staff/projects/${p.project_id}` : undefined)),
+  m.months.length ? list(m.months.map((x) => ({ id: x.month + x.currency, title: dateWords(x.month), detail: sumsLine(x), trailing: money(x.left_cents, x.currency) })), '', 'Left by month') : null]);
+export function reports(r: Rep, m?: ProjectMoney | null): ViewDoc {
   return doc('Reports', '/staff/reports', [
+    m ? madeBlocks(m) : null,
     section('Funnel by week', [list(r.weeks.map((w) => ({ id: w.week, title: `Week of ${w.week}`, detail: `New leads ${w.leads}, won ${w.won}. Proposals sent ${w.proposals_sent}, accepted ${w.proposals_accepted}. Median first reply: ${w.median_reply_min === null ? 'no replies' : waitWords(w.median_reply_min)}` })), '')]),
     section('Where leads came from (90 days)', [list(r.sources.map((s) => ({ id: s.source, title: sourceName(s.source), trailing: `${s.leads} ${s.leads === 1 ? 'lead' : 'leads'}, ${s.won} won` })), 'No leads in the last 90 days.')]),
     r.money.length ? section('Money received by month (after refunds)', [list(r.money.map((m, i) => ({ id: String(i), title: m.month, detail: m.currency.toUpperCase(), trailing: money(m.cents, m.currency) })), '')]) : null

@@ -24,7 +24,8 @@ test("a role sees each label once, no empty group, and Admin pages only as Admin
     assert.equal(dailyFor(r).length, 4, `${r} has four daily pages`)
     if (r !== "admin") assert.ok(!pagesFor(r).some((i) => i.href.startsWith("/admin")))
   }
-  assert.ok(!menuFor("delivery").some((g) => g.id === "money"), "a group a role cannot use is hidden")
+  assert.deepEqual(menuFor("delivery").find((g) => g.id === "money")?.items.map((i) => i.label), ["Expenses"], "of the money pages, Delivery has its own expenses only")
+  assert.ok(!menuFor("delivery").some((g) => g.id === "site"), "a group a role cannot use is hidden")
 })
 test("the current page: the longest line that holds it, Today only exactly", () => {
   const all = pagesFor("admin").map((i) => i.href)

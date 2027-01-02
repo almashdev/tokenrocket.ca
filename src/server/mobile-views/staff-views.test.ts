@@ -99,6 +99,8 @@ test('leads and one lead', () => {
   assert.equal(V.leadsTab({ status: 'new' }), 'all');
   const d = V.leads({ rows: [lead], pool: 1 }, 'pool'); shape(d, '/staff/leads'); assert.deepEqual(acts(d), ['lead_claim']);
   assert.deepEqual(acts(V.leads({ rows: [{ ...lead, status: 'lost' }], pool: 1 }, 'all', 'sales')), [], 'Sales does not claim a closed lead');
+  // the order is the database's (db/tests/99_zzz_staff_tools.sql)
+  assert.deepEqual(acts(V.leads({ rows: [lead], pool: 1 }, 'all', 'finance')), [], 'Finance does not claim a lead');
   const l = V.lead({ ...lead, telegram: null, form: 'enquiry', chain: null, services: [], claimed_at: null, first_reply_at: null, next_step: null, country: null, message: 'Hi', timeline: null, launch_date: null, links: null, heard_from: null, referrer: null, utm: {}, outcome_reason: null, enquiries: [], notes: [], visits: [] });
   shape(l, '/staff/leads/' + ID); assert.deepEqual(acts(l), ['lead_claim', 'lead_email', 'lead_status', 'lead_note']);
   const open = V.lead({ ...lead, mine: true, enquiries: [{ id: ID, number: 'E-1', status: 'new', created_at: AT }], notes: [], visits: [] } as unknown as V.Lead, 'sales');

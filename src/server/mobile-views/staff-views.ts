@@ -18,7 +18,7 @@ import { sourceName } from '../../lib/source-words.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
-import { canAnswer, canClaim, unfinished } from '../../features/portal/lead-claim.ts';
+import { canAnswer, canClaim, sells, unfinished } from '../../features/portal/lead-claim.ts';
 import { EXTRA_ADMIN, EXTRA_HELP, type Extra } from '../../features/portal/extra-money.ts';
 import { countryName as nameOf, dots, MAP_H, MAP_W } from '../../features/visitors/countries.ts';
 import { WORLD } from '@almash/kit/live-map';
@@ -306,8 +306,6 @@ export function chat(rows: ChatRow[], filter: string, thread: ChatThread | null,
   ], { live: 4, pull: ['open', 'waiting', 'mine', 'closed'].map((f): PullAct => ({ id: f, label: f === 'mine' ? 'Mine' : f[0]!.toUpperCase() + f.slice(1), to: `/staff/chat?status=${f}` })) });
 }
 
-/** Sales and Admins write to leads, enquiries, proposals and partners; the others read them. */
-const sells = (role: string): boolean => role === 'admin' || role === 'sales';
 
 // ---- Enquiries -----------------------------------------------------------------------------------------------------------------
 export const ENQUIRY_STATUSES = ['new', 'reviewing', 'proposal', 'won', 'lost', 'cancelled'];
@@ -382,12 +380,12 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
     l.email && (l.mine || role === 'admin') && canAnswer(l) ? section('Answer the enquiry', [form('ask', [txt('body', 'Your question', { kind: 'long', required: true, hint: 'They answer it on their request page' })], a('enquiry_answer', 'Ask for more details', { id, do: 'ask' }, 'primary')),
       form('decline', [txt('body', 'Why we decline', { kind: 'long', required: true, hint: 'They read this' })], a('enquiry_answer', 'Decline by email', { id, do: 'decline' }, 'quiet', 'Send this and close the lead?'))]) : null,
     l.email && (l.mine || role === 'admin') && unfinished(l) ? section('Help them finish', [btn(a('lead_finish_link', 'Send the link to finish', { id }, 'primary'))]) : null,
-    !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
+    sells(role) && !number && l.phone && !l.phone_people ? section('Phone', [l.phone_ask_open ? { t: 'quiet', text: 'You asked an Admin to show the number.' } : btn(a('lead_phone_ask', 'Ask an Admin to show the number', { id }))]) : null,
     l.phone && l.phone_people ? section('Who sees the phone', [{ t: 'quiet', text: "Sales see a lead's contact in full only on a lead they hold. Show the number to one person here; it is hidden again by itself when the lead goes to someone else." },
       ...unlocks.flatMap((u): Block[] => [{ t: 'quiet', text: `Shown to ${u.name} since ${when(u.since)}${u.by ? ` by ${u.by}` : ''}${u.reason ? `: ${u.reason}` : ''}` }, btn(a('lead_phone_hide', 'Hide it again', { id, to: u.staff_id }))]),
       ...l.phone_people.filter((p) => !unlocks.some((u) => u.staff_id === p.id)).map((p) => form(`unlock-${p.id}`, [txt('reason', 'Reason (optional)')], a('lead_phone_unlock', `Show the phone to ${p.name}`, { id, to: p.id }, 'primary')))]) : null,
     section('Update status', [!l.mine && role !== 'admin' ? { t: 'quiet', text: canClaim(role, l.status) && !l.owner_id ? 'Claim this lead to change its status.' : 'The person who holds this lead or an Admin changes its status.' } : form('status', [sel('status', 'Status', LEAD_STATUSES.map((s): [string, string] => [s, s]), 'contacted'), txt('reason', 'Reason (needed for lost)')], a('lead_status', 'Save status', { id }, 'primary'))]),
-    section('Notes', [form('note', [txt('body', 'Note', { kind: 'long', required: true, hint: 'What was said, what happens next' }), txt('next_step', 'Next step (optional)')], a('lead_note', 'Add note', { id }, 'primary')),
+    section('Notes', [!sells(role) ? null : form('note', [txt('body', 'Note', { kind: 'long', required: true, hint: 'What was said, what happens next' }), txt('next_step', 'Next step (optional)')], a('lead_note', 'Add note', { id }, 'primary')),
       list(l.notes.map((n) => ({ id: n.id, title: n.body, detail: [when(n.at), n.author].filter(Boolean).join(' ') })), 'No notes yet.')]),
     ...l.enquiries.flatMap((e) => (e.plan ? [section('Plan from our tools', [{ t: 'p', text: `${e.plan.title} (${e.number})` }, { t: 'bullets', items: e.plan.lines }, go('Open it in the tool', `/tools/${e.plan.tool}?${e.plan.query}`)])] : [])),
     section('Enquiries', [list(l.enquiries.map((e) => ({ id: e.id, title: e.number, detail: `${e.status}, ${when(e.created_at)}`, trailing: ['proposal', 'won'].includes(e.status) ? 'Open the proposal' : 'Write the proposal', to: `/staff/proposals/${e.id}` })), 'No enquiry form was sent for this lead.')]),

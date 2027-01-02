@@ -66,5 +66,5 @@ export async function emailLead(id: string, v: { subject: string; body: string }
 export async function greetingSave(form: FormData): Promise<void> {
   const r = await doorAction("admin_do", "greeting_save", greetingForm(form))
   revalidatePath("/admin/greetings")
-  redirect(r.ok ? "/admin/greetings?done=1" : `/admin/greetings?error=${encodeURIComponent(r.message)}`)
+  redirect(r.ok ? "/admin/greetings?view=greetings&done=1" : `/admin/greetings?view=greetings&error=${encodeURIComponent(r.message)}`)
 }

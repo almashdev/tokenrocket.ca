@@ -10,6 +10,7 @@ import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
 import { greetingsJob } from './greetings';
+import { campaignsJob } from './campaigns';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { payPageJob } from './pay-page';
@@ -47,6 +48,8 @@ export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email
   { name: 'greetings', every: 1, run: greetingsJob },
+  // 0164: the marketing email an Admin scheduled
+  { name: 'campaigns', every: 1, run: campaignsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
   { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },

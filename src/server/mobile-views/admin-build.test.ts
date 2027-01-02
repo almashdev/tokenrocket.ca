@@ -41,6 +41,19 @@ test('marketing email: the switch and each holiday save through one door name; a
   assert.equal(d.blocks[0]!.t, 'note'); assert.deepEqual(acts(d), ['greeting_save', 'greeting_save']);
   assert.ok(!/points|% off/.test(JSON.stringify(d)), 'words only'); noDash(d);
 });
+test('marketing email: write, test, schedule and stop, and the month (0164)', () => {
+  const r = { id: 'c1', kind: 'event', subject: 'Our open call', body: 'Join us on Friday.\n\nAsk anything.', button_label: 'See the page', button_path: '/contact', status: 'draft', send_at: null, created_at: '2027-01-02T12:00:00Z', updated_at: '2027-01-02T12:00:00Z', started_at: null, finished_at: null, stop_reason: null, by: 'Ann', people: 0, waiting: 0, sent: 0, failed: 0, skipped: 0, unsubscribed: 0 } as const;
+  const at = '2027-03-12T15:00:00Z', d = { blocked: null, people: 250, a_day: 100, today: '2027-01-02', rows: [r, { ...r, id: 'c2', status: 'sending', send_at: at, started_at: at, people: 5, waiting: 1, sent: 3, failed: 1 }],
+    calendar: { month: '2027-03', greetings: [{ on: '2027-03-09', name: 'Eid al-Fitr', subject: 'Eid Mubarak', state: 'planned' }], emails: [{ id: 'c2', on: '2027-03-12', at, subject: 'Our open call', kind: 'event', status: 'sending' }] } } as unknown as Parameters<typeof B.marketingDoc>[0];
+  assert.match(JSON.stringify(B.marketingDoc(d, {})), /250 people agreed.*takes 3 days/);
+  const draft = B.marketingDoc(d, { id: 'c1' }), going = B.marketingDoc(d, { id: 'c2' });
+  assert.deepEqual(acts(draft).sort(), ['campaign_remove', 'campaign_save', 'campaign_schedule', 'campaign_test']);
+  assert.deepEqual(acts(going), ['campaign_stop']); assert.match(JSON.stringify(going), /"Unsubscribed"/);
+  assert.match(JSON.stringify(B.marketingDoc(d, { id: 'gone' })), /not here any more/);
+  const month = B.marketingDoc(d, { view: 'calendar' }), titles = month.blocks.flatMap((b) => (b.t === 'list' ? b.items.map((i) => i.title) : []));
+  assert.deepEqual(titles, ['Eid al-Fitr', 'Our open call', 'International Day for the Elimination of Racial Discrimination']); assert.match(JSON.stringify(month), /Irish Heritage Month/);
+  for (const v of [draft, going, month]) noDash(v);
+});
 test('settings: sections first, one section open, search finds a setting by its plain name, like the website', () => {
   const rows = [{ key: 'ledger.usd_cad', value: '', grp: 'ledger', label: 'usd', is_public: false }, { key: 'ledger_on', value: true, grp: 'ledger', label: 'on', is_public: false }, { key: 'social.topics', value: ['a'], grp: 'social', label: 't', is_public: true }];
   const rules = [{ template: 'staff_x', label: null, default: 'digest' as const, mine: null, locked: false }];

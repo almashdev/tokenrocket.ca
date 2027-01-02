@@ -62,6 +62,23 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       text: [hello, '', `You asked us to save your enquiry${s(d.project_name) ? ` about ${s(d.project_name)}` : ''}. Your answers are waiting.`, `Continue my enquiry: ${url}`, `The link works for ${days} days. Nothing has been sent to our team yet.`, textFooter(c)].join('\n')
     };
   },
+  // 0164: the email an Admin writes. An empty line starts a paragraph, a line with * is a list line. data: subject, body, name, button_label, button_path
+  campaign(d, c) {
+    const title = s(d.subject), hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,', label = s(d.button_label), url = s(d.button_path) ? c.appUrl + s(d.button_path) : '';
+    const parts = s(d.body).split(/\n\s*\n/).map((p) => p.split('\n').map((l) => l.trim()).filter(Boolean)).filter((p) => p.length);
+    const one = (lines: string[]): string => { const at = lines.findIndex((l) => l.startsWith('*')), head = at < 0 ? lines : lines.slice(0, at), points = at < 0 ? [] : lines.slice(at);
+      return (head.length ? para(head.map(esc).join('<br>')) : '') + (points.length ? bullets(points.map((l) => esc(l.replace(/^\*\s*/, '')))) : ''); };
+    return {
+      subject: subjectLine(title),
+      html: layout({ title, preview: short(parts.flat().join(' '), 120), ctx: c, body: para(esc(hello)) + parts.map(one).join('') + (label && url ? button(label, url) : '') + para('Your TokenRocket team') }),
+      text: [hello, '', parts.map((p) => p.join('\n')).join('\n\n'), '', ...(label && url ? [`${label}: ${url}`, ''] : []), 'Your TokenRocket team', textFooter(c)].join('\n')
+    };
+  },
+  /** The same email to the Admin who wrote it, with the line that people can unsubscribe with. */
+  campaign_test(d, c) {
+    const r = R1_TEMPLATES.campaign!(d, { ...c, unsubscribeUrl: `${c.appUrl}/unsubscribe` });
+    return { ...r, subject: subjectLine(`Test: ${s(d.subject)}`) };
+  },
   // REQ-045: a holiday. Words only, and no button on a day of remembrance. data: greetingWords of the kit, solemn
   holiday_greeting(d, c) {
     const title = s(d.subject);
@@ -137,6 +154,8 @@ export const CATALOGUE = defineTemplates({
   enquiry_reply: { category: 'transactional', subject: 'About your enquiry' },
   enquiry_continue: { category: 'transactional', subject: 'Pick up your enquiry where you left off' },
   holiday_greeting: { category: 'marketing', subject: 'A holiday greeting' },
+  campaign: { category: 'marketing', subject: 'News from TokenRocket' },
+  campaign_test: { category: 'staff', subject: 'Test of a marketing email' },
   staff_enquiry_new: { category: 'staff', subject: 'New enquiry' },
   staff_enquiry_waiting: { category: 'staff', subject: 'Waiting lead' },
   staff_site_alert: { category: 'staff', subject: 'Site alert' },

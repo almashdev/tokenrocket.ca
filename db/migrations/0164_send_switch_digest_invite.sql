@@ -1,0 +1,283 @@
+-- 0164 One marketing email an Admin writes and sends, a calendar of them, more digests, a second role, and calendar invitations (platform ledger:
+-- marketing-sends, promo-calendar, staff-digests, role-portals, staff-calendar-invites). Nothing is sent and nothing is switched on by this file.
+-- Tests: db/tests/66_marketing_email.sql, 67_staff_digests.sql, 68_second_role.sql, 69_calendar_invites.sql. docs/changes/2027-01-02-0164_send_switch_digest_invite.md
+-- locks-ok: new tables, and columns with a fixed default on two small tables.
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare
+  d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then
+    raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120);
+  end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+-- ================================================================ 1. one marketing email (REQ-045)
+create table app.campaign (
+  id           uuid primary key default gen_random_uuid(),
+  kind         text not null check (kind in ('newsletter', 'event', 'offer')),
+  subject      text not null check (char_length(subject) between 3 and 100 and subject !~ '[\r\n]'),
+  body         text not null check (char_length(body) between 20 and 5000),
+  button_label text check (char_length(button_label) between 2 and 40),
+  button_path  text check (button_path ~ '^/' and char_length(button_path) <= 300),
+  status       text not null default 'draft' check (status in ('draft', 'scheduled', 'sending', 'sent', 'stopped', 'removed')),
+  send_at      timestamptz,
+  created_by   uuid references app.staff (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  scheduled_by uuid references app.staff (id) on delete set null,
+  started_at   timestamptz,
+  finished_at  timestamptz,
+  stop_reason  text,
+  check ((button_label is null) = (button_path is null)),
+  check (status in ('draft', 'removed') or send_at is not null)
+);
+create index campaign_created_by on app.campaign (created_by);
+create index campaign_scheduled_by on app.campaign (scheduled_by);
+create index campaign_open on app.campaign (send_at) where status in ('scheduled', 'sending');
+-- who gets it: one row a person, so nobody gets it twice
+create table app.campaign_send (
+  campaign_id uuid not null references app.campaign (id) on delete cascade,
+  email       text not null check (email = lower(btrim(email))),
+  name        text,
+  status      text not null default 'waiting' check (status in ('waiting', 'queued', 'skipped')),
+  reason      text,
+  tries       integer not null default 0,
+  outbox_id   uuid references app.notification_outbox (id) on delete set null,
+  at          timestamptz,
+  primary key (campaign_id, email)
+);
+create index campaign_send_waiting on app.campaign_send (campaign_id) where status = 'waiting';
+create index campaign_send_outbox on app.campaign_send (outbox_id);
+alter table app.campaign enable row level security;
+alter table app.campaign_send enable row level security;
+revoke all on app.campaign, app.campaign_send from public, anon, authenticated, service_role;
+
+insert into app.alert_rule (rule, label, grp, who, tier, topic, enabled, fixed, hint) values
+  ('campaign_over', 'A marketing email is finished, or could not start', 'site', '{admin}', 'normal', 'site', true, false, 'Only the Admin who scheduled it.')
+on conflict (rule) do nothing;
+
+-- Words we never send: a promise about a price, a listing or a return. Null: fine. Else the words that were found.
+create function app.promise_words(p_text text) returns text language sql immutable security definer set search_path = pg_catalog, pg_temp as $$
+  select (regexp_match(regexp_replace(lower(coalesce(p_text, '')), '\s+', ' ', 'g'),
+    '(guarant\w*'
+    || '|\y\d+ ?x\y|risk.?free|\yto the mo{2}n\y|\ymo{2}ning\y|double (your|you) \w+|passive income|financial advice|\y(roi|apy)\y'
+    || '|\y(token|coin|price|value)\w*(''s)?( price| value)? (will|is going to|is set to|is about to|can only|must) (\w+ )?(rise|rises|go up|pump|increase|grow|double|triple|soar|surge|explode)\w*'
+    || '|\yprice (rise|pump|surge|target|prediction|increase)s?\y'
+    || '|\yget(ting)? (you |your \w+ |your token |it |them )?listed\y|\y(exchange|binance|coinbase|kraken|okx|bybit|kucoin|cex|dex|tier.?1|confirmed|upcoming) listings?\y|\ylist(ed|ing)? on (an |a |the )?(major |big |top |leading )?(exchange|binance|coinbase|kraken|okx|bybit|kucoin)\w*'
+    || '|\y(high|higher|big|huge|great|strong|steady|sure|daily|weekly|monthly|yearly|\d+ ?(%|percent)) (\w+ )?(returns?|profits?|gains?|yields?)\y|\yreturns? (on|of) (your |the |an )?(investment|money|tokens?|\d)|\y(make|earn) (a )?(profit|returns?|gains?)\y|\yinvest (in|now|today|early)\y)'))[1] $$;
+
+-- May this address get a marketing email an Admin writes? The person agreed to it with a tick, and it stands: not taken back, not on
+-- the list of addresses we do not write to, not staff, and not a client who owes us, waits for a refund or has left.
+create function app.campaign_may(p_email text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  with a as (select lower(btrim(p_email)) as e)
+  select app.greeting_may(a.e)
+     and exists (select 1 from app.contact_consent x where lower(btrim(x.email)) = a.e and x.channel = 'email' and x.status = 'granted' and x.basis = 'express'
+           and not exists (select 1 from app.contact_consent w where lower(btrim(w.email)) = a.e and w.channel = 'email' and w.status <> 'granted' and w.id > x.id))
+     and not exists (select 1 from app.staff s where lower(btrim(s.email)) = a.e)
+     and not exists (select 1 from app.lead l where lower(btrim(l.email)) = a.e and l.status = 'spam')
+     and not exists (select 1 from app.client c where a.e in (lower(c.email), lower(c.second_email)) and (c.closed_at is not null or c.delete_asked_at is not null
+           or exists (select 1 from app.invoice i where i.client_id = c.id and i.status = 'open' and i.total_cents > i.paid_cents)
+           or exists (select 1 from app.refund_ask r join app.project pj on pj.id = r.project_id where pj.client_id = c.id and r.status in ('waiting', 'approved'))))
+    from a $$;
+create function app.campaign_people() returns table (email text, name text) language sql stable security definer set search_path = app, pg_temp as $$
+  select a.e, nullif(left(split_part(btrim(coalesce((select c.name from app.client c where a.e in (lower(c.email), lower(c.second_email)) order by c.created_at desc limit 1),
+      (select l.name from app.lead l where lower(btrim(l.email)) = a.e and l.name is not null order by l.created_at desc limit 1), '')), ' ', 1), 60), '')
+    from (select distinct lower(btrim(x.email)) as e from app.contact_consent x where x.channel = 'email' and x.status = 'granted' and x.basis = 'express' and nullif(btrim(x.email), '') is not null) a
+   where app.campaign_may(a.e) $$;
+
+-- ---------------------------------------------------------------- Admin: write, test, schedule, stop
+create function app.campaign_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  c app.campaign; v_id uuid := nullif(p ->> 'id', '')::uuid; v_bad text;
+  -- a long dash becomes a comma: our emails have none
+  v_subject text := btrim(regexp_replace(regexp_replace(coalesce(p ->> 'subject', ''), '\s*[' || chr(8211) || chr(8212) || ']\s*', ', ', 'g'), '\s+', ' ', 'g'));
+  v_body text := btrim(regexp_replace(replace(coalesce(p ->> 'body', ''), E'\r', ''), '[ \t]*[' || chr(8211) || chr(8212) || '][ \t]*', ', ', 'g'), E' \n\t');
+  v_label text := nullif(btrim(regexp_replace(coalesce(p ->> 'button_label', ''), '\s+', ' ', 'g')), '');
+  v_path text := nullif(regexp_replace(btrim(coalesce(p ->> 'button_path', '')), '^(https?://)?(www\.)?tokenrocket\.ca(?=/|$)', ''), '');
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin writes marketing email.' using errcode = '42501'; end if;
+  if p ->> 'kind' is null or p ->> 'kind' not in ('newsletter', 'event', 'offer') then raise exception 'Choose newsletter, event or offer.' using errcode = 'P0001'; end if;
+  if char_length(v_subject) not between 3 and 100 then raise exception 'Write a subject of 3 to 100 characters.' using errcode = 'P0001'; end if;
+  if char_length(v_body) not between 20 and 5000 then raise exception 'Write a message of 20 to 5,000 characters.' using errcode = 'P0001'; end if;
+  if p ->> 'button_path' ~ '^\s*(https?://)?(www\.)?tokenrocket\.ca/?\s*$' then v_path := '/'; end if;
+  if (v_label is null) <> (v_path is null) then raise exception 'A button needs its words and its page. Fill in both, or leave both empty.' using errcode = 'P0001'; end if;
+  if v_label is not null and char_length(v_label) not between 2 and 40 then raise exception 'Write 2 to 40 characters on the button.' using errcode = 'P0001'; end if;
+  if v_path is not null and (v_path !~ '^/([A-Za-z0-9_~%-][A-Za-z0-9/_.~%?=&#-]*)?$' or v_path ~ '\.\.|//' or char_length(v_path) > 300) then
+    raise exception 'The button opens a page of our own site. Write its address from the first slash, such as /services.' using errcode = 'P0001'; end if;
+  if v_path ~* '^/(admin|staff|api|sso|internal|investor|sign|sign-in|pay|proposal|my-request|unsubscribe|app)(/|\?|#|$)' then raise exception 'That page is not open to everybody. Pick a public page.' using errcode = 'P0001'; end if;
+  v_bad := app.promise_words(concat_ws(' . ', v_subject, v_body, v_label));
+  if v_bad is not null then raise exception 'We never promise a price, a listing or a return. Take out "%" and say what we do.', v_bad using errcode = 'P0001'; end if;
+  if v_id is null then
+    insert into app.campaign (kind, subject, body, button_label, button_path, created_by) values (p ->> 'kind', v_subject, v_body, v_label, v_path, app.me()) returning * into c;
+  else
+    update app.campaign set kind = p ->> 'kind', subject = v_subject, body = v_body, button_label = v_label, button_path = v_path, updated_at = now() where id = v_id and status = 'draft' returning * into c;
+    if c.id is null then raise exception 'This email is scheduled or gone already. Stop it first to change it.' using errcode = 'P0001'; end if;
+  end if;
+  return jsonb_build_object('ok', true, 'id', c.id, 'note', 'Saved. Look at it below, then send yourself a test.');
+end $$;
+
+create function app.campaign_test(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare c app.campaign; s app.staff;
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin writes marketing email.' using errcode = '42501'; end if;
+  select * into c from app.campaign where id = (p ->> 'id')::uuid and status <> 'removed';
+  if c.id is null then raise exception 'That email was not found.' using errcode = 'P0001'; end if;
+  select * into s from app.staff where id = app.me();
+  if not app.rate_check('campaign_test:' || s.id, 10, '1 hour') then raise exception 'That is a lot of tests in one hour. Wait a little.' using errcode = 'P0001'; end if;
+  insert into app.email_job (code, to_address, category, data) values ('campaign_test', s.email, 'staff',
+    jsonb_build_object('name', split_part(s.name, ' ', 1), 'subject', c.subject, 'body', c.body, 'button_label', c.button_label, 'button_path', c.button_path));
+  return jsonb_build_object('ok', true, 'id', c.id, 'note', 'The test is on its way to your own address.');
+end $$;
+
+create function app.campaign_schedule(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare c app.campaign; v_day date; v_hour integer; v_at timestamptz; v_people integer;
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin schedules marketing email.' using errcode = '42501'; end if;
+  select * into c from app.campaign where id = (p ->> 'id')::uuid for update;
+  if c.id is null or c.status = 'removed' then raise exception 'That email was not found.' using errcode = 'P0001'; end if;
+  if c.status <> 'draft' then raise exception 'This email is scheduled or gone already.' using errcode = 'P0001'; end if;
+  if app.greeting_blocked() = 'address' then raise exception 'Fill in our mailing address in Settings first. Every marketing email has to show it.' using errcode = 'P0001'; end if;
+  if app.greeting_blocked() = 'email' then raise exception 'Email is switched off in Settings. Switch it on first.' using errcode = 'P0001'; end if;
+  begin v_day := (p ->> 'day')::date; v_hour := (p ->> 'hour')::integer; exception when others then v_day := null; end;
+  if v_day is null or v_hour is null then raise exception 'Pick the day and the hour.' using errcode = 'P0001'; end if;
+  if v_hour not between 9 and 18 then raise exception 'Marketing email leaves between 9 a.m. and 7 p.m. Toronto time, never at night. Pick an hour in between.' using errcode = 'P0001'; end if;
+  v_at := (v_day + make_interval(hours => v_hour)) at time zone 'America/Toronto';
+  if v_at <= now() then raise exception 'That hour has passed in Toronto. Pick a later one.' using errcode = 'P0001'; end if;
+  if v_day > (now() at time zone 'America/Toronto')::date + 365 then raise exception 'Pick a day within a year.' using errcode = 'P0001'; end if;
+  select count(*) into v_people from app.campaign_people();
+  if v_people = 0 then raise exception 'Nobody would get it: no one has agreed to marketing email yet.' using errcode = 'P0001'; end if;
+  update app.campaign set status = 'scheduled', send_at = v_at, scheduled_by = app.me(), updated_at = now() where id = c.id;
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'campaign_schedule', c.id::text, jsonb_build_object('subject', c.subject, 'send_at', v_at, 'people', v_people));
+  return jsonb_build_object('ok', true, 'id', c.id, 'note', 'Scheduled. ' || v_people || case v_people when 1 then ' person gets it.' else ' people get it.' end || ' The list is made again when it starts.');
+end $$;
+
+create function app.campaign_stop(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare c app.campaign; v_gone integer;
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin stops marketing email.' using errcode = '42501'; end if;
+  select * into c from app.campaign where id = (p ->> 'id')::uuid for update;
+  if c.id is null or c.status not in ('scheduled', 'sending') then raise exception 'This email is not waiting or going out.' using errcode = 'P0001'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'campaign_stop', c.id::text, jsonb_build_object('subject', c.subject, 'was', c.status));
+  if c.status = 'scheduled' then
+    update app.campaign set status = 'draft', send_at = null, scheduled_by = null, updated_at = now() where id = c.id;
+    return jsonb_build_object('ok', true, 'id', c.id, 'note', 'Nobody got it. It is a draft again.');
+  end if;
+  update app.campaign_send set status = 'skipped', reason = 'stopped by an Admin', at = now() where campaign_id = c.id and status = 'waiting';
+  update app.notification_outbox set status = 'suppressed', last_error = 'stopped by an Admin' where id in (select outbox_id from app.campaign_send where campaign_id = c.id) and status = 'queued';
+  update app.campaign set status = 'stopped', stop_reason = 'Stopped by an Admin', finished_at = now(), updated_at = now() where id = c.id;
+  select count(*) into v_gone from app.campaign_send w join app.notification_outbox o on o.id = w.outbox_id where w.campaign_id = c.id and o.status = 'sent';
+  return jsonb_build_object('ok', true, 'id', c.id, 'note', 'Stopped. ' || case v_gone when 0 then 'Nobody got it.' when 1 then '1 person had it already.' else v_gone || ' people had it already.' end);
+end $$;
+
+create function app.campaign_remove(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin removes a draft.' using errcode = '42501'; end if;
+  update app.campaign set status = 'removed', updated_at = now() where id = (p ->> 'id')::uuid and status = 'draft';
+  if not found then raise exception 'Only a draft can be removed.' using errcode = 'P0001'; end if;
+  return jsonb_build_object('ok', true, 'note', 'The draft is removed.');
+end $$;
+
+-- The page: who would get one today, every email with its counts, and a month of holidays, greetings and emails.
+create function app.campaigns(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare
+  v_today date := (now() at time zone 'America/Toronto')::date;
+  v_month date := case when p ->> 'month' ~ '^20\d\d-(0[1-9]|1[0-2])$' then ((p ->> 'month') || '-01')::date else date_trunc('month', v_today)::date end;
+  v_end date := (v_month + interval '1 month')::date; v_on boolean := coalesce((select enabled from app.greeting_settings where id), false);
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'This is for administrators.' using errcode = '42501'; end if;
+  return jsonb_build_object('blocked', app.greeting_blocked(), 'people', (select count(*) from app.campaign_people()), 'a_day', greatest(app.setting_int('email.ses_daily_cap', 200) / 2, 0), 'today', v_today,
+    'rows', (select coalesce(jsonb_agg(to_jsonb(c) - 'created_by' - 'scheduled_by' || jsonb_build_object('by', (select s.name from app.staff s where s.id = coalesce(c.scheduled_by, c.created_by)),
+        'people', k.people, 'waiting', k.waiting, 'sent', k.sent, 'failed', k.failed, 'skipped', k.skipped, 'unsubscribed', k.unsubscribed) order by coalesce(c.send_at, c.updated_at) desc), '[]')
+      from (select * from app.campaign where status <> 'removed' order by coalesce(send_at, updated_at) desc limit 100) c
+      cross join lateral (select count(w.*) as people,
+          count(*) filter (where w.status = 'waiting' or o.status = 'queued') as waiting,
+          count(*) filter (where o.status = 'sent' and not b.back) as sent,
+          count(*) filter (where o.status = 'failed' or (o.status = 'sent' and b.back)) as failed,
+          count(*) filter (where w.status = 'skipped' or o.status = 'suppressed') as skipped,
+          count(*) filter (where o.status = 'sent' and exists (select 1 from app.contact_consent x where lower(btrim(x.email)) = w.email and x.channel = 'email' and x.status = 'withdrawn' and x.at between o.sent_at and o.sent_at + interval '14 days')) as unsubscribed
+        from app.campaign_send w left join app.notification_outbox o on o.id = w.outbox_id
+        cross join lateral (select exists (select 1 from app.email_suppression z where z.address = w.email and z.reason in ('bounce', 'complaint') and z.created_at between o.sent_at and o.sent_at + interval '7 days') as back) b
+        where w.campaign_id = c.id) k),
+    'calendar', jsonb_build_object('month', to_char(v_month, 'YYYY-MM'),
+      'greetings', (select coalesce(jsonb_agg(jsonb_build_object('on', d.on_date, 'name', h.name, 'subject', h.greeting, 'state', case when r.id is not null then 'sent' when v_on and h.enabled and d.on_date >= v_today then 'planned' else 'off' end) order by d.on_date, h.sort), '[]')
+        from app.greeting_date d join app.greeting_holiday h on h.code = d.code left join app.greeting_run r on r.code = d.code and r.on_date = d.on_date where d.on_date >= v_month and d.on_date < v_end),
+      'emails', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'on', (c.send_at at time zone 'America/Toronto')::date, 'at', c.send_at, 'subject', c.subject, 'kind', c.kind, 'status', c.status) order by c.send_at), '[]')
+        from app.campaign c where c.status in ('scheduled', 'sending', 'sent', 'stopped') and c.send_at >= v_month at time zone 'America/Toronto' and c.send_at < v_end at time zone 'America/Toronto')));
+end $$;
+
+-- ---------------------------------------------------------------- the minute job
+create function app.campaign_over(c app.campaign, p_title text, p_body text) returns void language sql security definer set search_path = app, pg_temp as $$
+  select app.alert_raise('campaign_over', p_title, p_body, '/admin/greetings?id=' || c.id, c.scheduled_by) where c.scheduled_by is not null $$;
+
+-- Ends what is over, starts what is due and hands out the next people. p_limit is the room under half of the day's email limit; 0 only tidies.
+create function app.campaign_next(p_limit integer default 25, p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare c app.campaign; w record; v_out jsonb := '[]'; v_sent integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('app.campaign_next'));
+  -- a day late is another day: an email for an event is not sent after it
+  for c in update app.campaign set status = 'stopped', stop_reason = 'It could not start within a day of its hour', finished_at = p_now, updated_at = now() where status = 'scheduled' and send_at < p_now - interval '24 hours' returning * loop
+    perform app.campaign_over(c, 'A marketing email did not start', '"' || c.subject || '" could not start on its day, so nobody got it. Look at Settings, Emails.');
+  end loop;
+  for c in select * from app.campaign x where x.status = 'sending' and not exists (select 1 from app.campaign_send s left join app.notification_outbox o on o.id = s.outbox_id where s.campaign_id = x.id and (s.status = 'waiting' or o.status = 'queued')) for update loop
+    update app.campaign set status = 'sent', finished_at = p_now, updated_at = now() where id = c.id;
+    select count(*) into v_sent from app.campaign_send s join app.notification_outbox o on o.id = s.outbox_id where s.campaign_id = c.id and o.status = 'sent';
+    perform app.campaign_over(c, 'Your marketing email is sent', '"' || c.subject || '" went to ' || v_sent || case v_sent when 1 then ' person.' else ' people.' end);
+  end loop;
+  if coalesce(p_limit, 0) <= 0 or app.greeting_blocked() is not null or not app._client_hours(p_now) then return v_out; end if;
+  for c in select * from app.campaign where status = 'scheduled' and send_at <= p_now order by send_at for update loop
+    insert into app.campaign_send (campaign_id, email, name) select c.id, q.email, q.name from app.campaign_people() q on conflict do nothing;
+    update app.campaign set status = 'sending', started_at = p_now, updated_at = now() where id = c.id;
+  end loop;
+  for w in select s.campaign_id, s.email, s.name, s.tries, x.subject, x.body, x.button_label, x.button_path from app.campaign_send s join app.campaign x on x.id = s.campaign_id
+            where s.status = 'waiting' and x.status = 'sending' order by x.send_at, s.tries, s.email limit least(p_limit, 100) for update of s loop
+    if w.tries >= 5 or not app.campaign_may(w.email) then
+      update app.campaign_send set status = 'skipped', reason = case when w.tries >= 5 then 'the email could not be written' else 'may not get marketing email any more' end, at = p_now where campaign_id = w.campaign_id and email = w.email;
+      continue;
+    end if;
+    update app.campaign_send set tries = tries + 1 where campaign_id = w.campaign_id and email = w.email;
+    v_out := v_out || (to_jsonb(w) - 'tries');
+  end loop;
+  return v_out;
+end $$;
+
+-- The email goes in the outbox and the person is marked in one step. False: stopped, taken back, or written already.
+create function app.campaign_queue(p_campaign uuid, p_email text, p_subject text, p_html text, p_text text, p_unsubscribe text, p_now timestamptz default now()) returns boolean
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_id uuid;
+begin
+  if coalesce(p_unsubscribe, '') = '' or app.greeting_blocked() is not null or not app.campaign_may(p_email) then return false; end if;
+  perform 1 from app.campaign where id = p_campaign and status = 'sending' for share;
+  if not found then return false; end if;
+  perform 1 from app.campaign_send where campaign_id = p_campaign and email = p_email and status = 'waiting' for update;
+  if not found then return false; end if;
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, code, unsubscribe_url, created_at, reply_to, dedupe_key)
+  values (p_email, p_subject, p_html, p_text, 'marketing', 'campaign', 'campaign', p_unsubscribe, p_now, nullif(app.setting_text('contact.desk_email'), ''), 'campaign|' || p_campaign || '|' || md5(p_email)) returning id into v_id;
+  update app.campaign_send set status = 'queued', outbox_id = v_id, at = p_now where campaign_id = p_campaign and email = p_email;
+  return true;
+end $$;
+
+revoke all on function app.promise_words(text), app.campaign_may(text), app.campaign_people(), app.campaign_save(jsonb), app.campaign_test(jsonb), app.campaign_schedule(jsonb), app.campaign_stop(jsonb), app.campaign_remove(jsonb),
+  app.campaigns(jsonb), app.campaign_over(app.campaign, text, text) from public, anon, authenticated, service_role;
+revoke all on function app.campaign_next(integer, timestamptz), app.campaign_queue(uuid, text, text, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function app.campaign_next(integer, timestamptz), app.campaign_queue(uuid, text, text, text, text, text, timestamptz) to service_role;
+
+-- the address taken away while one goes out: what waits does not leave
+select pg_temp.patch_fn('app.greeting_room()'::regprocedure, $o$template = 'holiday_greeting'$o$, $n$template in ('holiday_greeting', 'campaign')$n$);
+-- a person who is erased leaves the lists of who got what
+select pg_temp.patch_fn('app.lead_erase(text, text)'::regprocedure, $o$  delete from app.lead_capture l where$o$, $n$  delete from app.campaign_send where email = lower(btrim(p_email));
+  delete from app.lead_capture l where$n$);
+-- what a person asked for themselves comes at once, never in the Admin's daily summary
+select pg_temp.patch_fn('app.admin_email_locked(text)'::regprocedure, '|calendar|invite)', '|calendar|invite|campaign_test|staff_evening|staff_weekly)');
+
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'admin_do:greeting_save' then return app.admin_greeting_save(p);$o$, $n$    when 'admin_do:greeting_save' then return app.admin_greeting_save(p);
+    when 'admin_read:campaigns' then return app.campaigns(p);
+    when 'admin_do:campaign_save' then return app.campaign_save(p);
+    when 'admin_do:campaign_test' then return app.campaign_test(p);
+    when 'admin_do:campaign_schedule' then return app.campaign_schedule(p);
+    when 'admin_do:campaign_stop' then return app.campaign_stop(p);
+    when 'admin_do:campaign_remove' then return app.campaign_remove(p);$n$);
+
+-- MARKER: keep last
+update app.schema_marker set version = 164, applied_at = now();

@@ -14,6 +14,8 @@ export interface RpcFunctions {
   alert_seen: ['p_staff', 'p_ids', 'p_path'];
   bug_pictures_gone: ['p'];
   bug_pictures_old: [];
+  campaign_next: ['p_limit', 'p_now'];
+  campaign_queue: ['p_campaign', 'p_email', 'p_subject', 'p_html', 'p_text', 'p_unsubscribe', 'p_now'];
   capture_enquiry: ['p', 'p_rate_key', 'p_country'];
   case_answer: ['p_token_sha256', 'p', 'p_rate_key'];
   case_public: ['p_slug'];

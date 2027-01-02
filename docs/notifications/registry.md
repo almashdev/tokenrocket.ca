@@ -16,6 +16,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `enquiry_reply` | visitor | transactional | The Sales agent answers an enquiry by email, twice at most and three days apart (0076) | yes |
 | `enquiry_continue` | visitor | transactional | A visitor presses Save and finish later on the enquiry form | yes |
 | `holiday_greeting` | client | marketing | On the day of each holiday, once, to clients who agreed to marketing email, when an Admin has switched it on | yes (migration 0110) |
+| `campaign` | visitor | marketing | On the day and hour an Admin picked, once a person, to everybody who agreed to marketing email with a tick | yes (migration 0164) |
+| `campaign_test` | staff | staff | An Admin presses Send a test to me on a marketing email | yes (migration 0164) |
 | `client_next_project` | client | marketing | 60 days after a delivered project (setting), once, to clients who agreed to marketing email and have nothing open | yes |
 | `game_code_ending` | visitor | marketing | Three days before a prize code ends (setting), once, to people who agreed to marketing email | yes |
 | `lead_follow_up` | visitor | transactional | Staff tick leads under Gone quiet and press Send, once for each lead | yes |

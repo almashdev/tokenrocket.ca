@@ -5,6 +5,8 @@
   "enquiry_reply": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the visitor has no account"},
   "enquiry_continue": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link itself is in the email"},
   "holiday_greeting": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a greeting is marketing: it goes by email only, to people who agreed to it"},
+  "campaign": {"roles": ["visitor", "client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only, to people who agreed to it"},
+  "campaign_test": {"roles": ["admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a look at an email the Admin is writing: the page they are on says it was sent"},
   "client_next_project": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only, to people who agreed to it"},
   "game_code_ending": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only, to people who agreed to it"},
   "lead_follow_up": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the answer is given on the page the email opens"},

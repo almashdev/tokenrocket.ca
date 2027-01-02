@@ -1,4 +1,4 @@
--- REQ-045 (0164): one marketing email an Admin writes. Only people who ticked the box, once each, at most half of the day's email limit,
+-- REQ-045 (0166): one marketing email an Admin writes. Only people who ticked the box, once each, at most half of the day's email limit,
 -- never at night, never without the mailing address, stopped at any moment, and every count is a real one.
 select test.suite('marketing email');
 begin;

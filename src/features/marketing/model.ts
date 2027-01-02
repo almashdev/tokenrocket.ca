@@ -1,4 +1,4 @@
-// Marketing email (0164): what the website page and the app view share. No React and no server code.
+// Marketing email (0166): what the website page and the app view share. No React and no server code.
 export type Kind = 'newsletter' | 'event' | 'offer';
 export const KINDS: Array<[Kind, string]> = [['newsletter', 'Newsletter'], ['event', 'Event'], ['offer', 'Offer']];
 export const kindName = (k: string): string => KINDS.find(([v]) => v === k)?.[1] ?? k;

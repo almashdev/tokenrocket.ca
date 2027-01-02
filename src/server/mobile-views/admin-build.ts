@@ -167,7 +167,7 @@ const MAIL = '/admin/greetings', STATE_TONE = { draft: undefined, scheduled: 'ac
 const mailHead = (on: string, blocked: string | null): Block[] => [
   ...(blocked ? [note(blocked === 'address' ? 'No marketing email goes out until the mailing address is filled in, under Settings.' : 'No marketing email goes out while email is switched off in Settings.', 'warn')] : []),
   { t: 'chips', items: [['Emails', ''], ['Calendar', '?view=calendar'], ['Holiday greetings', '?view=greetings']].map(([label, v]) => ({ label: label!, to: MAIL + v, on: on === label })) }];
-/** The emails an Admin writes (0164): the list, one of them (`id`, or `new`), or a month. */
+/** The emails an Admin writes (0166): the list, one of them (`id`, or `new`), or a month. */
 export function marketingDoc(d: Campaigns, o: { view?: string | null; id?: string | null; q?: string | null }): ViewDoc {
   const doc = (blocks: Block[], on = 'Emails', more: Partial<ViewDoc> = {}): ViewDoc => ({ title: 'Marketing email', blocks: [...mailHead(on, d.blocked), ...blocks], path: MAIL, ...more });
   if (o.view === 'calendar') {

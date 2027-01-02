@@ -1,4 +1,4 @@
--- REQ-150 (0164): a second role. One is active at a time, only another Admin gives it, the hub stays the source of the main role, and a
+-- REQ-150 (0166): a second role. One is active at a time, only another Admin gives it, the hub stays the source of the main role, and a
 -- role "none" from the hub ends both.
 select test.suite('second role');
 begin;

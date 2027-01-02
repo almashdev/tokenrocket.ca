@@ -1,7 +1,7 @@
 import { buildIcs, icsFold } from '@almash/kit/calendar';
 import type { Senders } from '@almash/kit/email';
 
-// The calendar file of a staff invitation (0164): a whole day, so no time zone. Built by the kit, which knows meetings with a time.
+// The calendar file of a staff invitation (0166): a whole day, so no time zone. Built by the kit, which knows meetings with a time.
 export interface Invite { method: 'REQUEST' | 'CANCEL'; uid: string; sequence: number; kind: 'milestone' | 'start'; on: string; title: string | null; project_name: string; project_id: string }
 /** What the calendar shows. Only the project's name: a client's name is never in it. */
 export const inviteTitle = (v: Pick<Invite, 'kind' | 'project_name'>): string => `${v.project_name}: ${v.kind === 'start' ? 'project starts' : 'milestone due'}`;

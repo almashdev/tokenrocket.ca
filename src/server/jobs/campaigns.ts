@@ -6,7 +6,7 @@ import { emailContext } from '../email-pipeline';
 import { unsubscribeUrl } from '../unsubscribe-token';
 
 interface Row { campaign_id: string; email: string; name: string | null; subject: string; body: string; button_label: string | null; button_path: string | null }
-/** The email an Admin scheduled (0164), a few people a minute. The database says who and how many: half of the day's limit at most,
+/** The email an Admin scheduled (0166), a few people a minute. The database says who and how many: half of the day's limit at most,
  *  shared with the greetings. Without the mailing address or the secret of the unsubscribe link it only tidies. */
 export async function campaignsJob(): Promise<{ queued: number; failed: number }> {
   const room = await rpc<number | null>('greeting_room'), secret = env.unsubscribeSecret, ctx = await emailContext();

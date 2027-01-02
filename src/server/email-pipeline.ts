@@ -13,7 +13,7 @@ import { inviteFile, withInvite, type Invite } from './invite-ics';
 // never to an unsubscribed address.
 interface Job { id: string; code: string; to_address: string; category: MessageCategory; data: Record<string, unknown> }
 interface Due {
-  /** `invite`: the facts of a calendar invitation (0164), for its file */
+  /** `invite`: the facts of a calendar invitation (0166), for its file */
   rows: Array<OutboxRow & { invite?: Invite | null }>; hard: string[]; unsub: string[]; ses_used: number; fallback_used: number; from: string; ses_enabled: boolean;
   ses_cap: number; fallback_cap: number; quiet_from: number; quiet_until: number; offset_minutes: number; transactional_fallback: boolean;
 }

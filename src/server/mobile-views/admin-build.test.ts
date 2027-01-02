@@ -41,7 +41,7 @@ test('marketing email: the switch and each holiday save through one door name; a
   assert.equal(d.blocks[0]!.t, 'note'); assert.deepEqual(acts(d), ['greeting_save', 'greeting_save']);
   assert.ok(!/points|% off/.test(JSON.stringify(d)), 'words only'); noDash(d);
 });
-test('marketing email: write, test, schedule and stop, and the month (0164)', () => {
+test('marketing email: write, test, schedule and stop, and the month (0166)', () => {
   const r = { id: 'c1', kind: 'event', subject: 'Our open call', body: 'Join us on Friday.\n\nAsk anything.', button_label: 'See the page', button_path: '/contact', status: 'draft', send_at: null, created_at: '2027-01-02T12:00:00Z', updated_at: '2027-01-02T12:00:00Z', started_at: null, finished_at: null, stop_reason: null, by: 'Ann', people: 0, waiting: 0, sent: 0, failed: 0, skipped: 0, unsubscribed: 0 } as const;
   const at = '2027-03-12T15:00:00Z', d = { blocked: null, people: 250, a_day: 100, today: '2027-01-02', rows: [r, { ...r, id: 'c2', status: 'sending', send_at: at, started_at: at, people: 5, waiting: 1, sent: 3, failed: 1 }],
     calendar: { month: '2027-03', greetings: [{ on: '2027-03-09', name: 'Eid al-Fitr', subject: 'Eid Mubarak', state: 'planned' }], emails: [{ id: 'c2', on: '2027-03-12', at, subject: 'Our open call', kind: 'event', status: 'sending' }] } } as unknown as Parameters<typeof B.marketingDoc>[0];
@@ -54,7 +54,7 @@ test('marketing email: write, test, schedule and stop, and the month (0164)', ()
   assert.deepEqual(titles, ['Eid al-Fitr', 'Our open call', 'International Day for the Elimination of Racial Discrimination']); assert.match(JSON.stringify(month), /Irish Heritage Month/);
   for (const v of [draft, going, month]) noDash(v);
 });
-test('team: a second role for who can have one, never for an Admin or oneself (0164)', () => {
+test('team: a second role for who can have one, never for an Admin or oneself (0166)', () => {
   const p = { id: 's1', name: 'Tia Two', role: 'sales', extra: 'finance', now: 'finance', me: false, owner: false, active: true, last_sign_in_at: null };
   const d = B.teamDoc({ rows: [p, { ...p, id: 'a1', name: 'Ann', role: 'admin', extra: null, now: 'admin' }, { ...p, id: 'x1', name: 'Gone', active: false, extra: null, now: 'sales' }] }, null);
   assert.deepEqual(acts(d), ['staff_role_set']); assert.match(JSON.stringify(d), /Sales and Finance, now in Finance/); noDash(d);

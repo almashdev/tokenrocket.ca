@@ -62,7 +62,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
       text: [hello, '', `You asked us to save your enquiry${s(d.project_name) ? ` about ${s(d.project_name)}` : ''}. Your answers are waiting.`, `Continue my enquiry: ${url}`, `The link works for ${days} days. Nothing has been sent to our team yet.`, textFooter(c)].join('\n')
     };
   },
-  // 0164: the email an Admin writes. An empty line starts a paragraph, a line with * is a list line. data: subject, body, name, button_label, button_path
+  // 0166: the email an Admin writes. An empty line starts a paragraph, a line with * is a list line. data: subject, body, name, button_label, button_path
   campaign(d, c) {
     const title = s(d.subject), hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,', label = s(d.button_label), url = s(d.button_path) ? c.appUrl + s(d.button_path) : '';
     const parts = s(d.body).split(/\n\s*\n/).map((p) => p.split('\n').map((l) => l.trim()).filter(Boolean)).filter((p) => p.length);

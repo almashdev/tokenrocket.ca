@@ -48,7 +48,7 @@ export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email
   { name: 'greetings', every: 1, run: greetingsJob },
-  // 0164: the marketing email an Admin scheduled
+  // 0166: the marketing email an Admin scheduled
   { name: 'campaigns', every: 1, run: campaignsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
@@ -86,7 +86,7 @@ export const JOBS: Job[] = [
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   // the page where a client pays: nothing added, no protection gone (0121)
   { name: 'pay_page', every: 60, run: payPageJob },
-  // 0164: the days of a project in the calendar of the person who leads it
+  // 0166: the days of a project in the calendar of the person who leads it
   { name: 'staff_invites', every: 1, run: () => rpc('staff_invites_sync') },
   { name: 'staff_digests', every: 15, run: staffDigests },
   { name: 'page_domains', every: 5, run: pageDomains },

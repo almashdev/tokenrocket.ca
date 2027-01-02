@@ -1,4 +1,4 @@
--- REQ-150 (0164): a day of a project goes in the calendar of the person who leads it: off until they switch it on, only what is planned
+-- REQ-150 (0166): a day of a project goes in the calendar of the person who leads it: off until they switch it on, only what is planned
 -- after that, one UID for the life of the event, a higher sequence on each change, and a cancellation when it goes or is handed over.
 select test.suite('calendar invitations');
 begin;

@@ -243,7 +243,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     return mail(d, c, { subject: `Your TokenRocket day: ${longDate(d.day)}`, title: 'Your daily digest', preview: 'What needs you today.', lines: ['Here is what is waiting today.'],
       facts: facts.map(([k, v]) => [k, String(v ?? 0)]), cta: ['Open the portal', `${c.appUrl}/staff`] });
   },
-  // 0164: the calendar file goes with it (src/server/invite-ics.ts). The subject names the project only, never the client.
+  // 0166: the calendar file goes with it (src/server/invite-ics.ts). The subject names the project only, never the client.
   staff_calendar_invite: (d, c) => {
     const gone = d.method === 'CANCEL', was = s(d.was), what = d.kind === 'start' ? 'project starts' : 'milestone due';
     return mail(d, c, { subject: `${gone ? 'Cancelled' : was ? 'Moved' : Number(d.sequence) ? 'Changed' : 'In your calendar'}: ${short(d.project_name)}, ${what} ${longDate(d.on)}`,
@@ -252,7 +252,7 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
       facts: [['Project', s(d.project_name)], ['What', d.kind === 'start' ? 'The project starts' : s(d.title)], ['Day', longDate(d.on)], ['It was', was ? longDate(was) : '']], cta: ['Open the project', `${c.appUrl}/staff/projects/${s(d.project_id)}`],
       after: ['You chose calendar invitations. Switch them off under Alerts in the staff portal.'] });
   },
-  // 0164: two more digests, for who asked for them. data.lines: [words, number] or [words, cents, currency], never a nought
+  // 0166: two more digests, for who asked for them. data.lines: [words, number] or [words, cents, currency], never a nought
   staff_evening: (d, c) => mail(d, c, { subject: `Still open today: ${longDate(d.day)}`, title: 'Still open today', preview: 'What is left at the end of the day.', lines: ['This is what is still open at the end of the day.'],
     facts: digestLines(d.lines), cta: ['Open the portal', `${c.appUrl}/staff`], after: [CHOSEN] }),
   staff_weekly: (d, c) => mail(d, c, { subject: `Your week at TokenRocket: ${longDate(d.from)} to ${longDate(d.until)}`, title: 'Your last week', preview: 'Last week in numbers.', lines: [`From Monday, ${longDate(d.from)}, to Sunday, ${longDate(d.until)}.`],

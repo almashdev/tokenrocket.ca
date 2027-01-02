@@ -5,7 +5,7 @@ import { sql } from './portal-pages.ts';
 
 test.beforeEach(freshVisitor);
 
-// 0164: an Admin writes one marketing email, looks at it, tests it, schedules it, stops it, and sees real counts after it went out.
+// 0166: an Admin writes one marketing email, looks at it, tests it, schedules it, stops it, and sees real counts after it went out.
 test('an Admin writes, previews, tests, schedules, stops and sends a marketing email', async ({ page, request }, info) => {
   const tag = info.project.name.replace(/\W/g, ''), subject = `Two new guides ${tag}`, mail = (n: number) => `news${n}-${tag}@example.test`.toLowerCase();
   const address = sql("select value from app.setting where key = 'brand.mailing_address'"), hours = sql("select pg_get_functiondef('app._client_hours(timestamptz)'::regprocedure)");

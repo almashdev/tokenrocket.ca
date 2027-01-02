@@ -6,7 +6,7 @@ import { inviteFile, inviteIcs, withInvite, type Invite } from './invite-ics.ts'
 const v: Invite = { method: 'REQUEST', uid: 'b1f0c8de-0000-4000-8000-000000000001@tokenrocket.ca', sequence: 0, kind: 'milestone', on: '2027-02-28', title: 'Strategy, first plan', project_name: 'Orbit', project_id: 'p1' };
 const o = { to: 'a-person-with-a-rather-long-address@staff.example.test', from: 'TokenRocket <team@tokenrocket.ca>', appUrl: 'https://tokenrocket.example.test', stamp: new Date('2027-01-02T12:00:00Z') };
 const lines = (s: string) => s.replace(/\r\n /g, '').split('\r\n');
-test('a whole day in the calendar, by the project name alone, that asks for no answer (0164)', () => {
+test('a whole day in the calendar, by the project name alone, that asks for no answer (0166)', () => {
   const t = inviteIcs(v, o), l = lines(t);
   for (const want of ['METHOD:REQUEST', `UID:${v.uid}`, 'SEQUENCE:0', 'DTSTART;VALUE=DATE:20270228', 'DTEND;VALUE=DATE:20270301', 'SUMMARY:Orbit: milestone due', 'TRANSP:TRANSPARENT', 'STATUS:CONFIRMED', 'TRIGGER:PT9H', 'PRODID:-//TokenRocket//Projects//EN']) assert.ok(l.includes(want), want);
   assert.ok(l.some((x) => x.startsWith('ATTENDEE;') && x.includes('RSVP=FALSE') && x.endsWith(`mailto:${o.to}`)));

@@ -5,7 +5,7 @@ import { STAFF_ID } from './stack.ts';
 
 test.beforeEach(freshVisitor);
 
-// 0164: a person chooses the emails they want; every one is off until they do.
+// 0166: a person chooses the emails they want; every one is off until they do.
 test('a person switches on an evening digest for themselves, and it comes with what is still open', async ({ page }) => {
   const sam = STAFF_ID.sales!;
   sql(`update app.alert_prefs set evening_digest = false, weekly_digest = false where staff_id = '${sam}'; delete from app.job_mark where name = 'staff_evening'; delete from app.email_job where code = 'staff_evening'; delete from app.todo where source = 'own'`);
@@ -24,7 +24,7 @@ test('a person switches on an evening digest for themselves, and it comes with w
   sql(`delete from app.todo where source = 'own'; update app.alert_prefs set evening_digest = false where staff_id = '${sam}'`);
 });
 
-// 0164: two roles, one at a time. An Admin gives the second one; the person switches and sees only the pages of the role they are in.
+// 0166: two roles, one at a time. An Admin gives the second one; the person switches and sees only the pages of the role they are in.
 test('an Admin gives a second role, the person switches and switches back', async ({ page }, info) => {
   const phone = info.project.name.startsWith('phone'), sam = STAFF_ID.sales!, name = sql(`select name from app.staff where id = '${sam}'`);
   const menu = async () => { if (phone) await page.getByRole('button', { name: 'Menu' }).click(); };
@@ -57,7 +57,7 @@ test('an Admin gives a second role, the person switches and switches back', asyn
   } finally { sql(`update app.staff set extra_role = null where id = '${sam}'`); }
 });
 
-// 0164: the day of a milestone in the calendar of the person who leads the project.
+// 0166: the day of a milestone in the calendar of the person who leads the project.
 test('Delivery switches calendar invitations on and gets a new milestone, its move and its end', async ({ page, request }) => {
   const dan = STAFF_ID.delivery!, title = 'Calendar check';
   await signIn(page, 'admin'); seedPortal();   // the example project

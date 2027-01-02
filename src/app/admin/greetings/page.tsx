@@ -16,7 +16,7 @@ const PAGE = "/admin/greetings"
 type Query = Promise<{ error?: string; done?: string; note?: string; view?: string; id?: string; month?: string }>
 const TONE = { draft: "muted", scheduled: "warm", sending: "hot", sent: "ok", stopped: "muted" } as const
 
-// REQ-045: one email an Admin writes and sends to the people who agreed to marketing (0164), a month of what goes out, and the greeting
+// REQ-045: one email an Admin writes and sends to the people who agreed to marketing (0166), a month of what goes out, and the greeting
 // each client gets on a holiday (words only: TokenRocket has no discount codes and no points).
 export default async function Marketing({ searchParams }: { searchParams: Query }) {
   const q = await searchParams, view = q.view === "calendar" || q.view === "greetings" ? q.view : "emails"

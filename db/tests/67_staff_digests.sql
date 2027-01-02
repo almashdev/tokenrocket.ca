@@ -1,4 +1,4 @@
--- REQ-150 (0164): an evening and a weekly digest. Off until a person ticks them, each role its own numbers, never an empty one, once a day.
+-- REQ-150 (0166): an evening and a weekly digest. Off until a person ticks them, each role its own numbers, never an empty one, once a day.
 select test.suite('evening and weekly digests');
 begin;
 delete from app.email_job; update app.alert_prefs set evening_digest = false, weekly_digest = false;

@@ -1,7 +1,7 @@
 import { blockById, type Ctx } from '@almash/kit/place-data';
 import { kindName, STATE, type Calendar } from './model.ts';
 
-// The month of marketing email (0164). Apart from model.ts: the place data reads files, so this part never goes to the browser.
+// The month of marketing email (0166). Apart from model.ts: the place data reads files, so this part never goes to the browser.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthName = (m: string): string => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 export const monthStep = (m: string, by: number): string => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);

@@ -1,6 +1,6 @@
--- 0164 One marketing email an Admin writes and sends, a calendar of them, more digests, a second role, and calendar invitations (platform ledger:
+-- 0166 One marketing email an Admin writes and sends, a calendar of them, more digests, a second role, and calendar invitations (platform ledger:
 -- marketing-sends, promo-calendar, staff-digests, role-portals, staff-calendar-invites). Nothing is sent and nothing is switched on by this file.
--- Tests: db/tests/66_marketing_email.sql, 67_staff_digests.sql, 68_second_role.sql, 69_calendar_invites.sql. docs/changes/2027-01-02-0164_send_switch_digest_invite.md
+-- Tests: db/tests/66_marketing_email.sql, 67_staff_digests.sql, 68_second_role.sql, 69_calendar_invites.sql. docs/changes/2027-01-02-0166_send_switch_digest_invite.md
 -- locks-ok: new tables, and columns with a fixed default on two small tables.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -519,4 +519,4 @@ revoke all on function app.staff_invites_sync(timestamptz) from public, anon, au
 grant execute on function app.staff_invites_sync(timestamptz) to service_role;
 
 -- MARKER: keep last
-update app.schema_marker set version = 164, applied_at = now();
+update app.schema_marker set version = 166, applied_at = now();

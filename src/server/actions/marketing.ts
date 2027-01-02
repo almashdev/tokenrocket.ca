@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { DbError } from "@/lib/db/repo"
 import { door } from "../staff-session"
 
-// Admin > Marketing email (0164). The draft is saved first, then the button pressed does its part. The database checks every rule.
+// Admin > Marketing email (0166). The draft is saved first, then the button pressed does its part. The database checks every rule.
 export interface DraftState { id?: string; message?: string }
 const PAGE = "/admin/greetings", DRAFT = ["kind", "subject", "body", "button_label", "button_path"]
 export async function campaignDraft(s: DraftState, form: FormData): Promise<DraftState> {

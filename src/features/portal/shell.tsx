@@ -39,7 +39,7 @@ export async function PortalShell({ children, admin = false }: { children: React
     inbox ? settle(door<{ waiting: number }>("staff_read", "inbox_count"), { waiting: 0 }, "menu inbox") : { waiting: 0 }])
   const count = alerts.unread + alerts.site.length
   const brand = <Link href="/staff" className="inline-flex items-center min-h-11 font-sans font-bold text-white whitespace-nowrap">Token<span className="text-red-500">Rocket</span></Link>
-  // somebody with a second role (0164) is in one at a time, and switches here
+  // somebody with a second role (0166) is in one at a time, and switches here
   const other = me.roles?.find((r) => r !== me.role)
   const person = (<>
     {other && <Do name="role_switch" back="/staff" params={{ role: other }} className="mb-2"><button data-bm="ghost" className={`${BTN_QUIET} w-full`}>Switch to {roleName(other)}</button></Do>}

@@ -26,7 +26,7 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
   if (!local && nowS - s.checked_at > CHECK_EVERY_S + HUB_GRACE_S) return null;
   const now = await rpc<{ extra: string | null } | null>('staff_session', { p_sid: s.sid, p_staff: s.staff_id });
   if (!now) return null;
-  // a second role the person switched to (0164) wins over the role of the sign-in
+  // a second role the person switched to (0166) wins over the role of the sign-in
   return { id: s.staff_id, role: now.extra ?? s.role, sid: s.sid, aal: 'aal2', local, session: s };
 });
 

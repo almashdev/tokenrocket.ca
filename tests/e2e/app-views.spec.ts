@@ -166,12 +166,12 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   if (!sql(`select 1 from app.crypto_wallet where chain = 'base' and active limit 1`)) await submit('/admin/wallets', 'wallet_save', { chain: 'base', address: '0x52908400098527886E0F7030069857D2E4169EE7' }, admin);
   await submit('/admin/investors', 'investor_save', { name: 'Ivo Example', email: 'ivo@example.test' }, admin);
   await submit('/admin/investors', 'investor_save_document', { title: 'Deck', link_url: 'https://tokenrocket.ca/about' }, admin);
-  // 0164: a marketing email is written, tested and thrown away in the app
+  // 0166: a marketing email is written, tested and thrown away in the app
   const mail = String((await submit('/admin/greetings?id=new', 'campaign_save', { subject: 'News from the app', body: 'Two new guides are on the site.' }, admin)).to);
   for (const a of ['campaign_test', 'campaign_remove']) await submit(mail, a, {}, admin);
   await submit('/admin/greetings?id=new', 'campaign_save', { subject: 'A draft to open', body: 'Two new guides are on the site.' }, admin);
   const sales = await staffToken(page, 'sales');
-  // 0164: an Admin gives a second role, and the same token opens the pages of the role the person is in
+  // 0166: an Admin gives a second role, and the same token opens the pages of the role the person is in
   const sid = sql(`select id from app.staff where role = 'sales' and active order by last_sign_in_at desc nulls last limit 1`);
   await submit('/admin/team', 'staff_role_set', { role: 'finance' }, admin, { id: sid });
   expect((await api('GET', '/v/staff/money', sales)).body.ok).toBe(false);

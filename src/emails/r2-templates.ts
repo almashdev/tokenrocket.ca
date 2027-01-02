@@ -30,6 +30,9 @@ const num = (d: Data) => s(d.number), name = (d: Data) => s(d.project_name) || '
 
 const myRequest = (d: Data, c: EmailContext) => `${c.appUrl}/my-request/${encodeURIComponent(s(d.token))}`;
 
+const digestLines = (v: unknown): Array<[string, string]> => (Array.isArray(v) ? v : []).map(([words, n, currency]: [string, number, string?]) => [words, currency ? money(n, currency) : String(n)]);
+const CHOSEN = 'You chose this email. Switch it off under Alerts in the staff portal.';
+
 export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
   // ---- the enquiry and the chat (0141): to the person who wrote to us
   chat_received: (d, c) => mail(d, c, { subject: 'We have your chat with TokenRocket', title: 'We have your chat', preview: 'We can now reach you at this address.',
@@ -239,7 +242,12 @@ export const R2_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered
     const facts = role === 'admin' ? [...all.sales!, ...all.delivery!, ...all.finance!, ['Open to-dos', d.todos_open] as [string, unknown]] : all[role] ?? [];
     return mail(d, c, { subject: `Your TokenRocket day: ${longDate(d.day)}`, title: 'Your daily digest', preview: 'What needs you today.', lines: ['Here is what is waiting today.'],
       facts: facts.map(([k, v]) => [k, String(v ?? 0)]), cta: ['Open the portal', `${c.appUrl}/staff`] });
-  }
+  },
+  // 0164: two more digests, for who asked for them. data.lines: [words, number] or [words, cents, currency], never a nought
+  staff_evening: (d, c) => mail(d, c, { subject: `Still open today: ${longDate(d.day)}`, title: 'Still open today', preview: 'What is left at the end of the day.', lines: ['This is what is still open at the end of the day.'],
+    facts: digestLines(d.lines), cta: ['Open the portal', `${c.appUrl}/staff`], after: [CHOSEN] }),
+  staff_weekly: (d, c) => mail(d, c, { subject: `Your week at TokenRocket: ${longDate(d.from)} to ${longDate(d.until)}`, title: 'Your last week', preview: 'Last week in numbers.', lines: [`From Monday, ${longDate(d.from)}, to Sunday, ${longDate(d.until)}.`],
+    facts: digestLines(d.lines), cta: ['Open the portal', `${c.appUrl}/staff`], after: [CHOSEN] })
 };
 
 const MARKETING = new Set(['game_code_ending', 'client_next_project']);

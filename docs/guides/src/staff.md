@@ -261,6 +261,8 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 | Overdue invoice or deposit email to the client | After the due date, then every 7 days, 3 at most (settings) |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |
+| Evening digest, when you switched it on | At 5 p.m., only when something of today is still open |
+| Weekly digest, when you switched it on | Monday morning, last week in numbers |
 
 ## The books for Finance {#books}
 > blurb: Accounting, the monthly statement and the USD rate.
@@ -275,7 +277,7 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 ## Notifications and the social calendar {#notify}
 > blurb: Choose what reaches you, and plan the month's posts.
 
-1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
+1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**. Want more? Open **Alerts** and switch on the evening digest or the weekly digest under Emails I asked for.
 2. Open **Social** for the month's plan. Each channel has drafts with a caption, a format (photo, carousel or video) and the page to link. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
 3. Open **Lead origins** to see where leads came from. A source reads in plain words: "Own page of" and a name is a lead from that person's own page, "Not known" is a lead without a source, and "No page known" means the page was not recorded. On the same page, merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 

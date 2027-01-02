@@ -74,6 +74,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_request` | staff | staff | A client asks for a scope change | yes |
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
+| `staff_evening` | staff | staff | At the evening hour (setting), to each person who switched it on, when something of today is still open | yes (migration 0164) |
+| `staff_weekly` | staff | staff | On Monday at the digest hour, to each person who switched it on, with the numbers of last week | yes (migration 0164) |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
 | `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
 | `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |

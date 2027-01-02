@@ -8,3 +8,11 @@ Agent instructions: none, no agent may write or send a marketing email
 Guide: docs/guides/src/admin.md, Marketing email
 What's new: yes, for Admins
 Deck: none
+
+## An evening and a weekly digest
+
+Under Alerts each person can switch on two more emails: what is still open at the end of the day, and last week in numbers on Monday. Both are off until the person asks, show the numbers of the person's role, and are not sent when there is nothing to say.
+
+Test: db/tests/67_staff_digests.sql, tests/e2e/staff-own.spec.ts
+Guide: docs/guides/src/staff.md, Notifications and the reminders table
+What's new: yes, for every staff role

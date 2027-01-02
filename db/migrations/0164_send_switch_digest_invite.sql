@@ -279,5 +279,91 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
     when 'admin_do:campaign_stop' then return app.campaign_stop(p);
     when 'admin_do:campaign_remove' then return app.campaign_remove(p);$n$);
 
+-- ================================================================ 2. an evening and a weekly digest, chosen per person (REQ-150)
+alter table app.alert_prefs add column evening_digest boolean not null default false, add column weekly_digest boolean not null default false;
+insert into app.setting (key, value, grp, label) values ('digest.evening_hour', '17', 'notices', 'Hour of the day (staff time zone) when the evening digest goes to the people who chose it')
+on conflict (key) do nothing;
+insert into app.notice_topic (code, audience, topic, label, locked, late_minutes) values ('staff_evening', 'staff', 'system', 'Evening digest', true, 240), ('staff_weekly', 'staff', 'system', 'Weekly digest', true, 720);
+
+-- A person's own choice, for themselves only. All are off until they tick them.
+create function app.my_emails_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if app.me() is null or coalesce(app.my_role(), '') not in ('admin', 'sales', 'delivery', 'finance') then raise exception 'This is for staff.' using errcode = '42501'; end if;
+  insert into app.alert_prefs (staff_id) values (app.me()) on conflict do nothing;
+  update app.alert_prefs set evening_digest = coalesce(p ->> 'evening_digest', '') in ('true', 'on', '1'), weekly_digest = coalesce(p ->> 'weekly_digest', '') in ('true', 'on', '1') where staff_id = app.me();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- The lines of one person, as [words, number, currency]: only what is not nought. app.staff_id and app.staff_role are set to that person,
+-- so every rule about who sees what is the one of the portal.
+create function app.evening_lines(p_now timestamptz) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare r text := app.my_role(); tz text := coalesce(nullif(app.setting_text('brand.timezone'), ''), 'America/Toronto'); d date := (p_now at time zone tz)::date; d0 timestamptz := d::timestamp at time zone tz; u jsonb := app.d_unanswered('{}'); v jsonb;
+begin
+  select coalesce(jsonb_agg(jsonb_build_array(x.words, x.n) order by x.ord), '[]') into v from (values
+    (1, 'To-dos due today or late', (select count(*) from app.todo t where t.done_at is null and t.due <= d and (t.snoozed_until is null or t.snoozed_until <= p_now) and (t.assignee_id = app.me() or (t.assignee_id is null and app.todo_shown(t))))),
+    (2, 'To-dos opened today and still open', (select count(*) from app.todo t where t.done_at is null and t.due is distinct from d and coalesce(t.due > d, true) and t.created_at >= d0 and (t.snoozed_until is null or t.snoozed_until <= p_now) and (t.assignee_id = app.me() or (t.assignee_id is null and app.todo_shown(t))))),
+    (3, 'Leads waiting for a first reply', jsonb_array_length(u -> 'leads')::bigint),
+    (4, 'Client messages waiting for an answer', jsonb_array_length(u -> 'messages')::bigint),
+    (5, 'Proposals that close tomorrow or today', case when r in ('admin', 'sales') then (select count(*) from app.proposal q where q.status = 'sent' and q.expires_at < (d + 2)::timestamp at time zone tz and (r = 'admin' or q.created_by = app.me())) end),
+    (6, 'Milestones due today or late', case when r in ('admin', 'delivery') then (select count(*) from app.milestone m join app.project j on j.id = m.project_id where m.status = 'open' and m.due_on <= d and j.status in ('deposit_paid', 'live') and (r = 'admin' or j.delivery_id = app.me())) end),
+    (7, 'Invoices due today or late', case when r in ('admin', 'finance') then (select count(*) from app.invoice i where i.status = 'open' and i.due_on <= d) end),
+    (8, 'Refunds waiting for a decision', case when r in ('admin', 'finance') then (select count(*) from app.refund_ask where status = 'waiting') end),
+    (9, 'Refunds to send', case when r in ('admin', 'finance') then (select count(*) from app.refund_ask where status = 'approved') end)) x(ord, words, n) where x.n > 0;
+  return v;
+end $$;
+create function app.weekly_lines(p_from date) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare r text := app.my_role(); a uuid := app.me(); tz text := coalesce(nullif(app.setting_text('brand.timezone'), ''), 'America/Toronto'); f timestamptz := p_from::timestamp at time zone tz; t timestamptz := (p_from + 7)::timestamp at time zone tz; v jsonb; m jsonb;
+begin
+  select coalesce(jsonb_agg(jsonb_build_array(x.words, x.n) order by x.ord), '[]') into v from (values
+    (1, 'New leads', case when r in ('admin', 'sales') then (select count(*) from app.lead l where l.created_at >= f and l.created_at < t and l.source <> 'unfinished_form' and l.status <> 'spam' and l.merged_into is null) end),
+    (2, 'Leads you claimed', case when r = 'sales' then (select count(*) from app.lead l where l.owner_id = a and l.claimed_at >= f and l.claimed_at < t) end),
+    (3, 'First replies', case when r in ('admin', 'sales') then (select count(*) from app.lead l where l.first_reply_at >= f and l.first_reply_at < t and (r = 'admin' or l.owner_id = a)) end),
+    (4, 'Proposals sent', case when r in ('admin', 'sales') then (select count(*) from app.proposal q where q.sent_at >= f and q.sent_at < t and (r = 'admin' or q.created_by = a)) end),
+    (5, 'Proposals accepted', case when r in ('admin', 'sales') then (select count(*) from app.proposal q where q.accepted_at >= f and q.accepted_at < t and (r = 'admin' or q.created_by = a)) end),
+    (6, 'Milestones finished', case when r in ('admin', 'delivery') then (select count(*) from app.milestone q join app.project j on j.id = q.project_id where q.done_at >= f and q.done_at < t and (r = 'admin' or j.delivery_id = a)) end),
+    (7, 'Projects delivered', case when r in ('admin', 'delivery') then (select count(*) from app.project j where j.delivered_at >= f and j.delivered_at < t and (r = 'admin' or j.delivery_id = a)) end),
+    (8, 'Messages you sent to clients', case when r in ('sales', 'delivery') then (select count(*) from app.project_message q where q.staff_id = a and q.at >= f and q.at < t) end),
+    (9, 'Invoices issued', case when r in ('admin', 'finance') then (select count(*) from app.invoice i where i.issued_at >= f and i.issued_at < t) end),
+    (10, 'Invoices paid', case when r in ('admin', 'finance') then (select count(*) from app.invoice i where i.paid_at >= f and i.paid_at < t) end),
+    (11, 'Refunds sent', case when r in ('admin', 'finance') then (select count(*) from app.refund_ask q where q.sent_at >= f and q.sent_at < t) end)) x(ord, words, n) where x.n > 0;
+  if r in ('admin', 'finance') then
+    select coalesce(jsonb_agg(jsonb_build_array('Received', x.cents, x.currency) order by x.currency), '[]') into m
+      from (select q.currency, sum(q.amount_cents) as cents from app.payment q where q.kind in ('crypto', 'manual') and q.created_at >= f and q.created_at < t group by 1) x;
+    v := v || m;
+  end if;
+  return v;
+end $$;
+
+-- Once a day each: the evening one at its hour (never after 9 p.m.), the weekly one on Monday at the hour of the daily digest.
+create function app.staff_digests_more(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  tz text := coalesce(nullif(app.setting_text('brand.timezone'), ''), 'America/Toronto'); d date := (p_now at time zone tz)::date; h integer := extract(hour from p_now at time zone tz); k text; s record; v jsonb; n integer := 0;
+begin
+  foreach k in array array['staff_evening', 'staff_weekly'] loop
+    continue when case k when 'staff_evening' then h < app.setting_int('digest.evening_hour', 17) or h >= 21 else h < app.setting_int('digest.hour', 8) or h >= 21 or extract(isodow from d) <> 1 end;
+    continue when exists (select 1 from app.job_mark where name = k and last_day = d);
+    insert into app.job_mark (name, last_day) values (k, d) on conflict (name) do update set last_day = excluded.last_day;
+    for s in select x.id, x.email, x.name, x.role from app.staff x join app.alert_prefs a on a.staff_id = x.id
+              where x.active and not app._agent_is(x.id) and x.role in ('admin', 'sales', 'delivery', 'finance') and case k when 'staff_evening' then a.evening_digest else a.weekly_digest end loop
+      perform set_config('app.staff_id', s.id::text, true), set_config('app.staff_role', s.role, true);
+      v := case k when 'staff_evening' then app.evening_lines(p_now) else app.weekly_lines(d - 7) end;
+      continue when v = '[]'::jsonb;   -- nothing to say: no email
+      insert into app.email_job (code, to_address, category, data, dedupe_key) values (k, s.email, 'staff', jsonb_build_object('name', split_part(s.name, ' ', 1), 'role', s.role, 'day', d, 'from', d - 7, 'until', d - 1, 'lines', v), k || '|' || d || '|' || s.id)
+      on conflict (dedupe_key) do nothing;
+      n := n + 1;
+    end loop;
+    perform set_config('app.staff_id', '', true), set_config('app.staff_role', '', true);
+  end loop;
+  return n;
+end $$;
+revoke all on function app.my_emails_save(jsonb), app.evening_lines(timestamptz), app.weekly_lines(date) from public, anon, authenticated, service_role;
+revoke all on function app.staff_digests_more(timestamptz) from public, anon, authenticated;
+grant execute on function app.staff_digests_more(timestamptz) to service_role;
+select pg_temp.patch_fn('app.alert_prefs_get(jsonb)'::regprocedure, $o$    'held', (select count(*)$o$, $n$    'emails', (select jsonb_build_object('evening_digest', evening_digest, 'weekly_digest', weekly_digest) from app.alert_prefs where staff_id = app.me()),
+    'evening_hour', app.setting_int('digest.evening_hour', 17), 'digest_hour', app.setting_int('digest.hour', 8),
+    'held', (select count(*)$n$);
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:alert_prefs_save' then$o$, $n$    when 'staff_do:my_emails_save' then return app.my_emails_save(p);
+    when 'staff_do:alert_prefs_save' then$n$);
+
 -- MARKER: keep last
 update app.schema_marker set version = 164, applied_at = now();

@@ -102,7 +102,7 @@ staff('/staff/accounting', async (c) => {
 staff('/staff/alerts', async (c) => {
   const [r, pr] = await Promise.all([read<Parameters<typeof V.alerts>[0]>(c, 'alerts', { limit: 100 }), read<V.AlertPrefs>(c, 'alert_prefs')]);
   return V.alerts(r, pr, HALF_HOURS, clock);
-}, { alert_read: act('alert_read'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
+}, { alert_read: act('alert_read'), my_emails_save: act('my_emails_save'), alert_prefs_save: act('alert_prefs_save', { ints: ['quiet_from', 'quiet_until', 'focus_minutes'] }) });
 staff('/staff/approvals', async (c) => V.approvals(await read(c, 'approvals', {}), me(c).role), {
   refund_decide: act('refund_decide', { call: 'admin_do' }), refund_sent: act('refund_sent')
 });

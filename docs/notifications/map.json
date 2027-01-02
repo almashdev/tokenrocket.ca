@@ -63,6 +63,8 @@
   "staff_change_request": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_change_answered": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
   "staff_milestone_answered": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "staff get it by email and under Alerts in the portal"},
+  "staff_evening": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an email the person asked for: each line is a list of the portal"},
+  "staff_weekly": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an email the person asked for"},
   "staff_digest": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a morning email"},
   "client_delete_confirm": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the one-time link is only sent to the email address"},
   "client_deleted": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the account is gone"},

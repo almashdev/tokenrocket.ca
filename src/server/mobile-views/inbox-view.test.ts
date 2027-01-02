@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { historyDoc, inboxDoc, threadDoc } from './inbox-view.ts';
 
-// The inbox in the app (0154): who waits says so, each button names one act, and a role that may only read has none.
+// The inbox in the app (0155): who waits says so, each button names one act, and a role that may only read has none.
 const AT = '2027-01-01T15:00:00Z', C = 'lead:00000000-0000-4000-8000-0000000000a1';
 const row = { c: C, name: 'Ann Example', words: 'Can you help us launch?', at: AT, channels: ['form', 'text'], waits: true, since: AT, guess: 'Moon Labs', with: null, ours: false };
 const list = { rows: [row], counts: { waiting: 1, link: 1 }, more: false };

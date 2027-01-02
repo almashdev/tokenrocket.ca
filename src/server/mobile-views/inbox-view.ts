@@ -1,4 +1,4 @@
-// The inbox as view documents (0154, REQ-094): the same reads, words and buttons as the kit's website inbox. Pure, so node --test reads it.
+// The inbox as view documents (0155, REQ-094): the same reads, words and buttons as the kit's website inbox. Pure, so node --test reads it.
 import { INBOX_EMPTY, INBOX_TABS, answerSubject, newestShown, waitFor, wayFirst, type HistoryRow, type InboxList, type InboxTab, type InboxThread } from '@almash/kit/inbox';
 import { asideRows } from '@almash/kit/mail-in';
 import type { MailRow } from '@almash/kit/mail-in/MailList';

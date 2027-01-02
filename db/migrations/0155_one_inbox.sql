@@ -1,4 +1,4 @@
--- 0154 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and the messages clients write on their projects, one
+-- 0155 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and the messages clients write on their projects, one
 -- conversation a person, who waits on top, tied to the client, the lead and the projects. Staff answer there; the answer comes back to it.
 -- Kit template inbox, then the parts that are ours (marked "TokenRocket"). There is no phone line and there are no texts here: the kit's second
 -- way to answer (text) is the message on the project, and it is called so on every screen.
@@ -981,4 +981,4 @@ delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 -- conversations older than a week do not wait on the first day
 select app.inbox_start();
 
-update app.schema_marker set version = 154, applied_at = now();
+update app.schema_marker set version = 155, applied_at = now();

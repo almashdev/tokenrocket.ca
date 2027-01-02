@@ -164,7 +164,7 @@ update app.crypto_quote set extra_hashes = array['0x' || repeat('e', 64)] where 
 select test.throws('one transfer settles one extra', format($$select app.door(%L, 'aal2', 'staff_do', 'crypto_extra_settle', '{"quote_id":"%s","how":"returned","to_address":"0x0000000000000000000000000000000000000001","tx_hash":"%s"}')$$, :'adm', :'qd', '0x' || repeat('e', 64)), '%already recorded for another%');
 rollback to used;
 update app.invoice set kind = 'deposit' where id = :'invx';
--- the project as it was before the signature (0161: a deposit that is open again on a signed project takes money)
+-- the project as it was before the signature (0163: a deposit that is open again on a signed project takes money)
 set local session_replication_role = replica;
 update app.project set status = 'accepted', signed_at = null where id = :'proj';
 set local session_replication_role = origin;

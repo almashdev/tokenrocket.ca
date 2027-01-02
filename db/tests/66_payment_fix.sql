@@ -1,4 +1,4 @@
--- 0161 a payment recorded on the wrong invoice (ledger line record-manual-payments): voided, moved or split with a reason. The old row stays as a marked void, the
+-- 0163 a payment recorded on the wrong invoice (ledger line record-manual-payments): voided, moved or split with a reason. The old row stays as a marked void, the
 -- invoices, the project and the books follow in the same transaction, limits and closed months hold, and no client is written to.
 select test.suite('payment_fix');
 select test.mk_staff('pfadm', 'admin') as adm \gset

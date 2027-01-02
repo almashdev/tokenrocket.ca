@@ -14,7 +14,7 @@ export const metadata = { title: "Reports" }
 interface Rep { weeks: Array<{ week: string; leads: number; won: number; proposals_sent: number; proposals_accepted: number; median_reply_min: number | null }>
   sources: Array<{ source: string; leads: number; won: number }>; money: Array<{ month: string; currency: string; cents: number }> }
 // Twelve weeks of the funnel, where leads come from, and the months of money received (Admin and Finance see the money,
-// and what each project made and cost: 0161).
+// and what each project made and cost: 0163).
 export default async function Reports({ searchParams }: { searchParams: Q }) {
   const q = await searchParams, s = await requireStaff(), sees = s.role === "admin" || s.role === "finance"
   const [r, m] = await Promise.all([door<Rep>("staff_read", "reports"), sees ? door<ProjectMoney>("staff_read", "project_money", { from: q.from ?? "", to: q.to ?? "" }).catch((e: unknown) => { if (e instanceof DbError) return e.message; throw e }) : null])

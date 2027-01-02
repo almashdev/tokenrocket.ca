@@ -16,7 +16,7 @@ const L = "text-sm font-sans text-white/70"
 const Line = ({ n }: { n: number }) => <div className="grid gap-2 grid-cols-[1fr_8rem]"><label className={L}>Line {n}<input name={`p.line_${n}`} required={n === 1} maxLength={160} className={INPUT} /></label><label className={L}>Amount<input name={`p.amount_${n}`} required={n === 1} inputMode="decimal" className={INPUT} /></label></div>
 const state = (i: { status: string; overdue: boolean; chase_count: number }) => <><Badge tone={i.status === "paid" ? "ok" : i.status === "void" ? "muted" : i.overdue ? "hot" : "warm"}>{i.status === "open" && i.overdue ? "overdue" : i.status}</Badge>{i.chase_count > 0 && i.status === "open" ? ` ${i.chase_count} reminder(s)` : ""}</>
 
-// Finance and Admin: an invoice to any person or company, without a project (0161). ?on=<id> opens one: what is paid, a credit, a void.
+// Finance and Admin: an invoice to any person or company, without a project (0163). ?on=<id> opens one: what is paid, a credit, a void.
 export default async function Invoices({ searchParams }: { searchParams: Q }) {
   const q = await searchParams
   const d = await door<Desk>("staff_read", "invoices", { limit: 200, ...(q.on ? { on: q.on } : {}) })

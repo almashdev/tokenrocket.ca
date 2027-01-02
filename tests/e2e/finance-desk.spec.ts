@@ -5,7 +5,7 @@ import { checkPage, closeNews, freshVisitor, noOverflow, signIn } from './helper
 
 test.beforeEach(freshVisitor);
 
-// The finance desk (0161), as Finance at both widths: a payment on the wrong invoice, an invoice to anyone, expenses with receipts, and
+// The finance desk (0163), as Finance at both widths: a payment on the wrong invoice, an invoice to anyone, expenses with receipts, and
 // money made by project with its CSV.
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 const door = (role: string, call: string, name: string, p: object) => sql(`select app.door((select id from app.staff where role = '${role}' and active order by created_at limit 1), 'aal2', '${call}', '${name}', '${JSON.stringify(p)}')`);

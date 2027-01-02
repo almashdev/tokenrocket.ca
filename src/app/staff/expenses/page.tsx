@@ -20,7 +20,7 @@ const Fields = ({ d, p = "" }: { d: ExpenseDesk; p?: string }) => <>
 const File = ({ need }: { need: boolean }) => <label className={L}>Receipt: PDF, JPG or PNG, up to 10 MB{need ? "" : " (you can add it later)"}<input type="file" name="file" accept={RECEIPT_TYPES} required={need} className={`${INPUT} py-2`} /></label>
 
 // Every role: what you paid yourself, with its receipt, and where it stands. Finance and Admin: every expense, a yes or no, what is owed to
-// the team, and the costs that repeat each month (0161). Money is sent outside this site; here it is only recorded.
+// the team, and the costs that repeat each month (0163). Money is sent outside this site; here it is only recorded.
 export default async function Expenses({ searchParams }: { searchParams: Q }) {
   const q = await searchParams
   const d = await door<ExpenseDesk>("staff_read", "expenses", { limit: 200, ...(q.status ? { status: q.status } : {}), ...(q.on ? { on: q.on } : {}) })

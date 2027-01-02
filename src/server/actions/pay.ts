@@ -21,7 +21,7 @@ import { clientIp, rateKey } from '../request';
 // proposal page, the emailed link is the key), then pay an invoice in crypto on its payment page: the client picks a
 // coin, the server prices it at a held rate and the database gives it a unique amount (or, on Bitcoin with an xpub, an
 // address of the invoice's own). Funds go straight to our own wallet; this server never holds a key.
-export interface PayState { ok: boolean; message: string; go?: string }
+export interface PayState { ok: boolean; message: string; go?: string; typed?: string }
 const said = (e: unknown, fallback: string) => (e instanceof DbError && e.code === 'friendly' ? e.message : e instanceof DbError ? e.message : fallback);
 async function busy(scope: string, max: number): Promise<boolean> {
   const key = await rateKey(await headers());
@@ -65,6 +65,17 @@ export async function askAgain(_p: PayState, f: FormData): Promise<PayState> {
   catch (e) { return { ok: false, message: said(e, 'That did not send. Try again in a moment.') }; }
   revalidatePath(`/proposal/${token}`);
   return { ok: true, message: ASKED };
+}
+
+/** A discount code on an open proposal. The database checks it, counts the tries and writes the new total. */
+export async function applyCode(_p: PayState, f: FormData): Promise<PayState> {
+  const token = String(f.get('token') ?? ''), typed = String(f.get('code') ?? '').slice(0, 60);
+  if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
+  try {
+    const r = await rpc<PayState>('proposal_code_apply', { p_token_sha256: await linkTokenHash(token), p_code: typed, p_rate_key: await rateKey(await headers()) });
+    if (r.ok) revalidatePath(`/proposal/${token}`);
+    return { ok: r.ok, message: r.message, typed };
+  } catch (e) { return { ok: false, message: said(e, 'That did not work. Try again in a moment.'), typed }; }
 }
 
 async function begin(invoiceId: string, who: { client_id?: string; proposal_token_sha256?: string }): Promise<string> {

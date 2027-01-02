@@ -85,6 +85,32 @@ select test.eq('and is closed for who does not work with them', pg_temp.say('riv
 select test.eq('Delivery emails the client, also in answer to a lead a colleague holds', pg_temp.send('delivery', 'inbox:' || pg_temp.a('cleo'), 'Heron, by email.') || (pg_temp.send('delivery', pg_temp.lead('<hr3>'), 'Heron, in answer.')::jsonb ->> 'ok'), '{"ok": true, "first": true}true');
 select test.eq('but no lead of nobody', pg_temp.send('delivery', pg_temp.a('l1'), 'Heron, hello.'), 'Claim this lead before you email it.');
 
+-- ---- the notes on a lead stay between Admin and Sales
+insert into app.lead_note (lead_id, author, body) values (test.id('ib:old'), test.id('ib:sales'), 'Heron pays late, ask the deposit first');
+select test.eq('a note on the lead is for Admin and Sales, not for Delivery', (select string_agg(w || ':' || (pg_temp.lines(w, pg_temp.a('cleo')) like '%Heron pays late%') || ':' || (pg_temp.d(w, 'staff_read', 'inbox', jsonb_build_object('what', 'history', 'person', pg_temp.a('cleo')))::text like '%Heron pays late%'), ' ') from unnest(array['admin', 'sales', 'delivery']) w), 'admin:true:true sales:true:true delivery:false:false');
+
+-- ---- the alert of a client's message opens the conversation, for who may see it
+select app.client_post(test.id('ib:cleo'), jsonb_build_object('kind', 'message', 'project_id', test.id('ib:pj'), 'body', 'Heron alert words'));
+create function pg_temp.alerts() returns text language sql as $$ select string_agg(split_part(s.email, '@', 1) || ':' || replace(a.url, pg_temp.a('pj'), 'ID') || case when a.read_at is null then '' else ' read' end, ', ' order by s.email) from app.alert a join app.staff s on s.id = a.staff_id where a.code = 'client_message' and a.body = 'Heron alert words' and s.email like 'ib-%' $$;
+select test.eq('to the conversation, and to the project for who does not work with this client', pg_temp.alerts(), 'ib-admin:/staff/inbox?c=text:ID, ib-delivery:/staff/inbox?c=text:ID, ib-other:/staff/projects/ID, ib-rival:/staff/projects/ID, ib-sales:/staff/inbox?c=text:ID');
+select test.ok('it opens there', (pg_temp.th('delivery', 'text:' || pg_temp.a('pj')) ->> 'c') = pg_temp.a('cleo'));
+select test.ok('one opened it: read for the whole team', (select bool_and(read_at is not null) from app.alert where code = 'client_message' and body = 'Heron alert words'));
+update app.alert set read_at = null where code = 'client_message' and body = 'Heron alert words';
+select app.alert_seen(test.id('ib:other'), null, '/staff/projects/' || pg_temp.a('pj'));
+select test.ok('also when they opened the project', (select bool_and(read_at is not null) from app.alert where code = 'client_message' and body = 'Heron alert words'));
+
+-- ---- the clients a colleague may see are found in one query, by the same rule as one client
+create function pg_temp.same(p_who text) returns text language plpgsql as $$
+declare a text[]; b text[];
+begin
+  perform set_config('app.staff_id', pg_temp.a(p_who), true);
+  select array_agg(distinct person order by person) into a from app._inbox_people();
+  select array_agg(distinct k.id::text order by k.id::text) into b from app.client k where k.closed_at is null and app._inbox_sees(test.id('ib:' || p_who), k.id::text, null);
+  return case when app.me() is distinct from test.id('ib:' || p_who) then 'who' when a is distinct from b then 'differs' else 'same' end;
+end $$;
+select test.eq('for every role', (select string_agg(w || ':' || pg_temp.same(w), ' ') from unnest(array['admin', 'sales', 'rival', 'delivery', 'other', 'finance']) w), 'admin:same sales:same rival:same delivery:same other:same finance:same');
+select test.ok('the clients are not asked one by one', pg_get_functiondef('app._inbox_people()'::regprocedure) not like '%_inbox_sees(app.me()%');
+
 -- ---- the website chat
 insert into app.chat_conversation (id, name, email, status, created_at, last_message_at, last_visitor_at) values (test.id('ib:chat'), 'Cher Chat', 'ib-cher@example.test', 'waiting', now() - interval '20 minutes', now() - interval '5 minutes', now() - interval '5 minutes');
 insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:chat'), 'visitor', 'Heron in the chat?', now() - interval '6 minutes');
@@ -92,12 +118,43 @@ select test.eq('a chat is there for Admin and Sales', pg_temp.all_of('heron in t
 select pg_temp.act('rival', 'reply', 'chat:' || pg_temp.a('chat'), jsonb_build_object('channel', 'chat', 'id', pg_temp.a('chat'), 'body', 'Yes, heron.')) as r \gset
 select test.eq('answered from the inbox', (:'r'::jsonb ->> 'ok') || (select status || (assigned_to = test.id('ib:rival')) from app.chat_conversation where id = test.id('ib:chat')), 'truehumantrue');
 
+-- ---- take, give back and No answer needed do on the lead what Leads does; in a chat nothing waits
+insert into app.lead (id, name, email, message, source, form, created_at) values (test.id('ib:d1'), 'Dora Heron', 'ib-dora@example.test', 'Heron done form', 'website', 'contact', now() - interval '3 hours');
+select app.todo_open('lead_reply:' || pg_temp.a('d1'), 'lead_reply', 'Reply to Dora', 'sales', '/staff/leads/' || pg_temp.a('d1'), 1);
+create function pg_temp.dora() returns text language sql as $$ select concat_ws(' ', l.status, case when l.owner_id is not null then 'owned' end, case when pg_temp.d('admin', 'staff_read', 'unanswered')::text like '%Dora Heron%' then 'unanswered' end,
+  case when exists (select 1 from app.todo t where t.subject = 'lead_reply:' || l.id and t.done_at is null) then 'to do' end, case when exists (select 1 from app._agent_work('sales') w where w::text like '%' || l.id || '%') then 'agent' end, case when l.first_reply_at is not null then 'replied' end) from app.lead l where l.id = test.id('ib:d1') $$;
+create function pg_temp.may(p_who text, p_c text) returns text language sql as $$ select (pg_temp.th(p_who, p_c) ->> 'can_take') || ' ' || (pg_temp.th(p_who, p_c) ->> 'can_done') $$;
+select test.eq('it waits everywhere; Sales may take it, and finish it once it is theirs', pg_temp.dora() || ' / ' || pg_temp.may('sales', 'lead:' || pg_temp.a('d1')) || ' ' || pg_temp.act('sales', 'done', 'lead:' || pg_temp.a('d1')), 'new unanswered to do agent / true false You can read this conversation, not answer it.');
+select pg_temp.act('sales', 'take', 'lead:' || pg_temp.a('d1'));
+select test.eq('taken', pg_temp.dora() || ' / ' || pg_temp.may('sales', 'lead:' || pg_temp.a('d1')), 'new owned unanswered to do / true true');
+select test.eq('a lead a colleague holds is refused in the words of Leads, and nothing changed', pg_temp.act('admin', 'take', 'lead:' || pg_temp.a('d1')) || (select (assigned_to = test.id('ib:sales'))::text from app.inbox_state where conv = 'lead:' || pg_temp.a('d1')), 'This lead is already claimed by a colleague.true');
+select pg_temp.act('sales', 'done', 'lead:' || pg_temp.a('d1'));
+select test.eq('No answer needed: no Unanswered, no To do, no agent, and it counts as no reply', pg_temp.dora() || (pg_temp.th('sales', 'lead:' || pg_temp.a('d1')) ->> 'waits'), 'contacted ownedfalse');
+select pg_temp.act('sales', 'undone', 'lead:' || pg_temp.a('d1'));
+select test.eq('and back', pg_temp.dora() || (pg_temp.th('sales', 'lead:' || pg_temp.a('d1')) ->> 'waits'), 'new owned unanswered to dotrue');
+select pg_temp.act('sales', 'done', 'lead:' || pg_temp.a('d1'), jsonb_build_object('at', now() - interval '4 hours'));
+select test.eq('not when it came after what they read', pg_temp.dora(), 'new owned unanswered to do');
+select pg_temp.act('admin', 'done', 'lead:' || pg_temp.a('d1'));
+select pg_temp.act('sales', 'release', 'lead:' || pg_temp.a('d1'));
+select app.tick_minute();
+select test.eq('given back, nobody is told that it waits', pg_temp.dora() || (select count(*) from app.alert where code = 'lead_unassigned' and url like '%' || pg_temp.a('d1')), 'contacted0');
+insert into app.chat_conversation (id, name, token, status, human_requested_at, last_visitor_at, last_message_at) values (test.id('ib:cd'), 'Cedar Chat', repeat('c', 64), 'waiting', now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:cd'), 'visitor', 'Heron cedar?', now() - interval '1 hour');
+select app.reply_watch();
+create function pg_temp.cedar() returns text language sql as $$ select concat_ws(' ', c.status, case when exists (select 1 from app.reply_event e where e.channel = 'chat' and e.ref = c.id::text and e.replied_at is null) then 'reminder' end, pg_temp.th('admin', 'chat:' || c.id) ->> 'waits') from app.chat_conversation c where c.id = test.id('ib:cd') $$;
+select test.eq('a chat that waits', pg_temp.cedar(), 'waiting reminder true');
+select pg_temp.act('sales', 'done', 'chat:' || pg_temp.a('cd'));
+select test.eq('needs no answer: it waits nowhere', pg_temp.cedar(), 'closed false');
+select pg_sleep(0.01), app.chat_visitor_message(repeat('c', 64), 'And what about Sunday?');
+select test.eq('a later question waits again', pg_temp.cedar(), 'waiting reminder true');
+
 -- ---- set aside: the bank and codes are for Admin; Sales has the list without their words, and passes a customer on, once
-select pg_temp.mail('<hr6>', 'ib-bank@example.test', 'Heron bank statement', '{"why": "bank"}'), pg_temp.mail('<hr7>', 'ib-lost@example.test', 'Heron newsletter idea', '{"why": "pitch"}');
+select pg_temp.mail('<hr6>', 'ib-bank@example.test', 'Heron bank statement', '{"why": "bank", "subject": "Heron 88 dollars came in", "name": "Heron Savings"}'), pg_temp.mail('<hr7>', 'ib-lost@example.test', 'Heron newsletter idea', '{"why": "pitch"}');
 create function pg_temp.aside(p_who text) returns text language sql as $$ select string_agg(concat_ws('|', r ->> 'from', r ->> 'why', nullif(r ->> 'body', '')), ', ' order by r ->> 'why') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'mail_aside') -> 'rows') r where (r ->> 'id')::uuid in (select id from app.inbound_mail where message_id in ('<hr6>', '<hr7>')) $$;
 create function pg_temp.customer(p_who text, p_id text) returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = p_id))) $$;
-select test.eq('only an Admin reads the bank in the inbox', pg_temp.all_of('heron bank'), 'admin:ib-bank@example.test sales: rival: delivery: other:');
-select test.eq('the list has the reasons, no words of the bank, and for Sales no address', pg_temp.aside('admin') || ' / ' || pg_temp.aside('sales'), 'ib-bank@example.test|bank, ib-lost@example.test|pitch|Heron newsletter idea (old words) / i***@example.test|bank, i***@example.test|pitch|Heron newsletter idea (old words)');
+select test.eq('only an Admin reads the bank in the inbox', pg_temp.all_of('heron bank'), 'admin:Heron Savings sales: rival: delivery: other:');
+select test.eq('the list has the reasons, no words of the bank, and for Sales no address', pg_temp.aside('admin') || ' / ' || pg_temp.aside('sales'), 'ib-bank@example.test|bank, ib-lost@example.test|pitch|Heron newsletter idea (old words) / Only an Admin sees who|bank, i***@example.test|pitch|Heron newsletter idea (old words)');
+select test.ok('nor the subject or the name of the bank for Sales', pg_temp.d('sales', 'staff_read', 'mail_aside')::text not like '%Heron 88 dollars%' and pg_temp.d('sales', 'staff_read', 'mail_aside')::text not like '%Heron Savings%' and pg_temp.d('admin', 'staff_read', 'mail_aside')::text like '%Heron 88 dollars%');
 select test.eq('the other roles have no list and no button', pg_temp.say('delivery', 'staff_read', 'mail_aside') || pg_temp.customer('finance', '<hr7>'), 'Your role cannot do this.Your role cannot do this.');
 select test.eq('the bank is no customer', pg_temp.customer('admin', '<hr6>'), 'Nobody can be answered at that address.');
 select test.eq('This is a customer', pg_temp.customer('sales', '<hr7>')::jsonb ->> 'ok', 'true');
@@ -119,3 +176,54 @@ select app.heal_tick_report('[{"name":"heron_job","ok":false,"error":"x"}]', now
 select test.ok('a job that failed stays visible until it ran well', (select not ok from app.heal_tick_run where job = 'heron_job') and exists (select 1 from app.heal_signals(now()) h where h::text like '%heron_job%'));
 select app.heal_tick_report('[{"plan":["heal"]},{"name":"heal","ok":true}]');
 select test.eq('one that is no longer in the plan is forgotten', (select count(*) from app.heal_tick_run where job = 'heron_job')::int, 0);
+
+-- ---- a large inbox is kept in app.inbox_row: for everybody and every tab it says the same as one built from everything. All of it is rolled back
+select coalesce(max(id), 0) as mark from test.results \gset
+begin;
+create function pg_temp.large_list(p_who text, p jsonb) returns jsonb language plpgsql as $$ begin return pg_temp.d(p_who, 'staff_read', 'inbox', p); exception when insufficient_privilege or raise_exception then return to_jsonb(sqlerrm); end $$;
+create function pg_temp.large_same() returns text language plpgsql as $$
+declare r record; a jsonb; b jsonb; n int := 0; v_was timestamptz := (select ticked_at from app.inbox_sync);
+begin
+  if not app._inbox_ready() then return 'not the large way'; end if;
+  for r in select w, jsonb_build_object('what', 'list', 'tab', t, 'from', f, 'q', q) as p from unnest(array['admin', 'sales', 'rival', 'delivery', 'other', 'finance']) w, unnest(array['waiting', 'mine', 'link', 'all', 'aside']) t, unnest(array[0, 50]) f, unnest(array[null, 'large', 'e']) q where q is null or t = 'all' loop
+    delete from app.inbox_links where true;
+    a := pg_temp.large_list(r.w, r.p);
+    update app.inbox_sync set ticked_at = null where one; b := pg_temp.large_list(r.w, r.p); update app.inbox_sync set ticked_at = v_was where one;
+    if a is distinct from b then return r.w || ' ' || r.p || ' ' || coalesce((select x::text || ' / ' || y::text from jsonb_array_elements(a -> 'rows') with ordinality i(x, o) full join jsonb_array_elements(b -> 'rows') with ordinality j(y, o) using (o) where x is distinct from y order by o limit 1), (a - 'rows')::text || ' / ' || (b - 'rows')::text); end if;
+    if jsonb_typeof(a) = 'object' and jsonb_array_length(a -> 'rows') > 0 then n := n + 1; end if;
+  end loop;
+  return case when n > 5 then 'same' else 'only ' || n || ' looks with rows' end;
+end $$;
+create function pg_temp.large_mail(n int, p_from int, p_at interval) returns void language sql as $$
+  select app.inbox_mail_in(jsonb_build_object('message_id', '<large-' || n || '>', 'from', 'large' || p_from || '@people.example', 'to', 'hello@desk.example.test', 'subject', 'Large', 'body', 'Large words ' || n, 'words', 'Large words ' || n, 'received_at', now() - p_at, 'why', case when n % 7 = 0 then 'pitch' end)) $$;
+-- no two at the same moment: then the newest one is not open to choice
+create function pg_temp.large_spread() returns void language sql as $$
+  update app.lead l set created_at = now() - x.o * interval '3 seconds' from (select i.id, row_number() over (order by i.id) as o from app.lead i where i.created_at = now()) x where x.id = l.id;
+  update app.inbound_mail m set received_at = now() - x.o * interval '3 seconds' - interval '1 second' from (select i.id, row_number() over (order by i.id) as o from app.inbound_mail i where i.created_at = now()) x where x.id = m.id $$;
+create function pg_temp.large_do(p_do text, p_c text) returns void language plpgsql as $$ begin perform pg_temp.d('admin', 'staff_do', 'inbox_do', jsonb_build_object('do', p_do, 'c', p_c)); exception when raise_exception then null; end $$;
+create function pg_temp.large_top(p_tab text, n int) returns text language sql as $$ select pg_temp.large_list('admin', jsonb_build_object('what', 'list', 'tab', p_tab)) -> 'rows' -> n ->> 'c' $$;
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 0 $$;
+update app.lead l set created_at = l.created_at - x.o * interval '1 millisecond' from (select i.id, row_number() over (order by i.id) as o from app.lead i) x where x.id = l.id;
+select pg_temp.large_mail(n, n % 23, n * interval '40 minutes') from generate_series(1, 90) n;
+select pg_temp.large_spread();
+select app.inbox_minute();
+select test.eq('a large inbox: as it is', pg_temp.large_same(), 'same');
+select pg_temp.large_mail(91, 3, interval '1 second'), pg_temp.large_mail(92, 99, interval '2 seconds'), pg_temp.large_mail(98, 98, interval '3 seconds');
+select pg_temp.large_spread();
+select test.eq('what came in since the last minute is there at once', pg_temp.large_same(), 'same');
+select pg_temp.large_do('done', pg_temp.large_top('waiting', 0)), pg_temp.large_do('take', pg_temp.large_top('waiting', 2)), pg_temp.large_do('take', pg_temp.large_top('all', 9));
+select pg_temp.large_do('release', pg_temp.large_top('mine', 0));
+select test.eq('what staff do too', pg_temp.large_same(), 'same');
+update app.lead set name = 'Large renamed' where email = 'large5@people.example';
+select app.inbox_minute();
+select test.eq('and what changes on another page, within a minute', pg_temp.large_same(), 'same');
+select test.eq('row by row', (select count(*) from ((select to_jsonb(r) - 'guess' from app.inbox_row r except all select to_jsonb(a) from app._inbox_all() a) union all (select to_jsonb(a) from app._inbox_all() a except all select to_jsonb(r) - 'guess' from app.inbox_row r)) q)::int, 0);
+select app.inbox_forget('large4@people.example', null);
+select test.eq('nothing is kept of somebody who is forgotten', (select count(*) from app.inbox_row where email = 'large4@people.example')::int, 0);
+update app.inbox_sync set ticked_at = now() - interval '6 minutes' where one;
+select pg_temp.large_mail(93, 97, interval '0');
+select test.ok('the list does not stand still when the minute job does', not app._inbox_ready() and pg_temp.large_list('admin', '{"what": "list", "tab": "all", "q": "large97@people.example"}')::text like '%Large words 93%');
+select coalesce(jsonb_agg(to_jsonb(r) order by r.id), '[]') as large from test.results r where r.id > :mark \gset
+rollback;
+select test.ok(r ->> 'name', (r ->> 'passed')::boolean, r ->> 'detail') from jsonb_array_elements(:'large'::jsonb) r;
+select test.ok('the public reads none of what is kept', not (has_table_privilege('anon', 'app.inbox_row', 'select') or has_table_privilege('authenticated', 'app.inbox_row', 'select') or has_table_privilege('authenticated', 'app.inbox_links', 'select')));

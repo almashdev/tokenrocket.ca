@@ -295,10 +295,10 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 > blurb: Every message of a person in one place, and how to answer.
 
 1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
-2. Tap a person. You see the website chat, emails to our desks, forms and the messages on their projects in one list, with the project beside it.
+2. Tap a person. You see the website chat, emails to our desks, forms and the messages on their projects in one list, with the project beside it. The alert of a client's message opens it here.
 3. Write under Your answer and press **Send**. It goes back the way they wrote. Where there is more than one way, pick one first. An answer to a client on a project is also on the project page.
 4. Press **Take it** when you deal with it, or **Give back**. Sales: to take a lead is to claim it, and its email address shows after that.
-5. Nothing to answer? Press **No answer needed**. It stops waiting here, in Unanswered and in your to-dos.
+5. Nothing to answer? Press **No answer needed**. It stops waiting here, in Unanswered and in your to-dos. A lead is then Contacted. Sales: take the lead first.
 6. "Is this ...?" means that the address looks like a client's. Press **Yes, link** only when you are sure. Anyone can type an address in a form. **Not them** puts it away, and a link can be undone.
 7. A project page shows everything with the client under Messages. An Admin opens the same list from **Clients**: tap the name.
 
@@ -306,13 +306,13 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 | --- | --- |
 | Admin | Everything |
 | Sales | The open pool, your own leads, and the clients of your projects |
-| Delivery | The clients of your projects: project messages and emails |
+| Delivery | The clients of your projects: project messages and emails. Notes on a lead stay with Sales and Admin |
 | Finance | No inbox |
 
 ### An email that was set aside
 1. Sales and Admin: open **Leads**, then **Set aside**. Each email shows why it is there, for example a newsletter or somebody who sells to us.
 2. When it is a customer, press **This is a customer**. It becomes a lead in the open pool and stands in the inbox. This works once.
-3. Sign-in codes and bank emails show no words there. An Admin reads them in the inbox.
+3. Sign-in codes and bank emails show no words there, and Sales does not see who sent them or the subject. An Admin reads them in the inbox.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.

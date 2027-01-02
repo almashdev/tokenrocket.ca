@@ -8,5 +8,5 @@ export interface FilesNote { months: number | null; gone: number; gone_at: strin
 export const fileFacts = (f: Pick<ProjectFile, 'type' | 'bytes'>): string => `${{ 'application/pdf': 'PDF', 'image/png': 'PNG picture' }[f.type] ?? 'JPG picture'}, ${f.bytes >= 1048576 ? `${(f.bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.bytes / 1024))} KB`}`;
 /** How long they stay, and what was deleted already. Empty while the clean-up is off and nothing went. */
 export const filesNote = (n: FilesNote, day: (iso: string) => string): string => [
-  n.gone && n.gone_at ? `${n.gone} ${n.gone === 1 ? 'file was' : 'files were'} deleted on ${day(n.gone_at)}.` : '',
+  n.gone && n.gone_at ? `${n.gone} ${n.gone === 1 ? 'file was' : 'files were'} deleted on ${day(n.gone_at).replace(/\.$/, '')}.` : '',
   n.months ? `Files are deleted ${n.months} ${n.months === 1 ? 'month' : 'months'} after the project ends. Signed documents and invoices stay.` : ''].filter(Boolean).join(' ');

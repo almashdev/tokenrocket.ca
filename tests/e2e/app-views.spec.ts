@@ -44,7 +44,8 @@ async function upload(path: string, act: string, values: Record<string, string>,
 /** Fill in a form of a page the way the app does (its own starting values, then what the person types) and send it. */
 async function submit(path: string, act: string, typed: Record<string, unknown>, token?: string | null, extra: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   const all = inside((await open(path, token)).blocks);
-  const form = all.find((b) => b.t === 'form' && b.submit.act === act), button = all.find((b) => b.t === 'button' && b.act?.act === act);
+  const forms = all.filter((b) => b.t === 'form' && b.submit.act === act);
+  const form = forms.find((b) => b.t === 'form' && Object.keys(typed).every((k) => (b.fields as Field[]).some((f) => f.id === k))) ?? forms[0], button = all.find((b) => b.t === 'button' && b.act?.act === act);
   expect(form ?? button, `${path} offers ${act}`).toBeTruthy();
   const values: Record<string, unknown> = {};
   if (form?.t === 'form') {
@@ -281,7 +282,7 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   const site = (p: string) => !/^\/(staff|admin|account|investor)(\/|$|\?)/.test(p), area = (a: string) => (p: string) => new RegExp(`^/${a}(/|$|\\?)`).test(p);
   const roles: Array<[string, string | null, string[], (p: string) => boolean]> = [
     ['visitor', null, ['/', '/more', '/p/sam-phone', '/services', '/contact', '/crypto', '/crypto-list/a', '/in', '/notes', '/services/token-launch-strategy/base', '/cost/token-launch-strategy/base', '/compare/chains/base-vs-solana/token-launch-strategy', '/compare/in-house-vs-agency/token-launch-strategy/base', '/search?q=launch', '/investor/sign-in', '/account/delete', '/unsubscribe', '/review/not-a-link', '/tools', '/playbooks', '/compare', '/services/kol-influencer-distribution', '/case-studies', '/reviews', approve, proposal, pay, `/my-request/${sql(`select data->>'token' from app.email_job where code = 'enquiry_received' and to_address = '${email}' limit 1`)}`], site],
-    ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile'], area('account')],
+    ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile', '/account/join?t=x'], area('account')],
     ['investor', investor!, ['/investor', '/investor/documents', '/investor/updates'], area('investor')],
     ['admin', admin, ['/staff', '/staff/messages', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
     ['sales', sales, ['/staff'], area('staff')],

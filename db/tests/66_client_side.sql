@@ -209,6 +209,8 @@ create function pg_temp.add(k text, more jsonb default '{}', c text default 'cs-
 select pg_temp.add('one') ->> 'id' as f1 \gset
 select test.eq('the same file again is the same file', pg_temp.add('one') ->> 'id', :'f1');
 select test.eq('each person of the project has an alert that opens the file', (select string_agg(s.name, ',' order by s.name) from app.alert a join app.staff s on s.id = a.staff_id where a.code = 'client_file' and a.url = '/staff/projects/' || test.id('cs-f1') || '#file-' || :'f1' and s.id::text in (select test.id('cs-' || x)::text from unnest(array['admin', 'sales', 'sales2', 'del', 'del2', 'fin']) x)), 'Ari Admin,Dee Delivery,Sol Sales');
+-- two sent at the same moment: the second may have started before the first one's alert was written, and still counts
+update app.alert set created_at = created_at + interval '5 seconds' where code = 'client_file' and url like '/staff/projects/' || test.id('cs-f1') || '#%';
 select pg_temp.add('two', '{"type":"image/png"}') ->> 'id' as f2 \gset
 select test.eq('a second one joins the alert', (select string_agg(title, '/') from app.alert where code = 'client_file' and staff_id = test.id('cs-del') and url like '/staff/projects/' || test.id('cs-f1') || '#%'), '2 files on ' || (select number from app.project where id = test.id('cs-f1')));
 select test.throws('a type that is not read from the list', $$select pg_temp.add('x', '{"type":"image/svg+xml"}')$$, '%Only a PDF, JPG or PNG%');

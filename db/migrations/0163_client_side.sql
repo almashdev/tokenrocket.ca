@@ -381,7 +381,7 @@ begin
     -- several at once are one alert: it opens the first of them, with the others above it in the list
     select * into a from app.alert where staff_id = t.id and code = 'client_file' and read_at is null and url like '/staff/projects/' || pj.id || '#file-%' and created_at > now() - interval '30 minutes' order by created_at desc limit 1;
     if a.id is null then perform app.alert_raise('client_file', 'A file on ' || pj.number, v_what, '/staff/projects/' || pj.id || '#file-' || f.id, t.id);
-    else update app.alert set title = (select count(*) from app.project_file x where x.project_id = pj.id and x.created_at >= a.created_at) || ' files on ' || pj.number where id = a.id; end if;
+    else update app.alert set title = (select count(*) from app.project_file x where x.project_id = pj.id and x.n >= (select y.n from app.project_file y where y.id = app._inbox_uuid(split_part(a.url, '#file-', 2)))) || ' files on ' || pj.number where id = a.id; end if;
   end loop;
   insert into app.audit_log (actor, action, subject, detail) values ('client:' || p_client, 'client_file', 'project:' || pj.id, jsonb_build_object('file', f.id, 'bytes', f.bytes, 'type', f.content_type));
   perform app.live_bump(array['projects']);

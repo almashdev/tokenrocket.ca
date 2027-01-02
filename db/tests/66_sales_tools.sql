@@ -214,6 +214,8 @@ update app.proposal set status = 'expired', sent_at = now() - interval '20 days'
 select test.throws('signed after the last day of the offer: no', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'::jsonb || jsonb_build_object('proposal_id', :'p39', 'signed_on', (now() at time zone 'America/Toronto')::date - 1)), '%');
 select test.lives('signed inside it: yes', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'::jsonb || jsonb_build_object('proposal_id', :'p39', 'storage_key', 'signed-copies/' || test.id('stdoclate') || '.pdf', 'sha256', repeat('9e', 32), 'signed_on', (now() at time zone 'America/Toronto')::date - 8)));
 select test.eq('and it is accepted', (select status from app.proposal where id = :'p39'), 'accepted');
+update app.proposal set token_sha256 = null where id = :'p39';
+select test.eq('an accepted proposal with no link of its own still has a preview', pg_temp.d(:'adm', 'staff_read', 'proposal_preview', jsonb_build_object('enquiry_id', (select enquiry_id from app.proposal where id = :'p39'))) ->> 'preview', 'accepted');
 select test.throws('it is signed once', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'), '%signed already%');
 select test.lives('the deposit can be paid now', format($$select pg_temp.d(%L, 'staff_do', 'invoice_link', '{"invoice_id":"%s","token_sha256":"%s"}')$$, :'s1', (select id from app.invoice where project_id = :'j30'), repeat('6', 64)));
 -- accepted here, signed elsewhere: the link to sign stops

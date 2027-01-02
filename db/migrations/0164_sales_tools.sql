@@ -25,18 +25,19 @@ select pg_temp.patch_fn('app.sow_fields_sent(uuid)'::regprocedure, $o$'client_na
 
 -- What app.proposal_view gives for the link, before there is a link. It reads only: nothing is sent, counted or opened.
 create function app.proposal_preview(p jsonb) returns jsonb language plpgsql stable security definer set search_path to 'app', 'pg_temp' as $$
-declare e app.enquiry; pr app.proposal; l app.lead; c app.client;
+declare e app.enquiry; pr app.proposal; l app.lead; c app.client; v_was text;
 begin
   select * into e from app.enquiry where id = (p ->> 'enquiry_id')::uuid;
   if e.id is null then raise exception 'That enquiry was not found.' using errcode = 'P0002'; end if;
   if not app.enquiry_mine(e) then raise exception 'The person in Sales who holds the enquiry, or an Admin, sees the preview.' using errcode = '42501'; end if;
   select * into pr from app.proposal where enquiry_id = e.id and status in ('draft', 'sent', 'accepted');
   if pr.id is null then return null; end if;
-  if pr.status <> 'draft' then return app.proposal_view(pr.token_sha256) || jsonb_build_object('preview', pr.status); end if;
+  if pr.status <> 'draft' and pr.token_sha256 is not null then return app.proposal_view(pr.token_sha256) || jsonb_build_object('preview', pr.status); end if;
   select * into l from app.lead where id = e.lead_id;
   select * into c from app.client where email = lower(l.email);
-  pr.status := 'sent'; pr.sent_at := now(); pr.expires_at := now() + make_interval(days => app.setting_int('proposals.valid_days', 7));
-  return app.proposal_row(pr) || jsonb_build_object('number', e.number, 'project_name', e.project_name, 'live', true, 'preview', 'draft',
+  v_was := pr.status;
+  if v_was = 'draft' then pr.status := 'sent'; pr.sent_at := now(); pr.expires_at := now() + make_interval(days => app.setting_int('proposals.valid_days', 7)); end if;
+  return app.proposal_row(pr) || jsonb_build_object('number', e.number, 'project_name', e.project_name, 'live', v_was <> 'accepted', 'preview', v_was,   -- accepted with no link of its own: shown from the row
     'client', jsonb_build_object('name', coalesce(c.name, nullif(btrim(l.name), ''), e.project_name)),
     'sow', app.sow_fields(pr.id), 'terms_version', app.setting_text('billing.terms_version'), 'newer', null, 'asked', false, 'project', null);
 end $$;

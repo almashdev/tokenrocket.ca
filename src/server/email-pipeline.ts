@@ -69,8 +69,9 @@ export async function sendDue(now = Date.now()): Promise<{ sent: number; outcome
   const plain = due.rows.filter((r) => !r.invite), by = senders(), outcomes = plain.length ? await run(plain, by) : [];
   // a calendar invitation leaves alone, with its file: joined with another email a calendar does not find it
   for (const r of due.rows) if (r.invite) {
-    const file = inviteFile(r.invite, { to: r.to, from: due.from, appUrl: env.appUrl });
-    outcomes.push(...await run([r], withInvite(by, file)));
+    // a file that cannot be made fails alone: the results of the others are still written, or they would leave again
+    try { outcomes.push(...await run([r], withInvite(by, inviteFile(r.invite, { to: r.to, from: due.from, appUrl: env.appUrl })))); }
+    catch { outcomes.push({ id: r.id, status: 'failed', error: 'The calendar file could not be made' }); }
   }
   // mail no service can take keeps the reason, so self-healing sees it and tells the Admins (0121)
   const write = outcomes.flatMap<Record<string, unknown>>((o) => (o.status !== 'held' ? [o] : o.reason === 'no_provider' ? [{ ...o, reason: NO_SERVICE }] : []));

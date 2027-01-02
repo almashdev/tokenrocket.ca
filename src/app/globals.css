@@ -320,6 +320,7 @@ main .gm-btn .gm-lbl { position: static; width: auto; height: auto; overflow: vi
   .pt td:empty { display: none; }
   .pt td > * { min-width: 0; justify-self: start; max-width: 100%; }
   .pt td > :is(form, div) { flex-wrap: wrap; }
+  .pt td > a.underline { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .pt :is(button, .rounded-full) { overflow-wrap: normal; white-space: normal; flex-shrink: 0; max-width: 100%; }
 }
 /* short numbers stand three a line under the row's name */

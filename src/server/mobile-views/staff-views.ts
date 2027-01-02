@@ -485,6 +485,7 @@ function oneInvoice(i: DirectOne, appUrl: string): Block {
   return section(`${i.number}: ${i.label}`, [{ t: 'badges', items: [invoiceState(i)] }, kv([['To', [i.client.name, i.client.company, i.client.email, countryName(i.client.country)].filter(Boolean).join(', ')], ['Issued', `${when(i.issued_at)}${i.by ? `, ${i.by}` : ''}`], ['Due', longDate(i.due_on)], ['Why it was voided', i.void_reason],
       ...i.lines.map((l): [string, string] => [l.label, m(l.cents)]), ...(i.tax_cents ? [[`HST (${i.tax_bp / 100} percent)`, m(i.tax_cents)] as [string, string]] : []), ['Total', m(i.total_cents)], ['Paid', m(i.paid_cents)], ['Still due', m(i.status === 'void' ? 0 : i.total_cents - i.paid_cents)]]),
     i.status !== 'void' ? btn(a('file', 'PDF', { kind: 'invoice', id: i.id, name: i.number })) : null, i.takes ? go('Open the payment page', `${appUrl}/pay/${i.pay_token}`) : null,
+    ...(i.status === 'open' && i.total_cents > i.paid_cents ? collect(i, i.stop, true, false) : []),
     ...(i.status !== 'open' ? [] : [form('record', [txt('amount', 'Amount received', { kind: 'number', required: true }), sel('asset_code', 'Coin', i.assets.map((x): [string, string] => [x.code, `${x.symbol} on ${chainName(x.chain)}`]), i.assets[0]?.code), txt('tx_hash', 'Transaction hash', { required: true }), txt('units', 'Coin amount', { kind: 'number' })], a('invoice_record_payment', 'Record by hand', { invoice_id: i.id })),
       form('credit', [txt('amount', 'Take off, before tax', { kind: 'number', required: true }), txt('reason', 'Why, the client reads it', { required: true }), TELL], a('invoice_credit', 'Credit it', { id: i.id })),
       i.paid_cents === 0 ? form('void', [txt('reason', 'Why it is voided', { required: true })], a('invoice_void', 'Void it', { id: i.id }, 'danger', `Void ${i.number}?`)) : null]),
@@ -611,10 +612,10 @@ function milestone(p: Project, ms: Project['milestones'][number]): ViewDoc {
     { t: 'button', label: 'Back to the project', to: `/staff/projects/${p.id}` }]);
 }
 /** An open invoice for who collects it: the link to pay it, one reminder a day, and a stop when the client will not pay or disputes it. */
-function collect(i: Project['invoices'][number], stop: NonNullable<Project['stops']>[string] | undefined, end: boolean): Block[] {
+function collect(i: { id: string }, stop: NonNullable<Project['stops']>[string] | null | undefined, end: boolean, link = true): Block[] {
   if (stop) return [{ t: 'note', tone: 'warn', text: `${stop.kind === 'refused' ? 'The client says they will not pay.' : 'The client disputes this invoice.'} No reminder goes out. ${stop.by ?? ''}, ${when(stop.at)}: ${stop.why}` },
     ...(end ? [form(`stop-${i.id}`, [txt('why', 'What changed', { required: true })], a('invoice_stop', 'Allow reminders again', { invoice_id: i.id, kind: 'end' }))] : [])];
-  return [btn(a('invoice_link', 'Get the pay link', { invoice_id: i.id })), btn(a('invoice_remind', 'Send a payment reminder', { invoice_id: i.id }, 'quiet', 'Email the client one reminder for this invoice?')),
+  return [...(link ? [btn(a('invoice_link', 'Get the pay link', { invoice_id: i.id }))] : []), btn(a('invoice_remind', 'Send a payment reminder', { invoice_id: i.id }, 'quiet', 'Email the client one reminder for this invoice?')),
     form(`stop-${i.id}`, [{ ...sel('kind', 'They will not pay, or dispute it', [['refused', 'They refuse to pay'], ['disputed', 'They dispute the invoice']], ''), required: true } as Field, txt('why', 'What they said', { required: true })], a('invoice_stop', 'Stop the reminders and tell Finance', { invoice_id: i.id }))];
 }
 /** For an Admin: signed on paper or in another service (the website's form, src/features/proposal/SignedElsewhere.tsx). */
@@ -758,7 +759,7 @@ export function proposal(e: Editor, id: string, role = ''): ViewDoc {
       live.quiet && live.email_id && may ? btn(a('notice_email', 'Email it now', { id: live.email_id })) : null,
       live.project_id ? go('Open the project', `/staff/projects/${live.project_id}`, 'primary') : null,
       may ? go('See it as the client does', `/staff/proposals/${id}/preview`) : null,
-      live.status === 'sent' && role === 'admin' ? signedForm(live.id) : null,
+      ['sent', 'expired'].includes(live.status) && role === 'admin' ? signedForm(live.id) : null,
       live.status === 'sent' && may ? form('withdraw', [txt('reason', 'Why (the client sees it)')], a('proposal_withdraw', 'Withdraw the proposal', { id: live.id }, 'danger', 'Withdraw this proposal?')) : null]) : null,
     !may ? (live ? section('What it holds', [
       live.summary ? { t: 'p', text: live.summary } as Block : null, kv([...live.lines.map((l): [string, string] => [`${l.name}${l.qty > 1 ? ` x ${l.qty}` : ''}`, money(l.amount_cents, live.currency)]), ...(live.discount_code ? [[`Discount, code ${live.discount_code}`, `-${money(live.discount_cents, live.currency)}`] as [string, string]] : []), ['Total', money(live.total_cents, live.currency)], ...live.milestones.map((x): [string, string] => [`Week ${x.week}`, x.title])]),

@@ -72,6 +72,7 @@ export async function askAgain(_p: PayState, f: FormData): Promise<PayState> {
 
 /** A discount code on an open proposal. The database checks it, counts the tries and writes the new total. */
 export async function applyCode(_p: PayState, f: FormData): Promise<PayState> {
+  if (await viewing()) return { ok: false, message: VIEW_ONLY };
   const token = String(f.get('token') ?? ''), typed = String(f.get('code') ?? '').slice(0, 60);
   if (!isLinkToken(token)) return { ok: false, message: 'This proposal link is not valid.' };
   try {

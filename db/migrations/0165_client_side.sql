@@ -377,7 +377,8 @@ begin
   insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key)
     values (pj.id, (select coalesce(max(n), 0) + 1 from app.project_file where project_id = pj.id), p ->> 'type', v_bytes, p ->> 'sha256', p ->> 'storage_key') returning * into f;
   v_what := (select name from app.client where id = p_client) || ': ' || app._file_name(pj, f);
-  for t in select id from app.staff s where s.active and app._client_staff(s.id, p_client, pj.id) loop
+  -- who works on it is told, also while they work in their other role
+  for t in select id from app.staff s where s.active and not app._agent_is(s.id) and (s.role = 'admin' or s.owner or s.id in (pj.sales_id, pj.delivery_id)) loop
     -- several at once are one alert: it opens the first of them, with the others above it in the list
     select * into a from app.alert where staff_id = t.id and code = 'client_file' and read_at is null and url like '/staff/projects/' || pj.id || '#file-%' and created_at > now() - interval '30 minutes' order by created_at desc limit 1;
     if a.id is null then perform app.alert_raise('client_file', 'A file on ' || pj.number, v_what, '/staff/projects/' || pj.id || '#file-' || f.id, t.id);
@@ -393,6 +394,14 @@ create function app.client_file(p_client uuid, p_file uuid) returns jsonb langua
 create function app.staff_file(p_staff uuid, p_file uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object('storage_key', f.storage_key, 'content_type', f.content_type, 'filename', app._file_name(pj, f))
     from app.project_file f join app.project pj on pj.id = f.project_id where f.id = p_file and f.removed_at is null and f.delete_at is null and app._client_staff(p_staff, pj.client_id, pj.id) $$;
+
+-- a signed document: an Admin, Finance, and the seller and the delivery lead of that project. Before, any staff member could open any of them.
+create function app._document_staff(p_staff uuid, p_subject text) returns boolean language sql stable set search_path = app, pg_temp as $$
+  select exists (select 1 from app.staff s where s.id = p_staff and s.active and (s.owner or s.role in ('admin', 'finance')
+    or exists (select 1 from app.project x where p_subject = 'project:' || x.id and s.id in (x.sales_id, x.delivery_id)))) $$;
+revoke all on function app._document_staff(uuid, text) from public, anon, authenticated, service_role;
+select pg_temp.patch_fn('app.staff_document(uuid, uuid)'::regprocedure, 'exists (select 1 from app.staff where id = p_staff and active)', 'app._document_staff(p_staff, d.subject)');
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$from app.document d where d.subject = 'project:' || pj.id)$o$, $n$from app.document d where d.subject = 'project:' || pj.id and app._document_staff(app.me(), d.subject))$n$);   -- the page lists what the reader can open
 
 -- the day a project ended: the close, or the day it was cancelled
 create function app._project_end(pj app.project) returns timestamptz language sql stable set search_path = app, pg_temp as $$
@@ -461,6 +470,8 @@ create function app._client_join_block(k app.client, d app.client) returns text 
     when k.id = d.id then 'That is the same account. Pick another one.'
     when k.closed_at is not null or d.closed_at is not null then 'One of these accounts is closed. Only two open accounts can be joined.'
     when k.delete_asked_at is not null or d.delete_asked_at is not null or exists (select 1 from app.client_delete_ask a where a.client_id in (k.id, d.id) and a.used_at is null and a.expires_at > now()) then 'The client asked to delete one of these accounts. Answer that first.'
+    -- an open link in the other mailbox would open the account that is kept, before that address is confirmed
+    when exists (select 1 from app.proposal x where x.client_id = d.id and x.status = 'sent') or exists (select 1 from app.project x where x.client_id = d.id and x.signed_at is null and x.status <> 'cancelled') then 'The account you want to join has a proposal that is open or not signed yet. Let the client sign it, or withdraw it, then join the accounts.'
     when d.activated_at is not null and k.activated_at is null then 'The client uses the other account. Keep that one and join this one to it.' end $$;
 create function app._client_join_moves(d uuid) returns jsonb language sql stable set search_path = app, pg_temp as $$
   select jsonb_build_object('projects', (select count(*) from app.project where client_id = d), 'proposals', (select count(*) from app.proposal where client_id = d), 'invoices', (select count(*) from app.invoice where client_id = d),
@@ -542,7 +553,7 @@ begin
   -- its sessions end, on the web and in the app, and any link that was on its way
   perform app.client_session_end_all(d.id);
   update app.view_as set ended_at = now() where client_id = d.id and ended_at is null;
-  update app.client set merged_into = k.id where merged_into = d.id;
+  update app.client set merged_into = k.id, alias_confirmed_at = null where merged_into = d.id;   -- a third address confirms again for the account that is kept now
   update app.client set merged_into = k.id, merged_at = now(), closed_at = now(), alias_token_sha256 = p ->> 'token_sha256', alias_expires_at = now() + interval '7 days' where id = d.id;
   update app.client set company = coalesce(company, d.company), country = coalesce(country, d.country), phone = coalesce(phone, d.phone), lead_id = coalesce(lead_id, d.lead_id), second_name = coalesce(second_name, d.second_name), second_email = coalesce(second_email, d.second_email),
     last_sign_in_at = greatest(last_sign_in_at, d.last_sign_in_at) where id = k.id;

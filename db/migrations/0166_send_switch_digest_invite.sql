@@ -207,6 +207,11 @@ begin
         from app.campaign c where c.status in ('scheduled', 'sending', 'sent', 'stopped') and c.send_at >= v_month at time zone 'America/Toronto' and c.send_at < v_end at time zone 'America/Toronto')));
 end $$;
 
+-- an email that was on its way out at the moment of the Stop is counted as sent
+select pg_temp.patch_fn('app.outbox_result(jsonb)'::regprocedure, $o$where id = (o ->> 'id')::uuid and status = 'queued';
+      when 'suppressed'$o$, $n$where id = (o ->> 'id')::uuid and (status = 'queued' or status = 'suppressed' and last_error = 'stopped by an Admin');
+      when 'suppressed'$n$);
+
 -- ---------------------------------------------------------------- the minute job
 create function app.campaign_over(c app.campaign, p_title text, p_body text) returns void language sql security definer set search_path = app, pg_temp as $$
   select app.alert_raise('campaign_over', p_title, p_body, '/admin/greetings?id=' || c.id, c.scheduled_by) where c.scheduled_by is not null $$;
@@ -220,6 +225,8 @@ begin
   for c in update app.campaign set status = 'stopped', stop_reason = 'It could not start within a day of its hour', finished_at = p_now, updated_at = now() where status = 'scheduled' and send_at < p_now - interval '24 hours' returning * loop
     perform app.campaign_over(c, 'A marketing email did not start', '"' || c.subject || '" could not start on its day, so nobody got it. Look at Settings, Emails.');
   end loop;
+  -- a week is the most it takes: who did not get it by then does not get old news
+  update app.campaign_send s set status = 'skipped', reason = 'not sent within a week', at = p_now from app.campaign x where x.id = s.campaign_id and x.status = 'sending' and x.started_at < p_now - interval '7 days' and s.status = 'waiting';
   for c in select * from app.campaign x where x.status = 'sending' and not exists (select 1 from app.campaign_send s left join app.notification_outbox o on o.id = s.outbox_id where s.campaign_id = x.id and (s.status = 'waiting' or o.status = 'queued')) for update loop
     update app.campaign set status = 'sent', finished_at = p_now, updated_at = now() where id = c.id;
     select count(*) into v_sent from app.campaign_send s join app.notification_outbox o on o.id = s.outbox_id where s.campaign_id = c.id and o.status = 'sent';
@@ -424,7 +431,13 @@ revoke all on function app.staff_roles_guard(), app.staff_holds(uuid, text[]), a
 revoke all on function app.staff_session(text, uuid) from public, anon, authenticated;
 grant execute on function app.staff_session(text, uuid) to service_role;
 
--- Work that belongs to a person stays theirs while they work in the other role.
+-- Work that belongs to a person stays theirs while they work in the other role: a lead goes back to the pool only when they hold neither
+-- Sales nor Admin any more. While they work in the other role its contact is masked, like any lead of a colleague.
+select pg_temp.patch_fn('app.leads_back()'::regprocedure, $o$s.role not in ('admin', 'sales')$o$, $n$s.main_role not in ('admin', 'sales') and s.extra_role is distinct from 'sales'$n$);
+drop trigger leads_back on app.staff;
+create trigger leads_back after update on app.staff for each row
+  when ((old.main_role, old.extra_role, old.owner) is distinct from (new.main_role, new.extra_role, new.owner)) execute function app.leads_back_t();
+select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$app.my_role() = 'admin' or l.owner_id = app.me()$o$, $n$app.my_role() = 'admin' or app.my_role() = 'sales' and l.owner_id = app.me()$n$);
 select pg_temp.patch_fn('app.page_subject_ok(uuid)'::regprocedure, $o$s.role in ('admin', 'sales')$o$, $n$app.staff_holds(s.id, '{admin,sales}')$n$);
 select pg_temp.patch_fn('app.project_assign(jsonb)'::regprocedure, $o$role in ('admin', 'delivery')$o$, $n$app.staff_holds(id, '{admin,delivery}')$n$);
 select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$s.role in ('admin', 'delivery')$o$, $n$app.staff_holds(s.id, '{admin,delivery}')$n$);

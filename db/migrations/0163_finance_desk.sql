@@ -12,6 +12,18 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+-- The same button pressed twice with the same words within 20 seconds is one press. The second waits for the first, and the first counts only when it worked.
+create function app.pressed_twice(p_name text, p jsonb) returns boolean language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_key text := 'pressed:' || app.me() || ':' || p_name || ':' || md5((p - 'receipt_path')::text);
+begin
+  perform pg_advisory_xact_lock(hashtextextended(v_key, 0));
+  if exists (select 1 from app.rate_limit_hits where key = v_key and last_hit_at > clock_timestamp() - interval '20 seconds') then return true; end if;
+  perform app.rate_limit(v_key, 1000, interval '20 seconds');
+  return false;
+end $$;
+create function app.pressed_note() returns jsonb language sql immutable set search_path = pg_catalog as $$ select jsonb_build_object('ok', true, 'note', 'Done already: the button was pressed twice.') $$;
+revoke all on function app.pressed_twice(text, jsonb), app.pressed_note() from public, anon, authenticated, service_role;
+
 -- ================================================================ 1. a payment on the wrong invoice
 -- A corrected payment stays on record as kind 'void' (what it was is in void_kind) with who, when and why. Every total reads kinds
 -- crypto, manual and refund, so a void row counts nowhere. What it became is a new row with from_id, the same day and the same
@@ -382,8 +394,8 @@ begin
 end $$;
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:payment_fix' then return app.payment_fix(p);$o$, $n$    when 'staff_do:payment_fix' then return app.payment_fix(p);
     when 'staff_read:invoices' then return app.invoices_desk(p);
-    when 'staff_do:invoice_direct' then return app.invoice_direct(p);
-    when 'staff_do:invoice_credit' then return app.invoice_credit_add(p);$n$);
+    when 'staff_do:invoice_direct' then if app.pressed_twice('invoice_direct', p) then return app.pressed_note(); end if; return app.invoice_direct(p);
+    when 'staff_do:invoice_credit' then if app.pressed_twice('invoice_credit', p) then return app.pressed_note(); end if; return app.invoice_credit_add(p);$n$);
 
 -- ================================================================ 3. expenses
 -- What the company spent, with its receipt. Anybody on the team adds what they paid themselves and sees only their own; Finance and Admin
@@ -602,7 +614,7 @@ select pg_temp.patch_fn('app.r2_jobs()'::regprocedure, $o$  if n_rem + n_exp + n
 
 -- the books: the cost on its day, what a person is owed on 2300 until they are paid back, and a void that takes both back
 select pg_temp.patch_fn('app.ledger_extra_due(integer)'::regprocedure, $o$  ) d order by 2, 1$o$, $n$    union all select 'exp:' || e.id, 30, e.id::text from app.expense e where e.status = 'ok' and not exists (select 1 from app.journal j where j.source_key = 'exp:' || e.id)
-    union all select 'expback:' || e.id, 40, e.id::text from app.expense e where e.status = 'ok' and e.paid_back_on is not null and not exists (select 1 from app.journal j where j.source_key = 'expback:' || e.id) and exists (select 1 from app.journal j where j.source_key = 'exp:' || e.id)
+    union all select 'expback:' || e.id, 40, e.id::text from app.expense e where e.status in ('ok', 'void') and e.paid_back_on is not null and not exists (select 1 from app.journal j where j.source_key = 'expback:' || e.id) and exists (select 1 from app.journal j where j.source_key = 'exp:' || e.id)
     union all select 'unexp:' || e.id, 50, e.id::text from app.expense e where e.status = 'void' and exists (select 1 from app.journal j where j.source_key = 'exp:' || e.id) and not exists (select 1 from app.journal j where j.source_key = 'unexp:' || e.id)
   ) d order by 2, 1$n$);
 create function app.expense_post(p_key text, p_o integer, p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
@@ -611,7 +623,7 @@ begin
   select * into e from app.expense where id = p_id;
   v_ref := 'EXP-' || left(e.id::text, 8);
   if p_o = 50 then
-    perform app.ledger_back(p_key, array['exp:' || e.id, 'expback:' || e.id], 'expense_void', 'Takes back ' || e.supplier || ': ' || e.void_reason);
+    perform app.ledger_back(p_key, array['exp:' || e.id], 'expense_void', 'Takes back ' || e.supplier || ': ' || e.void_reason);
   elsif p_o = 40 then
     select sum(l.credit_cents) into v_amt from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'exp:' || e.id and l.account_code = '2300';
     perform app.ledger_post(p_key, 'expense_back', e.paid_back_on, v_ref, 'Paid back to the team: ' || e.supplier, jsonb_build_array(jsonb_build_object('a', '2300', 'cents', v_amt), jsonb_build_object('a', case e.paid_back_from when 'bank' then '1010' else '1100' end, 'cents', -v_amt)));
@@ -641,7 +653,8 @@ begin
     'waiting', (select count(*) from app.expense where status = 'waiting' and (v_all or v_me in (payer_id, added_by))),
     'month', (select coalesce(jsonb_object_agg(currency, cents), '{}') from (select currency, sum(amount_cents) cents from app.expense where v_all and status = 'ok' and spent_on >= date_trunc('month', now() at time zone 'America/Toronto')::date group by 1) m),
     'kinds', (select jsonb_agg(jsonb_build_object('code', code, 'name', name) order by code) from app.ledger_account where type = 'expense' and active and code >= '6000'),
-    'projects', (select coalesce(jsonb_agg(jsonb_build_object('number', number, 'name', project_name) order by created_at desc), '[]') from (select number, project_name, created_at from app.project where status <> 'cancelled' order by created_at desc limit 200) x),
+    'projects', (select coalesce(jsonb_agg(jsonb_build_object('number', number, 'name', project_name) order by created_at desc), '[]') from ((select number, project_name, created_at from app.project where status <> 'cancelled' order by created_at desc limit 200)
+        union select j.number, j.project_name, j.created_at from app.project j join app.expense w on w.project_id = j.id where w.status = 'waiting' and v_all) x),
     'people', case when v_all then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name), '[]') from app.staff where active and id <> v_me and not app._agent_is(id)) else '[]' end,
     'repeats', case when v_all then (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'supplier', r.supplier, 'what', r.what, 'kind', a.name, 'currency', r.currency, 'amount_cents', r.amount_cents, 'day', r.day, 'paid_from', r.paid_from, 'project', (select number from app.project where id = r.project_id)) order by r.supplier), '[]')
       from app.expense_recurring r join app.ledger_account a on a.code = r.account_code where r.stopped_at is null) else '[]' end);
@@ -649,7 +662,7 @@ end $$;
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:invoices' then return app.invoices_desk(p);$o$, $n$    when 'staff_read:invoices' then return app.invoices_desk(p);
     when 'staff_read:expenses' then return app.expenses_desk(p);
     when 'staff_read:expense_receipt' then return app.expense_receipt(p);
-    when 'staff_do:expense_add' then return app.expense_add(p);
+    when 'staff_do:expense_add' then if app.pressed_twice('expense_add', p) then return app.pressed_note(); end if; return app.expense_add(p);
     when 'staff_do:expense_receipt_add' then return app.expense_receipt_add(p);
     when 'staff_do:expense_decide' then return app.expense_decide(p);
     when 'staff_do:expense_paid_back' then return app.expense_paid_back(p);

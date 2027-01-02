@@ -364,7 +364,7 @@ begin
   select * into i from app.invoice where id = p_id for update;
   if i.id is null then raise exception 'That invoice was not found.' using errcode = 'P0001'; end if;
   select * into pj from app.project where id = i.project_id;
-  if app.my_role() not in ('admin', 'finance') and not (app.my_role() = 'sales' and pj.sales_id = app.me()) then
+  if app.my_role() not in ('admin', 'finance') and not (app.my_role() = 'sales' and pj.sales_id is not distinct from app.me()) then
     raise exception 'Only the person in Sales whose project this is, Finance or an Admin can do this.' using errcode = '42501'; end if;
   if i.status <> 'open' or i.total_cents <= i.paid_cents or pj.status = 'cancelled' then raise exception 'Nothing is due on this invoice any more.' using errcode = 'P0001'; end if;
   if i.kind = 'deposit' and pj.signed_at is null then raise exception 'The client signs the statement of work first, then pays the deposit.' using errcode = 'P0001'; end if;
@@ -391,7 +391,7 @@ begin
   if not app._client_hours(p_at) then raise exception 'Reminders go out between 9:00 and 19:00, Toronto time. Try again then.' using errcode = 'P0001'; end if;
   if c.closed_at is not null or not app.email_may_send(c.email, 'transactional') then raise exception 'Email to this client does not arrive. Ask them for another address first.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.notice n where n.code = 'invoice_ready' and n.client_id = i.client_id and n.vars ->> 'invoice_id' = i.id::text and n.quiet and n.dedupe not like '%|emailed later') then
-    raise exception 'The client was not told about this invoice yet. Finance emails it first, on the project under What the client was sent.' using errcode = 'P0001'; end if;
+    raise exception 'The client was not told about this invoice yet. Finance emails it first, on the page of the invoice.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.invoice_reminder where client_id = c.id and at >= v_day) or exists (select 1 from app.invoice where client_id = c.id and chased_at >= v_day) then
     raise exception 'This client already got a reminder today. One a day is the most.' using errcode = 'P0001'; end if;
   if (select count(*) from app.invoice_reminder where staff_id = app.me() and at >= v_day) >= v_max then raise exception 'You sent % reminders today, the most in one day.', v_max using errcode = 'P0001'; end if;
@@ -401,7 +401,7 @@ begin
   perform app.notify('payment_reminder', 'client', c.id, i.project_id, null, jsonb_build_object('invoice_id', i.id, 'invoice', i.number, 'label', i.label, 'amount_cents', i.total_cents - i.paid_cents, 'due_on', i.due_on,
     'overdue', i.due_on < (p_at at time zone 'America/Toronto')::date), false, 'payment_reminder|' || i.id || '|' || (v_day at time zone 'America/Toronto')::date);
   insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'payment_reminder', i.number, '{}');
-  perform app.note_activity('payment_reminder', 'Reminder sent for invoice ' || i.number, '/staff/projects/' || i.project_id, app.me()::text, 'project', i.project_id::text);
+  perform app.note_activity('payment_reminder', 'Reminder sent for invoice ' || i.number, app.invoice_url(i), app.me()::text, case when i.project_id is null then 'invoice' else 'project' end, coalesce(i.project_id, i.id)::text);
   perform app.live_bump(array['projects']);
   return jsonb_build_object('ok', true, 'note', 'Reminder sent for invoice ' || i.number || '.');
 end $$;
@@ -421,14 +421,16 @@ begin
     if v_kind is null or v_kind not in ('refused', 'disputed') then raise exception 'Pick what happened: the client refuses to pay, or disputes the invoice.' using errcode = 'P0001'; end if;
     if exists (select 1 from app.invoice_stop where invoice_id = i.id and ended_at is null) then raise exception 'Reminders for this invoice are stopped already.' using errcode = 'P0001'; end if;
     insert into app.invoice_stop (invoice_id, kind, why, by_staff) values (i.id, v_kind, v_why, app.me());
-    perform app.todo_open('invoice_stop:' || i.id, 'invoice', case v_kind when 'refused' then 'A client refuses to pay ' else 'A client disputes ' end || i.number, 'finance', '/staff/projects/' || i.project_id, 1, v_why);
+    perform app.todo_open('invoice_stop:' || i.id, 'invoice', case v_kind when 'refused' then 'A client refuses to pay ' else 'A client disputes ' end || i.number, 'finance', app.invoice_url(i), 1, v_why);
     v_note := 'No reminder goes out for invoice ' || i.number || ' any more. Finance has a To do.';
   end if;
   insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'invoice_stop', i.number, jsonb_build_object('kind', v_kind, 'why', v_why));
-  perform app.note_activity('invoice_stop', v_note, '/staff/projects/' || i.project_id, app.me()::text, 'project', i.project_id::text);
+  perform app.note_activity('invoice_stop', v_note, app.invoice_url(i), app.me()::text, case when i.project_id is null then 'invoice' else 'project' end, coalesce(i.project_id, i.id)::text);
   perform app.live_bump(array['projects', 'todos']);
   return jsonb_build_object('ok', true, 'note', v_note);
 end $$;
+select pg_temp.patch_fn('app.invoices_desk(jsonb)'::regprocedure, $o$'takes', app.invoice_takes_money(i),$o$, $n$'takes', app.invoice_takes_money(i),
+        'stop', (select jsonb_build_object('kind', s.kind, 'why', s.why, 'at', s.at, 'by', (select name from app.staff where id = s.by_staff)) from app.invoice_stop s where s.invoice_id = i.id and s.ended_at is null),$n$);
 -- an invoice that is paid, void or cancelled needs no such To do any more
 create function app.invoice_stop_over_t() returns trigger language plpgsql security definer set search_path to 'app', 'pg_temp' as $$
 begin
@@ -452,14 +454,17 @@ begin
   perform app.need_role('admin');
   begin v_day := nullif(p ->> 'signed_on', '')::date; exception when others then v_day := null; end;
   select * into pr from app.proposal where id = (p ->> 'proposal_id')::uuid for update;
-  if pr.id is null or pr.status not in ('sent', 'accepted') then raise exception 'Only a proposal that is with the client can be marked as signed.' using errcode = 'P0001'; end if;
+  if pr.id is null or pr.status not in ('sent', 'accepted', 'expired') then raise exception 'Only a proposal that is with the client can be marked as signed.' using errcode = 'P0001'; end if;
   if v_day is null then raise exception 'Write the day it was signed.' using errcode = 'P0001'; end if;
   if v_day > (now() at time zone 'America/Toronto')::date then raise exception 'The day it was signed is in the future.' using errcode = 'P0001'; end if;
   if v_day < (pr.created_at at time zone 'America/Toronto')::date then raise exception 'The day it was signed is before the proposal was written.' using errcode = 'P0001'; end if;
+  if pr.status <> 'accepted' and v_day > (pr.expires_at at time zone 'America/Toronto')::date then raise exception 'The proposal was over on the day it was signed. Send the client a fresh one.' using errcode = 'P0001'; end if;
   if length(v_why) < 5 then raise exception 'Write why it was signed another way.' using errcode = 'P0001'; end if;
   if coalesce(p ->> 'storage_key', '') !~ '^signed-copies/[0-9a-f-]{36}\.pdf$' or coalesce(p ->> 'sha256', '') !~ '^[0-9a-f]{64}$' or coalesce((p ->> 'bytes')::bigint, 0) not between 1 and 20971520 then
     raise exception 'Add the signed copy as a PDF of up to 20 MB.' using errcode = 'P0001'; end if;
-  if pr.status = 'sent' then perform app.proposal_accept(pr.token_sha256, jsonb_build_object('terms', true, 'version', pr.version)); end if;
+  -- signed while it was open, written down later: it counts from the day on the paper
+  if pr.status <> 'accepted' and pr.expires_at <= now() then update app.proposal set status = 'sent', expires_at = now() + interval '1 minute' where id = pr.id; end if;
+  if pr.status <> 'accepted' then perform app.proposal_accept(pr.token_sha256, jsonb_build_object('terms', true, 'version', pr.version)); end if;
   select * into pj from app.project where proposal_id = pr.id for update;
   if pj.status = 'cancelled' then raise exception 'This project was cancelled.' using errcode = 'P0001'; end if;
   if pj.signed_at is not null then raise exception 'The statement of work is signed already.' using errcode = 'P0001'; end if;
@@ -482,7 +487,7 @@ select pg_temp.patch_fn('app.proposal_view(text)'::regprocedure, $o$'signed', pj
 select pg_temp.patch_fn('app.proposal_view(text)'::regprocedure, $o$(select q.document_id from app.sign_request q where q.id = pj.sow_request_id)$o$, $n$coalesce(pj.signed_outside_doc, (select q.document_id from app.sign_request q where q.id = pj.sow_request_id))$n$);
 select pg_temp.patch_fn('app.client_project(uuid, uuid)'::regprocedure, $o$'signed_at', pj.signed_at,$o$, $n$'signed_at', pj.signed_at, 'signed_outside', app.signed_outside(pj, false),$n$);
 select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$'signed_at', pj.signed_at,$o$, $n$'signed_at', pj.signed_at, 'signed_outside', app.signed_outside(pj, true), 'proposal_id', pj.proposal_id,
-    'may_collect', app.my_role() in ('admin', 'finance') or (app.my_role() = 'sales' and pj.sales_id = app.me()),
+    'may_collect', app.my_role() in ('admin', 'finance') or (app.my_role() = 'sales' and pj.sales_id is not distinct from app.me()),
     'stops', (select coalesce(jsonb_object_agg(s.invoice_id, jsonb_build_object('kind', s.kind, 'why', s.why, 'at', s.at, 'by', (select name from app.staff where id = s.by_staff))), '{}') from app.invoice_stop s join app.invoice i on i.id = s.invoice_id where i.project_id = pj.id and s.ended_at is null),$n$);
 select pg_temp.patch_fn('app.document_verify(text)'::regprocedure, $o$q.status = 'signed'))$o$, $n$q.status = 'signed') or exists (select 1 from app.project pj where pj.signed_outside_doc = d.id))$n$);
 

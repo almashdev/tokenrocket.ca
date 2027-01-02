@@ -30,6 +30,9 @@ select test.lives('in Finance, money opens', $$select pg_temp.d('a2', 'staff_rea
 select test.throws('and Admin pages do not', $$select pg_temp.d('a2', 'admin_read', 'staff')$$, '%administrators%');
 select test.eq('the session says where she works', app.staff_session('sid-68', '00000000-0000-4000-8000-0000000068a2') ->> 'extra', 'finance');
 select test.eq('the portal names both', pg_temp.d('a2', 'staff_read', 'whoami') -> 'roles', '["sales", "finance"]'::jsonb);
+insert into app.lead (id, form, name, email, owner_id, status) values ('00000000-0000-4000-8000-0000000068b1', 'contact', 'Lena Lead', 'lena68@example.test', '00000000-0000-4000-8000-0000000068a2', 'contacted');
+select pg_temp.d('a2', 'staff_do', 'role_switch', '{"role":"sales"}'); select pg_temp.d('a2', 'staff_do', 'role_switch', '{"role":"finance"}');
+select test.eq('her leads stay hers while she works in Finance', (select owner_id from app.lead where id = '00000000-0000-4000-8000-0000000068b1'), '00000000-0000-4000-8000-0000000068a2'::uuid);
 select test.ok('she can still be picked and told as Sales', app.staff_holds('00000000-0000-4000-8000-0000000068a2', '{sales}') and app.page_subject_ok('00000000-0000-4000-8000-0000000068a2'));
 select test.eq('an alert for her alone still comes', app.alert_raise('lead_answered', 'Answer', null, '/staff/leads', '00000000-0000-4000-8000-0000000068a2'), 1);
 select test.eq('the hub reads the main role', (select x ->> 'role' from jsonb_array_elements(app.int_staff(1000, 0)) x where x ->> 'staff_id' = '00000000-0000-4000-8000-0000000068a2'), 'sales');
@@ -41,6 +44,7 @@ select pg_temp.hub('delivery');
 select test.eq('the hub changes the main role only', pg_temp.is(), 'delivery finance finance');
 select pg_temp.hub('finance');
 select test.eq('the main role becomes the second one: one is left', pg_temp.is(), 'finance - finance');
+select test.eq('without Sales in any role her leads go back', (select owner_id from app.lead where id = '00000000-0000-4000-8000-0000000068b1'), null);
 select pg_temp.hub('sales'); select pg_temp.give('a1', 'a2', 'delivery'); select pg_temp.d('a2', 'staff_do', 'role_switch', '{"role":"delivery"}');
 select pg_temp.give('a1', 'a2', '');
 select test.eq('taken away while she is in it: back to the main role', pg_temp.is(), 'sales - sales');

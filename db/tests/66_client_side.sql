@@ -310,6 +310,17 @@ select test.throws('the used one into the unused one', $$select pg_temp.jn('admi
 update app.client set delete_asked_at = now() where id = test.id('cs-d');
 select test.throws('one that asked to be deleted', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
 update app.client set delete_asked_at = null where id = test.id('cs-d');
+-- a paper the second account still has to sign stays with that account until it is signed
+create temp table was_signed as select id, signed_at from app.project where client_id = test.id('cs-d') and status <> 'cancelled';
+update app.project set signed_at = null where id in (select id from was_signed);
+select test.throws('one with a statement of work that waits for a signature', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%sign%');
+update app.project p set signed_at = coalesce(w.signed_at, now()) from was_signed w where w.id = p.id;
+drop table was_signed;
+insert into app.document (kind, subject, party_id, storage_key, sha256, bytes, content_type, filename) values ('signed_sow', 'project:' || test.id('cs-jk'), test.id('cs-k'), 'docs/' || test.id('cs-docx') || '.pdf', repeat('4c', 32), 10, 'application/pdf', 'x.pdf');
+select test.mk_staff('csother', 'sales') as csother \gset
+select test.ok('a project lists its documents to who can open them only', jsonb_array_length(app.door(:'csother', 'aal2', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-jk'))) -> 'documents') = 0 and jsonb_array_length(pg_temp.d('admin', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-jk'))) -> 'documents') > 0);
+-- who opens a stored document: Admin, Finance, and the people of that project
+select test.eq('a document of a project opens for its people, Finance and Admin', (select string_agg(r, ',' order by r) from unnest(array['admin', 'fin', 'sales', 'del', 's2x']) r where app._document_staff(test.id('cs-' || r), 'project:' || test.id('cs-jk'))), (select string_agg(r, ',' order by r) from unnest(array['admin', 'fin', 'sales', 'del']) r, app.project p where p.id = test.id('cs-jk') and (r in ('admin', 'fin') or test.id('cs-' || r) in (p.sales_id, p.delivery_id))));
 insert into app.client_delete_ask (token_sha256, client_id, expires_at) values (encode(sha256('cs-7'), 'hex'), test.id('cs-k'), now() + interval '5 minutes');
 select test.throws('or has the delete link in the mail', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
 delete from app.client_delete_ask where token_sha256 = encode(sha256('cs-7'), 'hex');

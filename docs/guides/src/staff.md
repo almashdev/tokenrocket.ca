@@ -31,7 +31,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Projects** | Everyone | Every project: milestones, messages, invoices |
 | **Data checks** | Everyone | Records with something missing |
 | **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
-| **Invoices** | Admin, Finance | Write an invoice to anyone, without a project |
+| **Invoices** | Admin, Finance | Write an invoice to anyone without a project, remind them, or stop the reminders |
 | **Expenses** | Everyone | What you paid for work, with its receipt. Finance sees them all |
 | **Payments** | Admin, Finance | Invoices, crypto payments and transfers to match |
 | **Approvals** | Admin, Finance | Refunds waiting for a yes, and refunds to send |
@@ -281,12 +281,13 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 2. Switch HST on for a client in Canada. The due date is filled in when you leave it empty.
 3. Press **Issue the invoice**. The person gets an email with their own pay link, and the same reminders as any invoice. Switch the email off to send the link yourself.
 4. To take something off, write the amount and why, then press **Credit it**. To take the whole invoice back before it is paid, write why and press **Void it**. A paid one is refunded as above.
+5. Not paid yet? Open the invoice and press **Send a payment reminder**. They will not pay, or say it is wrong? Open **They will not pay, or dispute it** and write what they said: no reminder goes out any more.
 
 ### Expenses {#expenses}
 
 1. Did you pay for something yourself? Open **Expenses**, fill in **Add an expense** and attach the receipt: a PDF, a JPG or a PNG. You see only your own. Made a mistake? Press **Take it back** while it waits.
 2. Finance or an Admin opens it, checks the kind, the project and the HST, and presses **Approve**, or **Decline** with a reason. Nobody approves their own.
-3. Pay the person outside the site, then press **Mark paid back**. This only records it.
+3. Pay the person outside the site, then press **Mark paid back**. This only records it. An expense that is voided after it was paid back stays in the books as money the person owes us.
 4. Finance adds what the company paid from its bank or a wallet. It counts at once; the receipt can follow.
 5. A cost that comes back each month goes under **Costs that repeat each month**. On its day it is proposed and waits for a yes, with one to-do a month. Correct the amount when the bill is different.
 

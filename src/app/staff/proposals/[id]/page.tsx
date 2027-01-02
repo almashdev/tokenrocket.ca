@@ -52,7 +52,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
         {live.email_id && may && <Do name="notice_email" back={back} params={{ id: live.email_id }}><button data-bm="ghost" className={BTN_QUIET}>Email it now</button></Do>}</div>}
       <div className="flex flex-wrap gap-2">{live.project_id && <Link href={`/staff/projects/${live.project_id}`} data-bm="primary" className={BTN}>Open the project</Link>}
         {may && <Link href={`${back}/preview`} data-bm="ghost" className={BTN_QUIET}>See it as the client does</Link>}</div>
-      {live.status === "sent" && me.role === "admin" && <SignedElsewhere proposalId={live.id} back={back} today={torontoToday()} />}
+      {["sent", "expired"].includes(live.status) && me.role === "admin" && <SignedElsewhere proposalId={live.id} back={back} today={torontoToday()} />}
       {live.status === "sent" && may && <Do name="proposal_withdraw" back={back} params={{ id: live.id }} className="flex flex-wrap gap-2 items-end">
         <label className="text-sm font-mono text-white/70 flex-1 min-w-60">Why (the client sees it)<input name="p.reason" className={INPUT} /></label><button data-bm="ghost" className={BTN_QUIET}>Withdraw the proposal</button></Do>}
     </Card>}

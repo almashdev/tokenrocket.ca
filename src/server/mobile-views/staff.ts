@@ -182,7 +182,7 @@ staff('/staff/messages', inboxView, inboxActs);   // the old page of messages: l
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
 staff('/staff/invoices', async (c) => V.invoices(await read(c, 'invoices', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), env.appUrl), {
-  invoice_direct: act('invoice_direct'), invoice_credit: act('invoice_credit'), invoice_void: act('invoice_void'), invoice_record_payment: act('invoice_record_payment'), refund_ask: act('refund_ask'), notice_email: act('notice_email'), file: staffFile });
+  invoice_remind: act('invoice_remind'), invoice_stop: act('invoice_stop'), invoice_direct: act('invoice_direct'), invoice_credit: act('invoice_credit'), invoice_void: act('invoice_void'), invoice_record_payment: act('invoice_record_payment'), refund_ask: act('refund_ask'), notice_email: act('notice_email'), file: staffFile });
 staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200, ...(c.query.get('on') ? { on: c.query.get('on') } : {}) }), c.query.get('on')), { payment_fix: act('payment_fix'), notice_email: act('notice_email'), crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
 /** The website's upload (src/app/api/admin/signed-copy): the same checks, then the same door call. */
 const signedOutside = async (c: Ctx): Promise<ActResult> => {

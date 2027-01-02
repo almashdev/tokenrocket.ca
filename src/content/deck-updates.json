@@ -1,16 +1,16 @@
 [
   {
     "id": "r2-25",
-    "title": "Release 2.25: one inbox for the whole team, and a clearer start of the day",
+    "title": "Release 2.25: one inbox, new desks for the team, and a clearer start of the day",
     "date": "2027-01-02",
-    "summary": "The team answers every client from one inbox, and each portal opens with what needs a person.",
+    "summary": "The team answers every client from one inbox, and Sales, Finance and the project leads each have the tools their work needs on the site and in the phone app.",
     "points": [
       "Chats, emails, forms and project messages of one person are one conversation, on the site and in the phone app.",
-      "Today, Admin home and the client's home open with one sentence and one tile for each list.",
-      "The hottest enquiry comes first and says why.",
-      "An email that was set aside by mistake becomes a lead in one press.",
-      "Every alert opens the exact line it is about.",
-      "Arbitrum, Pepe and LayerZero have their own pages."
+      "Every portal opens with one sentence and one tile for each list, and the hottest enquiry comes first and says why.",
+      "Finance writes an invoice to anyone, corrects a payment, and sees expenses and results for each project.",
+      "Sales sees what a proposal still misses, gives a discount code, and sends a pay link and a reminder.",
+      "Clients send files to their project, and two accounts of one person can be joined.",
+      "An Admin sees an account as the client does, without being able to change it, and writes one email to everybody who agreed."
     ]
   },
   {

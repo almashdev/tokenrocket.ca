@@ -2,6 +2,15 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-desks", date: "2027-01-02", summary: "New desks for Finance, Sales and Admin, and a second role for who needs one.",
+    items: [
+      "Finance, Admin: Invoices writes an invoice to anyone, without a project. Correct moves, splits or voids a payment that was put on the wrong invoice.",
+      "Everyone: Expenses takes what you paid for work, with its receipt. Finance, Admin: approve it there, keep costs that repeat each month, and see money made and cost by project in Reports.",
+      "Sales, Admin: a proposal shows what is still missing and how the client will see it. Discount codes, a pay link and a payment reminder are on your own projects.",
+      "Sales: once an Admin switches it on, a new lead is offered to one person at a time. Press Claim while it is yours.",
+      "Everyone: write to the client from the project page. Clients can send you files there, and Alerts has an evening and a weekly digest.",
+      "Admin: View as shows an account as the client sees it, and you can change nothing in it. Team gives a person a second role. Marketing email writes one email to everybody who agreed to get them."
+    ] },
   { release: "p2027-01-02-today", date: "2027-01-02", summary: "Today starts with what waits for you, and the hottest lead is first.",
     items: [
       "Everyone: Today opens with one sentence and one tile for each of your lists. A red tile has something late. Press a tile to open its list.",

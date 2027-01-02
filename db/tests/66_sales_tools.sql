@@ -208,6 +208,12 @@ select test.ok('staff see the reason and who said it', (pg_temp.d(:'s1', 'staff_
 select test.ok('the signed copy is kept and checks out as real', exists (select 1 from app.document where kind = 'signed_sow_other' and party_id = :'c30' and sha256 = repeat('7', 64)) and app.document_verify(repeat('7', 64)) is not null);
 select test.ok('it is in the audit log with the reason', exists (select 1 from app.audit_log where action = 'sow_signed_outside' and detail ->> 'why' = 'Their lawyer signs on paper' and actor = :'adm'));
 select test.eq('the client is told once', (select count(*)::int from app.email_job where code = 'sow_signed' and to_address = 'st-30@example.test'), 1);
+-- a proposal that ran out after the client signed the paper: accepted when the day is inside its days
+select pg_temp.offer('39', :'s1', '500') as p39 \gset
+update app.proposal set status = 'expired', sent_at = now() - interval '20 days', created_at = now() - interval '20 days', expires_at = now() - interval '5 days' where id = :'p39';
+select test.throws('signed after the last day of the offer: no', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'::jsonb || jsonb_build_object('proposal_id', :'p39', 'signed_on', (now() at time zone 'America/Toronto')::date - 1)), '%');
+select test.lives('signed inside it: yes', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'::jsonb || jsonb_build_object('proposal_id', :'p39', 'storage_key', 'signed-copies/' || test.id('stdoclate') || '.pdf', 'sha256', repeat('9e', 32), 'signed_on', (now() at time zone 'America/Toronto')::date - 8)));
+select test.eq('and it is accepted', (select status from app.proposal where id = :'p39'), 'accepted');
 select test.throws('it is signed once', format($$select pg_temp.sign(%L, %L)$$, :'adm', :'so'), '%signed already%');
 select test.lives('the deposit can be paid now', format($$select pg_temp.d(%L, 'staff_do', 'invoice_link', '{"invoice_id":"%s","token_sha256":"%s"}')$$, :'s1', (select id from app.invoice where project_id = :'j30'), repeat('6', 64)));
 -- accepted here, signed elsewhere: the link to sign stops

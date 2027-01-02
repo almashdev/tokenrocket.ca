@@ -1,3 +1,4 @@
+import { Collect } from "@/features/portal/Collect"
 import Link from "next/link"
 import { CopyText } from "@/features/portal/copy"
 import { countries, HELP, KNOWN, LINES, type Desk, type DirectOne } from "@/features/portal/direct-invoice"
@@ -53,6 +54,7 @@ function One({ i }: { i: DirectOne }) {
       ...(i.void_reason ? [["Why it was voided", i.void_reason] as [string, string]] : []), ...(i.takes ? [["Pay link", <CopyText key="l" value={link} label="pay link"><a href={link} className="underline break-all">{link.slice(0, link.length - 52)}...</a></CopyText>] as [string, React.ReactNode]] : [])]} />
     <Table head={["Line", "Amount"]} rows={[...i.lines.map((l) => [l.label, m(l.cents)]), ...(i.tax_cents ? [[`HST (${i.tax_bp / 100} percent)`, m(i.tax_cents)]] : []), ["Total", m(i.total_cents)], ["Paid", m(i.paid_cents)], ["Still due", m(i.status === "void" ? 0 : due)]]} />
     {i.status === "open" && <div className="space-y-4" data-testid="invoice-acts">
+      {due > 0 && <Collect i={i} stop={i.stop} back={back} end link={false} />}
       <Do name="invoice_record_payment" back={back} params={{ invoice_id: i.id }} className="flex flex-wrap gap-2 items-end"><label className={L}>Amount received<input name="p.amount" required inputMode="decimal" className={`${INPUT} w-36`} /></label>
         <label className={L}>Coin<select name="p.asset_code" className={`${INPUT} w-44`}>{i.assets.map((a) => <option key={a.code} value={a.code} className="bg-gray-900">{a.symbol} on {chainName(a.chain)}</option>)}</select></label>
         <label className={L}>Transaction hash<input name="p.tx_hash" required className={`${INPUT} w-48`} /></label><label className={L}>Coin amount<input name="p.units" inputMode="decimal" className={`${INPUT} w-28`} /></label><button data-bm="ghost" className={BTN_QUIET}>Record by hand</button></Do>

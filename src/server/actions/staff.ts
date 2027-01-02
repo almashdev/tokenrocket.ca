@@ -15,7 +15,7 @@ import { investorDeps } from "../investor"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
 // so nothing here decides what a person may do. The answer comes back on the same page in plain words.
-const NAMES = /^(?!lead_email$|client_email$|client_join$)[a-z_]{3,40}$/   // an email to a lead or a client is made on the server (emailLead, emailClient), and so is the link when two accounts are joined (joinClients)
+const NAMES = /^(?!lead_email$|client_email$|client_join$|expense_add$|expense_receipt_add$)[a-z_]{3,40}$/   // an email to a lead or a client is made on the server (emailLead, emailClient), and so is the link when two accounts are joined (joinClients), and a receipt is stored first (saveExpense)
 export async function act(form: FormData): Promise<void> {
   const call = form.get("call") === "admin_do" ? "admin_do" : "staff_do"
   const name = String(form.get("name") ?? "")

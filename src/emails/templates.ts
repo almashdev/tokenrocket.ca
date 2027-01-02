@@ -67,7 +67,7 @@ const R1_TEMPLATES: Record<string, (d: Data, c: EmailContext) => Rendered> = {
     const title = s(d.subject), hello = firstName(d.name) ? `Hi ${firstName(d.name)},` : 'Hi,', label = s(d.button_label), url = s(d.button_path) ? c.appUrl + s(d.button_path) : '';
     const parts = s(d.body).split(/\n\s*\n/).map((p) => p.split('\n').map((l) => l.trim()).filter(Boolean)).filter((p) => p.length);
     const one = (lines: string[]): string => { const at = lines.findIndex((l) => l.startsWith('*')), head = at < 0 ? lines : lines.slice(0, at), points = at < 0 ? [] : lines.slice(at);
-      return (head.length ? para(head.map(esc).join('<br>')) : '') + (points.length ? bullets(points.map((l) => esc(l.replace(/^\*\s*/, '')))) : ''); };
+      return (head.length ? para(head.map(esc).join('<br>')) : '') + (points.length ? bullets(points.map((l) => l.replace(/^\*\s*/, ''))) : ''); };
     return {
       subject: subjectLine(title),
       html: layout({ title, preview: short(parts.flat().join(' '), 120), ctx: c, body: para(esc(hello)) + parts.map(one).join('') + (label && url ? button(label, url) : '') + para('Your TokenRocket team') }),

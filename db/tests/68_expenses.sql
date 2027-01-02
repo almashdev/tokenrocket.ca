@@ -8,7 +8,7 @@ select test.mk_staff('exsal', 'sales') as sal \gset
 select test.mk_staff('exdel', 'delivery') as del \gset
 update app.staff set owner = false where id in (:'adm', :'fin', :'fin2');
 update app.setting set value = '"1.5"' where key = 'ledger.usd_cad';
-create function pg_temp.file(p_n integer) returns jsonb language sql as $$ select jsonb_build_object('receipt_path', 'expenses/' || lpad(p_n::text, 8, '0') || '-0000-4000-8000-0000000000e1.pdf', 'receipt_name', 'bill.pdf', 'receipt_type', 'application/pdf', 'receipt_sha256', repeat('a', 64)) $$;
+create function pg_temp.file(p_n integer) returns jsonb language sql as $$ select jsonb_build_object('receipt_path', 'expenses/' || lpad(p_n::text, 8, '0') || '-0000-4000-8000-0000000000e1.pdf', 'receipt_name', 'bill.pdf', 'receipt_type', 'application/pdf', 'receipt_sha256', encode(sha256(p_n::text::bytea), 'hex')) $$;
 create function pg_temp.base(p jsonb) returns jsonb language sql as $$ select jsonb_build_object('spent_on', (now() at time zone 'America/Toronto')::date, 'supplier', 'Example Tools', 'what', 'A design app', 'account', '6000', 'currency', 'cad', 'amount', '113', 'tax', '13') || p $$;
 create function pg_temp.go(p_staff uuid, p_name text, p jsonb) returns jsonb language sql as $$ select app.door(p_staff, 'aal2', 'staff_do', p_name, p) $$;
 create function pg_temp.q(p_staff uuid, p_name text, p jsonb) returns text language sql as $$ select format('select pg_temp.go(%L, %L, %L)', p_staff, p_name, p) $$;
@@ -95,10 +95,11 @@ select test.throws('nor one that is not theirs', pg_temp.q(:'sal', 'expense_void
 select test.lives('Finance void it', pg_temp.q(:'fin', 'expense_void', jsonb_build_object('id', :'c1', 'reason', 'Entered twice')));
 select test.lives('and one that was paid back', pg_temp.q(:'adm', 'expense_void', jsonb_build_object('id', :'s1', 'reason', 'A private bill')));
 select app.ledger_sweep(500);
-select test.ok('the books take both back at the value they were booked', pg_temp.books(:'c1') = '' and pg_temp.books(:'s1') = '' and (select count(*) from app.journal where source_key = 'unexp:' || :'c1' and kind = 'expense_void') = 1);
+select test.ok('the books take both back at the value they were booked; for the one paid back, the money is still out and the person owes it', pg_temp.books(:'c1') = '' and pg_temp.books(:'s1') = '1010=-11300 2300=11300' and (select count(*) from app.journal where source_key = 'unexp:' || :'c1' and kind = 'expense_void') = 1);
 select test.throws('once', pg_temp.q(:'fin', 'expense_void', jsonb_build_object('id', :'c1', 'reason', 'Again')), '%closed already%');
 select test.ok('the rows stay, with who and why', (select count(*) from app.expense where status = 'void' and voided_by is not null and void_reason is not null) = 2);
 select pg_temp.go(:'sal', 'expense_add', pg_temp.base(pg_temp.file(7))) ->> 'id' as s2 \gset
+select test.ok('the same press twice is one expense', (pg_temp.go(:'sal', 'expense_add', pg_temp.base(pg_temp.file(7))) ->> 'note') ~ 'pressed twice' and (select count(*) from app.expense where receipt_sha256 = encode(sha256('7'), 'hex')) = 1);
 select test.lives('a person takes back their own while it waits', pg_temp.q(:'sal', 'expense_void', jsonb_build_object('id', :'s2', 'reason', 'Wrong bill')));
 
 -- ---------------------------------------------------------------- repeated costs

@@ -23,6 +23,7 @@ import { deleteBegin, deleteFinish, deleteState } from './account-delete';
 import { clientFileLink, isFileKind } from './account-files';
 import { projectFileName } from './staff-files-logic';
 import { saveProjectFile } from '../project-files';
+import { confirmJoin } from '../client-join';
 import { investorExchange } from './account-investor';
 
 // Views for the account area (REQ-094): the client portal, the investor portal and the emailed-link pages (pay,
@@ -95,6 +96,9 @@ view({ route: '/account/profile', auth: 'client',
 // the emailed link: the token is the key (the client may have no session on this phone)
 view({ route: '/account/delete', auth: 'public', get: async () => B.deleteDoc(),
   acts: { finish: async (c) => { await deleteFinish(c.query.get('t') ?? ''); return { message: 'Your account is deleted. We sent a confirmation by email.', reload: false }; } } });
+
+view({ route: '/account/join', auth: 'public', get: async (c) => B.joinDoc(c.query.get('done') === '1'),
+  acts: { confirm: async (c) => { await confirmJoin(c.query.get('t') ?? ''); return { to: '/account/join?done=1' }; } } });
 
 // ---------------------------------------------------------------- emailed-link pages
 view({ route: '/unsubscribe', auth: 'public',

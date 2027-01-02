@@ -27,6 +27,7 @@ import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
 import { fileFacts, filesNote, type FilesNote, type ProjectFile } from '../../features/projects/files.ts';
+import { SUGGEST, joinUrl } from '../../features/clients/join.ts';
 import { NOT_HERE, TELL_ABOUT, fixLine, fixWhy, sentIntro, stepTitle, type FixLine, type StepFix } from '../../features/projects/step-fix.ts';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { asideBlocks } from './inbox-view.ts';
@@ -503,7 +504,7 @@ export function projects(r: { rows: ProjectRow[]; counts: Record<string, number>
   ], { search: true, pull: [{ id: 'mine', label: 'Mine', to: href({ mine: true }) }, { id: 'all', label: 'All', to: href({ mine: false }) }] });
 }
 export interface Project {
-  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; may_email?: boolean; files?: ProjectFile[] | null; files_note?: FilesNote; fixes?: FixLine[]; data_checks?: CheckIssue[]
+  id: string; number: string; status: string; project_name: string; currency: string; created_at: string; client_name: string; sales_name: string | null; delivery_name: string | null; delivery_id: string | null; client_id: string; twin?: { id: string | null; email: string } | null; may_email?: boolean; files?: ProjectFile[] | null; files_note?: FilesNote; fixes?: FixLine[]; data_checks?: CheckIssue[]
   total_cents: number; paid_cents: number; open_cents: number; overdue: boolean; signed_at: string | null; starts_on: string | null; delivered_at: string | null; cancel_reason: string | null; lead_id: string | null; enquiry_id: string
   client: { name: string; company: string | null; country: string | null; email: string | null; phone: string | null; /** false when email to them came back */ email_ok?: boolean; activated: boolean; last_sign_in_at: string | null; second_name: string | null; second_email: string | null }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
@@ -542,7 +543,8 @@ export function project(p: Project, role: string, one?: string | null, inbox = f
     { t: 'badges', items: [{ text: p.status.replace('_', ' '), tone: p.status === 'live' ? 'ok' : 'warn' }, ...(p.overdue ? [{ text: 'overdue', tone: 'bad' as Tone }] : [])] },
     ...(projectChecks(p.data_checks, id, p.client_id) ? [projectChecks(p.data_checks, id, p.client_id) as Block] : []),
     section('Client', [kv([['Name', p.client.name], ['Company', p.client.company], ['Email', p.client.email], ['Phone', p.client.phone], ['Country', countryName(p.client.country)], ['Second contact', [p.client.second_name, p.client.second_email].filter(Boolean).join(', ')],
-      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), leadLink(p.lead_id)]),
+      ['Account', p.client.activated ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : 'Not opened yet']]), leadLink(p.lead_id),
+      p.twin ? { t: 'note', tone: 'warn', text: `${SUGGEST} It is ${p.twin.email}.${p.twin.id ? '' : ' If it is the same person, ask an Admin to join them.'}` } : null, p.twin?.id ? go('See if they can be joined', joinUrl(p.client_id, p.twin.id)) : null]),
     section('Where it stands', [kv([['Total', m(p.total_cents)], ['Paid', m(p.paid_cents)], ['Due now', m(p.open_cents)], ['Invoiced on delivery', p.later_cents ? m(p.later_cents) : ''], ['To send back', p.back_cents ? m(p.back_cents) : ''], ['Signed', when(p.signed_at)], ['Started', p.starts_on ?? ''], ['Sales', p.sales_name], ['Delivery lead', p.delivery_name ?? 'Not assigned']]),
       role === 'admin' && !closed ? form('assign', [sel('staff_id', 'Delivery lead', p.staff.map((s): [string, string] => [s.id, `${s.name} (${s.role})`]), p.delivery_id ?? '')], a('project_assign', 'Assign', { id })) : null,
       !closed && delivery && p.can_start ? btn(a('project_status', 'Start the work', { id, status: 'live' }, 'primary')) : null,

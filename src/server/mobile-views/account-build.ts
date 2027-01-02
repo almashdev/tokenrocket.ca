@@ -8,7 +8,7 @@ import { COUNTRY_CHOICES } from '../../lib/countries.ts';
 import { signByLine } from '../../lib/start-by.ts';
 import { shortWhen } from '../../lib/dates.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
-import { STATUS, UPDATE, WAITING_WORDS, invoiceLine, waitingUrl, type Waiting } from '../../features/account/words.ts';
+import { JOINED, JOIN_ASK, STATUS, UPDATE, WAITING_WORDS, invoiceLine, waitingUrl, type Waiting } from '../../features/account/words.ts';
 import { changeText, figureText, numText, series, sourceText, type ProjectReports } from '../../features/account/reports.ts';
 import { CASE } from '../../features/case-studies/words.ts';
 import { EXPIRED, FEES, HELP, LINK_OVER, MOVED, NOT_DUE, WAITING, checkLine, networkWarning, overLine, quoteLink, quoteStatus, rateLine, renew, underLine, type Extra, type PayQuote } from '../../features/pay/words.ts';
@@ -214,6 +214,9 @@ export function profileDoc(c: Me, d: DeleteState): ViewDoc {
 export const deleteDoc = (): ViewDoc => ({ title: 'Delete your account', path: '/account/delete', blocks: [card(
   { t: 'p', text: 'Press the button to delete your TokenRocket client account now. You are signed out on every device. This cannot be undone.' },
   { t: 'button', label: 'Delete my account now', act: act('finish', 'Delete my account now', { kind: 'danger', confirm: 'Delete your TokenRocket account now? This cannot be undone.' }) })] });
+
+export const joinDoc = (done: boolean): ViewDoc => ({ title: done ? 'Address confirmed' : 'Use this address too', path: '/account/join', blocks: [card({ t: 'p', text: done ? JOINED : JOIN_ASK },
+  done ? { t: 'button', label: 'Sign in', to: '/account/sign-in' } : { t: 'button', label: 'Confirm this address', act: act('confirm', 'Confirm this address') })] });
 
 // ---------------------------------------------------------------- emailed-link pages
 export function unsubscribeDoc(valid: boolean, done: boolean): ViewDoc {

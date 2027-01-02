@@ -33,6 +33,8 @@ import { bugShots, staffFile } from './staff-files';
 import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
+import { joinAccounts } from '../client-join';
+import type { Join } from '../../features/clients/join.ts';
 import { gscConnect, gscFinishApp } from './gsc-app';
 import { saveCompanyDocument } from '@/server/company-documents';
 
@@ -103,6 +105,12 @@ plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<
 
 // ---- clients, money, content, team
 plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c), c.query.get('history')), { view_as: startView('client'), client_email: (c) => emailAct(c, 'client_email', str(c.body.id)), client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
+plainView('/admin/clients/:id/join', (c) => read<Join>(c, 'client_join', { keep: c.params.id, drop: c.query.get('with') ?? '', email: c.query.get('email') ?? '' }), (r, c) => B.joinDoc(r, c.query.get('email')), {
+  find: async (c) => ({ to: `/admin/clients/${c.params.id}/join?${new URLSearchParams({ email: str(c.body.email).trim().slice(0, 254) })}` }),
+  join: async (c) => {
+    await joinAccounts((p) => mobileDoor(me(c), 'admin_do', 'client_join', p), { keep: c.params.id ?? '', drop: c.query.get('with') ?? '', seen: str(c.body.seen), sure: c.body.sure === true || c.body.sure === 'true' });
+    return { message: 'The accounts are joined. Both addresses got an email.', to: `/admin/clients?history=${c.params.id}` };
+  } });
 plainView('/admin/emails', (c) => read<{ rows: B.Outbox[]; suppressed: number }>(c, 'outbox', { limit: 100 }), (r, c) => B.emailsDoc(r, q(c)));
 plainView('/admin/greetings', (c) => read<Parameters<typeof B.greetingsDoc>[0]>(c, 'greetings'), (r, c) => B.greetingsDoc(r, q(c)), { greeting_save: door('greeting_save', (b) => greetingForm(form(b))) });
 plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));

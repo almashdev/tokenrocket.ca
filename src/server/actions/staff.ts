@@ -1,5 +1,6 @@
 "use server"
 
+import { joinAccounts } from "@/server/client-join"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { safeNext } from "@almash/kit/security"
@@ -14,7 +15,7 @@ import { investorDeps } from "../investor"
 
 // One server action for every staff form. The form names the door call; app.door holds the allow-list and the rules,
 // so nothing here decides what a person may do. The answer comes back on the same page in plain words.
-const NAMES = /^(?!lead_email$|client_email$)[a-z_]{3,40}$/   // an email to a lead or a client is made on the server (emailLead, emailClient)
+const NAMES = /^(?!lead_email$|client_email$|client_join$)[a-z_]{3,40}$/   // an email to a lead or a client is made on the server (emailLead, emailClient), and so is the link when two accounts are joined (joinClients)
 export async function act(form: FormData): Promise<void> {
   const call = form.get("call") === "admin_do" ? "admin_do" : "staff_do"
   const name = String(form.get("name") ?? "")
@@ -66,6 +67,16 @@ export async function emailLead(id: string, v: { subject: string; body: string }
 export async function emailClient(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const me = await door<{ name: string }>("staff_read", "whoami")
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "client_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
+}
+
+/** Join two accounts of one person (0163). The door checks the Admin, and that what moves is what the page said. */
+export async function joinClients(f: FormData): Promise<void> {
+  const v = { keep: String(f.get("keep") ?? ""), drop: String(f.get("drop") ?? ""), seen: String(f.get("seen") ?? ""), sure: f.get("sure") === "true" }
+  let error = ""
+  try { await joinAccounts((p) => door("admin_do", "client_join", p), v) } catch (e) { error = e instanceof DbError ? e.message : "The accounts were not joined. Try again in a moment." }
+  if (error) redirect(`/admin/clients/${encodeURIComponent(v.keep)}/join?with=${encodeURIComponent(v.drop)}&error=${encodeURIComponent(error)}`)
+  revalidatePath("/admin/clients")
+  redirect(`/admin/clients?history=${encodeURIComponent(v.keep)}&done=1`)
 }
 
 /** Admin > Marketing email (REQ-045): the switch, or one holiday. The door checks the Admin and keeps the old value. */

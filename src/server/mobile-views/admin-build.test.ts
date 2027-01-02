@@ -130,3 +130,14 @@ test('reply channels: a card a channel with the kit words, late rows warn', () =
   assert.deepEqual((card.blocks[2] as Extract<Block, { t: 'kv' }>).rows[0], ['Last message in', '30 min ago']);
   assert.equal((H.replyChannelsDoc([], new Date()).blocks[1] as Extract<Block, { t: 'list' }>).empty, 'No reply channels yet.'); noDash(d);
 });
+test('join two accounts: the search, what is refused, what moves, and one press', () => {
+  const side = { id: 'a', name: 'Ada Example', email: 'ada@example.test', company: null, country: null, created_at: '2026-12-01', activated_at: '2026-12-02', last_sign_in_at: null, projects: 1 };
+  const other = { ...side, id: 'b', email: 'ada.two@example.test' };
+  const find = B.joinDoc({ keep: side, twin: { id: 'b', name: 'Ada Example', email: other.email } }, null);
+  assert.deepEqual(acts(find), ['find']);
+  assert.ok(JSON.stringify(find).includes('/admin/clients/a/join?with=b'));
+  assert.ok(JSON.stringify(B.joinDoc({ keep: side, drop: other, twin: null, block: 'One of these accounts is closed.' }, null)).includes('is closed'));
+  const d = B.joinDoc({ keep: side, drop: other, twin: null, block: null, moves: { projects: 2, invoices: 1, files: 0 }, same_name: false, no_marketing: true, seen: 'h' }, null), t = JSON.stringify(d);
+  assert.deepEqual(acts(d), ['join']);
+  assert.ok(t.includes('Moves over: 2 projects, 1 invoice.') && t.includes('neither gets any') && t.includes('The two names differ') && t.includes('/admin/clients/b/join?with=a'));
+});

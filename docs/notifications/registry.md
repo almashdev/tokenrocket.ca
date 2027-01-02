@@ -74,6 +74,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_change_answered` | staff | staff | A client accepts or declines a priced change | yes |
 | `staff_milestone_answered` | staff | staff | A client approves a deliverable or asks for changes | yes |
 | `staff_digest` | staff | staff | Daily at the digest hour, to each active staff member | yes |
+| `client_joined` | client | transactional | An Admin joined two accounts of one person: to the address that is kept | yes (migration 0163) |
+| `client_join_confirm` | client | transactional | The same, to the second address, with the link that confirms it. Sent again when that address asks for a sign-in link before it confirmed | yes (migration 0163) |
 | `client_delete_confirm` | client | transactional | A signed-in client types DELETE on the profile (app or site): the one-time link that deletes the account | yes (migration 0059) |
 | `client_deleted` | client | transactional | The client's account is deleted (the last email to that address) | yes (migration 0059) |
 | `report_ready` | client | transactional | A weekly results report is published, or corrected | yes (migration 0078) |

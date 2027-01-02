@@ -39,6 +39,7 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   report_ready: (v) => v.correction ? `We corrected your results report: ${String(v.correction)}` : `Your results for the week of ${longDate(v.week_start)} are ready.`,
   case_study_ready: () => "A case study waits for your approval. Nothing is published without it.",
   crypto_dropped: (v) => `Your transfer for ${String(v.invoice ?? "")} left the network before it confirmed. Check your wallet: the invoice is still due.`,
+  client_joined: (v) => `Your second account (${String(v.other ?? "")}) is now part of this one.`,
   account_security_notice: (v) => v.event === "second_contact" ? "The second contact on your account changed." : v.event === "delete_asked" ? "You asked to delete your account." : "There was a new sign-in to your account.",
   push_stopped: () => "Phone alerts stopped. Open the app to turn them on again.",
   client_data_check: () => "Please check a detail on your account."
@@ -54,3 +55,7 @@ export const DONE: Record<string, string> = { message: "Message sent. The team i
 /** Where one invoice stands. */
 export const invoiceLine = (i: { status: string; total_cents: number; paid_cents: number; due_on: string }, project: string, currency: string): string =>
   i.status === "paid" ? (i.total_cents > 0 ? "Paid" : "Nothing due: the price went down") : project === "cancelled" ? "Not due: the project was cancelled" : `${i.paid_cents > 0 ? `${money(i.paid_cents, currency)} paid, the rest is due` : "Due"} ${longDate(i.due_on)}`
+
+/** The second address of two joined accounts (0163), on the page and in the app. */
+export const JOIN_ASK = "We joined two accounts of yours into one. Press the button to confirm this email address. Then you can sign in with it too."
+export const JOINED = "From now on you can sign in with this email address too. It opens your one account."

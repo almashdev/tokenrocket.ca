@@ -43,6 +43,7 @@ export interface RpcFunctions {
   client_glance_due: ['p_limit'];
   client_glance_phone: ['p', 'p_session'];
   client_home: ['p_client'];
+  client_join_confirm: ['p_token_sha256'];
   client_link_begin: ['p_email', 'p_token', 'p_token_sha256', 'p_rate_key'];
   client_link_use: ['p_token_sha256'];
   client_me: ['p_client'];

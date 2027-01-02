@@ -9,7 +9,7 @@ export const KEEP: RegExp[] = [
   /^\/v\/account$/, /^\/v\/account\/projects\/[^/?]+(\/reports(\?|$)|$)/, /^\/v\/account\/updates$/
 ];
 
-const PRIVATE = /^(https:\/\/(www\.)?tokenrocket\.ca)?\/(proposal|pay|approve|review|my-request|unsubscribe|account\/(verify|delete))([/?]|$)/;
+const PRIVATE = /^(https:\/\/(www\.)?tokenrocket\.ca)?\/(proposal|pay|approve|review|my-request|unsubscribe|account\/(verify|delete|join))([/?]|$)/;
 type Part = Record<string, unknown>;
 const isPart = (v: unknown): v is Part => !!v && typeof v === 'object' && !Array.isArray(v);
 const LEFT_OUT = { t: 'quiet', text: 'Money, documents, messages and what waits for your answer show with a signal.' };

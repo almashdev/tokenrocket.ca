@@ -1,5 +1,6 @@
 'use server';
 
+import { confirmJoin } from '@/server/client-join';
 import { cookies, headers } from 'next/headers';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
@@ -110,6 +111,12 @@ export async function deleteAsk(f: FormData): Promise<void> {
 }
 
 /** Delete my account, step 2: the emailed link's button. The account is deleted, then this browser is signed out too. */
+export async function joinConfirm(f: FormData): Promise<void> {
+  if (await viewing()) redirect('/account/viewing');
+  const t = String(f.get('t') ?? '');
+  try { await confirmJoin(t); } catch (e) { redirect(`/account/join?t=${encodeURIComponent(t)}&error=${encodeURIComponent(e instanceof DbError ? e.message : 'That did not work. Try again in a moment.')}`); }
+  redirect('/account/join?done=1');
+}
 export async function deleteConfirm(f: FormData): Promise<void> {
   if (await viewing()) redirect('/account/viewing');
   const t = String(f.get('t') ?? '');

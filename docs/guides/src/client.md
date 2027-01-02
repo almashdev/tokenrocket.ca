@@ -74,6 +74,7 @@ Scale | We keep what works going after launch.
 7. Write to the team under Messages and press **Send message**.
 8. **Your files** on a project is the place to send us a logo, a brand guide or a contract: press **Choose files**, or **Send the file** in the phone app. PDF, JPG or PNG, up to 20 MB each. Only you and the people on your project can open them. Never send a private key or a seed phrase.
 9. **Download my statement of account (PDF)** lists every invoice and payment.
+10. Two accounts with two email addresses? Write to us. We can join them, and you get an email at both addresses. Press **Confirm this address** in the one to the second address, and it opens your one account too.
 
 | You get an email, and the same update in your account, when | |
 | --- | --- |

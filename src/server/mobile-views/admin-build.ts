@@ -1,5 +1,6 @@
 // Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
 // the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
+import { NOT_SAME, SUGGEST, SURE, after, joinUrl, moving, sideLines, type Join, type Side } from '../../features/clients/join.ts';
 import { INBOX_WORDS } from '../../features/inbox/audit.ts';
 import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
@@ -65,11 +66,27 @@ export function hubDoc(group: string, h: Health | null, setup: Array<{ label: st
 }
 
 // ---------------------------------------------------------------- clients
-export interface Client { id: string; name: string; email: string; company: string | null; created_at: string; activated_at: string | null; last_sign_in_at: string | null; delete_asked_at: string | null; closed_at: string | null; terms_version: string | null; terms_accepted_at: string | null; terms_current: boolean; projects: number }
+export interface Client { id: string; name: string; email: string; company: string | null; created_at: string; activated_at: string | null; last_sign_in_at: string | null; delete_asked_at: string | null; closed_at: string | null; terms_version: string | null; terms_accepted_at: string | null; terms_current: boolean; projects: number; merged_into?: string | null; merged_name?: string | null; joined?: Array<{ email: string; confirmed: boolean }>; twin?: string | null }
 /** One client's page: the card, an email into their conversation, and the way to everything they wrote. */
 const clientDoc = (c: Client): ViewDoc => ({ title: c.name, path: `/admin/clients?history=${c.id}`, blocks: [{ t: 'button', label: 'Clients', to: '/admin/clients', kind: 'quiet' }, clientCard(c, true),
+  ...(c.merged_into ? [note('This account was joined to another one. Everything is there.'), { t: 'button', label: c.merged_name ?? 'Open it', to: `/admin/clients?history=${c.merged_into}` } as Block] : []),
+  ...(c.joined?.length ? [{ t: 'quiet', text: `Joined to this account: ${c.joined.map((x) => `${x.email} (${x.confirmed ? 'signs in too' : 'not confirmed yet'})`).join(', ')}.` } as Block] : []),
+  ...(c.twin ? [note(SUGGEST, 'warn'), { t: 'button', label: 'See if they can be joined', to: joinUrl(c.id, c.twin) } as Block] : []),
+  ...(c.closed_at ? [] : [{ t: 'button', label: 'Join with another account', kind: 'quiet', to: joinUrl(c.id) } as Block]),
   ...(c.closed_at ? [] : [{ t: 'h2', text: `Email ${c.email}` }, { t: 'quiet', text: 'It is in this client\'s conversation in the inbox, and you get a To do when they answer.' },
     form('email', [txt('subject', 'Subject', '', { required: true }), long('body', 'Message', '', { required: true })], act('client_email', 'Send email', { kind: 'primary', params: { id: c.id } }))] as Block[])] });
+/** Two accounts of one person (0163): which one, what moves, the press. */
+export function joinDoc(j: Join, asked: string | null): ViewDoc {
+  const top: Block[] = [{ t: 'button', label: 'Clients', to: '/admin/clients', kind: 'quiet' }], page = (path: string, blocks: Block[]): ViewDoc => ({ title: 'Join two accounts', path, blocks: [...top, ...blocks] });
+  const side = (title: string, s: Side): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: title }, { t: 'h3', text: s.name }, { t: 'kv', rows: sideLines(s, when) }] });
+  const d = j.drop && !j.block ? { ...j, drop: j.drop } : null, moves = d ? moving(j.moves ?? {}) : [];
+  if (!d) return page(joinUrl(j.keep.id), [side('This account stays', j.keep), ...(j.block ? [note(j.block, 'bad')] : []), ...(j.twin ? [{ t: 'quiet', text: SUGGEST } as Block, { t: 'button', label: `${j.twin.name}, ${j.twin.email}`, to: joinUrl(j.keep.id, j.twin.id) } as Block] : []),
+    form('find', [txt('email', 'Email address of the other account', asked ?? '', { required: true })], act('find', 'Find it'))]);
+  return page(joinUrl(d.keep.id, d.drop.id), [side('This account stays', d.keep), side('This one joins it', d.drop), { t: 'h2', text: 'What happens' },
+    { t: 'p', text: moves.length ? `Moves over: ${moves.join(', ')}.` : 'The second account is empty: nothing has to move.' }, ...after(d).map((text): Block => ({ t: 'quiet', text })), ...(d.same_name ? [] : [note(NOT_SAME, 'warn')]),
+    form('join', [{ id: 'sure', kind: 'switch', label: SURE, value: false }], act('join', 'Join the accounts', { kind: 'danger', params: { seen: d.seen ?? '' }, confirm: `Join ${d.drop.email} to ${d.keep.email}? This cannot be undone.` })),
+    { t: 'button', label: 'Keep the other one', kind: 'quiet', to: joinUrl(d.drop.id, d.keep.id) }]);
+}
 export function clientsDoc(rows: Client[], q: string | null, history?: string | null): ViewDoc {
   const one = rows.find((c) => c.id === history);
   if (one) return clientDoc(one);
@@ -80,8 +97,9 @@ export function clientsDoc(rows: Client[], q: string | null, history?: string | 
   return { title: 'Clients', blocks, search: true, path: '/admin/clients' };
 }
 function clientCard(c: Client, page = false): Block {
-  const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
+  const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.merged_into ? { text: 'joined' } : c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
   if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
+  if (c.twin && !page) badges.push({ text: 'two accounts?', tone: 'warn' });
   const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
     { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
   if (!page) inner.push({ t: 'button', label: 'Open', kind: 'quiet', to: `/admin/clients?history=${c.id}` });

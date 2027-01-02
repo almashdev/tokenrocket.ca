@@ -12,6 +12,7 @@ import { ProjectDataChecks } from "@/features/portal/DataChecks"
 import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
 import { emailClient } from "@/server/actions/staff"
 import { fileFacts, filesNote, type FilesNote, type ProjectFile } from "@/features/projects/files"
+import { joinUrl, SUGGEST } from "@/features/clients/join"
 import { fixLine, fixWhy, type FixLine } from "@/features/projects/step-fix"
 import { History } from "@/features/inbox/Inbox"
 
@@ -32,7 +33,7 @@ interface Pj {
   files: ProjectFile[] | null; files_note: FilesNote
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
   notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
-  may_email: boolean; fixes: FixLine[]; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
+  twin: { id: string | null; email: string } | null; may_email: boolean; fixes: FixLine[]; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -78,6 +79,7 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Card title="Client">
         <Facts rows={[["Name", p.client.name], ["Company", p.client.company], ["Email", p.client.email ? <CopyText key="e" value={p.client.email} label="email" /> : null], ["Phone", p.client.phone], ["Country", p.client.country], ["Second contact", [p.client.second_name, p.client.second_email].filter(Boolean).join(", ")],
           ["Account", p.client.activated ? (p.client.last_sign_in_at ? `Open, last sign-in ${when(p.client.last_sign_in_at)}` : "Open") : "Not opened yet"], ["Lead", p.lead_id ? <Link key="l" href={`/staff/leads/${p.lead_id}`} className="underline">Open the lead</Link> : "With a colleague"]]} />
+        {p.twin && <p className="text-sm font-mono text-amber-100">{SUGGEST} {p.twin.id ? <Link href={joinUrl(p.client_id, p.twin.id)} className="underline">See if they can be joined</Link> : <>It is {p.twin.email}. If it is the same person, ask an Admin to join them.</>}</p>}
       </Card>
       <Card title="Where it stands">
         <Facts rows={[["Total", m(p.total_cents)], ["Paid", m(p.paid_cents)], ["Due now", m(p.open_cents)], ["Invoiced on delivery", p.later_cents > 0 ? m(p.later_cents) : null], ["To send back", p.back_cents > 0 ? m(p.back_cents) : null], ["Signed", when(p.signed_at)], ["Started", p.starts_on ?? ""], ["Sales", p.sales_name], ["Delivery lead", p.delivery_name ?? "Not assigned"]]} />

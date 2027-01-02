@@ -271,3 +271,114 @@ insert into app.project_file (project_id, n, content_type, bytes, sha256, storag
 select app.client_delete_begin(test.id('cs-fl'), 'DELETE', repeat('t', 43), encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
 select app.client_delete_finish(encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
 select test.eq('a deleted account takes its files with it, with the clean-up off', pg_temp.due('cs-f3'), 1::bigint);
+
+-- ---------------------------------------------------------------- two accounts of one person, joined
+select test.suite('join accounts');
+insert into app.client (id, email, name, company, country, activated_at, last_sign_in_at) values
+  (test.id('cs-k'), 'jo@example.test', 'Jo Joined', 'Nova  Labs', null, now(), now() - interval '9 days'), (test.id('cs-d'), 'jo.work@example.test', 'jo joined', 'nova labs', 'CA', now(), now() - interval '2 days'),
+  (test.id('cs-x'), 'jo.third@example.test', 'Jo Joined', null, null, null, null), (test.id('cs-gone'), 'jo.gone@example.test', 'Jo Joined', 'Nova Labs', null, now(), null);
+update app.client set closed_at = now() where id = test.id('cs-gone');
+select pg_temp.pj('cs-jk', test.id('cs-k'), 'live');
+select pg_temp.pj('cs-jd', test.id('cs-d'), 'live');
+update app.client c set lead_id = test.id(x.l) from (values ('cs-k', 'cs-jk-lead'), ('cs-d', 'cs-jd-lead')) x (c, l) where c.id = test.id(x.c);
+insert into app.project_message (project_id, author, body) values (test.id('cs-jd'), 'client', 'A word from the second account');
+insert into app.payment (reference, party_id, kind, amount_cents, currency, asset_code, chain, amount_units, tx_hash, recorded_by, note) select i.number, i.client_id, 'manual', 50000, 'usd', a.code, a.chain, 1, '0x' || repeat('c5', 32), test.id('cs-fin'), 'Checked by hand' from app.invoice i, (select code, chain from app.crypto_asset limit 1) a where i.id = test.id('cs-jd-inv');
+select app.client_referral(test.id('cs-k')) ->> 'code' as rk, app.client_referral(test.id('cs-d')) ->> 'code' as rd \gset
+insert into app.lead (id, form, name, email, project_name, ref_code) values (test.id('cs-rl'), 'contact', 'Ref Lead', 'ref@example.test', 'Ref', :'rd');
+insert into app.contact_consent (email, brand_id, channel, status, basis, at) values ('jo@example.test', 'tokenrocket', 'email', 'granted', 'express', now() - interval '3 days'), ('jo.work@example.test', 'tokenrocket', 'email', 'withdrawn', 'express', now() - interval '2 days');
+insert into app.notify_pref (owner_kind, owner_id, topic, channel, enabled) values ('client', test.id('cs-d'), 'reviews', 'email', false), ('client', test.id('cs-k'), 'reviews', 'email', true), ('client', test.id('cs-k'), 'messages', 'email', false), ('client', test.id('cs-d'), 'messages', 'email', true);
+insert into app.todo (subject, kind, title, role, assignee_id, url, source) values ('mail_answer:' || test.id('cs-del') || ':' || test.id('cs-d'), 'mail_answer', 'Jo answered', 'delivery', test.id('cs-del'), '/staff/inbox?c=' || test.id('cs-d'), 'system');
+select app.client_session_start(test.id('cs-k')) as sk, app.client_session_start(test.id('cs-d')) as sd \gset
+create function pg_temp.tok(k text) returns text language sql as $$ select substr(encode(sha256(k::bytea), 'hex'), 1, 43) $$;
+create function pg_temp.sha(k text) returns text language sql as $$ select encode(sha256(convert_to(pg_temp.tok(k), 'UTF8')), 'hex') $$;
+create function pg_temp.look(who text, keep text, dropped text) returns jsonb language sql as $$ select pg_temp.d(who, 'admin_read', 'client_join', jsonb_build_object('keep', test.id(keep), 'drop', test.id(dropped))) $$;
+create function pg_temp.jn(who text, keep text, dropped text, more jsonb default '{}') returns jsonb language sql as $$
+  select pg_temp.d(who, 'admin_do', 'client_join', jsonb_build_object('keep', test.id(keep), 'drop', test.id(dropped), 'seen', pg_temp.look('admin', keep, dropped) ->> 'seen', 'sure', 'true', 'token', pg_temp.tok('j1'), 'token_sha256', pg_temp.sha('j1')) || more) $$;
+-- a suggestion only when name and company match
+select test.eq('same name and company: suggested', (select x ->> 'twin' from jsonb_array_elements(pg_temp.d('admin', 'admin_read', 'clients', '{"limit":200}') -> 'rows') x where x ->> 'id' = test.id('cs-k')::text), test.id('cs-d')::text);
+select test.eq('same name, no company: not suggested', (select x ->> 'twin' from jsonb_array_elements(pg_temp.d('admin', 'admin_read', 'clients', '{"limit":200}') -> 'rows') x where x ->> 'id' = test.id('cs-x')::text), null);
+select test.eq('Delivery reads it on the project, the address covered and no id', pg_temp.d('del', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-jk'))) -> 'twin', jsonb_build_object('id', null, 'email', app.mask('jo.work@example.test')));
+-- who, and what is refused
+select test.throws(r || ' does not read it', format('select pg_temp.look(%L, ''cs-k'', ''cs-d'')', r), '%administrators%') from unnest(array['sales', 'del', 'fin']) r;
+select test.throws(r || ' does not join', format('select pg_temp.jn(%L, ''cs-k'', ''cs-d'')', r), '%administrators%') from unnest(array['sales', 'del', 'fin']) r;
+select test.throws('an account with itself', $$select pg_temp.jn('admin', 'cs-k', 'cs-k')$$, '%same account%');
+select test.throws('a closed one', $$select pg_temp.jn('admin', 'cs-k', 'cs-gone')$$, '%closed%');
+select test.throws('one that does not exist', $$select pg_temp.jn('admin', 'cs-k', 'cs-nobody')$$, '%no open account%');
+select test.throws('the used one into the unused one', $$select pg_temp.jn('admin', 'cs-x', 'cs-d')$$, '%Keep that one%');
+update app.client set delete_asked_at = now() where id = test.id('cs-d');
+select test.throws('one that asked to be deleted', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
+update app.client set delete_asked_at = null where id = test.id('cs-d');
+insert into app.client_delete_ask (token_sha256, client_id, expires_at) values (repeat('7', 64), test.id('cs-k'), now() + interval '5 minutes');
+select test.throws('or has the delete link in the mail', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
+delete from app.client_delete_ask where token_sha256 = repeat('7', 64);
+select test.throws('not ticked', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"sure":""}')$$, '%same person%');
+select test.throws('another list than the one that was read', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"seen":"x"}')$$, '%Something changed%');
+select test.throws('no link for the second address', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"token":""}')$$, '%did not work%');
+select test.eq('what moves is said first', pg_temp.look('admin', 'cs-k', 'cs-d') -> 'moves' @> '{"projects":1,"proposals":1,"invoices":1,"payments":1,"messages":1}', true);
+select test.eq('and so is the no to marketing', pg_temp.look('admin', 'cs-k', 'cs-d') ->> 'no_marketing', 'true');
+select test.eq('looking changed nothing', (select count(*) from app.project where client_id = test.id('cs-d')), 1::bigint);
+-- neither address ever said yes or no to marketing: the list of what moves still has its mark, and no mark is refused
+insert into app.client (id, email, name) values (test.id('cs-nc'), 'quiet@example.test', 'Jo Joined');
+select test.ok('two accounts with no marketing record can be joined', coalesce(length(pg_temp.look('admin', 'cs-nc', 'cs-x') ->> 'seen'), 0) = 64 and pg_temp.look('admin', 'cs-nc', 'cs-x') ->> 'no_marketing' = 'false');
+select test.throws('and not without reading what moves', $$select pg_temp.jn('admin', 'cs-nc', 'cs-x', '{"seen":null}')$$, '%Something changed%');
+-- joined
+select pg_temp.jn('admin', 'cs-k', 'cs-d');
+select test.eq('nothing is left behind', app._client_join_moves(test.id('cs-d')) - 'updates' - 'rewards', '{"projects":0,"proposals":0,"invoices":0,"payments":0,"documents":0,"files":0,"messages":0,"reviews":0}'::jsonb);
+select test.eq('the kept account shows both projects', jsonb_array_length(app.client_home(test.id('cs-k')) -> 'projects'), 2);
+select test.ok('and opens the moved one, with its words', app.client_project(test.id('cs-k'), test.id('cs-jd'))::text like '%second account%');
+select test.ok('the joined one opens nothing', app.client_project(test.id('cs-d'), test.id('cs-jd')) is null and app.client_me(test.id('cs-d')) is null);
+select test.eq('only the sessions of the joined one end', (select string_agg((ended_at is null)::text, ',' order by client_id = test.id('cs-d')) from app.client_session where client_id in (test.id('cs-k'), test.id('cs-d'))), 'true,false');
+select test.eq('a detail only the joined one had is kept', (select country from app.client where id = test.id('cs-k')), 'CA');
+select test.eq('no marketing to either', (select string_agg(app._email_consent(x), ',') from unnest(array['jo@example.test', 'jo.work@example.test']) x), 'withdrawn,withdrawn');
+select test.ok('the record of the old yes stays', exists (select 1 from app.contact_consent where email = 'jo@example.test' and status = 'granted'));
+select test.eq('an email that was off on either is off', (select string_agg(topic || enabled, ',' order by topic) from app.notify_pref where owner_kind = 'client' and owner_id = test.id('cs-k')), 'messagesfalse,reviewsfalse');
+select test.eq('the To do opens the kept conversation', (select url from app.todo where subject = 'mail_answer:' || test.id('cs-del') || ':' || test.id('cs-k') and done_at is null), '/staff/inbox?c=' || test.id('cs-k'));
+select test.eq('the referral of the joined one counts', app.client_referral(test.id('cs-k')) ->> 'sent', '1');
+insert into app.lead (id, form, name, email, project_name, ref_code) values (test.id('cs-rl2'), 'contact', 'Ref Later', 'ref2@example.test', 'Ref', :'rd');
+select test.eq('its old link stays good', (select ref_code from app.lead where id = test.id('cs-rl2')), :'rk');
+select test.eq('both addresses are told', (select string_agg(code || ' ' || to_address, ',' order by code) from app.email_job where code like 'client_join%'), 'client_join_confirm jo.work@example.test,client_joined jo@example.test');
+select test.ok('neither email shows the other address in full', (select bool_and(data::text not like case to_address when 'jo@example.test' then '%jo.work@%' else '%jo@example%' end) from app.email_job where code like 'client_join%'));
+select test.eq('who did it is in the log', (select actor || ' ' || (detail ->> 'joined') from app.audit_log where action = 'client_join' and subject = test.id('cs-k')::text), test.id('cs-admin') || ' ' || test.id('cs-d'));
+select test.throws('a joined account is not joined again', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%closed%');
+select test.throws('nor viewed', $$select pg_temp.d('admin', 'admin_do', 'view_as_start', jsonb_build_object('id', test.id('cs-d')))$$, '%no open account%');
+select test.ok('the log of staff sees the person once', (select count(*) = 1 from app._inbox_people() where email = 'jo.work@example.test' and person = test.id('cs-k')::text));
+-- the second address
+create function pg_temp.ask(e text, k text) returns bigint language plpgsql as $$ begin perform app.client_link_begin(e, pg_temp.tok(k), pg_temp.sha(k), null); return (select count(*) from app.client_link where client_id = test.id('cs-k')); end $$;
+select test.eq('not confirmed: no sign-in link', pg_temp.ask('jo.work@example.test', 'j2'), 0::bigint);
+select test.eq('but the confirm link again', (select count(*) from app.email_job where code = 'client_join_confirm' and data ->> 'token' = pg_temp.tok('j2')), 1::bigint);
+select test.eq('the company sign-in opens nothing either', app.client_for_almash('jo.work@example.test'), null::uuid);
+select test.throws('the older link is over', $$select app.client_join_confirm(pg_temp.sha('j1'))$$, '%used already%');
+select test.throws('no link', $$select app.client_join_confirm(null)$$, '%used already%');
+update app.client set alias_expires_at = now() - interval '1 minute' where id = test.id('cs-d');
+select test.throws('one past its time', $$select app.client_join_confirm(pg_temp.sha('j2'))$$, '%ran out%');
+update app.client set alias_expires_at = now() + interval '1 day' where id = test.id('cs-d');
+select app.client_join_confirm(pg_temp.sha('j2'));
+select test.throws('it works once', $$select app.client_join_confirm(pg_temp.sha('j2'))$$, '%used already%');
+select test.eq('confirmed: the sign-in link is for the kept account', pg_temp.ask('jo.work@example.test', 'j3'), 1::bigint);
+select test.eq('and goes to the address that asked', (select to_address from app.email_job where code = 'client_sign_in_link' and data ->> 'token' = pg_temp.tok('j3')), 'jo.work@example.test');
+select test.eq('it opens the kept account', app.client_link_use(pg_temp.sha('j3')), test.id('cs-k'));
+select test.eq('so does the company sign-in', app.client_for_almash('jo.work@example.test'), test.id('cs-k'));
+select test.eq('the first address works as before', pg_temp.ask('jo@example.test', 'j4'), 2::bigint);
+-- joined on, and deleted
+select pg_temp.d('admin', 'admin_do', 'client_join', jsonb_build_object('keep', test.id('cs-k'), 'drop', test.id('cs-x'), 'seen', pg_temp.look('admin', 'cs-k', 'cs-x') ->> 'seen', 'sure', 'true', 'token', pg_temp.tok('j5'), 'token_sha256', pg_temp.sha('j5')));
+select test.eq('a third account joins too', (select count(*) from app.client where merged_into = test.id('cs-k')), 2::bigint);
+set session_replication_role = replica;
+update app.project set status = 'closed', closed_at = now() where client_id = test.id('cs-k');
+set session_replication_role = origin;
+select app.client_delete_begin(test.id('cs-k'), 'DELETE', pg_temp.tok('del'), pg_temp.sha('del'));
+select app.client_delete_finish(pg_temp.sha('del'));
+select test.eq('deleting the account takes every address with it', (select count(*) from app.client where id in (test.id('cs-k'), test.id('cs-d'), test.id('cs-x')) and email like 'deleted-%'), 3::bigint);
+select test.eq('and says so to the kept address, once', (select string_agg(to_address, ',') from app.email_job where code = 'client_deleted' and dedupe_key = 'client_deleted|' || test.id('cs-k')), 'jo@example.test');
+-- a proposal to the address of a joined account
+insert into app.client (id, email, name, activated_at) values (test.id('cs-p1'), 'pia@example.test', 'Pia Prop', now()), (test.id('cs-p2'), 'pia.two@example.test', 'Pia Prop', now());
+select pg_temp.jn('admin', 'cs-p1', 'cs-p2', jsonb_build_object('token', pg_temp.tok('j6'), 'token_sha256', pg_temp.sha('j6')));
+insert into app.lead (id, form, name, email, project_name) values (test.id('cs-pl'), 'contact', 'Pia Prop', 'pia.two@example.test', 'Pia Three');
+insert into app.enquiry (id, number, lead_id, project_name, token_hash, assignee_id) values (test.id('cs-pe'), 'TR-889901', test.id('cs-pl'), 'Pia Three', repeat('6', 64), test.id('cs-sales'));
+select pg_temp.d('admin', 'staff_do', 'proposal_save', jsonb_build_object('enquiry_id', test.id('cs-pe'), 'lines', '[{"name":"Launch","amount":"1000"}]'::jsonb));
+select pg_temp.d('admin', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = test.id('cs-pe')), 'token', pg_temp.tok('p7'), 'token_sha256', pg_temp.sha('p7')));
+select test.eq('a proposal to that address goes to the kept account', (select client_id from app.proposal where enquiry_id = test.id('cs-pe')), test.id('cs-p1'));
+select test.ok('and the joined one stays closed', (select closed_at is not null and merged_into = test.id('cs-p1') from app.client where id = test.id('cs-p2')));
+-- the books: a deposit booked on the joined account and released on the kept one is settled
+select app.ledger_post('t:join1', 'manual', (now() at time zone 'America/Toronto')::date, null, 'in', jsonb_build_array(jsonb_build_object('a', '1100', 'cents', 700), jsonb_build_object('a', '2000', 'cents', -700, 'party', test.id('cs-p2'))));
+select app.ledger_post('t:join2', 'manual', (now() at time zone 'America/Toronto')::date, null, 'out', jsonb_build_array(jsonb_build_object('a', '4010', 'cents', -700), jsonb_build_object('a', '2000', 'cents', 700, 'party', test.id('cs-p1'))));
+select test.ok('the books owe this person nothing', pg_temp.d('fin', 'staff_read', 'accounting', '{"view":"payouts"}')::text !~ 'Pia Prop');

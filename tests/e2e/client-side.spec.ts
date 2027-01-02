@@ -307,3 +307,67 @@ test('A client sends files; only the people of the project open them; they go af
   await expect(page.getByText('3 files were deleted on')).toBeVisible();
   await expect(box).toHaveCount(0);
 });
+
+test('Two accounts of one person: an Admin joins them, and the second address signs in only after it confirms', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  await allStaff(page);
+  const a = project(`j${K()}`, 'live', 'Nia North', `North Labs ${K()}`), b = project(`k${K()}`, 'live', 'nia  north', `north labs ${K()}`);
+  sql(`insert into app.project_message (project_id, author, body) values ('${b.id}', 'client', 'Words on the second account')`);
+  const second = await page.context().browser()!.newContext(), p2 = await second.newPage();
+  await clientIn(p2, b.email);
+  // Delivery reads the hint on the project, with the address covered and no button
+  await signIn(page, 'delivery');
+  await page.goto(`/staff/projects/${a.id}`);
+  await expect(page.getByText('ask an Admin to join them')).toBeVisible();
+  await expect(page.getByText(b.email)).toHaveCount(0);
+  await page.goto(`/admin/clients/${a.client}/join`);
+  await expect(page.getByText('This account stays')).toHaveCount(0);
+  expect(new URL(page.url()).pathname, 'not for Delivery').not.toContain('/admin');
+  await signIn(page, 'admin');
+  await page.goto(`/admin/clients?history=${a.client}`);
+  await checkPage(page, `/admin/clients?history=${a.client}`);
+  await page.getByRole('link', { name: 'Join with another account' }).click();
+  const moves = page.getByTestId('join-moves');
+  await page.getByLabel('Email address of the other account').fill('nobody@example.test');
+  await page.getByRole('button', { name: 'Find it' }).click();
+  await expect(page.getByTestId('join-block')).toContainText('no open account');
+  await page.getByLabel('Email address of the other account').fill(b.email);
+  await page.getByRole('button', { name: 'Find it' }).click();
+  await expect(moves).toContainText('1 project, 1 proposal, 1 message');
+  await checkPage(page, `/admin/clients/${a.client}/join?with=${b.client}`);
+  // something moved on since the page was read: it is read again first
+  sql(`insert into app.project_message (project_id, author, body) values ('${b.id}', 'client', 'One more')`);
+  const sure = page.getByLabel('Both accounts are of the same person');
+  await sure.check();
+  await page.getByRole('button', { name: 'Join the accounts' }).click();
+  await expect(page.getByText('Something changed since you opened the page')).toBeVisible();
+  await expect(moves).toContainText('2 messages');
+  await sure.check();
+  await page.getByRole('button', { name: 'Join the accounts' }).click();
+  await expect(page.getByText(`${b.email} (not confirmed yet)`)).toBeVisible();
+  // the second account is signed out, and its address gets the confirm link, not a way in
+  await p2.goto('/account');
+  await expect(p2).toHaveURL(/\/account\/sign-in/);
+  const ask = async () => { await p2.goto('/account/sign-in'); await p2.getByLabel('Email address').fill(b.email); await p2.getByRole('button', { name: 'Email me a sign-in link' }).click(); await expect(p2.getByText('a sign-in link is on its way')).toBeVisible(); };
+  const links = () => sql(`select count(*) from app.email_job where code = 'client_sign_in_link' and to_address = '${b.email}'`);
+  const had = links();
+  await ask();
+  expect(links(), 'no sign-in link before it is confirmed').toBe(had);
+  const t = sql(`select data ->> 'token' from app.email_job where code = 'client_join_confirm' and to_address = '${b.email}' order by created_at desc limit 1`);
+  expect(sql(`select count(*) from app.email_job where code = 'client_join_confirm' and to_address = '${b.email}'`)).toBe('2');
+  await p2.goto(`/account/join?t=${t}`);
+  await checkPage(p2, `/account/join?t=${t}`);
+  await p2.getByRole('button', { name: 'Confirm this address' }).click();
+  await expect(p2.getByText('From now on you can sign in with this email address too')).toBeVisible();
+  await p2.goto(`/account/join?t=${t}`);
+  await p2.getByRole('button', { name: 'Confirm this address' }).click();
+  await expect(p2.getByText('That link was used already or ran out')).toBeVisible();
+  await clientIn(p2, b.email);
+  await expect(p2.getByText(`Orbit j${K()}`).first()).toBeVisible();
+  await p2.goto(`/account/projects/${b.id}`);
+  await expect(p2.getByText('Words on the second account')).toBeVisible();
+  await second.close();
+  // the first address is told too
+  expect(sql(`select count(*) from app.email_job where code = 'client_joined' and to_address = '${a.email}'`)).toBe('1');
+  expect((await request.get('/account/join')).status()).toBe(200);
+});

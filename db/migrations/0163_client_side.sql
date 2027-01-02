@@ -442,6 +442,175 @@ select pg_temp.patch_fn('app.view_as_read(uuid, uuid, text, jsonb)'::regprocedur
 select pg_temp.patch_fn('app.client_delete_finish(text)'::regprocedure, $o$  update app.referral_partner set name = 'Deleted client'$o$, $n$  update app.project_file f set delete_at = now() from app.project pj where pj.id = f.project_id and pj.client_id = c.id and f.removed_at is null;
   update app.referral_partner set name = 'Deleted client'$n$);
 
--- @part5
+-- ---------------------------------------------------------------- 5. two accounts of one person, joined
+-- An Admin joins them after reading what moves. The joined account stays as a closed row that points to the one that is kept. Its email address opens the
+-- kept account only after that address confirms by link. The books are never rewritten: a line keeps the account it was booked on, and the report adds both up.
+alter table app.client add column merged_into uuid references app.client (id) on delete restrict, add column merged_at timestamptz,
+  add column alias_confirmed_at timestamptz, add column alias_token_sha256 text check (alias_token_sha256 ~ '^[0-9a-f]{64}$'), add column alias_expires_at timestamptz,
+  add constraint client_merged_closed check (merged_into is null or (merged_into <> id and closed_at is not null));
+create index client_merged_into on app.client (merged_into) where merged_into is not null;
+create unique index client_alias_token on app.client (alias_token_sha256) where alias_token_sha256 is not null;
+
+create function app._plain_name(v text) returns text language sql immutable set search_path = pg_catalog as $$ select nullif(lower(regexp_replace(btrim(v), '\s+', ' ', 'g')), '') $$;
+-- a suggestion, never more: another open account with the same name and the same company
+create function app._client_twin(c app.client) returns app.client language sql stable set search_path = app, pg_temp as $$
+  select o.* from app.client o where c.closed_at is null and o.closed_at is null and o.id <> c.id and app._plain_name(o.name) = app._plain_name(c.name) and app._plain_name(o.company) = app._plain_name(c.company) order by o.created_at limit 1 $$;
+
+create function app._client_join_block(k app.client, d app.client) returns text language sql stable set search_path = app, pg_temp as $$
+  select case when k.id is null or d.id is null then 'There is no open account with that email address.'
+    when k.id = d.id then 'That is the same account. Pick another one.'
+    when k.closed_at is not null or d.closed_at is not null then 'One of these accounts is closed. Only two open accounts can be joined.'
+    when k.delete_asked_at is not null or d.delete_asked_at is not null or exists (select 1 from app.client_delete_ask a where a.client_id in (k.id, d.id) and a.used_at is null and a.expires_at > now()) then 'The client asked to delete one of these accounts. Answer that first.'
+    when d.activated_at is not null and k.activated_at is null then 'The client uses the other account. Keep that one and join this one to it.' end $$;
+create function app._client_join_moves(d uuid) returns jsonb language sql stable set search_path = app, pg_temp as $$
+  select jsonb_build_object('projects', (select count(*) from app.project where client_id = d), 'proposals', (select count(*) from app.proposal where client_id = d), 'invoices', (select count(*) from app.invoice where client_id = d),
+    'payments', (select count(*) from app.payment where party_id = d), 'documents', (select count(*) from app.document x where x.party_id = d or x.subject in (select 'project:' || id from app.project where client_id = d)),
+    'files', (select count(*) from app.project_file f join app.project j on j.id = f.project_id where j.client_id = d and f.removed_at is null), 'messages', (select count(*) from app.project_message m join app.project j on j.id = m.project_id where j.client_id = d),
+    'updates', (select count(*) from app.notice where client_id = d and audience = 'client'), 'reviews', (select count(*) from app.review where client_id = d),
+    'rewards', (select count(*) from app.referral_reward r join app.referral_partner p on p.id = r.partner_id where p.client_id = d)) $$;
+create function app._email_consent(p_email text) returns text language sql stable set search_path = app, pg_temp as $$
+  select c.status from app.contact_consent c where lower(btrim(c.email)) = lower(p_email) and c.channel = 'email' and c.brand_id = 'tokenrocket' order by c.at desc, c.id desc limit 1 $$;
+
+create function app.client_join_get(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare k app.client; d app.client; v jsonb; v_find text := lower(btrim(coalesce(p ->> 'email', '')));
+begin
+  perform app.need_role('admin');
+  select * into k from app.client where id = app._inbox_uuid(p ->> 'keep');
+  if k.id is null then raise exception 'That client was not found.' using errcode = 'P0001'; end if;
+  if nullif(p ->> 'drop', '') is not null then select * into d from app.client where id = app._inbox_uuid(p ->> 'drop');
+  elsif v_find <> '' then select * into d from app.client where email = v_find; end if;
+  v := (select jsonb_object_agg(x.what, jsonb_build_object('id', x.id, 'name', x.name, 'email', x.email, 'company', x.company, 'country', x.country, 'created_at', x.created_at, 'activated_at', x.activated_at, 'last_sign_in_at', x.last_sign_in_at, 'projects', (select count(*) from app.project where client_id = x.id)))
+    from (select 'keep' as what, k.* union all select 'drop', d.* where d.id is not null) x);
+  v := v || jsonb_build_object('twin', (select jsonb_build_object('id', t.id, 'name', t.name, 'email', t.email) from app._client_twin(k) t where t.id is not null));
+  if d.id is null and v_find = '' and nullif(p ->> 'drop', '') is null then return v; end if;
+  v := v || jsonb_build_object('block', app._client_join_block(k, d));
+  if v ->> 'block' is not null then return v; end if;
+  v := v || jsonb_build_object('moves', app._client_join_moves(d.id), 'same_name', app._plain_name(k.name) = app._plain_name(d.name),
+    'no_marketing', coalesce(app._email_consent(k.email) in ('withdrawn', 'none'), false) or coalesce(app._email_consent(d.email) in ('withdrawn', 'none'), false));
+  return v || jsonb_build_object('seen', encode(sha256(convert_to((v -> 'keep' ->> 'id') || (v -> 'drop' ->> 'id') || (v ->> 'moves') || (v ->> 'no_marketing'), 'UTF8')), 'hex'));
+end $$;
+
+create function app.client_join(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare k app.client; d app.client; s jsonb; v_why text; rk app.referral_partner; rd app.referral_partner; v_stop text;
+begin
+  perform app.need_role('admin');
+  if app._agent_is(app.me()) then raise exception 'Accounts are joined by people.' using errcode = '42501'; end if;
+  perform 1 from app.client where id in (app._inbox_uuid(p ->> 'keep'), app._inbox_uuid(p ->> 'drop')) order by id for update;
+  select * into k from app.client where id = app._inbox_uuid(p ->> 'keep');
+  select * into d from app.client where id = app._inbox_uuid(p ->> 'drop');
+  v_why := app._client_join_block(k, d);
+  if v_why is not null then raise exception '%', v_why using errcode = 'P0001'; end if;
+  s := app.client_join_get(jsonb_build_object('keep', k.id, 'drop', d.id));
+  if p ->> 'seen' is distinct from s ->> 'seen' then raise exception 'Something changed since you opened the page. Read what moves and press the button again.' using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'sure', '') <> 'true' then raise exception 'Tick that both accounts are of the same person.' using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'token', '') !~ '^[A-Za-z0-9_-]{20,64}$' or coalesce(p ->> 'token_sha256', '') !~ '^[0-9a-f]{64}$' then raise exception 'That did not work. Try again.' using errcode = 'P0001'; end if;
+
+  -- the conversation first, while it still knows whose records are whose
+  perform app.inbox_moved(d.id::text, k.id::text);
+  update app.project set client_id = k.id where client_id = d.id;
+  update app.proposal set client_id = k.id where client_id = d.id;
+  update app.invoice set client_id = k.id where client_id = d.id;
+  update app.pay_link set client_id = k.id where client_id = d.id;
+  update app.crypto_quote set client_id = k.id where client_id = d.id;
+  update app.review set client_id = k.id where client_id = d.id;
+  update app.notice set client_id = k.id where client_id = d.id;
+  update app.payment set party_id = k.id where party_id = d.id;
+  update app.document set party_id = k.id where party_id = d.id;
+  update app.sign_request set party_id = k.id where party_id = d.id;
+  perform app.sign_doc_party_moved('client', d.id, k.id);
+  update app.data_check_answer a set subject_id = k.id where a.subject_id = d.id and not exists (select 1 from app.data_check_answer b where b.key = a.key and b.subject_id = k.id);
+  update app.data_check_reminder a set subject_id = k.id where a.subject_id = d.id and not exists (select 1 from app.data_check_reminder b where b.subject = a.subject and b.subject_id = k.id);
+  update app.notify_held set owner_key = k.id::text, to_address = k.email where owner_kind = 'client' and owner_key = d.id::text and digested_at is null;
+  -- To dos and alerts open the account that is kept
+  update app.todo t set done_at = now() where t.done_at is null and position(d.id::text in t.subject) > 0 and exists (select 1 from app.todo o where o.done_at is null and o.subject = replace(t.subject, d.id::text, k.id::text));
+  update app.todo set subject = replace(subject, d.id::text, k.id::text), url = replace(url, d.id::text, k.id::text) where done_at is null and (position(d.id::text in coalesce(subject, '')) > 0 or position(d.id::text in coalesce(url, '')) > 0);
+  update app.alert set url = replace(url, d.id::text, k.id::text) where read_at is null and position(d.id::text in url) > 0;
+  -- the referral link: one reward list. Both links stay good
+  select * into rk from app.referral_partner where client_id = k.id; select * into rd from app.referral_partner where client_id = d.id;
+  if rd.id is not null and rk.id is null then update app.referral_partner set client_id = k.id, email = k.email where id = rd.id;
+  elsif rd.id is not null then
+    update app.referral_reward set partner_id = rk.id where partner_id = rd.id;
+    update app.lead set ref_code = rk.code where ref_code = rd.code;
+  end if;
+  -- the stricter choice wins: a no to marketing on one address is a no on both, a yes is never carried over, and an email topic that was off stays off
+  v_stop := case when 'withdrawn' in (app._email_consent(k.email), app._email_consent(d.email)) then 'withdrawn' when 'none' in (app._email_consent(k.email), app._email_consent(d.email)) then 'none' end;
+  if v_stop is not null then insert into app.contact_consent (email, brand_id, channel, status, basis) select x, 'tokenrocket', 'email', v_stop, 'express' from unnest(array[k.email, d.email]) x where app._email_consent(x) is distinct from v_stop; end if;
+  insert into app.notify_pref (owner_kind, owner_id, topic, channel, enabled) select 'client', k.id, n.topic, n.channel, false from app.notify_pref n where n.owner_kind = 'client' and n.owner_id = d.id and not n.enabled
+    on conflict (owner_kind, owner_id, topic, channel) do update set enabled = false, updated_at = now();
+  delete from app.notify_pref where owner_kind = 'client' and owner_id = d.id;
+  delete from app.notify_setting where owner_kind = 'client' and owner_id = d.id;
+  -- its sessions end, on the web and in the app, and any link that was on its way
+  perform app.client_session_end_all(d.id);
+  update app.view_as set ended_at = now() where client_id = d.id and ended_at is null;
+  update app.client set merged_into = k.id where merged_into = d.id;
+  update app.client set merged_into = k.id, merged_at = now(), closed_at = now(), alias_token_sha256 = p ->> 'token_sha256', alias_expires_at = now() + interval '7 days' where id = d.id;
+  update app.client set company = coalesce(company, d.company), country = coalesce(country, d.country), phone = coalesce(phone, d.phone), lead_id = coalesce(lead_id, d.lead_id), second_name = coalesce(second_name, d.second_name), second_email = coalesce(second_email, d.second_email),
+    last_sign_in_at = greatest(last_sign_in_at, d.last_sign_in_at) where id = k.id;
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'client_join', k.id::text, jsonb_build_object('joined', d.id, 'moved', s -> 'moves', 'marketing', coalesce(v_stop, 'as it was')));
+  perform app.note_activity('client_join', 'Joined two accounts of ' || k.name, '/admin/clients?history=' || k.id, app.me()::text, 'client', k.id::text);
+  perform app.notify('client_joined', 'client', k.id, null, null, jsonb_build_object('name', k.name, 'email', k.email, 'other', app.mask(d.email)), true, 'client_joined|' || d.id);
+  insert into app.email_job (code, to_address, category, data) values ('client_join_confirm', d.email, 'transactional', jsonb_build_object('name', d.name, 'other', app.mask(k.email), 'token', p ->> 'token', 'days', 7, 'first', true));
+  perform app.live_bump(array['projects', 'todos', 'activity']);
+  return jsonb_build_object('ok', true, 'id', k.id, 'note', 'The accounts are joined. Both addresses got an email.');
+end $$;
+
+-- the address of a joined account: confirmed, it stands for the kept account; not yet, it gets the confirm link again, and the page says the same either way
+create function app._client_alias(p_email text, p_token text, p_token_sha256 text) returns app.client language plpgsql set search_path = app, pg_temp as $$
+declare m app.client; k app.client;
+begin
+  select * into m from app.client where email = p_email and merged_into is not null for update;
+  select * into k from app.client where id = m.merged_into and closed_at is null and activated_at is not null;
+  if k.id is null then return null; end if;
+  if m.alias_confirmed_at is null then
+    update app.client set alias_token_sha256 = p_token_sha256, alias_expires_at = now() + interval '7 days' where id = m.id;
+    insert into app.email_job (code, to_address, category, data) values ('client_join_confirm', m.email, 'transactional', jsonb_build_object('name', m.name, 'other', app.mask(k.email), 'token', p_token, 'days', 7, 'first', false));
+    return null;
+  end if;
+  k.email := m.email;
+  return k;
+end $$;
+create function app.client_join_confirm(p_token_sha256 text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare m app.client;
+begin
+  update app.client set alias_confirmed_at = now(), alias_token_sha256 = null, alias_expires_at = null where alias_token_sha256 = coalesce(p_token_sha256, '') and alias_expires_at > now() and merged_into is not null returning * into m;
+  if m.id is null then raise exception 'That link was used already or ran out. Ask for a sign-in link with this address and we send a new one.' using errcode = 'P0001'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values ('client:' || m.merged_into, 'client_join_confirmed', m.merged_into::text, jsonb_build_object('joined', m.id));
+  return jsonb_build_object('ok', true);
+end $$;
+select pg_temp.patch_fn('app.client_link_begin(text, text, text, text)'::regprocedure, $o$  if c.id is null then return jsonb_build_object('ok', true); end if;$o$, $n$  if c.id is null then c := app._client_alias(app.email_norm(p_email), p_token, p_token_sha256); end if;
+  if c.id is null then return jsonb_build_object('ok', true); end if;$n$);
+-- the company sign-in proves an address to the hub, not to us: an address that did not confirm by our link opens nothing
+select pg_temp.patch_fn('app.client_for_almash(text)'::regprocedure, $o$   where email = lower(btrim(p_email)) and$o$, $n$   where id = coalesce((select m.merged_into from app.client m where m.email = lower(btrim(p_email)) and m.alias_confirmed_at is not null), (select m.id from app.client m where m.email = lower(btrim(p_email)))) and$n$);
+-- a new proposal to that address goes to the kept account, never to a second life of the joined one
+select pg_temp.patch_fn('app.proposal_send(jsonb)'::regprocedure, $o$  returning id into v_client;$o$, $n$  returning coalesce(merged_into, id) into v_client;$n$);
+select pg_temp.patch_fn('app._inbox_people()'::regprocedure, 'unnest(array[k.email, k.second_email]) x', 'lateral unnest(array[k.email, k.second_email] || array(select m.email from app.client m where m.merged_into = k.id)) x');
+select pg_temp.patch_fn('app.int_customer_lookup(text, text)'::regprocedure, 'c.lead_id = h.id', '(c.lead_id = h.id or exists (select 1 from app.client m where m.merged_into = c.id and m.lead_id = h.id))');
+select pg_temp.patch_fn(f.oid::regprocedure, $o$from (select party_id, sum(credit_cents - debit_cents) owed from app.journal_line$o$, $n$from (select coalesce((select m.merged_into from app.client m where m.id = party_id), party_id) as party_id, sum(credit_cents - debit_cents) owed from app.journal_line$n$) from pg_proc f where f.pronamespace = 'app'::regnamespace and f.proname = 'ledger_report';
+-- a link of the joined account that somebody still shares counts for the kept one
+create function app.lead_ref_joined() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  new.ref_code := coalesce((select rk.code from app.referral_partner rd join app.client m on m.id = rd.client_id and m.merged_into is not null join app.referral_partner rk on rk.client_id = m.merged_into where rd.code = new.ref_code), new.ref_code);
+  return new;
+end $$;
+create trigger lead_ref_joined before insert on app.lead for each row when (new.ref_code is not null) execute function app.lead_ref_joined();
+-- a deleted account takes the details of the accounts joined to it along
+do $$ declare d text := pg_get_functiondef('app.client_delete_finish(text)'::regprocedure); v_top text := E'  v_anon := \'deleted-\''; v_end text := E'  perform app.todo_done(\'client_delete:\' || c.id);';
+begin
+  if position(v_top in d) = 0 or position(v_end in d) = 0 then raise exception 'the text to change was not found in client_delete_finish'; end if;
+  execute replace(replace(d, v_top, E'  for c in select x.* from app.client x where x.id = a.client_id or x.merged_into = a.client_id order by x.merged_into is null loop\n' || v_top), v_end, E'  end loop;\n' || v_end);
+end $$;
+select pg_temp.patch_fn('app.admin_clients(jsonb)'::regprocedure, $o$'projects', (select count(*)$o$, $n$'merged_into', c.merged_into, 'merged_name', (select m.name || ', ' || m.email from app.client m where m.id = c.merged_into), 'alias_confirmed_at', c.alias_confirmed_at,
+    'joined', (select coalesce(jsonb_agg(jsonb_build_object('email', m.email, 'confirmed', m.alias_confirmed_at is not null) order by m.merged_at), '[]') from app.client m where m.merged_into = c.id), 'twin', (select t.id from app._client_twin(c) t), 'projects', (select count(*)$n$);
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$'client_id', pj.client_id, 'may_email'$o$, $n$'client_id', pj.client_id, 'twin', (select jsonb_build_object('id', case when app.my_role() = 'admin' then t.id end, 'email', case when app.my_role() = 'admin' then t.email else app.mask(t.email) end) from app._client_twin(c) t where t.id is not null), 'may_email'$n$);
+insert into app.notice_topic (code, audience, topic, label, locked) values ('client_joined', 'client', 'account', 'Two of your accounts were joined', true);
+revoke all on function app._plain_name(text), app._client_twin(app.client), app._client_join_block(app.client, app.client), app._client_join_moves(uuid), app._email_consent(text), app.client_join_get(jsonb), app.client_join(jsonb), app._client_alias(text, text, text), app.client_join_confirm(text), app.lead_ref_joined() from public, anon, authenticated, service_role;
+grant execute on function app.client_join_confirm(text) to service_role;
+do $$ declare f record; begin
+  for f in select oid::regprocedure sig from pg_proc where pronamespace = 'app'::regnamespace and proname = 'door_route' loop
+    perform pg_temp.patch_fn(f.sig, $o$    when 'admin_do:client_close' then$o$, $n$    when 'admin_read:client_join' then return app.client_join_get(p);
+    when 'admin_do:client_join' then return app.client_join(p);
+    when 'admin_do:client_close' then$n$);
+  end loop;
+end $$;
 
 update app.schema_marker set version = 163, applied_at = now();

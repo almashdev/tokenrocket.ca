@@ -25,7 +25,7 @@ insert into app.client (id, email, name) values (test.id('cs-new'), 'notyet@exam
 select pg_temp.pj('cs-pj', test.id('cs-c'), 'live', false);
 insert into app.milestone (id, project_id, title, status) values (test.id('cs-ms'), test.id('cs-pj'), 'Landing page', 'review');
 insert into app.scope_change (id, project_id, asked_by, body, status, amount_cents) values (test.id('cs-sc'), test.id('cs-pj'), 'staff', 'One more page', 'quoted', 1000);
-insert into app.case_study (project_id, title, status, link_token, token_sha256) values (test.id('cs-pj'), 'A case', 'sent', 'secret-case', repeat('9', 64));
+insert into app.case_study (project_id, title, status, link_token, token_sha256) values (test.id('cs-pj'), 'A case', 'sent', 'secret-case', encode(sha256('cs-9'), 'hex'));
 insert into app.investor (id, name, email) values (test.id('cs-inv'), 'Ivy Investor', 'ivy@example.test');
 select app.client_session_start(test.id('cs-c')) as sid \gset
 
@@ -60,8 +60,8 @@ select test.throws('there is no write in a view: ' || n, format($$select app.vie
 select test.throws('a client cannot ' || k || ' in a view', format('select app.client_post(%L, %L)', :'v', jsonb_build_object('kind', k, 'project_id', test.id('cs-pj'), 'id', case k when 'milestone_answer' then test.id('cs-ms') else test.id('cs-sc') end, 'body', 'Hello there', 'approve', true, 'accept', true, 'amount_cents', 1000)), '%Nothing can be changed%')
   from unnest(array['message', 'change', 'change_answer', 'milestone_answer', 'terms', 'profile', 'delete']) k;
 select test.throws('no choice of notifications', format($$select app.client_notify_set(%L, '{"email_topics":""}')$$, :'v'), '%Nothing can be changed%');
-select test.throws('no payment link', format('select app.crypto_pay_begin(%L)', jsonb_build_object('invoice_id', test.id('cs-pj-inv'), 'client_id', :'v', 'token_sha256', repeat('a', 64))), '%Nothing can be changed%');
-select test.throws('no delete of the account', format($$select app.client_delete_begin(%L, 'DELETE', 'tokentokentokentokentoken61', %L)$$, :'v', repeat('a', 64)), '%Nothing can be changed%');
+select test.throws('no payment link', format('select app.crypto_pay_begin(%L)', jsonb_build_object('invoice_id', test.id('cs-pj-inv'), 'client_id', :'v', 'token_sha256', encode(sha256('cs-a'), 'hex'))), '%Nothing can be changed%');
+select test.throws('no delete of the account', format($$select app.client_delete_begin(%L, 'DELETE', 'tokentokentokentokentoken61', %L)$$, :'v', encode(sha256('cs-a'), 'hex')), '%Nothing can be changed%');
 select test.throws('no sign-in', format('select app.client_session_start(%L)', :'v'), '%Nothing can be changed%');
 select test.throws('no sign-out everywhere', format('select app.client_session_end_all(%L)', :'v'), '%Nothing can be changed%');
 select test.throws('no phone added', format($$select app.client_native_push_put(%L, 'push-token-of-an-admin-000001', 'ios')$$, :'v'), '%Nothing can be changed%');
@@ -201,7 +201,7 @@ select test.throws('a cancelled project is not undone here', $$select pg_temp.fx
 
 -- ---------------------------------------------------------------- files a client puts on their project
 select test.suite('client files');
-insert into app.client (id, email, name, activated_at) values (test.id('cs-fl'), 'files@example.test', 'Fia Files', now()), (test.id('cs-fl2'), 'other@example.test', 'Otto Other', now());
+insert into app.client (id, email, name, activated_at) values (test.id('cs-fl'), 'files@example.test', 'Fia Files', now()), (test.id('cs-fl2'), 'cs-other@example.test', 'Otto Other', now());
 select pg_temp.pj('cs-f1', test.id('cs-fl'), 'live');
 select pg_temp.pj('cs-f2', test.id('cs-fl2'), 'live');
 create function pg_temp.add(k text, more jsonb default '{}', c text default 'cs-fl', pj text default 'cs-f1') returns jsonb language sql as $$
@@ -227,7 +227,7 @@ select test.eq('the client sees both, newest first', (select string_agg(x ->> 't
 select pg_temp.d('admin', 'admin_do', 'view_as_start', jsonb_build_object('id', test.id('cs-fl'))) ->> 'id' as vf \gset
 select test.eq('a view opens it as the client does', pg_temp.v(:'vf', 'file', jsonb_build_object('id', :'f1')) ->> 'content_type', 'application/pdf');
 select pg_temp.d('admin', 'admin_do', 'view_as_end', jsonb_build_object('id', :'vf'));
-insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) select test.id('cs-f2'), g, 'image/png', 5, repeat('a', 64), 'projects/full/' || g from generate_series(1, 100) g;
+insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) select test.id('cs-f2'), g, 'image/png', 5, encode(sha256('cs-a'), 'hex'), 'projects/full/' || g from generate_series(1, 100) g;
 select test.throws('a hundred files is the most', $$select pg_temp.add('x', '{}', 'cs-fl2', 'cs-f2')$$, '%100 files%');
 update app.project_file set removed_at = now(), removed_why = 'retention' where project_id = test.id('cs-f2');
 select app.rate_check('client_file:' || test.id('cs-fl'), 60, '1 hour') from generate_series(1, 60);
@@ -267,7 +267,7 @@ select test.ok('the rows stay', (select count(*) = 2 from app.project_file where
 select test.ok('no function of it names a document or an invoice', (select bool_and(prosrc !~ 'app\.(document|invoice)') from pg_proc where proname in ('project_files_due', 'project_files_gone')));
 update app.setting set value = 'false' where key = 'files.retention_on';
 -- an account that is deleted
-insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) values (test.id('cs-f3'), 1, 'image/png', 5, repeat('a', 64), 'projects/f3/1');
+insert into app.project_file (project_id, n, content_type, bytes, sha256, storage_key) values (test.id('cs-f3'), 1, 'image/png', 5, encode(sha256('cs-a'), 'hex'), 'projects/f3/1');
 select app.client_delete_begin(test.id('cs-fl'), 'DELETE', repeat('t', 43), encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
 select app.client_delete_finish(encode(sha256(convert_to(repeat('t', 43), 'UTF8')), 'hex'));
 select test.eq('a deleted account takes its files with it, with the clean-up off', pg_temp.due('cs-f3'), 1::bigint);
@@ -308,9 +308,9 @@ select test.throws('the used one into the unused one', $$select pg_temp.jn('admi
 update app.client set delete_asked_at = now() where id = test.id('cs-d');
 select test.throws('one that asked to be deleted', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
 update app.client set delete_asked_at = null where id = test.id('cs-d');
-insert into app.client_delete_ask (token_sha256, client_id, expires_at) values (repeat('7', 64), test.id('cs-k'), now() + interval '5 minutes');
+insert into app.client_delete_ask (token_sha256, client_id, expires_at) values (encode(sha256('cs-7'), 'hex'), test.id('cs-k'), now() + interval '5 minutes');
 select test.throws('or has the delete link in the mail', $$select pg_temp.jn('admin', 'cs-k', 'cs-d')$$, '%asked to delete%');
-delete from app.client_delete_ask where token_sha256 = repeat('7', 64);
+delete from app.client_delete_ask where token_sha256 = encode(sha256('cs-7'), 'hex');
 select test.throws('not ticked', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"sure":""}')$$, '%same person%');
 select test.throws('another list than the one that was read', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"seen":"x"}')$$, '%Something changed%');
 select test.throws('no link for the second address', $$select pg_temp.jn('admin', 'cs-k', 'cs-d', '{"token":""}')$$, '%did not work%');
@@ -370,10 +370,10 @@ select app.client_delete_finish(pg_temp.sha('del'));
 select test.eq('deleting the account takes every address with it', (select count(*) from app.client where id in (test.id('cs-k'), test.id('cs-d'), test.id('cs-x')) and email like 'deleted-%'), 3::bigint);
 select test.eq('and says so to the kept address, once', (select string_agg(to_address, ',') from app.email_job where code = 'client_deleted' and dedupe_key = 'client_deleted|' || test.id('cs-k')), 'jo@example.test');
 -- a proposal to the address of a joined account
-insert into app.client (id, email, name, activated_at) values (test.id('cs-p1'), 'pia@example.test', 'Pia Prop', now()), (test.id('cs-p2'), 'pia.two@example.test', 'Pia Prop', now());
+insert into app.client (id, email, name, activated_at) values (test.id('cs-p1'), 'cs-pia@example.test', 'Pia Prop', now()), (test.id('cs-p2'), 'cs-pia.two@example.test', 'Pia Prop', now());
 select pg_temp.jn('admin', 'cs-p1', 'cs-p2', jsonb_build_object('token', pg_temp.tok('j6'), 'token_sha256', pg_temp.sha('j6')));
-insert into app.lead (id, form, name, email, project_name) values (test.id('cs-pl'), 'contact', 'Pia Prop', 'pia.two@example.test', 'Pia Three');
-insert into app.enquiry (id, number, lead_id, project_name, token_hash, assignee_id) values (test.id('cs-pe'), 'TR-889901', test.id('cs-pl'), 'Pia Three', repeat('6', 64), test.id('cs-sales'));
+insert into app.lead (id, form, name, email, project_name) values (test.id('cs-pl'), 'contact', 'Pia Prop', 'cs-pia.two@example.test', 'Pia Three');
+insert into app.enquiry (id, number, lead_id, project_name, token_hash, assignee_id) values (test.id('cs-pe'), 'TR-889901', test.id('cs-pl'), 'Pia Three', encode(sha256('cs-6'), 'hex'), test.id('cs-sales'));
 select pg_temp.d('admin', 'staff_do', 'proposal_save', jsonb_build_object('enquiry_id', test.id('cs-pe'), 'lines', '[{"name":"Launch","amount":"1000"}]'::jsonb));
 select pg_temp.d('admin', 'staff_do', 'proposal_send', jsonb_build_object('id', (select id from app.proposal where enquiry_id = test.id('cs-pe')), 'token', pg_temp.tok('p7'), 'token_sha256', pg_temp.sha('p7')));
 select test.eq('a proposal to that address goes to the kept account', (select client_id from app.proposal where enquiry_id = test.id('cs-pe')), test.id('cs-p1'));

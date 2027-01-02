@@ -35,7 +35,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
   const startLine = live ? staffStartLine(live) : null
   const cur = edit?.currency ?? (e.defaults.canadian ? "cad" : "usd")
   return (<>
-    <p className="text-sm font-mono text-white/50">{e.enquiry.lead_id ? <Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> : "Lead"} / {e.enquiry.number}</p>
+    <p className="text-sm font-mono text-white/65">{e.enquiry.lead_id ? <Link href={`/staff/leads/${e.enquiry.lead_id}`} className="underline">Lead</Link> : "Lead"} / {e.enquiry.number}</p>
     <h1 className="text-2xl font-sans font-extrabold text-white">Proposal for {e.enquiry.project_name}</h1>
     <Notice q={q} />
     <Card title="The enquiry"><Facts rows={[["Client", e.client.name], ["Country", e.client.country], ["Budget", e.enquiry.budget_band], ["Chain", e.enquiry.chain], ["Timeline", e.enquiry.timeline], ["Services", e.enquiry.services.join(", ")], ["Owner", e.enquiry.assignee_name ?? "Open pool"]]} /></Card>
@@ -62,7 +62,7 @@ export default async function ProposalEditor({ params, searchParams }: { params:
           <label className="text-sm font-mono text-white/70">Currency<select name="currency" defaultValue={cur} className={INPUT}><option value="usd" className="bg-gray-900">USD</option><option value="cad" className="bg-gray-900">CAD</option></select></label>
           <label className="text-sm font-mono text-white/70">Deposit percent<input name="deposit_pct" inputMode="numeric" defaultValue={String(edit?.deposit_pct ?? e.defaults.deposit_pct)} className={INPUT} /></label>
           <label className="text-sm font-mono text-white/70">Weeks in all<input name="weeks" inputMode="numeric" defaultValue={edit?.weeks ? String(edit.weeks) : ""} className={INPUT} /></label>
-          <label className="text-sm font-mono text-white/70 flex items-center gap-2 pt-6"><input type="checkbox" role="switch" className="switch" name="canadian" defaultChecked={edit?.canadian ?? e.defaults.canadian} /><span>Canadian client</span><span className="text-white/50">HST {e.defaults.tax_bp_ca / 100} percent</span></label>
+          <label className="text-sm font-mono text-white/70 flex items-center gap-2 pt-6"><input type="checkbox" role="switch" className="switch" name="canadian" defaultChecked={edit?.canadian ?? e.defaults.canadian} /><span>Canadian client</span><span className="text-white/65">HST {e.defaults.tax_bp_ca / 100} percent</span></label>
         </div>
         <fieldset className="space-y-2"><legend className="text-sm font-sans font-bold text-white">Lines: pick from the price list, or write a name and a price</legend>
           {e.prices.length === 0 && <p className="text-sm font-mono text-amber-300">The price list is empty. An Admin adds our real prices in Admin, Prices; until then write each line by hand.</p>}
@@ -90,8 +90,8 @@ export default async function ProposalEditor({ params, searchParams }: { params:
         <p className="text-sm font-mono text-white">Draft total: {money(draft.total_cents, draft.currency)}{draft.tax_cents > 0 ? ` (${money(draft.subtotal_cents, draft.currency)} plus ${money(draft.tax_cents, draft.currency)} HST)` : ""}. Deposit {draft.deposit_pct} percent.</p>
         <form action={sendProposal}><input type="hidden" name="id" value={draft.id} /><input type="hidden" name="back" value={back} />
           <button data-bm="primary" className={BTN} data-guide="proposal-send">Send the proposal</button></form>
-        <p className="text-xs font-mono text-white/50">It goes to {e.client.email ?? "the client"}.</p>
-        <p className="text-xs font-mono text-white/50">The client has {e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.</p>
+        <p className="text-xs font-mono text-white/65">It goes to {e.client.email ?? "the client"}.</p>
+        <p className="text-xs font-mono text-white/65">The client has {e.defaults.valid_days} days to accept. They get one reminder before it closes; a closed proposal goes back to the lead.</p>
       </div>}
     </Card>}
     {e.proposals.filter((p) => ["expired", "withdrawn"].includes(p.status)).length > 0 && <Card title="Earlier proposals">

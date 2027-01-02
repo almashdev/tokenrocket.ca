@@ -33,7 +33,7 @@ export default async function Wallets({ searchParams }: { searchParams: Q }) {
         <button data-bm="primary" className={BTN}>Save</button>
         <label className="text-sm font-mono text-white/70 md:col-span-4">Bitcoin only, instead of one address: the account xpub or zpub (each invoice gets its own address; set your wallet's gap limit to 200 so it sees them all)<input name="p.xpub" autoComplete="off" spellCheck={false} className={INPUT} /></label>
       </Do>
-      <p className="text-xs font-mono text-white/50">Saving a network that has a wallet replaces it. The old one is kept on record and transfers still on their way to it are matched by hand under Payments.</p>
+      <p className="text-xs font-mono text-white/65">Saving a network that has a wallet replaces it. The old one is kept on record and transfers still on their way to it are matched by hand under Payments.</p>
     </Card>
     <Card title="Coins">
       <Table head={["Coin", "Network", "Contract", "Offered", "Confirmations", ""]} rows={w.assets.map((a) => [`${a.symbol} (${a.name})`, chainName(a.chain), <span key="c" className="break-all text-white/60">{a.contract ?? "native coin"}</span>,
@@ -42,7 +42,7 @@ export default async function Wallets({ searchParams }: { searchParams: Q }) {
           <input name="p.confirmations" defaultValue={String(a.confirmations)} aria-label={`Confirmations for ${a.symbol} on ${chainName(a.chain)}`} inputMode="numeric" className={`${INPUT} w-20`} />
           <select name="p.enabled" defaultValue={String(a.enabled)} aria-label={`Offer ${a.symbol} on ${chainName(a.chain)}`} className={`${INPUT} w-24`}><option value="true" className="bg-gray-900">On</option><option value="false" className="bg-gray-900">Off</option></select>
           <button data-bm="ghost" className={BTN_QUIET}>Save</button></Do>, ""])} />
-      <p className="text-xs font-mono text-white/50">Rate hold, late-payment watch and tolerances are in <Link href="/admin/settings?section=crypto" className="underline text-white/80">Settings, Crypto payments</Link>.</p>
+      <p className="text-xs font-mono text-white/65">Rate hold, late-payment watch and tolerances are in <Link href="/admin/settings?section=crypto" className="underline text-white/80">Settings, Crypto payments</Link>.</p>
     </Card>
     {w.wallets.some((x) => !x.active) && <Card title="Wallets no longer used"><Table head={["Network", "Label", "Address", "Retired"]} rows={w.wallets.filter((x) => !x.active).map((x) => [chainName(x.chain), x.label ?? "", <span key="a" className="break-all">{x.address ?? "xpub"}</span>, when(x.retired_at)])} /></Card>}
   </>)

@@ -20,7 +20,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
       <section className={BOX} aria-labelledby="what"><h2 id="what" className={H2}>What we tell you about</h2>
         <p className="font-mono text-sm text-white/80">Pick what you want, by email and in the app. Locked items always reach you, because they are about money, agreements or your sign-in.</p>
         <div className="overflow-x-auto"><table className="w-full text-sm font-mono text-white/80"><thead><tr className="text-left text-white/60"><th className="py-2 pr-4">Topic</th><th className="py-2 pr-4">Email</th><th className="py-2">App</th></tr></thead>
-          <tbody>{p.topics.map((t) => <tr key={t.topic} className="border-t border-white/10"><td className="py-2 pr-4">{t.label}{t.locked ? <span className="text-white/50"> (always sent)</span> : null}</td>
+          <tbody>{p.topics.map((t) => <tr key={t.topic} className="border-t border-white/10"><td className="py-2 pr-4">{t.label}{t.locked ? <span className="text-white/65"> (always sent)</span> : null}</td>
             <td className="py-2 pr-4"><input type="checkbox" role="switch" className="switch" name="email" value={t.topic} defaultChecked={t.email || t.locked} disabled={t.locked} aria-label={`${t.label} by email`} /></td>
             <td className="py-2"><input type="checkbox" role="switch" className="switch" name="push" value={t.topic} defaultChecked={t.push || t.locked} disabled={t.locked} aria-label={`${t.label} in the app`} /></td></tr>)}</tbody></table></div>
       </section>

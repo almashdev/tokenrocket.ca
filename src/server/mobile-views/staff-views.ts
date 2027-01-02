@@ -82,17 +82,17 @@ interface SiteAlert { id: string; code: string; severity: string; title: string;
 interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
 export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
 /** What the page brings: each part is null when it could not be read, and `money` is missing for a role without it. */
-export interface TodayIn { role: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
+export interface TodayIn { role: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; /** the projects of the list Late, for a role that sees it */ late_projects?: number | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
 /** A transaction hash or wallet address inside a sentence: its first and last characters. The page the card opens has all of it. */
 const brief = (x: string) => x.replace(/\b[A-Za-z0-9]{32,}\b/g, (h) => `${h.slice(0, 8)}...${h.slice(-6)}`);
-const todoCard = (d: Todo, extra: string[] = []): Block => card([
-  ...(d.priority === 1 ? [{ t: 'badges', items: [{ text: 'urgent', tone: 'bad' }] } as Block] : []),
+const todoCard = (d: Todo, extra: string[] = [], late = false): Block => card([
+  ...(d.priority === 1 || late ? [{ t: 'badges', items: [...(d.priority === 1 ? [{ text: 'urgent', tone: 'bad' as Tone }] : []), ...(late ? [{ text: 'late', tone: 'bad' as Tone }] : [])] } as Block] : []),
   { t: 'h3', text: d.title }, d.detail ? { t: 'quiet', text: brief(d.detail) } : null, ...extra.map((x): Block => ({ t: 'quiet', text: x })),
   d.url ? go('Open', d.url) : null, btn(a('todo_close', 'Done', { id: d.id })), btn(a('todo_snooze', 'Tomorrow', { id: d.id, days: 1 }))]);
 // The website's Today (src/app/staff/page.tsx): what waits for this role first, then its own numbers.
 export function today(d: TodayIn): ViewDoc {
   const { role, counts: n, live: l, money: m } = d, tasks = d.todos ?? [];
-  const needs = needsFor(role, { today: d.today, waiting: d.waiting, tasks, late_milestones: l?.milestones_late, money: m });
+  const needs = needsFor(role, { today: d.today, waiting: d.waiting, tasks, late_milestones: l?.milestones_late, late_projects: d.late_projects, money: m });
   const waiting = d.waiting ? [...d.waiting.leads, ...d.waiting.messages].sort((x, y) => Date.parse(x.waiting_since) - Date.parse(y.waiting_since)) : [];
   const soon = [...tasks].sort((x, y) => x.priority - y.priority || (x.due ?? '9').localeCompare(y.due ?? '9')).slice(0, 10), [nextLabel, nextTo] = nextFor(role);
   const failed = !n || !d.waiting || !d.todos || !l || m === null, sells = role === 'admin' || role === 'sales';
@@ -104,8 +104,8 @@ export function today(d: TodayIn): ViewDoc {
     ...(waiting.length ? [list(waiting.slice(0, 5).map((x) => ({ id: `${x.kind}-${x.id}`, title: x.title, detail: [x.kind === 'lead' ? 'Lead' : 'Message', x.who, x.owner ?? 'Open pool'].filter(Boolean).join(', '), badge: { text: waitWords(x.waiting_min), ...(x.late ? { tone: 'bad' as Tone } : {}) }, to: x.url })), '', 'Waiting for an answer'),
       ...(waiting.length > 5 ? [go(`See all ${waiting.length}`, '/staff/unanswered')] : [])] : []),
     { t: 'h2', text: 'To do' },
-    ...(soon.length ? soon.map((x) => todoCard(x, [`${x.due ? `Due ${x.due}, opened` : 'Opened'} ${when(x.created_at)}`])) : [{ t: 'quiet', text: 'No open tasks.' } as Block]),
-    ...(tasks.length > 10 ? [go(`See all ${tasks.length}`, '/staff/tasks')] : []),
+    ...(soon.length ? soon.map((x) => todoCard(x, [`${x.due ? `Due ${x.due}, opened` : 'Opened'} ${when(x.created_at)}`], Boolean(x.due && x.due < d.today))) : [{ t: 'quiet', text: 'No open tasks.' } as Block]),
+    go(tasks.length > 10 ? `See all ${tasks.length}` : 'Add a task', '/staff/tasks'),
     { t: 'h2', text: 'Numbers' },
     ...tiles([
       ...(n && sells ? [['New leads', n.new_leads, '/staff/leads?tab=all&status=new'], ['Open pool', n.pool, '/staff/leads?tab=pool'], ['My leads', n.my_leads, '/staff/leads?tab=mine'], ['Visitors now', n.live_visitors, '/staff/visitors']] as Array<[string, unknown, string]> : []),
@@ -382,7 +382,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
     section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${stop(when(l.claimed_at))}` : '.'}` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${stop(when(l.first_reply_at))}` : '.'}`.replaceAll('m..', 'm.') },
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
-    l.source !== 'unfinished_form' && (!l.owner_id || l.mine || role === 'admin') ? go('Open in the inbox', `/staff/inbox?c=lead:${id}`) : null,
+    role !== 'finance' && l.source !== 'unfinished_form' && (!l.owner_id || l.mine || role === 'admin') ? go('Open in the inbox', `/staff/inbox?c=lead:${id}`) : null,
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     l.email && (l.mine || role === 'admin') ? section(`Email ${l.email}`, [form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('lead_email', 'Send email', { id }, 'primary'))]) : null,
     l.email && (l.mine || role === 'admin') && canAnswer(l) ? section('Answer the enquiry', [form('ask', [txt('body', 'Your question', { kind: 'long', required: true, hint: 'They answer it on their request page' })], a('enquiry_answer', 'Ask for more details', { id, do: 'ask' }, 'primary')),

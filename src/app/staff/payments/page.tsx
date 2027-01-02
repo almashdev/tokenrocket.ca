@@ -17,7 +17,7 @@ interface Pay { rows: Array<{ id: string; created_at: string; reference: string;
   extras: Extra[]
   wallets: Array<{ chain: string; label: string | null; address: string | null; xpub: boolean }>
   totals: Record<string, number> | null }
-const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); return <CopyText value={hash} label="transaction">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline">{hash.slice(0, 12)}...</a> : hash.slice(0, 12)}</CopyText> }
+const tx = (chain: string, hash: string) => { const u = txUrl(chain, hash); return <CopyText value={hash} label="transaction">{u ? <a href={u} target="_blank" rel="noopener noreferrer" className="underline whitespace-nowrap">{hash.slice(0, 12)}...</a> : hash.slice(0, 12)}</CopyText> }
 
 // Finance and Admin: every crypto payment and refund, the open invoices, transfers that matched no invoice (link or
 // ignore them), the quotes being watched and the receiving wallets in use (an Admin changes them under Wallets).
@@ -28,7 +28,7 @@ export default async function Payments({ searchParams }: { searchParams: Q }) {
     <Notice q={q} />
     <div className={TILE_PAIRS}>
       {Object.entries(p.totals ?? {}).map(([cur, cents]) => <Tile key={cur} label={`Received this month, ${cur.toUpperCase()}`} value={money(cents, cur)} />)}
-      <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} /><Tile label="Transfers to match" value={p.unmatched.length} />
+      <Tile label="Invoices open" value={p.open.length} /><Tile label="Overdue" value={p.open.filter((i) => i.overdue).length} late /><Tile label="Transfers to match" value={p.unmatched.length} />
     </div>
     {p.unmatched.length > 0 && <Card title="Transfers that matched no invoice"><p className="text-sm font-mono text-white/60">A transfer to our wallet with an amount no quote asked for. Find the client (the amount, the time, the sender), then link it to their invoice with what it is worth, or ignore it if it is not ours.</p>
       <Table head={["When", "Amount", "Transaction", "From", "Status", "Link it", "Or ignore"]} rows={p.unmatched.map((t) => [when(t.at), `${t.amount} (${chainName(t.chain)})`, tx(t.chain, t.tx_hash), t.from_address ? <span key="f" className="break-all">{t.from_address}</span> : "", t.status,

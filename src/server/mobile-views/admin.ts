@@ -91,11 +91,11 @@ plainView('/admin', async (c) => {
   const all = <T>(name: string, p: Record<string, unknown> = {}, call: 'admin_read' | 'staff_read' = 'admin_read') => settled(read<T>(c, name, p, call), name).then((r) => r.value);
   const counts = (name: string, p: Record<string, unknown> = {}) => all<{ counts: Record<string, number> }>(name, p, 'staff_read').then((r) => r?.counts);
   const [h, wallets, prices, set, seo, m, heal, reviews, bugs, social, clients, projects] = await Promise.all([read<B.Health>(c, 'health'), all<{ wallets: Array<{ active: boolean }> }>('wallets'), all<{ items: Array<{ active: boolean }> }>('prices'), all<{ rows: Array<{ key: string; value: unknown }> }>('settings'), all<H.Pages>('seo_pages'),
-    all<B.Received>('money', {}, 'staff_read'), settled(rpc<{ counts: Record<string, number> }>('heal_status', { p_by: me(c).id }), 'heal').then((r) => r.value), counts('reviews'), counts('bug_reports', { limit: 1 }), counts('social'),
+    all<B.Received>('money', {}, 'staff_read'), settled(rpc<{ counts: { open: number; escalated: number; healed_7d: number } }>('heal_status', { p_by: me(c).id }), 'heal').then((r) => r.value), counts('reviews'), counts('bug_reports', { limit: 1 }), counts('social'),
     all<{ rows: Array<{ delete_asked_at: string | null; closed_at: string | null }> }>('clients', { limit: 200 }), all<{ rows: Array<{ asks: number }> }>('projects', { status: 'now', limit: 200 }, 'staff_read')]);
   const decide = decisionsFor({ money: m, reviews, bugs, drafts: social?.draft, closing: clients?.rows.filter((x) => x.delete_asked_at && !x.closed_at).length, asks: projects?.rows.filter((p) => p.asks > 0).length, failed_emails: h.outbox_failed, escalated: heal?.counts.escalated });
   const setup = setupFor({ settings: Object.fromEntries((set?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h.gsc?.status === 'connected', chains: seo ? seo.chains.filter((x) => x.delivers).length : null, seo_prices: seo ? seo.prices.length : null });
-  return { h, setup, home: { decide, money: m ?? null } };
+  return { h, setup, home: { decide, money: m ?? null, heal: heal?.counts ?? null } };
 }, (d) => B.hubDoc('overview', d.h, d.setup, d.home));
 plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
 

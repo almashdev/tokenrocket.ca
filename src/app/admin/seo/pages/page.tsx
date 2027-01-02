@@ -43,25 +43,25 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
         c.delivered_count ?? "",
         c.facts.length ? <span key="f">{c.facts.length}{c.facts.some((f) => f.stale) ? <> <Badge tone="warm">stale</Badge></> : null}</span> : "none",
         <Do key="s" admin name="seo_chain_save" back="/admin/seo/pages" params={{ slug: c.slug }} className="flex flex-wrap items-end gap-2">
-          <label className="text-xs font-mono text-white/50 flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="p.delivers" defaultChecked={c.delivers} /> Delivers</label>
-          <label className="text-xs font-mono text-white/50">Delivered<input name="p.delivered_count" inputMode="numeric" pattern="[0-9]*" defaultValue={c.delivered_count ?? ""} aria-label={`Projects delivered on ${c.name}`} className={`${INPUT} w-24`} /></label>
+          <label className="text-xs font-mono text-white/65 flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="p.delivers" defaultChecked={c.delivers} /> Delivers</label>
+          <label className="text-xs font-mono text-white/65">Delivered<input name="p.delivered_count" inputMode="numeric" pattern="[0-9]*" defaultValue={c.delivered_count ?? ""} aria-label={`Projects delivered on ${c.name}`} className={`${INPUT} w-24`} /></label>
           <button data-bm="ghost" className={BTN_QUIET}>Save {c.name}</button>
         </Do>])} />
-      <p className="text-xs font-mono text-white/40">Switch a chain on only when we really deliver on it. Projects delivered is the number on our own records; leave it empty rather than estimate.</p>
+      <p className="text-xs font-mono text-white/65">Switch a chain on only when we really deliver on it. Projects delivered is the number on our own records; leave it empty rather than estimate.</p>
     </Card>
     <Card title="Chain figures">
       {on.length === 0 ? <Empty>Switch a chain on first.</Empty> : <>
         <Table head={["Chain", "Figure", "Value", "Source", "Date", "From", "Updated"]} rows={on.flatMap((c) => c.facts.map((f) => [c.name, FACT_LABEL[f.key] ?? f.key, show(f.value), f.source, f.as_of, f.origin === "feed" ? "Feed" : "Typed",
           <span key="u">{when(f.fetched_at)}{f.stale ? <> <Badge tone="warm">stale</Badge></> : null}</span>]))} />
         <Do admin name="seo_fact_save" back="/admin/seo/pages" className="grid md:grid-cols-[1fr_1fr_1fr_1.5fr_1fr_auto] gap-3 items-end">
-          <label className="text-xs font-mono text-white/50">Chain<select name="p.chain" required className={INPUT}>{on.map((c) => <option key={c.slug} value={c.slug} className="bg-gray-900">{c.name}</option>)}</select></label>
-          <label className="text-xs font-mono text-white/50">Figure<select name="p.key" required className={INPUT}>{Object.entries(FACT_LABEL).filter(([k]) => k !== "top_dexes").map(([k, v]) => <option key={k} value={k} className="bg-gray-900">{v}</option>)}</select></label>
-          <label className="text-xs font-mono text-white/50">Value<input name="p.value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={INPUT} /></label>
-          <label className="text-xs font-mono text-white/50">Source<input name="p.source" required minLength={3} maxLength={120} placeholder="Who measured it" className={INPUT} /></label>
-          <label className="text-xs font-mono text-white/50">Date it describes<input name="p.as_of" type="date" required max={isoDay()} defaultValue={isoDay()} className={INPUT} /></label>
+          <label className="text-xs font-mono text-white/65">Chain<select name="p.chain" required className={INPUT}>{on.map((c) => <option key={c.slug} value={c.slug} className="bg-gray-900">{c.name}</option>)}</select></label>
+          <label className="text-xs font-mono text-white/65">Figure<select name="p.key" required className={INPUT}>{Object.entries(FACT_LABEL).filter(([k]) => k !== "top_dexes").map(([k, v]) => <option key={k} value={k} className="bg-gray-900">{v}</option>)}</select></label>
+          <label className="text-xs font-mono text-white/65">Value<input name="p.value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={INPUT} /></label>
+          <label className="text-xs font-mono text-white/65">Source<input name="p.source" required minLength={3} maxLength={120} placeholder="Who measured it" className={INPUT} /></label>
+          <label className="text-xs font-mono text-white/65">Date it describes<input name="p.as_of" type="date" required max={isoDay()} defaultValue={isoDay()} className={INPUT} /></label>
           <button data-bm="primary" className={BTN}>Save figure</button>
         </Do>
-        <p className="text-xs font-mono text-white/40">A typed figure ages like feed data: after {d.max_age_h} hours it counts as old until it is refreshed.</p>
+        <p className="text-xs font-mono text-white/65">A typed figure ages like feed data: after {d.max_age_h} hours it counts as old until it is refreshed.</p>
       </>}
     </Card>
     <Card title={`Our prices (${d.currency})`}>
@@ -69,14 +69,14 @@ export default async function SearchPages({ searchParams }: { searchParams: Q })
         <Do key="d" admin name="seo_price_delete" back="/admin/seo/pages" params={{ id: String(p.id) }}><button data-bm="ghost" className={BTN_QUIET} aria-label={`Remove the price for ${title(p.service)} on ${chainName(p.chain)}`}>Remove</button></Do>])} />
         : <Empty>No price is entered. Pages show no price until one is.</Empty>}
       <Do admin name="seo_price_save" back="/admin/seo/pages" className="grid md:grid-cols-[1.5fr_1fr_1fr_0.7fr_0.7fr_auto] gap-3 items-end">
-        <label className="text-xs font-mono text-white/50">Service<select name="p.service" required className={INPUT}>{d.services.map((s) => <option key={s.slug} value={s.slug} className="bg-gray-900">{s.title}</option>)}</select></label>
-        <label className="text-xs font-mono text-white/50">Chain<select name="p.chain" className={INPUT}><option value="" className="bg-gray-900">Every chain</option>{d.chains.map((c) => <option key={c.slug} value={c.slug} className="bg-gray-900">{c.name}</option>)}</select></label>
-        <label className="text-xs font-mono text-white/50">Starting price<input name="p.price_from" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
-        <label className="text-xs font-mono text-white/50">Weeks from<input name="p.weeks_min" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
-        <label className="text-xs font-mono text-white/50">Weeks to<input name="p.weeks_max" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
+        <label className="text-xs font-mono text-white/65">Service<select name="p.service" required className={INPUT}>{d.services.map((s) => <option key={s.slug} value={s.slug} className="bg-gray-900">{s.title}</option>)}</select></label>
+        <label className="text-xs font-mono text-white/65">Chain<select name="p.chain" className={INPUT}><option value="" className="bg-gray-900">Every chain</option>{d.chains.map((c) => <option key={c.slug} value={c.slug} className="bg-gray-900">{c.name}</option>)}</select></label>
+        <label className="text-xs font-mono text-white/65">Starting price<input name="p.price_from" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
+        <label className="text-xs font-mono text-white/65">Weeks from<input name="p.weeks_min" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
+        <label className="text-xs font-mono text-white/65">Weeks to<input name="p.weeks_max" required inputMode="numeric" pattern="[0-9]+" className={INPUT} /></label>
         <button data-bm="primary" className={BTN}>Save price</button>
       </Do>
-      <p className="text-xs font-mono text-white/40">The price shown is the smallest scope we take on; a price for one chain wins over the price for every chain.</p>
+      <p className="text-xs font-mono text-white/65">The price shown is the smallest scope we take on; a price for one chain wins over the price for every chain.</p>
     </Card>
     <Card title={`Pages (${d.totals.complete} of ${d.totals.pages} complete)`}>
       {d.pages.length ? <Table head={["Page", "State", "Facts", "Still missing", "Changed"]} rows={d.pages.map((p) => [<Link key="l" href={p.path} className="underline">{p.path}</Link>,

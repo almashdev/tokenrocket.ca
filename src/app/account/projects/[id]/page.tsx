@@ -76,7 +76,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
     </section>
 
     <section className={BOX} aria-labelledby="docs"><h2 id="docs" className={H2}>Documents</h2>
-      {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{d.kind === "signed_sow" ? "Signed statement of work (certified copy)" : d.filename ?? "Document"}</a> <span className="text-white/50">{longDate(d.created_at)}</span></li>)}</ul>
+      {p.documents.length ? <ul className="space-y-1 font-mono text-sm">{p.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="underline text-red-400">{d.kind === "signed_sow" ? "Signed statement of work (certified copy)" : d.filename ?? "Document"}</a> <span className="text-white/65">{longDate(d.created_at)}</span></li>)}</ul>
         : <p className="font-mono text-sm text-white/60">{p.signed_at ? "Your certified copy is being made. It appears here in a minute." : "Your signed statement of work appears here once you sign it."}</p>}
     </section>
 
@@ -98,7 +98,7 @@ export default async function ClientProject({ params, searchParams }: { params: 
         <label htmlFor="message" className="block font-mono text-sm text-white/80">Write to the team</label>
         <textarea id="message" name="body" rows={3} required className={INPUT} /><button data-bm="primary" className={BTN}>Send message</button></Act>
       <ol className="space-y-2 font-mono text-sm">{p.messages.map((m, i) => <li key={i} className={`rounded-lg p-3 ${m.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}>
-        <p className="text-white/50 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line"><Linked>{m.body}</Linked></p></li>)}</ol>
+        <p className="text-white/65 text-xs">{m.author === "client" ? "You" : m.from ?? "The team"}, {longDate(m.at)}</p><p className="text-white whitespace-pre-line"><Linked>{m.body}</Linked></p></li>)}</ol>
     </section>
 
     {p.case_study && p.case_study.status !== "sent" && <p className="font-mono text-sm text-white/70">You approved a case study about this project. <Link href={`/approve/${p.case_study.token}`} className="underline text-red-400">See it or withdraw it</Link>.</p>}

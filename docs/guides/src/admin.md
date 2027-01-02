@@ -43,7 +43,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 ## Admin home {#admin-home}
 > blurb: What needs you, and what is still to set up.
 
-1. Open **Admin home**. The first list is what waits for a decision. Press a line to open it.
+1. Open **Admin home**. The tiles at the top are what waits for a decision. Press a tile to open its list.
 2. **Still to set up** lists what the business still needs, for example wallets, starting prices and the chains we deliver on, with the reason. Press a line to open its page. It goes away when it is done.
 3. On **Tasks** you can give a to-do to one person or to a whole role.
 4. On **Referrals** you set each partner's reward and turn a partner off or on.

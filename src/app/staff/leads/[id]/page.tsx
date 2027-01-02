@@ -34,7 +34,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const facts: Array<[string, ReactNode]> = [["Name", l.name], ["Email", l.email && !l.email.includes("*") ? <CopyText key="e" value={l.email} label="email" /> : l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
     ["Services", l.services.join(", ")], ["Links", l.links], ["Heard from", l.heard_from], ["Country", l.country], ["Form", l.form], ["Source", [l.utm?.source, l.referrer].filter(Boolean).join(" / ") || l.source], ["Why now", l.hot], ["Next step", l.next_step]]
   return (<>
-    <p className="text-sm font-mono"><Link href="/staff/leads" className="underline text-white/60">Leads</Link>{l.source !== "unfinished_form" && (!l.owner_id || l.mine || me?.role === "admin") && <Link href={`/staff/inbox?c=lead:${id}`} className="ml-4 underline text-white">Open in the inbox</Link>}</p>
+    <p className="text-sm font-mono"><Link href="/staff/leads" className="underline text-white/60">Leads</Link>{me?.role !== "finance" && l.source !== "unfinished_form" && (!l.owner_id || l.mine || me?.role === "admin") && <Link href={`/staff/inbox?c=lead:${id}`} className="ml-4 underline text-white">Open in the inbox</Link>}</p>
     <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{nameOf(l)}</h1><Badge tone={l.status === "won" ? "ok" : "muted"}>{l.status}</Badge><Badge tone={l.intent_level === "hot" ? "hot" : l.intent_level === "warm" ? "warm" : "muted"}>{l.intent_level} {l.intent_score}</Badge></div>
     <Notice q={await searchParams} />
     {l.source === "unfinished_form" && !["won", "lost", "spam"].includes(l.status) && <p className="text-sm font-mono text-white/80">They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p>}
@@ -69,7 +69,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </Do>}</Card>
     <Card title="Notes">
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
-      {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/50">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap"><Linked>{n.body}</Linked></span></li>)}</ul> : <Empty>No notes yet.</Empty>}
+      {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/65">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap"><Linked>{n.body}</Linked></span></li>)}</ul> : <Empty>No notes yet.</Empty>}
     </Card>
     {l.enquiries.filter((e) => e.plan).map((e) => <Card key={e.id} title="Plan from our tools">
       <p className="text-sm font-mono text-white">{e.plan!.title} <span className="text-white/60">({e.number})</span></p>

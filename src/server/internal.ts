@@ -87,13 +87,13 @@ const routes: Record<string, Route> = {
     const b = body(c), people = (Array.isArray(b.staff) ? b.staff : [b]) as Array<Record<string, unknown> | null>;
     if (!people.every((x) => x && UUID.test(String(x.staff_id)) && (x.status === 'active' || x.status === 'ended'))) throw new ApiFailure(400, 'bad_request', 'staff_id and status are required.');
     const role = (r: unknown) => ROLE_FROM_HUB[String(r)] ?? (Object.values(ROLE_FROM_HUB).includes(String(r)) ? String(r) : null);
-    const synced = await rpc<number>('staff_sync', { p: { staff: people.map((x) => ({ staff_id: x!.staff_id, status: x!.status, email: x!.email, name: x!.name, role: role(x!.role) })) } });
+    const synced = await rpc<number>('staff_sync', { p: { staff: people.map((x) => ({ staff_id: x!.staff_id, status: x!.status, email: x!.email, name: x!.name, role: role(x!.role), mv: Number.isInteger(x!.mv) ? x!.mv : null })) } });
     freshSite();   // a person who left goes off the team list
     return { data: { synced } };
   } },
   'POST /staff/revoke': { async handle(c) {
-    const { sid, staff_id } = body(c);
-    if (typeof staff_id === 'string' && UUID.test(staff_id)) { await rpc('staff_sessions_end', { p_staff: staff_id }); return { data: { revoked: true } }; }
+    const { sid, staff_id, before } = body(c);   // before: a new authenticator, only the sessions from before that moment
+    if (typeof staff_id === 'string' && UUID.test(staff_id)) { await rpc('staff_sessions_end', { p_staff: staff_id, p_before: typeof before === 'string' && Number.isFinite(Date.parse(before)) ? before : null }); return { data: { revoked: true } }; }
     if (typeof sid !== 'string' || !sid || sid.length > 128) throw new ApiFailure(400, 'bad_request', 'sid or staff_id is required.');
     await rpc('session_revoke', { p_sid: sid, p_reason: 'hub' });
     return { data: { revoked: true } };

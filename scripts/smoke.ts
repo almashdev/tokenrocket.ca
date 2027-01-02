@@ -191,6 +191,8 @@ try {
   const hubSays = async (path: string, body: object) => (await signed('POST', `/internal/v1/staff/${path}`, JSON.stringify(body))).status;
   const person = { staff_id: STAFF.id, email: STAFF.email, name: STAFF.name, role: STAFF.role, functions: [], mv: 2 };
   check('the session works before', (await inside()) === '200 200', await inside());
+  const old = [await hubSays('sync', { ...person, status: 'active' }), await hubSays('sync', { ...person, mv: 1, status: 'ended' }), await hubSays('revoke', { staff_id: STAFF.id, before: '2026-01-01T00:00:00.123456+00:00' })].join(' ');
+  check('an older message, and a revoke of the sessions from before a moment, leave a newer session alone', old === '200 200 200' && (await inside()) === '200 200', `${old} / ${await inside()}`);
   check('a person the hub ended is out on the next request, pages and staff routes', (await hubSays('sync', { ...person, status: 'ended' })) === 200 && (await inside()) === '307 401', await inside());
   check('the hub lets them back in', (await hubSays('sync', { ...person, status: 'active' })) === 200 && sql(`select active from app.staff where id = '${STAFF.id}'`) === 't');
   check('a revoke by person is taken, a message without a status is not', (await hubSays('revoke', { staff_id: STAFF.id })) === 200 && (await hubSays('sync', { staff_id: STAFF.id })) === 400);

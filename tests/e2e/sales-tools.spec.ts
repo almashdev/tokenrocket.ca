@@ -4,7 +4,7 @@ import { checkPage, freshVisitor, signIn } from './helpers.ts';
 
 test.beforeEach(freshVisitor);
 
-// The sales tools (0162, REQ-158 and REQ-150), each as the person who uses it: what a proposal still misses and its preview, discount codes,
+// The sales tools (0164, REQ-158 and REQ-150), each as the person who uses it: what a proposal still misses and its preview, discount codes,
 // the pay link and one reminder by Sales, a statement of work signed another way, and new leads offered to one person at a time.
 const sql = (q: string): string => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-qtAc', q], { encoding: 'utf8' }).trim();
 const door = (role: string, name: string, p: object) => sql(`select app.door((select id from app.staff where role = '${role}' and active order by created_at limit 1), 'aal2', 'staff_do', '${name}', '${JSON.stringify(p)}')`);

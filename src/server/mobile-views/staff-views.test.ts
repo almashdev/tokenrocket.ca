@@ -156,7 +156,7 @@ test('projects and one project', () => {
   assert.ok(!at({ milestones: [ms] }, 'delivery').includes('project_status')); assert.ok(!at({ status: 'delivered' }, 'finance').includes('project_status'));
   assert.ok(at({ status: 'delivered', invoices: [] }, 'finance').includes('project_status'));
 });
-test('collecting, a signature on paper, discount codes and leads offered in turn (0162)', () => {
+test('collecting, a signature on paper, discount codes and leads offered in turn (0164)', () => {
   const inv = { id: 'i', number: 'INV-1', kind: 'deposit', label: 'Deposit', status: 'open', total_cents: 100, paid_cents: 0, due_on: '2026-12-10', chase_count: 0 };
   const p = { id: ID, number: 'TR-1', status: 'accepted', project_name: 'Moon', currency: 'usd', client_id: ID, proposal_id: ID, may_collect: true, stops: {}, signed_at: null, client: { name: 'Ex' }, milestones: [], invoices: [inv], payments: [], quotes: [], assets: [], refunds: [], changes: [], messages: [], documents: [], history: [], notices: [], staff: [] } as unknown as V.Project;
   assert.ok(!acts(V.project(p, 'sales')).includes('invoice_link'), 'the deposit waits for the signature');
@@ -193,7 +193,7 @@ test('proposal editor', () => {
   const prop: V.Prop = { id: ID, status: 'sent', version: 2, currency: 'usd', canadian: false, summary: 'S', weeks: 4, deposit_pct: 50, subtotal_cents: 1000, tax_cents: 0, total_cents: 1000, sent_at: null, expires_at: null, accepted_at: null, created_by_name: null, project_id: null, quiet: true, email_id: ID,
     lines: [{ price_item_id: 'old', name: 'Old pack', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [] };
   const s = V.proposal({ ...e, proposals: [prop] }, ID); assert.deepEqual(acts(s), ['notice_email', 'proposal_withdraw', 'update', 'proposal_code']);
-  // what is missing names its field's form, the preview has its own screen, and only an Admin marks it as signed another way (0162)
+  // what is missing names its field's form, the preview has its own screen, and only an Admin marks it as signed another way (0164)
   assert.ok(JSON.stringify(d).includes('What is still missing') && JSON.stringify(d).includes('"to":"#write"') && d.blocks.some((b) => b.id === 'write'));
   assert.ok(JSON.stringify(s).includes(`/staff/proposals/${ID}/preview`) && acts(V.proposal({ ...e, proposals: [prop] }, ID, 'admin')).includes('sow_signed_outside') && !acts(V.proposal({ ...e, proposals: [prop] }, ID, 'sales')).includes('sow_signed_outside'));
   const coded = V.proposal({ ...e, proposals: [{ ...prop, discount_cents: 100, discount_code: 'LAUNCH10', subtotal_cents: 900, total_cents: 900 }] }, ID); assert.ok(text(coded).includes('USD 10.00 minus USD 1.00 with the code LAUNCH10') && text(coded).includes('The code LAUNCH10 takes USD 1.00 off.'));

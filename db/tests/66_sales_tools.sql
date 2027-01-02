@@ -1,4 +1,4 @@
--- 0162: the preview of a proposal, discount codes and the value of a prize code, Sales collecting on their own projects,
+-- 0164: the preview of a proposal, discount codes and the value of a prize code, Sales collecting on their own projects,
 -- a statement of work signed another way, and new leads offered to one person after another.
 select test.suite('sales tools');
 select test.mk_staff('stadm', 'admin') as adm \gset

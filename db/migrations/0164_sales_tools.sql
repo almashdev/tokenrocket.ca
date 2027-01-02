@@ -1,4 +1,4 @@
--- 0162 Sales tools (platform REQ-158, the ledger's quote-builder-flow, discount-codes, sales-portal-tools, customer-agreement-esign, lead-routing-waves).
+-- 0164 Sales tools (platform REQ-158, the ledger's quote-builder-flow, discount-codes, sales-portal-tools, customer-agreement-esign, lead-routing-waves).
 -- 1. The client's page of a proposal before it is sent. 2. Discount codes, and a value for the prize code of the game. 3. Sales: the pay link
 -- of an open invoice and one reminder. 4. A statement of work signed another way. 5. A new lead offered to one person after another.
 -- Nothing here switches itself on: no code exists and no lead is offered until an Admin says so.
@@ -642,4 +642,4 @@ end $$;
 -- the one the public proposal page calls (db/tests/02_security.sql)
 grant execute on function app.proposal_code_apply(text, text, text) to service_role;
 
-update app.schema_marker set version = 162, applied_at = now();
+update app.schema_marker set version = 164, applied_at = now();

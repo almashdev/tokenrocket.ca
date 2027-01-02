@@ -1,6 +1,6 @@
 import { longDate, money } from '../../lib/money.ts'
 
-// Discount codes in words (0162): the same on the staff page, in the client's account and in the app.
+// Discount codes in words (0164): the same on the staff page, in the client's account and in the app.
 export interface CodeUse { enquiry_id: string; number: string; project_name: string; cents: number; currency: string; at: string; by: string | null; by_client: boolean; released_at: string | null; why: string | null }
 export interface Code { id: string; code: string; source: string; words: string; state: string; last_day: string | null; used: number; max_uses: number | null; max_per_client: number | null; min_usd_cents: number | null; min_cad_cents: number | null; note: string | null; by: string | null; lead_id: string | null; uses: CodeUse[] }
 export interface Codes { rows: Code[]; waiting: number; prize: { on: boolean; prize: string | null; percent: number; usd_cents: number; cad_cents: number } }

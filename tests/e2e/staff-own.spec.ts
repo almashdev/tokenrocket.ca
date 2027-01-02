@@ -13,7 +13,7 @@ test('a person switches on an evening digest for themselves, and it comes with w
   await checkPage(page, '/staff/alerts');
   await expect(page.getByLabel('Evening digest')).not.toBeChecked();
   await page.getByLabel('Evening digest').check();
-  await page.locator('section', { hasText: 'Emails I asked for' }).getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save my emails' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   await expect(page.getByLabel('Evening digest')).toBeChecked();
   await expect(page.getByLabel('Weekly digest')).not.toBeChecked();
@@ -70,7 +70,7 @@ test('Delivery switches calendar invitations on and gets a new milestone, its mo
   try {
     await page.goto('/staff/alerts');
     await page.getByLabel('Calendar invitations').check();
-    await page.locator('section', { hasText: 'Emails I asked for' }).getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Save my emails' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
     await tick(); expect(sql("select count(*) from app.email_job where code = 'staff_calendar_invite'")).toBe('0');   // nothing for what was planned before
     sql(`insert into app.milestone (project_id, title, due_on, sort) values ('${project}', '${title}', current_date + 20, 99)`);

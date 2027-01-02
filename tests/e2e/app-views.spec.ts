@@ -44,7 +44,9 @@ async function upload(path: string, act: string, values: Record<string, string>,
 /** Fill in a form of a page the way the app does (its own starting values, then what the person types) and send it. */
 async function submit(path: string, act: string, typed: Record<string, unknown>, token?: string | null, extra: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   const all = inside((await open(path, token)).blocks);
-  const form = all.find((b) => b.t === 'form' && b.submit.act === act), button = all.find((b) => b.t === 'button' && b.act?.act === act);
+  const forms = all.filter((b) => b.t === 'form' && b.submit.act === act);
+  // a page can hold the same act twice (a new document, a new version of one): the one with the fields that are typed
+  const form = forms.find((b) => b.t === 'form' && Object.keys(typed).every((k) => b.fields.some((f) => f.id === k))) ?? forms[0], button = all.find((b) => b.t === 'button' && b.act?.act === act);
   expect(form ?? button, `${path} offers ${act}`).toBeTruthy();
   const values: Record<string, unknown> = {};
   if (form?.t === 'form') {
@@ -169,6 +171,13 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   for (const a of ['campaign_test', 'campaign_remove']) await submit(mail, a, {}, admin);
   await submit('/admin/greetings?id=new', 'campaign_save', { subject: 'A draft to open', body: 'Two new guides are on the site.' }, admin);
   const sales = await staffToken(page, 'sales');
+  // 0164: an Admin gives a second role, and the same token opens the pages of the role the person is in
+  const sid = sql(`select id from app.staff where role = 'sales' and active order by last_sign_in_at desc nulls last limit 1`);
+  await submit('/admin/team', 'staff_role_set', { role: 'finance' }, admin, { id: sid });
+  expect((await api('GET', '/v/staff/money', sales)).body.ok).toBe(false);
+  await submit('/staff', 'role_switch', {}, sales); await open('/staff/money', sales);
+  await submit('/staff', 'role_switch', {}, sales); expect((await api('GET', '/v/staff/money', sales)).body.ok).toBe(false);
+  sql(`update app.staff set extra_role = null where id = '${sid}'`);
   // the live map asks for itself every few seconds: Sales get an answer, nobody else, and a signed-out phone is told to sign in
   expect(Object.keys((await api('GET', '/live-map?now=1', sales)).body.data!)).toEqual(expect.arrayContaining(['at', 'live_now', 'mark', 'now']));
   expect((await api('GET', '/live-map', sales)).body.data).toHaveProperty('pins');

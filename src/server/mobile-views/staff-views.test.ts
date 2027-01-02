@@ -67,7 +67,7 @@ test('accounting', () => {
 test('alerts', () => {
   const d = V.alerts({ rows: [{ id: 'a', code: 'x', tier: 'urgent', title: 'Hot lead', body: null, url: '/staff/leads', created_at: AT, read_at: null }], site: [], unread: 1 }, { prefs: null, emails: null, evening_hour: 17, digest_hour: 8, held: 0, timezone: 'America/Toronto', rules: [] }, [0, 30], (m) => `${m}`);
   shape(d, '/staff/alerts'); assert.equal(d.live, 10);
-  assert.deepEqual(acts(d), ['alert_read', 'alert_prefs_save', 'my_emails_save']);
+  assert.deepEqual(acts(d), ['alert_read', 'my_emails_save', 'alert_prefs_save']);
   assert.ok(text(d).includes('The site is healthy.'));
 });
 test('approvals: admin decides, finance records the hash', () => {

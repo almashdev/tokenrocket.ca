@@ -10,7 +10,7 @@ export default async function Team({ searchParams }: { searchParams: Q }) {
   return (<>
     <h1 className="text-2xl font-sans font-extrabold text-white">Team</h1>
     <Notice q={await searchParams} />
-    <Card><p className="text-sm font-sans text-white/70">People and their main role are managed at the Almash hub. Suspending someone there ends their access here at once. You can add a second role: the person then works in one of the two at a time and switches under their name in the menu.</p>
+    <Card><p className="text-sm font-sans text-white/70">The Almash hub holds people and their main role: ending access there ends it here. A person with a second role works in one at a time and switches in the menu.</p>
       {r.rows.length ? <Table head={["Name", "Role", "Second role", "Status", "Last sign-in"]} ids={r.rows.map((p) => p.id)} rows={r.rows.map((p) => {
         const can = secondRoles(p)
         return [p.name, `${roleName(p.role)}${p.owner ? " (owner)" : ""}${p.extra && p.now === p.extra ? `, now in ${roleName(p.extra)}` : ""}`,

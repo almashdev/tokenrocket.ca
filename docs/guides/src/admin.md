@@ -115,7 +115,7 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 > blurb: One person who works in two roles.
 
 1. Open **Team**. The main role comes from the Almash hub. Under Second role pick Sales, Delivery or Finance beside the person, then press **Save**.
-2. The person works in one role at a time. Under their name in the menu, and on Today in the phone app, they press **Switch to** and the other role. The pages, the alerts and the digests follow the role they are in.
+2. The person works in one role at a time. Under their name in the menu, and on Today in the phone app, they press the button Switch to, with the other role. The pages, the alerts and the digests follow the role they are in.
 3. Pick None to take the second role away. Work that is theirs stays theirs.
 
 > Good to know: nobody can change their own roles, and only the hub makes somebody an Admin. When the hub ends a person's access, both roles end at once.

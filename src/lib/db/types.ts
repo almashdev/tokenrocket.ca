@@ -236,6 +236,7 @@ export interface RpcFunctions {
   staff_digests: [];
   staff_digests_more: ['p_now'];
   staff_document: ['p_staff', 'p_document'];
+  staff_session: ['p_sid', 'p_staff'];
   staff_sign_in: ['p_id', 'p_email', 'p_name', 'p_role', 'p_owner', 'p_sid', 'p_via'];
   staff_sync: ['p'];
   tick_minute: [];

@@ -16,6 +16,7 @@ import { MAX_FIGURES } from '../../features/reports/rows.ts';
 import { dayMonth, shortWhen as when } from '../../lib/dates.ts';
 import { sourceName } from '../../lib/source-words.ts';
 import { chainName, txUrl } from '../../lib/crypto/chains.ts';
+import { roleName } from '../../features/portal/menu.ts';
 import { needsFor, nextFor, type Desk } from '../../features/portal/needs.ts';
 import { waitWords } from '../../features/portal/wait.ts';
 import { canAnswer, canClaim, unfinished } from '../../features/portal/lead-claim.ts';
@@ -82,7 +83,7 @@ interface SiteAlert { id: string; code: string; severity: string; title: string;
 interface AlertRow { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; read_at: string | null }
 export interface Today { new_leads: number; pool: number; my_leads: number; open_enquiries: number; live_visitors: number; alerts: { site: SiteAlert[] } }
 /** What the page brings: each part is null when it could not be read, and `money` is missing for a role without it. */
-export interface TodayIn { role: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; /** the projects of the list Late, for a role that sees it */ late_projects?: number | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
+export interface TodayIn { role: string; /** a second role the person can switch to (0164) */ other?: string; today: string; counts: Today | null; waiting: { leads: Waiting[]; messages: Waiting[] } | null; todos: Todo[] | null; /** the projects of the list Late, for a role that sees it */ late_projects?: number | null; live: { projects_live: number; milestones_late: number; unread_alerts: number; proposals_out: number | null } | null; money?: Desk | null }
 /** A transaction hash or wallet address inside a sentence: its first and last characters. The page the card opens has all of it. */
 const brief = (x: string) => x.replace(/\b[A-Za-z0-9]{32,}\b/g, (h) => `${h.slice(0, 8)}...${h.slice(-6)}`);
 const todoCard = (d: Todo, extra: string[] = [], late = false): Block => card([
@@ -112,7 +113,8 @@ export function today(d: TodayIn): ViewDoc {
       ...(n && role !== 'finance' ? [['Open enquiries', n.open_enquiries, '/staff/enquiries'] as [string, unknown, string]] : []),
       ...(l && l.proposals_out !== null ? [['Proposals out', l.proposals_out, '/staff/enquiries?status=proposal'] as [string, unknown, string]] : []),
       ...(m ? [['Invoices open', m.open_invoices, '/staff/payments'], ['Overdue', m.overdue_invoices, '/staff/payments']] as Array<[string, unknown, string]> : []),
-      ...(l ? [['Projects live', l.projects_live, '/staff/projects?status=live'], ['Unread alerts', l.unread_alerts, '/staff/alerts']] as Array<[string, unknown, string]> : [])])
+      ...(l ? [['Projects live', l.projects_live, '/staff/projects?status=live'], ['Unread alerts', l.unread_alerts, '/staff/alerts']] as Array<[string, unknown, string]> : [])]),
+    ...(d.other ? [section('Your roles', [{ t: 'quiet', text: `You work in ${roleName(role)} now. Pages and alerts follow the role you are in.` }, btn(a('role_switch', `Switch to ${roleName(d.other)}`, { role: d.other }))])] : [])
   ], { pull: [{ id: 'tasks', label: 'Tasks', to: '/staff/tasks' }, { id: 'next', label: nextLabel, to: nextTo }, { id: 'alerts', label: 'Alerts', to: '/staff/alerts' }] });
 }
 

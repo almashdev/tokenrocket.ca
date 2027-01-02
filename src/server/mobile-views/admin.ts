@@ -112,7 +112,7 @@ plainView('/admin/greetings', async (c): Promise<Mails> => (c.query.get('view') 
   (r, c) => (r.greet ? B.greetingsDoc(r.greet, q(c)) : B.marketingDoc(r.mail!, { view: c.query.get('view'), id: c.query.get('id'), q: q(c) })), {
     greeting_save: door('greeting_save', (b) => greetingForm(form(b))), campaign_save: mail('campaign_save', MAIL_DRAFT, (id) => `/admin/greetings?id=${id}`), campaign_test: mail('campaign_test', ['id']),
     campaign_schedule: mail('campaign_schedule', ['id', 'day', 'hour']), campaign_stop: mail('campaign_stop', ['id']), campaign_remove: mail('campaign_remove', ['id'], () => '/admin/greetings') });
-plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));
+plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)), { staff_role_set: mail('staff_role_set', ['id', 'role']) });
 plainView('/admin/audit', (c) => read<Parameters<typeof B.auditDoc>[0]>(c, 'audit', { limit: 200 }), (r, c) => B.auditDoc(r, q(c)));
 plainView('/admin/notes', (c) => read<{ rows: B.NoteRow[] }>(c, 'notes'), (r, c) => B.notesAdminDoc(r, q(c), writerState(process.env)), { note_set: door('note_set', (b) => ({ slug: str(b.slug), live: str(b.live) })) });
 plainView('/admin/redirects', (c) => read<Parameters<typeof B.redirectsDoc>[0]>(c, 'redirects'), (r, c) => B.redirectsDoc(r, q(c)), {

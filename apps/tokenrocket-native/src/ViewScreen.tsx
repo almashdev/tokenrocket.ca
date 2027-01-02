@@ -50,6 +50,8 @@ export function ViewScreen({ path, extra, top }: { path: string; extra?: Record<
       // an action can sign the person in (signing the proposal does, as on the website); it never replaces who is signed in
       const token = r.ok ? (r.data as { token?: unknown } | null)?.token : null;
       if (typeof token === 'string' && !(await getToken())) { await setToken(token); sessionChanged(); }
+      // another role: the menu and every page are read again
+      if (r.ok && p.includes('act=role_switch')) sessionChanged();
       // signed out on every device: this phone too, with what it kept
       if (r.ok && p.includes('act=sign_out_all')) { await setToken(null); sessionChanged(); }
       // a rate was held or a payment sent: the Lock Screen card shows it before the person leaves for their wallet

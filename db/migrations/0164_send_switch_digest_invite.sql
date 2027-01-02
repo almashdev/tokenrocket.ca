@@ -365,5 +365,81 @@ select pg_temp.patch_fn('app.alert_prefs_get(jsonb)'::regprocedure, $o$    'held
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:alert_prefs_save' then$o$, $n$    when 'staff_do:my_emails_save' then return app.my_emails_save(p);
     when 'staff_do:alert_prefs_save' then$n$);
 
+-- ================================================================ 3. a second role, one active at a time (REQ-150)
+-- staff.role stays what every policy and function reads: the role the person works in now. main_role is the hub's, extra_role is the one
+-- an Admin added. So no rule anywhere has to add two roles up: the person switches, and is exactly one role at a time.
+alter table app.staff add column main_role text, add column extra_role text check (extra_role in ('sales', 'delivery', 'finance'));
+update app.staff set main_role = role where main_role is null;
+alter table app.staff alter column main_role set not null;
+create function app.staff_roles_guard() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if tg_op = 'INSERT' then new.main_role := coalesce(new.main_role, new.role);
+  -- a role that is neither of the two is a new main role (the hub, or a repair)
+  elsif new.main_role is not distinct from old.main_role and new.role is distinct from old.role and new.role is distinct from new.extra_role then new.main_role := new.role;
+  end if;
+  -- an Admin needs no second role; access that ended, or a main role that became the second one, ends the second role
+  if not new.active or new.main_role = 'admin' or new.main_role = new.extra_role then new.extra_role := null; end if;
+  if new.role is distinct from new.extra_role then new.role := new.main_role; end if;
+  return new;
+end $$;
+create trigger staff_roles_guard before insert or update on app.staff for each row execute function app.staff_roles_guard();
+
+/* The hub is the source of the main role. Where a person works now stays, while they still hold it. */
+select pg_temp.patch_fn('app.staff_sign_in(uuid, text, text, text, boolean, text, text)'::regprocedure, 'role = excluded.role', 'main_role = excluded.role');
+select pg_temp.patch_fn('app.staff_sync(jsonb)'::regprocedure, 'role = excluded.role', 'main_role = excluded.role');
+
+-- Does this person hold one of these roles, whichever they work in now? For who may be picked or told, never for what they may open.
+create function app.staff_holds(p_staff uuid, p_roles text[]) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.staff s where s.id = p_staff and s.active and (s.main_role = any (p_roles) or s.extra_role = any (p_roles))) $$;
+
+create function app.staff_role_set(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare s app.staff; v_role text := nullif(p ->> 'role', '');
+begin
+  if app.my_role() is distinct from 'admin' then raise exception 'An Admin gives a second role.' using errcode = '42501'; end if;
+  select * into s from app.staff where id = (p ->> 'id')::uuid for update;
+  if s.id is null or app._agent_is(s.id) then raise exception 'That person was not found.' using errcode = 'P0001'; end if;
+  if s.id = app.me() then raise exception 'Nobody changes their own roles. Ask another Admin.' using errcode = '42501'; end if;
+  if not s.active then raise exception 'This person has no access. The hub gives it back first.' using errcode = 'P0001'; end if;
+  if s.owner or s.main_role = 'admin' then raise exception 'An Admin can do everything already.' using errcode = 'P0001'; end if;
+  if v_role is not null and v_role not in ('sales', 'delivery', 'finance') then raise exception 'Pick Sales, Delivery or Finance. Only the hub makes somebody an Admin.' using errcode = 'P0001'; end if;
+  if v_role = s.main_role then raise exception 'That is their main role already.' using errcode = 'P0001'; end if;
+  update app.staff set extra_role = v_role where id = s.id;
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'staff_role_set', s.id::text, jsonb_build_object('main', s.main_role, 'old', s.extra_role, 'new', v_role));
+  return jsonb_build_object('ok', true, 'note', case when v_role is null then 'The second role is gone.' else 'Saved. They switch between ' || initcap(s.main_role) || ' and ' || initcap(v_role) || ' under their name in the menu.' end);
+end $$;
+create function app.role_switch(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare s app.staff; v_role text := p ->> 'role';
+begin
+  select * into s from app.staff where id = app.me() and active for update;
+  if s.id is null or v_role is null or (v_role is distinct from s.main_role and v_role is distinct from s.extra_role) then raise exception 'You do not have that role. Ask an Admin.' using errcode = '42501'; end if;
+  update app.staff set role = v_role where id = s.id;
+  insert into app.audit_log (actor, action, subject, detail) values (s.id::text, 'role_switch', s.id::text, jsonb_build_object('from', s.role, 'to', v_role));
+  return jsonb_build_object('ok', true, 'note', 'You work in ' || initcap(v_role) || ' now.');
+end $$;
+-- A session, and the second role when the person works in it: null when the session or the access ended.
+create function app.staff_session(p_sid text, p_staff uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select jsonb_build_object('extra', case when s.role = s.extra_role then s.role end) from app.staff s where s.id = p_staff and app.session_ok(p_sid, p_staff) $$;
+
+revoke all on function app.staff_roles_guard(), app.staff_holds(uuid, text[]), app.staff_role_set(jsonb), app.role_switch(jsonb) from public, anon, authenticated, service_role;
+revoke all on function app.staff_session(text, uuid) from public, anon, authenticated;
+grant execute on function app.staff_session(text, uuid) to service_role;
+
+-- Work that belongs to a person stays theirs while they work in the other role.
+select pg_temp.patch_fn('app.page_subject_ok(uuid)'::regprocedure, $o$s.role in ('admin', 'sales')$o$, $n$app.staff_holds(s.id, '{admin,sales}')$n$);
+select pg_temp.patch_fn('app.project_assign(jsonb)'::regprocedure, $o$role in ('admin', 'delivery')$o$, $n$app.staff_holds(id, '{admin,delivery}')$n$);
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$s.role in ('admin', 'delivery')$o$, $n$app.staff_holds(s.id, '{admin,delivery}')$n$);
+select pg_temp.patch_fn('app.lead_phone_unlock(jsonb)'::regprocedure, $o$active and role = 'sales'$o$, $n$app.staff_holds(id, '{sales}')$n$);
+select pg_temp.patch_fn('app.my_request_answer(text, text, text)'::regprocedure, $o$s.active and s.role in ('admin', 'sales')$o$, $n$app.staff_holds(s.id, '{admin,sales}')$n$);
+select pg_temp.patch_fn('app.lead_alerts(timestamptz)'::regprocedure, $o$s.active and s.role in ('admin', 'sales')$o$, $n$app.staff_holds(s.id, '{admin,sales}')$n$);
+select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$s.role = 'sales' and not s.owner$o$, $n$app.staff_holds(s.id, '{sales}') and not s.owner$n$);
+select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$role in ('finance', 'admin')$o$, $n$app.staff_holds(id, '{finance,admin}')$n$);
+select pg_temp.patch_fn('app.alert_raise(text, text, text, text, uuid)'::regprocedure, $o$role = any (r.who) and (p_only is null or id = p_only)$o$, $n$case when p_only is null then role = any (r.who) else id = p_only and app.staff_holds(id, r.who) end$n$);
+select pg_temp.patch_fn('app.int_staff(integer, integer)'::regprocedure, $o$'role', s.role$o$, $n$'role', s.main_role$n$);
+select pg_temp.patch_fn('app.admin_staff(jsonb)'::regprocedure, $o$'role', role,$o$, $n$'role', main_role, 'extra', extra_role, 'now', role, 'me', id = app.me(),$n$);
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$'name', (select name from app.staff where id = p_staff)$o$, $n$'name', (select name from app.staff where id = p_staff), 'roles', (select to_jsonb(array_remove(array[main_role, extra_role], null)) from app.staff where id = p_staff)$n$);
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:my_emails_save' then$o$, $n$    when 'staff_do:role_switch' then return app.role_switch(p);
+    when 'admin_do:staff_role_set' then return app.staff_role_set(p);
+    when 'staff_do:my_emails_save' then$n$);
+
 -- MARKER: keep last
 update app.schema_marker set version = 164, applied_at = now();

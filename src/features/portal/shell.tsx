@@ -15,10 +15,10 @@ import type { ReactNode } from "react"
 import { door, requireStaff } from "@/server/staff-session"
 import { Live } from "./live"
 import { QuickFind } from "./find"
-import { dailyFor, menuFor } from "./menu"
+import { dailyFor, menuFor, roleName } from "./menu"
 import { NavState, PhoneBar, Sidebar } from "./nav"
 import { NAV_COOKIE, readOpen } from "./nav-state"
-import { BTN, BTN_QUIET } from "./ui"
+import { BTN, BTN_QUIET, Do } from "./ui"
 import { FileTray, ReportBug, SignOutForm } from "@/features/uploads/Uploads"
 import { AlertSound, MuteButton } from "@almash/kit/fx"
 import { WhatsNew } from "@/features/whats-new/WhatsNew"
@@ -34,14 +34,17 @@ export async function PortalShell({ children, admin = false }: { children: React
   if (!gateAllows(path, LEARN) && (await learn.gate(s.id).catch(() => null))?.blocked) redirect(LEARN.academy)
   // the alert count beside the menu never takes the portal down (release 46 port: per-section fallbacks)
   const groups = menuFor(s.role), inbox = groups.some((g) => g.items.some((i) => i.href === "/staff/inbox"))
-  const [me, alerts, jar, sorts, wait] = await Promise.all([door<{ name: string; role: string }>("staff_read", "whoami"),
+  const [me, alerts, jar, sorts, wait] = await Promise.all([door<{ name: string; role: string; roles?: string[] }>("staff_read", "whoami"),
     settle(door<{ unread: number; site: unknown[] }>("staff_read", "alerts", { limit: 1 }), { unread: 0, site: [] }, "menu alerts"), cookies(), sortsOf(s.id),
     inbox ? settle(door<{ waiting: number }>("staff_read", "inbox_count"), { waiting: 0 }, "menu inbox") : { waiting: 0 }])
   const count = alerts.unread + alerts.site.length
   const brand = <Link href="/staff" className="inline-flex items-center min-h-11 font-sans font-bold text-white whitespace-nowrap">Token<span className="text-red-500">Rocket</span></Link>
-  const person = (
+  // somebody with a second role (0164) is in one at a time, and switches here
+  const other = me.roles?.find((r) => r !== me.role)
+  const person = (<>
+    {other && <Do name="role_switch" back="/staff" params={{ role: other }} className="mb-2"><button data-bm="ghost" className={`${BTN_QUIET} w-full`}>Switch to {roleName(other)}</button></Do>}
     <div className="flex items-center justify-between gap-3 text-sm font-mono"><span className="min-w-0 break-words text-white/70">{me.name}<span className="block text-xs text-white/60">{me.role}{s.local ? ", local" : ""}</span></span>
-      <SignOutForm action="/sso/logout"><button className="min-h-11 text-white/80 hover:text-white underline whitespace-nowrap">Sign out</button></SignOutForm></div>)
+      <SignOutForm action="/sso/logout"><button className="min-h-11 text-white/80 hover:text-white underline whitespace-nowrap">Sign out</button></SignOutForm></div></>)
   return (
     <NavState groups={groups} waiting={{ "/staff/inbox": wait.waiting }} saved={readOpen(jar.get(NAV_COOKIE)?.value)}>
       <div className="min-h-dvh lg:pl-60">

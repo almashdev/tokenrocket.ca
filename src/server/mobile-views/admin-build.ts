@@ -5,6 +5,7 @@ import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
 import { money } from '../../lib/money.ts';
+import { roleName, secondRoles, type TeamRow } from '../../features/portal/menu.ts';
 import { calendarMonth, monthStep } from '../../features/marketing/calendar.ts';
 import { HOURS, kindName, KINDS as KINDS_OF_MAIL, peopleWord, reach, STATE, type Campaigns } from '../../features/marketing/model.ts';
 import { chainName } from '../../lib/crypto/chains.ts';
@@ -108,10 +109,12 @@ export function statsChart(rows: Stat[]): Block[] {
 }
 
 // ---------------------------------------------------------------- team and audit
-export function teamDoc(r: { rows: Array<{ id: string; name: string; role: string; owner: boolean; active: boolean; last_sign_in_at: string | null }> }, q: string | null): ViewDoc {
-  const rows = r.rows.filter((p) => has(q, p.name, p.role));
-  return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and roles are managed at the Almash hub. Suspending someone there ends their access here at once.' },
-    list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
+export function teamDoc(r: { rows: TeamRow[] }, q: string | null): ViewDoc {
+  const rows = r.rows.filter((p) => has(q, p.name, p.role, p.extra)), can = rows.filter((p) => secondRoles(p).length);
+  return { title: 'Team', search: true, path: '/admin/team', blocks: [{ t: 'quiet', text: 'People and their main role are managed at the Almash hub. Suspending someone there ends their access here at once.' },
+    list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${roleName(p.role)}${p.owner ? ' (owner)' : ''}${p.extra ? ` and ${roleName(p.extra)}, now in ${roleName(p.now)}` : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.'),
+    ...(can.length ? [{ t: 'h2', text: 'Second role' } as Block, { t: 'quiet', text: 'The person works in one of the two at a time and switches on Today.' } as Block] : []),
+    ...can.map((p): Block => ({ t: 'card', blocks: [{ t: 'h3', text: p.name }, form(`role-${p.id}`, [pick('role', `Second role beside ${roleName(p.role)}`, p.extra ?? '', [['', 'None'], ...secondRoles(p)])], act('staff_role_set', 'Save', { params: { id: p.id } }))] }))] };
 }
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
   const rows = r.rows.filter((a) => !auditQuiet(a.action, a.subject)).map((a) => ({ ...a, who: auditWho(a.actor), ...auditWords(a.action, a.subject, INBOX_WORDS) })).filter((a) => has(q, a.who, a.what, a.on));

@@ -27,7 +27,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Alert rules** | Which events alert which staff |
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
-| **Team** | Who is on staff and their role |
+| **Team** | Who is on staff, their role, and a second role |
 | **Agents** | One agent for every staff role: its switch, what waits and what it did |
 | **Personal pages** | The public page of each person in Sales |
 | **Audit** | Every sensitive change, by person |
@@ -110,6 +110,15 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 7. The Admin agent only prepares changes. A person makes them.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
+
+## A second role {#second-role}
+> blurb: One person who works in two roles.
+
+1. Open **Team**. The main role comes from the Almash hub. Under Second role pick Sales, Delivery or Finance beside the person, then press **Save**.
+2. The person works in one role at a time. Under their name in the menu, and on Today in the phone app, they press **Switch to** and the other role. The pages, the alerts and the digests follow the role they are in.
+3. Pick None to take the second role away. Work that is theirs stays theirs.
+
+> Good to know: nobody can change their own roles, and only the hub makes somebody an Admin. When the hub ends a person's access, both roles end at once.
 
 ## Marketing email {#marketing-email}
 > blurb: Write one email, test it, and pick the day it goes out.

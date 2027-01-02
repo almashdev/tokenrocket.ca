@@ -16,3 +16,11 @@ Under Alerts each person can switch on two more emails: what is still open at th
 Test: db/tests/67_staff_digests.sql, tests/e2e/staff-own.spec.ts
 Guide: docs/guides/src/staff.md, Notifications and the reminders table
 What's new: yes, for every staff role
+
+## A second role
+
+An Admin can give a person a second role on the Team page. The person is in one role at a time and switches under their name in the menu, or on Today in the app. Roles are not added up: about 60 functions test the one role in different directions (Sales sees its own leads only, Finance sees no messages), and many read it from the staff table, so a union could open something no single role may see. The role a person is in is kept in the database for the person, so a phone and a laptop always agree. The hub stays the source of the main role; access that ends there ends both.
+
+Test: db/tests/68_second_role.sql, tests/e2e/staff-own.spec.ts
+Guide: docs/guides/src/admin.md, A second role, and docs/guides/src/staff.md
+What's new: yes, for every staff role

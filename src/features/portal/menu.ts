@@ -2,6 +2,12 @@
 // the quick find, the browser crawl and the phone app's own menu test read it, so a page is added here once. What a role
 // may really do is decided by app.door and requireStaff; this only decides what is offered. Pure, so node --test reads it.
 export type Role = "admin" | "sales" | "delivery" | "finance"
+const ROLES: Array<[Role, string]> = [["admin", "Admin"], ["sales", "Sales"], ["delivery", "Delivery"], ["finance", "Finance"]]
+export const roleName = (r: string): string => ROLES.find(([v]) => v === r)?.[1] ?? r
+/** A line of the Team page: `role` is the hub's, `extra` the second one (0164), `now` the one they work in. */
+export interface TeamRow { id: string; name: string; role: string; extra: string | null; now: string; me: boolean; owner: boolean; active: boolean; last_sign_in_at: string | null }
+/** The second roles this person can get; none for an Admin, for somebody without access and for oneself. app.staff_role_set holds the rule. */
+export const secondRoles = (p: TeamRow): Array<[Role, string]> => p.owner || p.me || !p.active || p.role === "admin" ? [] : ROLES.filter(([v]) => v !== "admin" && v !== p.role)
 /** `roles` empty: every role. `words`: what people type in the quick find. */
 export interface MenuItem { label: string; href: string; roles: Role[]; words?: string }
 export interface MenuGroup { id: string; label: string; items: MenuItem[] }

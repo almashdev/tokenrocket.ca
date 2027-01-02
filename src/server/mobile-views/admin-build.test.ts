@@ -54,6 +54,12 @@ test('marketing email: write, test, schedule and stop, and the month (0164)', ()
   assert.deepEqual(titles, ['Eid al-Fitr', 'Our open call', 'International Day for the Elimination of Racial Discrimination']); assert.match(JSON.stringify(month), /Irish Heritage Month/);
   for (const v of [draft, going, month]) noDash(v);
 });
+test('team: a second role for who can have one, never for an Admin or oneself (0164)', () => {
+  const p = { id: 's1', name: 'Tia Two', role: 'sales', extra: 'finance', now: 'finance', me: false, owner: false, active: true, last_sign_in_at: null };
+  const d = B.teamDoc({ rows: [p, { ...p, id: 'a1', name: 'Ann', role: 'admin', extra: null, now: 'admin' }, { ...p, id: 'x1', name: 'Gone', active: false, extra: null, now: 'sales' }] }, null);
+  assert.deepEqual(acts(d), ['staff_role_set']); assert.match(JSON.stringify(d), /Sales and Finance, now in Finance/); noDash(d);
+  assert.ok(!/"Admin"\]|"value":"admin"/.test(JSON.stringify(forms(d))));
+});
 test('settings: sections first, one section open, search finds a setting by its plain name, like the website', () => {
   const rows = [{ key: 'ledger.usd_cad', value: '', grp: 'ledger', label: 'usd', is_public: false }, { key: 'ledger_on', value: true, grp: 'ledger', label: 'on', is_public: false }, { key: 'social.topics', value: ['a'], grp: 'social', label: 't', is_public: true }];
   const rules = [{ template: 'staff_x', label: null, default: 'digest' as const, mine: null, locked: false }];

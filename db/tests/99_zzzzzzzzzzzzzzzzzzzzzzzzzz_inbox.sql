@@ -84,7 +84,7 @@ select test.eq('No answer needed: it waits no longer, here and in Unanswered, an
 select test.ok('the history of the client has messages and the project', pg_temp.d('sales', 'staff_read', 'inbox', jsonb_build_object('what', 'history', 'person', pg_temp.a('cleo')))::text like '%TR-880154: proposal accepted%');
 select test.eq('and is closed for who does not work with them', pg_temp.say('rival', 'staff_read', 'inbox', jsonb_build_object('what', 'history', 'person', pg_temp.a('cleo'))), 'That conversation was not found.');
 select test.eq('Delivery emails the client, also in answer to a lead a colleague holds', pg_temp.send('delivery', 'inbox:' || pg_temp.a('cleo'), 'Heron, by email.') || (pg_temp.send('delivery', pg_temp.lead('<hr3>'), 'Heron, in answer.')::jsonb ->> 'ok'), '{"ok": true, "first": true}true');
-select test.eq('but no lead of nobody', pg_temp.send('delivery', pg_temp.a('l1'), 'Heron, hello.'), 'Claim this lead before you email it.');
+select test.eq('but no lead of nobody', pg_temp.send('delivery', pg_temp.a('l1'), 'Heron, hello.'), 'Your role cannot do this.');
 
 -- ---- the notes on a lead stay between Admin and Sales
 insert into app.lead_note (lead_id, author, body) values (test.id('ib:old'), test.id('ib:sales'), 'Heron pays late, ask the deposit first');

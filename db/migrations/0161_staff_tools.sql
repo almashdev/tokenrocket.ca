@@ -35,7 +35,9 @@ begin
     perform pg_temp.patch_fn(('app.' || f || '(jsonb)')::regprocedure, E'\nbegin\n', E'\nbegin\n  perform app.need_role(''admin'', ''sales'');\n');
   end loop;
 end $$;
-select pg_temp.patch_fn('app.lead_email_to(uuid,text)'::regprocedure, E'\nbegin\n', E'\nbegin\n  perform app.need_role(''admin'', ''sales'');\n');
+-- (a project's Delivery lead still answers their own client, also where that client wrote as a lead)
+select pg_temp.patch_fn('app._lead_email_to(uuid,text)'::regprocedure, $o$  if l.id is null or not app.lead_seen$o$, $n$  perform app.need_role('admin', 'sales');
+  if l.id is null or not app.lead_seen$n$);
 select pg_temp.patch_fn('app.int_action(text,uuid,text,jsonb,jsonb)'::regprocedure, $o$    when 'lead.assign' then
 $o$, $n$    when 'lead.assign' then
       perform app.need_role('admin', 'sales');

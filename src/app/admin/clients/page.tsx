@@ -4,6 +4,8 @@ import type { Q } from "@/features/portal/types"
 import { door } from "@/server/staff-session"
 import Link from "next/link"
 import { ViewAs } from "@/features/account/ViewBar"
+import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
+import { emailClient } from "@/server/actions/staff"
 import { History } from "@/features/inbox/Inbox"
 
 export const metadata = { title: "Clients" }
@@ -19,6 +21,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
     <p className="text-sm font-mono"><Link href="/admin/clients" className="underline text-white/60">Clients</Link></p>
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-sans font-extrabold text-white">{one.name}</h1>{!one.closed_at && <ViewAs id={one.id} kind="client" name={one.name} className={BTN_QUIET} />}</div>
     <p className="text-sm font-mono text-white/70 break-all">{one.email}</p>
+    {!one.closed_at && <Card title="Email"><p className="text-sm font-mono text-white/70">It is in this client&apos;s conversation in the inbox, and you get a To do when they answer.</p><LeadEmailBox to={one.email} send={emailClient.bind(null, one.id)} /></Card>}
     <Card title="History" action={<Link href={`/staff/inbox?c=${one.id}`} className="inline-flex items-center min-h-11 text-sm font-mono underline text-white/80">Open in the inbox</Link>}><History person={one.id} /></Card>
   </>)
   return (<>

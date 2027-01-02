@@ -132,6 +132,56 @@ select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'
     when 'admin_do:view_as_end' then return app.view_as_end(p);
     when 'admin_do:client_close' then$n$);
 
--- @part2
+-- ---------------------------------------------------------------- 2. an email from the project and from the client page
+-- The same email as the one on a lead, sent as "inbox:<client>", so it is in the client's one conversation. Who may: an Admin, and the seller and the
+-- delivery lead of a project of that client. An answer to it, or to an email on a lead, opens a To do for the person who wrote.
+create function app._client_staff(p_staff uuid, p_client uuid, p_project uuid default null) returns boolean language sql stable set search_path = app, pg_temp as $$
+  select exists (select 1 from app.staff s where s.id = p_staff and s.active and not app._agent_is(s.id) and (s.role = 'admin' or s.owner
+    or s.role in ('sales', 'delivery') and exists (select 1 from app.project x where x.client_id = p_client and (p_project is null or x.id = p_project) and s.id in (x.sales_id, x.delivery_id)))) $$;
+revoke all on function app._client_staff(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+
+create function app.client_email_send(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_client uuid := app._inbox_uuid(p ->> 'id');
+begin
+  if not exists (select 1 from app.client where id = v_client and closed_at is null) then raise exception 'That client was not found.' using errcode = 'P0001'; end if;
+  if not app._client_staff(p_staff, v_client) then raise exception 'The seller or the delivery lead of this client writes to them, or an Admin.' using errcode = '42501'; end if;
+  return app.lead_email_send(p_staff, p || jsonb_build_object('id', 'inbox:' || v_client));
+end $$;
+revoke all on function app.client_email_send(uuid, jsonb) from public, anon, authenticated, service_role;
+
+create function app._mail_answer_open(m app.inbound_mail) returns void language plpgsql set search_path = app, pg_temp as $$
+declare r record; v_conv text;
+begin
+  for r in select distinct on (x.staff_id) x.staff_id, x.lead_id, x.subject from app.lead_email_sent x join app.staff s on s.id = x.staff_id and s.active and not app._agent_is(s.id)
+      join app.notification_outbox o on o.id = x.outbox_id and lower(btrim(o.to_address)) = m.from_address where x.outbox_id = m.answers order by x.staff_id, x.id desc loop
+    v_conv := app._inbox_sent_conv(r.lead_id);
+    insert into app.todo (subject, kind, title, role, assignee_id, url, priority, detail, source)
+      values ('mail_answer:' || r.staff_id || ':' || v_conv, 'mail_answer', left(coalesce(case when app._inbox_is_person(v_conv) then app._inbox_card(v_conv) ->> 'label' end, nullif(btrim(m.from_name), ''), 'Somebody') || ' answered your email', 200), (select role from app.staff where id = r.staff_id), r.staff_id, '/staff/inbox?c=' || v_conv, 1, left(r.subject, 200), 'system')
+      on conflict (subject) where done_at is null and subject is not null do nothing;
+  end loop;
+end $$;
+create function app._mail_answer_done(p_convs text[]) returns void language sql set search_path = app, pg_temp as $$
+  update app.todo set done_at = now() where kind = 'mail_answer' and done_at is null and substr(subject, 50) = any (p_convs) $$;
+revoke all on function app._mail_answer_open(app.inbound_mail), app._mail_answer_done(text[]) from public, anon, authenticated, service_role;
+create index todo_mail_answer on app.todo (kind) where kind = 'mail_answer' and done_at is null;
+insert into app.todo_rule (src, role, admin_only) values ('mail_answer', null, 'The Admin wrote the email that was answered.');
+
+select pg_temp.patch_fn('app.inbox_mail_in(jsonb)'::regprocedure, $o$    perform app.reply_in(jsonb_build_object('channel', 'email', 'ref', (select x.home from app._inbox_mails() x where x.id = m.id), 'at', m.received_at));
+  end if;$o$, $n$    perform app.reply_in(jsonb_build_object('channel', 'email', 'ref', (select x.home from app._inbox_mails() x where x.id = m.id), 'at', m.received_at));
+  end if;
+  if m.answers is not null and m.status in ('waiting', 'filed') and not v_machine and not app.message_is_closing(coalesce(m.words, m.body)) then perform app._mail_answer_open(m); end if;$n$);
+select pg_temp.patch_fn('app._inbox_after(uuid,text,text)'::regprocedure, $o$  delete from app.inbox_wait where key = v_key;$o$, $n$  delete from app.inbox_wait where key = v_key;
+  perform app._mail_answer_done(v_convs);$n$);
+select pg_temp.patch_fn('app.inbox_do(uuid,jsonb)'::regprocedure, $o$      update app.inbox_state set done_at = v_seen where conv = any (v_convs);$o$, $n$      update app.inbox_state set done_at = v_seen where conv = any (v_convs);
+      perform app._mail_answer_done(v_convs);$n$);
+do $$ declare f record; begin
+  for f in select oid::regprocedure sig from pg_proc where pronamespace = 'app'::regnamespace and proname = 'door_route' loop
+    perform pg_temp.patch_fn(f.sig, $o$    when 'staff_do:lead_email' then$o$, $n$    when 'staff_do:client_email' then return app.client_email_send(p_staff, p);
+    when 'staff_do:lead_email' then$n$);
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.project_get(jsonb)'::regprocedure, $o$'client_id', pj.client_id,$o$, $n$'client_id', pj.client_id, 'may_email', c.closed_at is null and app._client_staff(app.me(), c.id, pj.id),$n$);
+
+-- @part3
 
 update app.schema_marker set version = 163, applied_at = now();

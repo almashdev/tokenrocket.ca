@@ -66,21 +66,29 @@ export function hubDoc(group: string, h: Health | null, setup: Array<{ label: st
 
 // ---------------------------------------------------------------- clients
 export interface Client { id: string; name: string; email: string; company: string | null; created_at: string; activated_at: string | null; last_sign_in_at: string | null; delete_asked_at: string | null; closed_at: string | null; terms_version: string | null; terms_accepted_at: string | null; terms_current: boolean; projects: number }
-export function clientsDoc(rows: Client[], q: string | null): ViewDoc {
+/** One client's page: the card, an email into their conversation, and the way to everything they wrote. */
+const clientDoc = (c: Client): ViewDoc => ({ title: c.name, path: `/admin/clients?history=${c.id}`, blocks: [{ t: 'button', label: 'Clients', to: '/admin/clients', kind: 'quiet' }, clientCard(c, true),
+  ...(c.closed_at ? [] : [{ t: 'h2', text: `Email ${c.email}` }, { t: 'quiet', text: 'It is in this client\'s conversation in the inbox, and you get a To do when they answer.' },
+    form('email', [txt('subject', 'Subject', '', { required: true }), long('body', 'Message', '', { required: true })], act('client_email', 'Send email', { kind: 'primary', params: { id: c.id } }))] as Block[])] });
+export function clientsDoc(rows: Client[], q: string | null, history?: string | null): ViewDoc {
+  const one = rows.find((c) => c.id === history);
+  if (one) return clientDoc(one);
   const shown = rows.filter((c) => has(q, c.name, c.email, c.company));
   const blocks: Block[] = [];
   if (!shown.length) blocks.push(list([], q ? 'No client matches that search.' : 'No client accounts yet.'));
-  for (const c of shown) {
-    const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
-    if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
-    const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
-      { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
-    inner.push({ t: 'button', label: 'History', kind: 'quiet', to: `/staff/inbox?person=${c.id}` });
-    if (!c.closed_at) inner.push({ t: 'button', label: 'View as', kind: 'quiet', act: act('view_as', 'View as', { params: { id: c.id } }) });
-    if (!c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
-    blocks.push({ t: 'card', blocks: inner });
-  }
+  for (const c of shown) blocks.push(clientCard(c));
   return { title: 'Clients', blocks, search: true, path: '/admin/clients' };
+}
+function clientCard(c: Client, page = false): Block {
+  const badges: Array<{ text: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' }> = [c.closed_at ? { text: 'closed' } : c.activated_at ? { text: 'open', tone: 'ok' } : { text: 'proposal only' }];
+  if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
+  const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
+    { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
+  if (!page) inner.push({ t: 'button', label: 'Open', kind: 'quiet', to: `/admin/clients?history=${c.id}` });
+  else inner.push({ t: 'button', label: 'History', kind: 'quiet', to: `/staff/inbox?person=${c.id}` });
+  if (!c.closed_at) inner.push({ t: 'button', label: 'View as', kind: 'quiet', act: act('view_as', 'View as', { params: { id: c.id } }) });
+  if (page && !c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
+  return { t: 'card', blocks: inner };
 }
 
 // ---------------------------------------------------------------- emails

@@ -27,6 +27,7 @@ import { fieldOf, parse } from '../../features/portal/settings-model.ts';
 import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
+import { emailAct } from './staff';
 import { startView } from './view-as';
 import { bugShots, staffFile } from './staff-files';
 import { agentOverview } from '../agents';
@@ -101,7 +102,7 @@ plainView('/admin', async (c) => {
 plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
 
 // ---- clients, money, content, team
-plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c)), { view_as: startView('client'), client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
+plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c), c.query.get('history')), { view_as: startView('client'), client_email: (c) => emailAct(c, 'client_email', str(c.body.id)), client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
 plainView('/admin/emails', (c) => read<{ rows: B.Outbox[]; suppressed: number }>(c, 'outbox', { limit: 100 }), (r, c) => B.emailsDoc(r, q(c)));
 plainView('/admin/greetings', (c) => read<Parameters<typeof B.greetingsDoc>[0]>(c, 'greetings'), (r, c) => B.greetingsDoc(r, q(c)), { greeting_save: door('greeting_save', (b) => greetingForm(form(b))) });
 plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));

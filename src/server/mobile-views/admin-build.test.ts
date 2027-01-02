@@ -10,9 +10,12 @@ const acts = (d: ViewDoc): string[] => d.blocks.flatMap((b) => (b.t === 'card' ?
 const noDash = (d: ViewDoc) => assert.ok(!JSON.stringify(d).match(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)), 'no long dashes');
 
 test('clients: a card per client, close act with confirm, empty state', () => {
-  const d = B.clientsDoc([{ id: 'c1', name: 'Ada', email: 'ada@example.test', company: 'Acme', created_at: '2026-01-01T00:00:00Z', activated_at: '2026-01-02T00:00:00Z', last_sign_in_at: null, delete_asked_at: '2026-02-01T00:00:00Z', closed_at: null, terms_version: 'v2', terms_accepted_at: null, terms_current: true, projects: 2 }], null);
-  assert.deepEqual(acts(d), ['client_close']);
-  const btn = (d.blocks[0] as Extract<Block, { t: 'card' }>).blocks.find((b) => b.t === 'button' && !!b.act) as Extract<Block, { t: 'button' }>;
+  const rows: B.Client[] = [{ id: 'c1', name: 'Ada', email: 'ada@example.test', company: 'Acme', created_at: '2026-01-01T00:00:00Z', activated_at: '2026-01-02T00:00:00Z', last_sign_in_at: null, delete_asked_at: '2026-02-01T00:00:00Z', closed_at: null, terms_version: 'v2', terms_accepted_at: null, terms_current: true, projects: 2 }];
+  const l = B.clientsDoc(rows, null);
+  assert.deepEqual(acts(l), ['view_as']); assert.ok(JSON.stringify(l).includes('/admin/clients?history=c1'), 'opens the client');
+  const d = B.clientsDoc(rows, null, 'c1');
+  assert.deepEqual(acts(d), ['view_as', 'client_close', 'client_email']);
+  const btn = (d.blocks[1] as Extract<Block, { t: 'card' }>).blocks.find((b) => b.t === 'button' && b.act?.act === 'client_close') as Extract<Block, { t: 'button' }>;
   assert.ok(JSON.stringify(d).includes('/staff/inbox?person=c1'), 'the history of the client');
   assert.equal(btn.act?.params?.id, 'c1'); assert.ok(btn.act?.confirm);
   const e = B.clientsDoc([], null).blocks[0] as Extract<Block, { t: 'list' }>;

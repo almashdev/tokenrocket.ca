@@ -62,6 +62,12 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "lead_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
 }
 
+/** Email a client from their project or their page (0163): the same box, sent into their one conversation in the inbox. */
+export async function emailClient(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const me = await door<{ name: string }>("staff_read", "whoami")
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door("staff_do", "client_email", p), refusal: (e) => (e instanceof DbError ? e.message : null) })
+}
+
 /** Admin > Marketing email (REQ-045): the switch, or one holiday. The door checks the Admin and keeps the old value. */
 export async function greetingSave(form: FormData): Promise<void> {
   const r = await doorAction("admin_do", "greeting_save", greetingForm(form))

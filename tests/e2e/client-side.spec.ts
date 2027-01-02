@@ -125,3 +125,43 @@ test('View as an investor: the portal opens and its notices stay unread', async 
   await tablesFit(page);
   sql(`delete from app.investor where id = '${id}'`);
 });
+
+test('Email a client from the project: in their conversation, and the answer is a To do for the writer', async ({ page }) => {
+  test.setTimeout(180_000);
+  await allStaff(page);
+  const pj = project(`m${K()}`), box = page.getByTestId('lead-email');
+  await signIn(page, 'finance');
+  await page.goto(`/staff/projects/${pj.id}`);
+  await expect(page.getByRole('heading', { name: 'Email the client' })).toHaveCount(0);
+  await signIn(page, 'delivery');
+  await checkPage(page, `/staff/projects/${pj.id}`);
+  await box.getByRole('button', { name: `Email ${pj.email}` }).click();
+  await box.getByLabel('Subject').fill('The plan for next week');
+  await box.getByLabel('Message').fill('Hello Cleo, here is the plan for next week.');
+  await box.getByRole('button', { name: /^Send/ }).click();
+  await expect(box.getByText('Sent.')).toBeVisible();
+  expect(sql(`select count(*) from app.notification_outbox where to_address = '${pj.email}' and subject = 'The plan for next week'`)).toBe('1');
+  await page.goto(`/staff/inbox?c=${pj.client}`);
+  await expect(page.getByText('here is the plan for next week').filter({ visible: true }).first()).toBeVisible();
+  // the client answers by email
+  const id = `cs-answer-${K()}-${Date.now()}`;
+  sql(`update app.notification_outbox set message_id = '${id}-out', status = 'sent' where to_address = '${pj.email}' and subject = 'The plan for next week'`);
+  sql(`select app.inbox_mail_in(jsonb_build_object('message_id', '<${id}@example.test>', 'from', '${pj.email}', 'to', 'hello@example.test', 'subject', 'Re: The plan for next week', 'body', 'Can we move it to Friday?', 'words', 'Can we move it to Friday?', 'at', now(), 'proven', true, 'in_reply_to', '<${id}-out@example.test>'))`);
+  await page.goto('/staff/tasks');
+  const todo = page.getByRole('link', { name: /Cleo Client.* answered your email/ }).first();
+  await expect(todo).toBeVisible();
+  await todo.click();
+  await expect(page.getByText('Can we move it to Friday?').filter({ visible: true }).first()).toBeVisible();
+  await signIn(page, 'sales');
+  await page.goto('/staff/tasks');
+  await expect(page.getByText(/Orbit.*answered your email/)).toHaveCount(0);
+  // the Admin, from the client page
+  await signIn(page, 'admin');
+  await checkPage(page, `/admin/clients?history=${pj.client}`);
+  await box.getByRole('button', { name: `Email ${pj.email}` }).click();
+  await page.getByLabel('Subject').fill('Your account');
+  await page.getByLabel('Message').fill('A short note from the team.');
+  await page.getByRole('button', { name: /^Send/ }).click();
+  await expect(page.getByText('Sent.')).toBeVisible();
+  expect(sql(`select count(*) from app.todo where kind = 'mail_answer' and done_at is null and url like '%${pj.client}'`), 'answered, so the To do is done').toBe('0');
+});

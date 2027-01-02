@@ -9,6 +9,8 @@ import { chainName, txUrl } from "@/lib/crypto/chains"
 import { door, doorRecord, requireStaff } from "@/server/staff-session"
 import { changePrice } from "@/features/proposal/words"
 import { ProjectDataChecks } from "@/features/portal/DataChecks"
+import { LeadEmailBox } from "@almash/kit/ui/lead-email-box"
+import { emailClient } from "@/server/actions/staff"
 import { History } from "@/features/inbox/Inbox"
 
 interface Pj {
@@ -27,7 +29,7 @@ interface Pj {
   documents: Array<{ id: string; kind: string; created_at: string; sha256: string }>
   history: Array<{ from: string | null; to: string; at: string; reason: string | null; by: string }>
   notices: Array<{ id: string; code: string; at: string; audience: string; quiet: boolean; can_email: boolean }>; later_cents: number; back_cents: number; credit_refs: Record<string, number>; can_start: boolean
-  staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
+  may_email: boolean; staff: Array<{ id: string; name: string; role: string }>; refund_limit_cents: number; cancel_refund_pct: number; data_checks: unknown; client_id: string
 }
 const read = cache((id: string) => doorRecord<Pj>("project", "id", id))
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -155,6 +157,8 @@ export default async function StaffProject({ params, searchParams }: { params: P
       <Do name="project_message" back={back} params={{ project_id: id }} className="space-y-2"><label className="block text-sm font-mono text-white/70">Write to the client {p.client.email_ok ? "(emailed to them, signed with your first name)" : "(in their account only)"}<textarea name="p.body" rows={3} className={`${INPUT} py-2`} /></label><button data-bm="primary" className={BTN}>Send</button></Do>
       {p.messages.map((x) => <div key={x.id} className={`rounded-lg p-3 text-sm font-mono ${x.author === "client" ? "bg-white/5" : "bg-red-600/10 border border-red-600/20"}`}><p className="text-white/65 text-xs">{x.author === "client" ? p.client.name : x.staff_name}, {when(x.at)}</p><p className="text-white whitespace-pre-line"><Linked>{x.body}</Linked></p></div>)}
     </Card>
+
+    {p.may_email && p.client.email && <Card title="Email the client"><p className="text-sm font-mono text-white/70">For a longer text or one that is not about this project. It is in the client&apos;s conversation in the inbox, and you get a To do when they answer.</p><LeadEmailBox to={p.client.email} send={emailClient.bind(null, p.client_id)} /></Card>}
 
     {inbox && <Card title={`Everything with ${p.client.name}`}><details><summary className="cursor-pointer min-h-11 content-center text-sm font-mono text-white/80 underline">Show emails, chats, forms and messages</summary><History person={p.client_id} /></details></Card>}
 

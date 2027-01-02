@@ -94,3 +94,37 @@ select test.ok('nothing of the investor moved', (select last_seen_at is null fro
 select pg_temp.d('admin', 'admin_do', 'view_as_end', jsonb_build_object('id', :'vi'));
 select test.throws('Stop ends it', format($$select app.view_as_read(%L, %L, 'investor_me')$$, :'vi', test.id('cs-admin')), '%has ended%');
 select test.eq('and is in the log', (select count(*) from app.audit_log where action = 'view_as_end' and actor = test.id('cs-admin')::text), 1::bigint);
+
+-- ---------------------------------------------------------------- 2. an email from the project or the client page
+select test.suite('client email');
+insert into app.client (id, email, name, company, activated_at) values (test.id('cs-cem'), 'cleo@example.test', 'Cleo Client', 'Cleo Co', now());
+select pg_temp.pj('cs-em', test.id('cs-cem'), 'live');
+create function pg_temp.mail(k text, who text, subj text default 'The plan') returns jsonb language sql as $$ select pg_temp.d(who, 'staff_do', 'client_email', jsonb_build_object('id', test.id(k), 'subject', subj, 'body', 'Here is the plan for next week.', 'html', '<p>x</p>', 'text', 'x')) $$;
+select test.throws('Finance does not write to a client here', $$select pg_temp.mail('cs-cem', 'fin')$$, '%seller or the delivery lead%');
+select test.throws('nor Sales of another client', $$select pg_temp.mail('cs-cem', 'sales2')$$, '%seller or the delivery lead%');
+select test.throws('nor Delivery of another project', $$select pg_temp.mail('cs-cem', 'del2')$$, '%seller or the delivery lead%');
+select test.throws('a client that does not exist', $$select pg_temp.d('admin', 'staff_do', 'client_email', jsonb_build_object('id', gen_random_uuid(), 'subject', 'Hi', 'body', 'Hello', 'html', 'x', 'text', 'x'))$$, '%not found%');
+select test.throws('an empty message', $$select pg_temp.d('sales', 'staff_do', 'client_email', jsonb_build_object('id', test.id('cs-cem'), 'subject', 'Hi', 'body', '', 'html', 'x', 'text', 'x'))$$, '%2 to 20,000%');
+select test.eq('the delivery lead writes', pg_temp.mail('cs-cem', 'del') ->> 'ok', 'true');
+select test.eq('the same email twice is one', pg_temp.mail('cs-cem', 'del') ->> 'again', 'true');
+select test.eq('the seller writes', pg_temp.mail('cs-cem', 'sales', 'The price') ->> 'ok', 'true');
+select test.eq('an Admin writes to any client', pg_temp.mail('cs-c', 'admin') ->> 'ok', 'true');
+select test.ok('it is in the client''s one conversation', pg_temp.d('admin', 'staff_read', 'inbox', jsonb_build_object('what', 'history', 'person', test.id('cs-cem')))::text like '%Here is the plan for next week.%');
+select test.eq('and in the log', (select count(*) from app.audit_log where action = 'inbox.email' and subject = test.id('cs-cem')::text), 2::bigint);
+select test.ok('the project page offers the box to its own people only', (pg_temp.d('del', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-em'))) ->> 'may_email')::boolean
+  and not (pg_temp.d('del2', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-em'))) ->> 'may_email')::boolean and not (pg_temp.d('fin', 'staff_read', 'project', jsonb_build_object('id', test.id('cs-em'))) ->> 'may_email')::boolean);
+-- the answer
+update app.notification_outbox o set message_id = 'cs-message-number-0001', status = 'sent' from app.lead_email_sent x where x.outbox_id = o.id and x.staff_id = test.id('cs-del') and x.lead_id = 'inbox:' || test.id('cs-cem');
+create function pg_temp.back(id text, words text, more jsonb default '{}') returns text language sql as $$ select app.inbox_mail_in(jsonb_build_object('message_id', id, 'from', (select email from app.client where id = test.id('cs-cem')), 'from_name', 'Cleo Client', 'to', 'hello@example.test', 'subject', 'Re: The plan', 'body', words, 'words', words, 'at', now(), 'proven', true, 'in_reply_to', '<cs-message-number-0001@example.test>') || more) $$;
+create function pg_temp.open_answers() returns text language sql as $$ select string_agg(assignee_id::text || title || url, ',') from app.todo where kind = 'mail_answer' and done_at is null $$;
+select pg_temp.back('<cs-auto@example.test>', 'I am away until Monday.', '{"automated":true}');
+select test.eq('an automatic answer opens nothing', pg_temp.open_answers(), null);
+select pg_temp.back('<cs-re1@example.test>', 'Can we move the call to Friday?');
+select test.eq('an answer opens a To do for the person who wrote, and only them', pg_temp.open_answers(), test.id('cs-del') || 'Cleo Client, Cleo Co answered your email/staff/inbox?c=' || test.id('cs-cem'));
+select pg_temp.back('<cs-re2@example.test>', 'Or would Thursday work better?');
+select test.eq('two answers are one To do', (select count(*) from app.todo where kind = 'mail_answer' and done_at is null), 1::bigint);
+select pg_temp.mail('cs-cem', 'sales', 'Friday is fine');
+select test.eq('a colleague who answers closes it', pg_temp.open_answers(), null);
+select pg_temp.back('<cs-re3@example.test>', 'And who is on the call from your side?');
+select pg_temp.d('del', 'staff_do', 'inbox_do', jsonb_build_object('do', 'done', 'c', test.id('cs-cem')));
+select test.eq('so does No answer needed', pg_temp.open_answers(), null);

@@ -3,6 +3,8 @@ import { bylineOf, indexMeta } from "@almash/kit/blog/pages"
 import { NOTES, NOTES_PATH } from "@/features/notes/config"
 import { longDay } from "@/features/playbooks/words"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
+import { ServiceBar } from "@/features/site/service-bar"
+import { site } from "@/lib/site"
 import { SITE, pageGraph } from "@/lib/site-seo"
 import { publishedNotes } from "@/server/notes"
 
@@ -11,7 +13,7 @@ import { publishedNotes } from "@/server/notes"
 export const dynamic = "force-dynamic"
 export const generateMetadata = async () => ({ ...indexMeta(SITE, NOTES), ...((await publishedNotes()).length ? {} : { robots: { index: false, follow: true } }) })
 export default async function Notes() {
-  const posts = await publishedNotes(), trail = [["Home", "/"], ["Notes"]] as const
+  const posts = await publishedNotes(), s = await site(), trail = [["Home", "/"], ["Notes"]] as const
   return (
     <InnerPage title="Notes from TokenRocket" kicker="Notes" crumbs={trail.map(([n, h]) => [n, h] as [string, string?])}>
       <JsonLd json={pageGraph({ path: NOTES_PATH, trail: trail as never })} />
@@ -25,5 +27,6 @@ export default async function Notes() {
             <p className="mt-1 text-xs font-mono text-white/60">{bylineOf(NOTES, p)}{p.publishedAt && <> · <time dateTime={p.publishedAt}>{longDay(p.publishedAt)}</time></>}</p>
             <p className="mt-3 font-sans text-white/75 leading-relaxed">{p.description}</p>
           </Link></li>))}</ul>)}
+      <ServiceBar services={s.services} />
     </InnerPage>)
 }

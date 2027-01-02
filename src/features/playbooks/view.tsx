@@ -3,7 +3,7 @@ import { article, faq, type Node } from "@almash/kit/seo"
 import { render } from "@almash/kit/src/guides/markdown.ts"
 import "@almash/kit/seo-viz/viz.css"
 import { VizFaq } from "@almash/kit/seo-viz"
-import { serviceLinks, servicesHeading } from "@/features/site/services"
+import { ServiceBar } from "@/features/site/service-bar"
 import { InnerPage, JsonLd } from "@/features/site/inner-shell"
 import { coinBySlug } from "@/lib/seo-grid/crypto"
 import { allPages, FIXED_PAGES } from "@/lib/pages"
@@ -30,7 +30,7 @@ export const PlaybookCard = ({ p, level = 3 }: { p: Playbook; level?: 2 | 3 }) =
 }
 
 export const libraryMetadata = () => { const i = FIXED_PAGES.find((p) => p.path === PLAYBOOKS_PATH)!; return meta({ title: i.title, description: i.description, path: PLAYBOOKS_PATH, modified: newestUpdate() }) }
-export function PlaybookLibrary() {
+export function PlaybookLibrary({ services }: { services: SiteData["services"] }) {
   const trail = [["Home", "/"], ["Playbooks"]] as const
   return (
     <InnerPage title="Crypto launch and growth playbooks" kicker="Playbooks" crumbs={trail.map(([n, h]) => [n, h] as [string, string?])}>
@@ -41,6 +41,7 @@ export function PlaybookLibrary() {
           <h2 id={`t-${t.toLowerCase().replace(/ /g, "-")}`} className="text-2xl font-sans font-bold text-white">{t}</h2>
           <ul className="grid sm:grid-cols-2 gap-4">{PLAYBOOKS.filter((p) => p.topic === t).map((p) => <li key={p.slug}><PlaybookCard p={p} /></li>)}</ul>
         </section>))}
+      <ServiceBar services={services} />
       <p className="text-sm font-sans text-white/60">{DISCLAIMER} Already a client? The <Link href="/guide" className="underline underline-offset-4 hover:text-white">client guide</Link> explains how a project with us runs.</p>
     </InnerPage>)
 }
@@ -85,7 +86,7 @@ export function PlaybookView({ p, s }: { p: Playbook; s: SiteData }) {
         <Link href="/contact" data-track="cta" className="inline-flex items-center min-h-11 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-sans font-semibold">Start a project</Link>
       </section>
       <Chips id="services" title="Services that cover this work" items={p.services.filter((x) => known.has(`/services/${x}`)).map((x) => [known.get(`/services/${x}`)!, `/services/${x}`])} />
-      <Chips id="all-services" title={servicesHeading(s.services)} items={serviceLinks(s.services).map((x) => [x.label, x.href])} />
+      <ServiceBar services={s.services} />
       <Chips id="tools" title="Free tools" items={p.tools.filter((x) => known.has(x)).map((x) => [known.get(x)!, x])} />
       <Chips id="coins" title="Coins" items={p.coins.map((x) => coinBySlug(x)).filter((c) => !!c).map((c) => [`${c!.name} (${c!.symbol})`, `/crypto/${c!.slug}`])} />
       <section aria-labelledby="next" className="space-y-4"><h2 id="next" className="text-2xl font-sans font-bold text-white">Read next</h2>

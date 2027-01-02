@@ -44,6 +44,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `sow_signed` | client | transactional | The client signs the statement of work | yes |
 | `invoice_ready` | client | transactional | A balance, change or other invoice is issued | yes |
 | `payment_receipt` | client | transactional | An invoice is paid in full (its transfers confirmed on the network) | yes |
+| `payment_corrected` | client | transactional | Finance voids, moves or splits a payment and presses Email the client | yes |
+| `invoice_credited` | client | transactional | Finance takes part of an invoice without a project off, and leaves the email on | yes |
 | `crypto_awaiting` | client | transactional | The client picks a coin on the payment page (once per invoice and coin in 6 hours) | yes |
 | `crypto_seen` | client | transactional | The watcher sees the client's transfer on the network | yes |
 | `crypto_underpaid` | client | transactional | A confirmed transfer is below the amount asked (beyond the tolerance) | yes |

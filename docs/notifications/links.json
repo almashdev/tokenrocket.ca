@@ -5,6 +5,7 @@
   },
   "datesAfter": "0151",
   "pages": {
+    "/staff/expenses app.expense_todos": "one To do stands for every expense that waits: the page lists them with their buttons",
     "/staff/accounting app.ledger_sweep": "the entry was not made, so it has no row: the page says how many are missing and an entry is posted here",
     "/staff app.alert_raise": "only used when a caller names no page, and every caller does",
     "/reports app.r2_jobs": "the end of an address: the project comes before it",

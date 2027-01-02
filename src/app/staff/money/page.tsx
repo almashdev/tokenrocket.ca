@@ -16,7 +16,7 @@ export default async function MoneyDesk({ searchParams }: { searchParams: Q }) {
     <Notice q={await searchParams} />
     <div className={TILE_GRID}>
       <Tile label="Invoices open" value={r.open_invoices} href="/staff/payments" /><Tile label="Overdue" value={r.overdue_invoices} href="/staff/payments" late />
-      <Tile label="Refunds to decide" value={r.refunds_waiting} href="/staff/approvals" /><Tile label="Refunds to send" value={r.refunds_approved} href="/staff/payments" />
+      <Tile label="Refunds to decide" value={r.refunds_waiting} href="/staff/approvals" /><Tile label="Refunds to send" value={r.refunds_approved} href="/staff/approvals" />
       <Tile label="Transfers to match" value={r.transfers_to_match} href="/staff/payments" />
     </div>
     <Card title="Received">{r.received.length ? <Table figures head={["Currency", "This month", "This year"]} rows={r.received.map((x) => [x.currency.toUpperCase(), money(x.month_cents ?? 0, x.currency), money(x.year_cents ?? 0, x.currency)])} /> : <Empty>No payment has come in yet.</Empty>}</Card>

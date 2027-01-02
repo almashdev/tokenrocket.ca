@@ -57,4 +57,4 @@ begin
     'caption', 'Draft for ' || p_channel || ': ' || v_t || '. Staff write the final copy before approving; nothing posts until it is approved.');
 end $$;
 
-update app.schema_marker set version = 157, applied_at = now();
+update app.schema_marker set version = 156, applied_at = now();

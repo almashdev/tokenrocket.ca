@@ -24,9 +24,9 @@ const cookieOf = (r: Response, name: string) => r.headers.getSetCookie().map((c)
 
 execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
 sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
-sql(`alter role tokenrocket_app password 'smoke-app-pw'`);
+sql(`alter role tokenrocket_app password 'e2e-app-pw'`);
 sql(`insert into app.redirect (from_path, to_path) values ('/old-services', '/services')`);
-const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = 'smoke-app-pw';
+const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = 'e2e-app-pw';
 execFileSync('bash', ['scripts/prepare-standalone.sh']);
 
 const hub = await FakeHub.create();
@@ -193,7 +193,7 @@ try {
 
   // break-glass
   const totp = newSecret();
-  // a secret stored in the clear before 0158: it signs in, and is encrypted by that sign-in
+  // a secret stored in the clear before 0157: it signs in, and is encrypted by that sign-in
   sql(`update app.local_admin set password_hash = '${hashPassword('smoke-break-glass-pass')}', totp_secret = '${totp}', enabled = true where id`);
   const form = (password: string, code: string) => get('/api/local-sign-in', { method: 'POST', body: new URLSearchParams({ password, code }), headers: { origin: BASE } });
   check('break-glass refuses a wrong password', ((await form('wrong', codeAt(totp))).headers.get('location') ?? '').includes('problem=wrong'));

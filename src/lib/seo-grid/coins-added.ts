@@ -1,7 +1,7 @@
 import type { Coin } from '@almash/kit/crypto-coins';
 
 // Three coins the kit's open list does not hold yet (it is built from an older token list). Each fact was read on Jan 2 2027; the pages
-// are named in docs/changes (0158). When the kit's list holds one of them, its row there is used and only the contract facts come from here.
+// are named in docs/changes (0157). When the kit's list holds one of them, its row there is used and only the contract facts come from here.
 // This list is for information pages only: what a client can pay in is app.crypto_asset, and these three are not in it.
 export interface AddedCoin { slug: string; name: string; symbol: string; site: string; decimals: number; source: string; /** the contract by network, by the names of the kit's NETWORK_NAMES */ contracts: Readonly<Record<string, string>> }
 const ZRO = '0x6985884C4392D348587B19cb9eAAf157F13271cd';

@@ -1,10 +1,10 @@
-# 0158: the break-glass secret is encrypted, three coins more, payment links checked (REQ-003, REQ-023)
+# 0157: the break-glass secret is encrypted, three coins more, payment links checked (REQ-003, REQ-023)
 
 ## Break-glass sign-in
 - The authenticator secret in `app.local_admin` was stored in the clear (audit 2026-11, finding 9). It is now `v1.<nonce>.<ciphertext>`, AES-256-GCM with a fresh nonce (the kit's `encryptField`). The key is made from `SESSION_SECRET` for this one purpose (HKDF-SHA256). No new setting.
 - A secret from before still signs in, and that sign-in writes it back encrypted (`app.local_admin_seal`, in the audit log). `scripts/local-admin.ts on` stores a new one encrypted and needs `SESSION_SECRET` in its environment. `app.local_admin_set` refuses a secret in the clear.
 - When the key does not fit, nobody gets in: the page says sign-in is not set up, the try is in the audit log, and the server log says to run the script again. No message holds a secret.
-- After a change of `SESSION_SECRET`, run the script again. An image from before 0158 cannot read an encrypted secret: after a rollback, break-glass stays shut until the newer image is back.
+- After a change of `SESSION_SECRET`, run the script again. An image from before 0157 cannot read an encrypted secret: after a rollback, break-glass stays shut until the newer image is back.
 
 ## Coins
 - The coin list feeds the information pages `/crypto/<coin>`, `/crypto-list/<letter>`, the search there and the sitemap files. It is the kit's open list (CoinGecko ids, names, symbols, networks). It is not the list of coins a client pays in: that is `app.crypto_asset`, unchanged.

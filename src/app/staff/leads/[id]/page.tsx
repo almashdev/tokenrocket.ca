@@ -64,7 +64,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     </Card>}
     <Card title="Update status">
       {!l.mine && me?.role !== "admin" ? <p className="text-sm font-mono text-white/70">{canClaim(me?.role ?? "", l.status) && !l.owner_id ? "Claim this lead to change its status." : "The person who holds this lead or an Admin changes its status."}</p> : <Do name="lead_status" back={back} params={{ id }} className="flex flex-col sm:flex-row gap-2">
-        <label className="sr-only" htmlFor="status">Status</label><select id="status" name="p.status" className={INPUT} defaultValue="contacted">{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select>
+        <label className="sr-only" htmlFor="status">Status</label><select id="status" name="p.status" className={INPUT} defaultValue={STATUSES.includes(l.status) ? l.status : "contacted"}>{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select>
         <label className="sr-only" htmlFor="reason">Reason</label><input id="reason" name="p.reason" placeholder="Reason (needed for lost)" className={INPUT} maxLength={300} /><button data-bm="primary" className={BTN}>Save status</button>
       </Do>}</Card>
     <Card title="Notes">

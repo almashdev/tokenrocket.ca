@@ -110,7 +110,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper
 - Status: done: what has a use here is built. Tips and merch are not (NEXT.md), the call helper is not (no phone line, REQ-011), townhall and interviews live in the hub
-- Proof: inbox: src/app/staff/inbox, db/migrations/0154_one_inbox.sql; hottest lead first with the reason: db/migrations/0157_hot_leads_social_words.sql, src/app/staff/leads/page.tsx; PDF signing: src/app/staff/to-sign, db/migrations/0118_documents_to_sign.sql; prize game: src/features/game/JarGame.tsx
+- Proof: inbox: src/app/staff/inbox, db/migrations/0155_one_inbox.sql; hottest lead first with the reason: db/migrations/0156_hot_leads_social_words.sql, src/app/staff/leads/page.tsx; PDF signing: src/app/staff/to-sign, db/migrations/0118_documents_to_sign.sql; prize game: src/features/game/JarGame.tsx
 - Test: tests/e2e/inbox.spec.ts, tests/e2e/to-sign.spec.ts, tests/e2e/game.spec.ts, tests/e2e/staff.spec.ts (every page as every role), db/tests/62_hot_leads_social_words.sql, db/tests/59_documents_to_sign.sql
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every Almash build." (Dec 1) / leads hottest first, "Same for every Almash build." (Nov 30) / PDF filler and signing, "Same tool in every Almash build." (Nov 30) / tips "on CarmaCars and across all Almash builds" (Nov 15)
@@ -119,7 +119,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
 - Status: waiting on the owner: the brand's accounts on LinkedIn, X and Telegram (Instagram, TikTok and Facebook if wanted), the ChatGPT business profile (after the domain is live) and the person who is growth operator (hub, Growth, People). Without an account there is no connection and no automatic post: a person posts what was approved. Pictures and videos are not made by the site
-- Proof: calendar with written captions for photos, carousels and videos: src/app/staff/social/page.tsx, db/migrations/0157_hot_leads_social_words.sql; greetings on every holiday: src/app/admin/greetings/page.tsx. Built once for every business in the hub (almashdev/almash, hub Growth page, hub migrations 0030, 0041 and 0051): growth operator, backlinks and listings with a weekly log, promo calendar, and the weekly questions to ChatGPT, whose list has no TokenRocket questions yet because the domain is not open
+- Proof: calendar with written captions for photos, carousels and videos: src/app/staff/social/page.tsx, db/migrations/0156_hot_leads_social_words.sql; greetings on every holiday: src/app/admin/greetings/page.tsx. Built once for every business in the hub (almashdev/almash, hub Growth page, hub migrations 0030, 0041 and 0051): growth operator, backlinks and listings with a weekly log, promo calendar, and the weekly questions to ChatGPT, whose list has no TokenRocket questions yet because the domain is not open
 - Test: db/tests/62_hot_leads_social_words.sql, db/tests/16_every_brand.sql, db/tests/19_hub_bridge.sql, db/tests/58_holiday_greetings.sql
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)

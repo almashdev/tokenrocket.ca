@@ -160,7 +160,7 @@ staff('/staff/leads', async (c) => {
   if (asked === 'aside' && quiet) { const before = c.query.get('before') ?? ''; return V.leadsAside((await read<{ rows: MailRow[] }>(c, 'mail_aside', Number.isNaN(Date.parse(before)) ? {} : { before })).rows, me(c).role); }
   const tab = asked === 'quiet' || asked === 'aside' ? 'pool' : asked;
   const status = c.query.get('status') ?? '';
-  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab, me(c).role);
+  return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 200 }), tab, me(c).role);
 }, { ...leadActs, mail_customer, lead_away: act('lead_away'), leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);

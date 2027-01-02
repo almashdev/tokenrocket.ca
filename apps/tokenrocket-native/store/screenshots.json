@@ -25,35 +25,39 @@
       2560
     ]
   },
-  "how": "Made-up sample data. Apple sets: pictures the app took on the iPhone, iPad and iPhone Duo Simulators (the iPhone Duo open and held wide, its two columns), with test suffixes and a few sample lines taken out; iphone-6.9 is scaled from 1206x2622. Android sets: the app's own code in a browser at the store size, against a local test site. Compare with the first test build on a real phone. Files are 01.png to 07.png in this order.",
+  "how": "Made-up sample data, each picture framed with its caption by the kit's native-store-frame tool. Apple sets: pictures the app took on the iPhone, iPad and iPhone Duo Simulators (the iPhone Duo open and held wide, its two columns), with test suffixes and some sample lines taken out; on iPad and the open iPhone Duo also the country reminder, on iPad the update lines and the empty documents part. iphone-6.9 is scaled from 1206x2622. Android sets: the app's own code in a browser at the store size, against a local test site. Compare with a build on a real phone. Files are 01.png to 07.png in this order.",
   "shots": [
     {
       "screen": "Results",
-      "caption": "Read your weekly results in one place."
+      "caption": "Your weekly results in one place"
     },
     {
       "screen": "Project",
-      "caption": "Follow milestones, results and invoices."
+      "caption": "Follow milestones and invoices"
     },
     {
-      "screen": "Updates",
-      "caption": "Know what changed on your project."
+      "screen": "Home",
+      "caption": "Web3 marketing for crypto teams"
     },
     {
-      "screen": "Notifications",
-      "caption": "Choose what we tell you about."
+      "screen": "How we work",
+      "caption": "How a project runs, step by step"
     },
     {
-      "screen": "Services",
-      "caption": "See what we do for Web3 teams."
+      "screen": "Token launch strategy",
+      "caption": "See what a launch plan includes"
     },
     {
       "screen": "Community growth",
-      "caption": "Read what each service includes."
+      "caption": "Community growth, explained"
     },
     {
       "screen": "Contact",
-      "caption": "Tell us about your project."
+      "caption": "Tell us about your project"
     }
-  ]
+  ],
+  "frame": {
+    "background": "#DC2626",
+    "text": "#FFFFFF"
+  }
 }

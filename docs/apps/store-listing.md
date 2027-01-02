@@ -90,4 +90,4 @@ What to make before sending for review: a demo mailbox on a domain we own, and a
 
 ## Screenshots
 
-`store/screenshots.json` lists the shots, their captions, sizes and how each set was made: Apple sets from the Simulator pictures, Android sets drawn by the app's own code in a browser, all with made-up sample data. Compare with the first test build on a real phone and take a screen again there if it looks different.
+`store/screenshots.json` lists the shots, their captions, sizes and how each set was made: Apple sets from the Simulator pictures, Android sets drawn by the app's own code in a browser, all with made-up sample data. The kit tool frames each capture with its caption (`node node_modules/@almash/kit/bin/native-store-frame.mjs <captures>`, from kit 0.127.1); raw captures are not kept in the repo. Compare with the first test build on a real phone and take a screen again there if it looks different.

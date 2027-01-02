@@ -42,6 +42,19 @@ begin
     perform test.lives('Sales may use ' || w.name, format('select app.door(''00000000-0000-4000-8000-000000155002'', ''aal2'', ''staff_do'', %L, %L)', w.name, w.p::jsonb || '{"id": "00000000-0000-4000-8000-0000001551a1"}'));
   end loop;
 end $$;
+-- who leaves Sales gives the leads back, and no longer reads the full email
+select app.door('00000000-0000-4000-8000-000000155002', 'aal2', 'staff_do', 'lead_claim', '{"id": "00000000-0000-4000-8000-0000001551a1"}');
+select app.door('00000000-0000-4000-8000-000000155002', 'aal2', 'staff_do', 'lead_hold', '{"id": "00000000-0000-4000-8000-0000001551a1"}');
+select app.todo_open('lead_reply:00000000-0000-4000-8000-0000001551a1', 'lead_reply', 'Answer the lead', 'sales', '/staff/leads', 1);
+update app.todo set assignee_id = '00000000-0000-4000-8000-000000155002' where subject = 'lead_reply:00000000-0000-4000-8000-0000001551a1';
+update app.staff set role = 'finance' where id = '00000000-0000-4000-8000-000000155002';
+select test.ok('their leads are in the pool again', (select owner_id is null and claimed_at is null and hold_until is null from app.lead where id = '00000000-0000-4000-8000-0000001551a1') and not exists (select 1 from app.lead where owner_id = '00000000-0000-4000-8000-000000155002'));
+select test.ok('with the To do and the enquiry', (select assignee_id is null from app.todo where subject = 'lead_reply:00000000-0000-4000-8000-0000001551a1' and done_at is null) and (select assignee_id is null from app.enquiry where id = '00000000-0000-4000-8000-0000001551e1'));
+select test.eq('the email is masked for them', app.door('00000000-0000-4000-8000-000000155002', 'aal2', 'staff_read', 'lead', '{"id": "00000000-0000-4000-8000-0000001551a1"}') ->> 'email', 'h***@example.test');
+update app.staff set role = 'sales' where id = '00000000-0000-4000-8000-000000155002';
+update app.lead set owner_id = '00000000-0000-4000-8000-000000155002', claimed_at = now() where id = '00000000-0000-4000-8000-0000001551a1';
+select test.eq('a Sales person keeps theirs', app.leads_back(), 0);
+select test.ok('the agents read that the hottest is first', (select count(*) > 0 and bool_and(about like '%hottest open one first%') from app.agent_tool where tool = 'leads'));
 -- a waiting chat: the last three messages of one day, oldest first, in the To do the hub reads
 insert into app.chat_conversation (id) values ('00000000-0000-4000-8000-0000001551c1');
 insert into app.chat_message (conversation_id, sender, body, at) values ('00000000-0000-4000-8000-0000001551c1', 'visitor', 'Two days ago', now() - interval '2 days'), ('00000000-0000-4000-8000-0000001551c1', 'visitor', E'What does an\n audit cost?', now() - interval '4 minutes'),

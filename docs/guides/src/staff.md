@@ -40,7 +40,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Case studies** | Admin, Delivery, Sales | Write one, send it to the client, publish it (Admin) |
 | **My page** | Admin, Sales | Your own page on the site; enquiries from it are yours |
 | **Referrals** | Admin, Finance, Sales | Partners who send us projects, and their rewards |
-| **Agents** | Sales, Delivery, Finance | Ask the agent of your role to do something, and see what came of it |
+| **Agents** | Sales, Delivery, Finance | Ask one of our five agents to do something, and see what came of it |
 | **Social** | Admin, Sales | The month's posts |
 | **Guide** and **Academy** | Everyone | How each page works, and your lessons |
 | **Notifications** | Everyone | Which emails and app alerts you get |
@@ -307,16 +307,25 @@ A list with 8 rows or more has tools above it.
 ## Agents {#agents}
 > blurb: Ask an agent, and what it may never do.
 
-An agent works in one staff role: Sales, Delivery, Finance or Admin. An Admin switches each one on. Until then the page says that no agent is switched on.
+We have five agents. An Admin switches each one on. Until then the page says that no agent is switched on. The names are for us only: a client reads that our team answered.
 
-1. Open **Agents**. You see the agent of your role. Write what it should do, add details if you have them and press **Ask**.
+| Agent | Looks after |
+|---|---|
+| Olivia, Customer Service | Live chats of clients with a signed project. Until she is on, Sales keeps them |
+| Felix, Sales | Visitor chats, leads, follow-ups and draft proposals |
+| Gordon, Delivery | Projects, milestones and client messages about the work, and the Admin desk |
+| Victoria, Finance | Invoices, what is due and payment questions |
+| Skye, Growth | Drafts for social posts, where leads come from, words for pages, and who was not asked for a review |
+
+1. Open **Agents**. You see the agents that do the work of your role. Write what it should do, add details if you have them and press **Ask**.
 2. **Your requests** shows each request: Waiting, Working, Done, Needs a person or Failed. Press **Cancel** to stop one that has not finished.
 3. When an agent gives something to a person, a To do opens for that role with what it found. Do the To do as you would any other.
 4. A proposal an agent wrote is a draft. Read it, correct it and send it yourself.
-5. In a live chat you always go first. The Sales agent answers a chat nobody has after about 2 minutes. It stays out while you type, and a chat you took is yours for 10 minutes after the visitor writes. After that the agent answers for you. The assistant shows services as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
+5. In a live chat you always go first. Felix answers a visitor's chat nobody has, Olivia one of a client, after about 2 minutes. It stays out while you type, and a chat you took is yours for 10 minutes after the visitor writes. After that the agent answers for you. The assistant shows services as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
 6. An email to one of our desks becomes a lead. From somebody you already talk to, it is yours for an hour, and a To do on your own list says so. After that the agent answers.
-7. The Sales agent writes again to a lead who does not answer, about 1, 2 and 4 days later, four messages in all. It stops when they answer, when you take the lead, and for two days after an email of yours.
+7. Felix writes again to a lead who does not answer, about 1, 2 and 4 days later, four messages in all. It stops when they answer, when you take the lead, and for two days after an email of yours.
 8. For two hours after you wrote to somebody no agent writes to them, also not about another enquiry or project of theirs, until they write again. What you ask an agent to send still goes out.
+9. What you tell a client in a chat or an email, the agents may tell the next one from the day after. So answer in full. A line that names a token price, a listing or a return is never kept.
 
 > Watch out: an agent never moves money, never sends a wallet address, never sends a proposal and never gives investment, legal or tax advice. Do not ask it to.
 

@@ -28,7 +28,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
 | **Team** | Who is on staff and their role |
-| **Agents** | One agent for every staff role: its switch, what waits and what it did |
+| **Agents** | Our five agents: the switch, what waits and what it did |
 | **Personal pages** | The public page of each person in Sales |
 | **Audit** | Every sensitive change, by person |
 | **Site health** | Schema, emails, browser errors and problem reports |
@@ -99,13 +99,14 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 ## Agents {#agents}
 > blurb: Switch a staff agent on or off, and read what it did.
 
-1. Open **Agents**. Each card shows one role: whether its agent is on, what waits and what it did in the last 7 days.
+1. Open **Agents**. Each card shows one of the five: Olivia (Customer Service), Felix (Sales), Gordon (Delivery, with the Admin desk), Victoria (Finance) and Skye (Growth). You read if it is on, what waits and what it did in the last 7 days.
 2. An agent switches on only when its key is made and it has passed its academy. Press **Switch on**. Press **Switch off** and it stops at once.
-3. Open **Extra instructions** to add rules for one agent, then press **Save**. They add to its brief and never lift a limit.
+3. Open the line that starts with Extra instructions to add rules for one agent or one desk, then press **Save**. They add to its brief and never lift a limit.
 4. **What the agents did** lists each piece of work with its steps. Press **Run again** on one that failed or was given to a person.
 5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 6. Once a day each agent reads where one of you answered after it, and keeps up to three short rules for its next answers. Open the line Learned from your team on its card to read them, and remove one that is wrong.
-7. The Admin agent only prepares changes. A person makes them.
+7. Gordon does the plain tasks of the Admin desk: he closes, moves or assigns a To do, adds a note, answers a client and keeps a bug report up to date. A decision he only prepares: a review, a refund, a lead to another status, or a To do that only an Admin settles.
+8. **What we tell customers** lists the answers the agents learned from your team. The website's assistant says a line only after you press **Yes**. Press **Take away** on a wrong one, and write your own at the foot. When two answers differ you pick one. A line that names a token price, a listing or a return is refused.
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 

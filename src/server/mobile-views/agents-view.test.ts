@@ -15,6 +15,12 @@ test('agents: an Admin switches, instructs and runs again; staff only ask and ca
   assert.deepEqual(acts({ admin: true, roles: [role], items: [item] }, '/admin/agents'), ['agent_switch', 'agent_note', 'agent_retry']);
   const taught = agentsDoc({ admin: true, roles: [{ ...role, lessons: [{ id: 'l1', lesson: 'Say which form to fill in.', at: '2027-01-01T15:00:00Z' }] }], items: [] }, '/admin/agents');
   assert.match(JSON.stringify(taught), /Say which form to fill in.*agent_forget/, 'an Admin reads and removes what an agent learned');
+  const five = { ...role, name: 'Gordon', role: 'delivery', label: 'Delivery', enabled: true }, desks = { ...five, desks: [{ ...five, name: null }, { ...role, role: 'admin', label: 'Admin', academy: { sections: 7, passed: 3, trained: false } }] };
+  const known = { topic: 'Start', answer: 'Two weeks after the deposit.', website: true, origin: 'staff' as const, at: '2027-01-01T15:00:00Z', taught_again: 0, missed: null, instead_of: null };
+  const page = { admin: true, roles: [desks], items: [{ ...item, role: 'admin' }], knowledge: { settings: [], scores: { read: 0, tone: null, useful: null, closing: null },
+    rows: [{ ...known, id: 'k1', ask: 'When do you start?', status: 'active' as const, asks: true }, { ...known, id: 'k2', ask: 'Who writes the plan?', status: 'active' as const }, { ...known, id: 'k3', ask: 'How long?', status: 'waits' as const, instead_of: 'Six weeks.' }, { ...known, id: 'k4', ask: 'Old one?', status: 'off' as const }] } };
+  assert.deepEqual(acts(page, '/admin/agents'), ['agent_ask', 'agent_switch', 'agent_note', 'agent_note', 'agent_retry', 'agent_know_on', 'agent_know_off', 'agent_know_on', 'agent_know_off', 'agent_know_off', 'agent_know_on', 'agent_know_add'], 'one switch for an agent, a note for each desk, and Yes or No for a line on the website');
+  assert.match(JSON.stringify(agentsDoc(page, '/admin/agents')), /Gordon, Delivery.*Admin: in training, 3 of 7.*Gordon, Admin desk.*In use now: Six weeks/);
   const did = { id: '12', at: '2026-12-24T15:00:00Z', number: 'AG-1', role: 'sales', tool: 'lead_lost', label: 'Sam', path: null, before: { status: 'new' }, after: { status: 'lost' }, why: null, undone: null };
   assert.deepEqual(acts({ admin: true, roles: [], items: [], did: [did, { ...did, id: '13', why: 'Already sent' }] }, '/admin/agents'), ['agent_undo'], 'an undo only where there is one');
   assert.deepEqual(acts({ admin: false, roles: [], items: [], did: [did] }, '/staff/agents'), []);

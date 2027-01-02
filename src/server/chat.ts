@@ -1,8 +1,7 @@
 import 'server-only';
 import { codeThenAi, siteAnswer, type ChatDb, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { rpc } from '@/lib/db/repo';
-import { site } from '@/lib/site';
-import { tokenRocketChat } from '@/features/chat/brand';
+import { brandChat } from './brand-chat';
 import { siteAi } from './site-ai';
 import { door } from './staff-session';
 
@@ -27,10 +26,9 @@ export const visitorDeps: VisitorDeps = {
   choices: () => ['What services do you have?', 'What stage do you work with?', 'How do I start?'],
   greeting: () => 'Hi, this is TokenRocket. Ask about launches, community or campaigns. A person from the team can join this chat.',
   // while the chat waits for a person, a question the site already answers in words is answered at once
-  async known(st, text) { return siteAnswer(tokenRocketChat(await site()), siteAi(), { text, history: st.history, waits: true }); },
+  async known(st, text) { return siteAnswer(await brandChat(), siteAi(), { text, history: st.history, waits: true }); },
   async answer(st, text) {
-    const s = await site();
-    return codeThenAi(tokenRocketChat(s), siteAi(), { ...st, text });
+    return codeThenAi(await brandChat(), siteAi(), { ...st, text });
   }
 };
 

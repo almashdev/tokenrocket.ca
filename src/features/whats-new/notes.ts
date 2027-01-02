@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-five-agents", date: "2027-01-02", summary: "Five agents with names, and one list of what we tell clients.",
+    items: [
+      "Everyone: our agents are Olivia (customer service), Felix (sales), Gordon (delivery and the Admin desk), Victoria (finance) and Skye (growth). The names are for us only.",
+      "Sales: once Olivia is on, she takes the live chats of clients with a signed project. Felix keeps visitors, leads and proposals.",
+      "Sales: Skye, once on, writes drafts for social posts and looks each week at where leads come from. A person posts.",
+      "Everyone: what you tell a client, the agents may tell the next one from the day after. Answer in full.",
+      "Admins: Agents has What we tell customers. The website says a new line only after you press Yes."
+    ] },
   { release: "p2027-01-01-plain-words", date: "2027-01-01", summary: "Lead sources and sent emails read in plain words.",
     items: [
       "Sales, Admin: Lead origins and Reports name a source in words, for example the own page of a colleague. Lead origins says so when a page is not known.",

@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, LEAD_STATUSES_NOTE, type Route, type RouteContext } from './internal-kit';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, callStepsRoute, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, page, REQUIRED_ACTIONS, LEAD_STATUSES_NOTE, type Route, type RouteContext } from './internal-kit';
 import { rpc, DbError } from '@/lib/db/repo';
 import type { RpcName } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER, SLUG } from '@/lib/schema-marker';
@@ -87,9 +87,10 @@ const routes: Record<string, Route> = {
     await rpc('session_revoke', { p_sid: sid, p_reason: 'hub' });
     return { data: { revoked: true } };
   } },
-  // The hub may still report a missed call or push the line's number (it does so for every business). TokenRocket does not
-  // use the shared phone line: both are acknowledged and ignored, nothing is stored and no lead or to-do is made.
+  // The hub may still report a missed call, the steps of a call or the line's number (it does so for every business). TokenRocket does not
+  // use the shared phone line: all three are acknowledged and ignored, nothing is stored and no lead or to-do is made.
   'POST /calls/missed': { async handle() { return { data: { ignored: true, reason: 'phone_line_not_used' } }; } },
+  'POST /calls/steps': callStepsRoute(null),
   'POST /comms/line': { async handle() { return { data: { ignored: true, reason: 'phone_line_not_used' } }; } },
   // the actor is checked before the route runs (401 actor_required), then the idempotency key (400)
   'POST /actions': { actor: true, async handle(c) {

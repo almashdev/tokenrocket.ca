@@ -89,6 +89,8 @@ select test.throws('Sales cannot publish it from the hub', format($$select app.i
 select test.throws('hiding it from the hub needs a reason', format($$select app.internal_approval_decide(%L, 'review:%s', false, null)$$, :'adm', (select id from app.review)), '%why%');
 select app.internal_approval_decide(:'adm', 'review:' || (select id from app.review), false, 'Names a partner');
 select test.eq('the hub hides it', (select status from app.review), 'hidden');
+select test.throws('one decided already is not decided again from an old hub card', format($$select app.internal_approval_decide(%L, 'review:%s', true, null)$$, :'adm', (select id from app.review)), '%already decided%');
+update app.review set status = 'received';
 select app.internal_approval_decide(:'adm', 'review:' || (select id from app.review), true, null);
 select test.ok('the hub publishes it and it leaves the queue', (select status from app.review) = 'published' and not exists (select 1 from jsonb_array_elements(app.internal_approvals()) a where a ->> 'kind' = 'review'));
 select app.door(:'adm', 'aal2', 'admin_do', 'review_decide', jsonb_build_object('id', (select id from app.review), 'to', 'published'));

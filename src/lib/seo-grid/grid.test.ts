@@ -116,6 +116,13 @@ test('a description ends in a whole sentence: every comparison, and place hubs o
     for (const t of SERVICES) if (s !== t) whole(compareText('services', page('tr1', s, a), page('tr1', t, a), none).description, `services ${s.slug} ${t.slug}`);
     for (const k of ['in-house-vs-agency', 'launchpad-vs-own-launch'] as const) whole(compareText(k, page('tr1', s, a), null, none).description, `${k} ${s.slug} ${a.slug}`);
   }
+  // with a kind of project and a place the long forms no longer fit: the shortest one must still be a sentence
+  for (const s of SERVICES) for (const a of CHAINS) for (let u = 0; u < USE_CASES.length; u++) {
+    const c = ctxOf(null, u, 'canada-ontario-toronto'), end = /(timeline|price|each|runs|cost|sources|team|TokenRocket|Toronto, Ontario)\.$/, b = CHAINS.find((x) => x !== a)!, t = SERVICES.find((x) => x !== s)!;
+    for (const [k, x, y] of [['chains', page('tr1', s, a), page('tr1', s, b)], ['services', page('tr1', s, a), page('tr1', t, a)], ['in-house-vs-agency', page('tr1', s, a), null], ['launchpad-vs-own-launch', page('tr1', s, a), null]] as const) {
+      const d = compareText(k, x, y, c).description; whole(d, k); assert.match(d, end, `${k}: ${d}`);
+    }
+  }
   const rows = servedPlaces(), longest = [...rows].sort((a, b) => placeCtx(b).label.length - placeCtx(a).label.length).slice(0, 50);
   for (const r of [...longest, ...rows.filter((_, i) => i % 500 === 0), placeBySlug('canada')!]) whole(hubDescription(placeCtx(r)), r.slug);
 });

@@ -65,7 +65,7 @@ Structured data: Organization and WebSite everywhere; Breadcrumb on inner pages;
 
 ## 4. Sitemaps and links
 
-`/sitemap.xml` is the index: `pages.xml` (fixed, service, playbook, base chain, comparison and letter pages), `notes.xml`, then the grid files, 50,000 addresses each. The footer links every service, tool, playbooks, compare, coins, places and notes. Titles are 20 to 60 characters, except 4,427 of the 265,125 place hubs whose place name alone is long (a name is never cut: it tells two places apart). Descriptions are 70 to 160 and end in a whole sentence.
+`/sitemap.xml` is the index: `pages.xml` (fixed, service, playbook, base chain, comparison and letter pages), `notes.xml`, then the grid files, 50,000 addresses each. The footer links every service, tool, playbooks, compare, coins, places and notes. Titles are 20 to 60 characters, except 4,427 of the 265,125 place hubs whose place name alone is long (a name is never cut: it tells two places apart). Descriptions are 70 to 160 and end in a whole sentence; a comparison page in one of the few places with a very long name (6 of 4,424 at most) is cut at a word.
 
 ## 5. Open
 

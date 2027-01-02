@@ -6,7 +6,7 @@ insert into app.staff (id, email, name, role) values ('00000000-0000-4000-8000-0
 create function pg_temp.d(p_id text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(('00000000-0000-4000-8000-0000000068' || p_id)::uuid, 'aal2', p_call, p_name, p) $$;
 create function pg_temp.give(p_by text, p_to text, p_role text) returns jsonb language sql as $$ select pg_temp.d(p_by, 'admin_do', 'staff_role_set', jsonb_build_object('id', '00000000-0000-4000-8000-0000000068' || p_to, 'role', p_role)) $$;
 create function pg_temp.is() returns text language sql as $$ select concat_ws(' ', main_role, coalesce(extra_role, '-'), role) from app.staff where id = '00000000-0000-4000-8000-0000000068a2' $$;
-create function pg_temp.hub(p_role text) returns integer language sql as $$ select app.staff_sync(jsonb_build_object('staff', jsonb_build_array(jsonb_build_object('staff_id', '00000000-0000-4000-8000-0000000068a2', 'email', 'two@example.test', 'name', 'Tia Two', 'role', p_role)))) $$;
+create function pg_temp.hub(p_role text) returns integer language sql as $$ select app.staff_sync(jsonb_build_object('staff', jsonb_build_array(jsonb_build_object('staff_id', '00000000-0000-4000-8000-0000000068a2', 'email', 'two@example.test', 'name', 'Tia Two', 'role', p_role, 'status', 'active')))) $$;
 
 select test.throws('Sales cannot give roles', $$select pg_temp.give('a2', 'a2', 'finance')$$, '%administrators%');
 select set_config('app.staff_role', 'sales', true);

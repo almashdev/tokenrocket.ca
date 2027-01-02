@@ -17,9 +17,45 @@ select test.ok('the same key replays the first answer', (select app.int_action('
 select test.throws('a suspended actor is refused', $$select app.int_action('idem-2', '00000000-0000-4000-8000-0000000000a4', 'todo.close', '{"id":"00000000-0000-4000-8000-000000000000"}', '{}')$$, '%do not have access%');
 select test.throws('an unknown action is refused', $$select app.int_action('idem-3', '00000000-0000-4000-8000-0000000000a2', 'money.refund', '{"id":"00000000-0000-4000-8000-000000000000"}', '{}')$$, '%not available%');
 select test.throws('Sales cannot assign a lead to a colleague', format($$select app.int_action('idem-4', '00000000-0000-4000-8000-0000000000a2', 'lead.assign', '{"id":"%s"}', '{"staff_id":"00000000-0000-4000-8000-0000000000a3"}')$$, (select id from app.lead limit 1)), '%Only an Admin%');
-select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none"}]}')), 1);
+-- staff access follows the hub's list (0168): the message as the hub sends it
+create function pg_temp.hub_says(p_status text, p_role text default 'sales', p_mv integer default 4, p_email text default 'Sales2@example.test') returns integer language sql as $$
+  select app.staff_sync(jsonb_build_object('staff_id', '00000000-0000-4000-8000-0000000000a3', 'email', p_email, 'name', 'Sky Sales', 'role', p_role, 'functions', '[]'::jsonb, 'mv', p_mv, 'status', p_status)) $$;
+create function pg_temp.sky(p_sid text) returns boolean language sql as $$ select app.session_ok(p_sid, '00000000-0000-4000-8000-0000000000a3') $$;
+select app.staff_sign_in('00000000-0000-4000-8000-0000000000a3', 'sales2@example.test', 'Sky Sales', 'sales', false, 'sky-1');
+select test.eq('signed in: the session is good', pg_temp.sky('sky-1'), true);
+select test.eq('the message is taken', pg_temp.hub_says('ended'), 1);
+select test.eq('they are out on the next request', pg_temp.sky('sky-1'), false);
+select test.throws('and the door is closed', $$select app.door('00000000-0000-4000-8000-0000000000a3', 'aal2', 'staff_read', 'today', '{}')$$, '%do not have access%');
+select pg_temp.hub_says('active', 'finance');
+select test.eq('let back in: the new role, and a new sign-in is needed', (select role || active from app.staff where id = '00000000-0000-4000-8000-0000000000a3') || pg_temp.sky('sky-1') || pg_temp.sky('sky-2'), 'financetruefalsetrue');
+select app.staff_sign_in('00000000-0000-4000-8000-0000000000a3', 'sales2@example.test', 'Sky Sales', 'sales', false, 'sky-2');
+select app.staff_sessions_end('00000000-0000-4000-8000-0000000000a3');
+select test.eq('a revoke by person ends every session and leaves them staff', pg_temp.sky('sky-2')::text || pg_temp.sky('sky-3'), 'falsetrue');
+create function pg_temp.sky_is() returns text language sql as $$ select concat_ws(' ', role, active::text, email, hub_mv) from app.staff where id = '00000000-0000-4000-8000-0000000000a3' $$;
+select test.eq('the message before the last one changes nothing', pg_temp.hub_says('ended', 'sales', 3)::text || ' ' || pg_temp.sky_is(), '1 sales true sales2@example.test 4');
+select pg_temp.hub_says('ended', 'sales', 5, 'other@example.test');
+select test.eq('an end changes that only, not the email', pg_temp.sky_is(), 'sales false sales2@example.test 5');
+select pg_temp.hub_says('active', 'service', 6);
+select test.eq('the hub''s service is delivery here', pg_temp.sky_is(), 'delivery true sales2@example.test 6');
+insert into app.audit_log (actor, action, subject, at) values ('00000000-0000-4000-8000-0000000000a3', 'sign_in', 'sky-old', now() - interval '2 hours'), ('00000000-0000-4000-8000-0000000000a3', 'sign_in', 'sky-new', now() - interval '10 minutes');
+select app.staff_sessions_end('00000000-0000-4000-8000-0000000000a3', now() - interval '1 hour');
+select test.eq('a new authenticator ends the sessions from before it only', pg_temp.sky('sky-old')::text || pg_temp.sky('sky-new'), 'falsetrue');
+select pg_temp.hub_says('active', 'sales', 7);
+select test.eq('another person keeps theirs', app.session_ok('sid-live', '00000000-0000-4000-8000-0000000000a2'), true);
+select test.eq('somebody who never signed in here gets no row', app.staff_sync('{"staff_id":"00000000-0000-4000-8000-0000000000d9","email":"new@example.test","name":"New","role":"sales","status":"active"}') + (select count(*) from app.staff where id = '00000000-0000-4000-8000-0000000000d9'), 0::bigint);
+-- a sign-in that is under way at the moment the hub ends somebody opens nothing
+create function pg_temp.comes(p_id text, p_mv integer, p_owner boolean default false) returns boolean language sql as $$ select app.staff_sign_in(('00000000-0000-4000-8000-0000000000' || p_id)::uuid, p_id || '@example.test', 'Way In', 'sales', p_owner, 'way-' || p_id || p_mv, 'hub', p_mv) $$;
+select pg_temp.hub_says('ended', 'sales', 8);
+select test.eq('ended: the sign-in that carries the same or an older membership is refused', concat_ws(' ', pg_temp.comes('a3', 8), pg_temp.comes('a3', 7), (select active from app.staff where id = '00000000-0000-4000-8000-0000000000a3')), 'f f f');
+select test.eq('and is on the log', (select count(*) from app.audit_log where action = 'sign_in_refused' and actor = '00000000-0000-4000-8000-0000000000a3'), 2::bigint);
+select test.eq('let back in: the sign-in with the newer membership works', concat_ws(' ', pg_temp.hub_says('active', 'sales', 9), pg_temp.comes('a3', 9)), '1 t');
+select test.eq('a sign-in with a membership the hub changed since is refused too', pg_temp.comes('a3', 8), false);
+select test.eq('somebody who is ended before their first sign-in ever finished', concat_ws(' ', app.staff_sync('{"staff_id":"00000000-0000-4000-8000-0000000000d8","email":"d8@example.test","name":"First","role":"finance","mv":2,"status":"ended"}'), pg_temp.comes('d8', 1), pg_temp.comes('d8', 2)), '0 f f');
+select test.eq('is kept as ended', (select active from app.staff where id = '00000000-0000-4000-8000-0000000000d8'), false);
+select test.eq('the owner needs no membership', concat_ws(' ', app.staff_sync('{"staff_id":"00000000-0000-4000-8000-0000000000d7","email":"d7@example.test","name":"Boss","role":"admin","mv":3,"status":"ended"}'), pg_temp.comes('d7', 0, true)), '0 t');
+select test.eq('staff sync suspends a member with an unknown role', (select app.staff_sync('{"staff":[{"staff_id":"00000000-0000-4000-8000-0000000000a3","role":"none","status":"active"}]}')), 1);
 select test.ok('and access ends at once', not app.session_ok('any', '00000000-0000-4000-8000-0000000000a3'));
-select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 167);
+select test.eq('the schema marker equals the newest migration', (app.health() ->> 'db_schema')::int, 169);
 select test.ok('no call scripts, phone tables or shared number remain', not exists (select 1 from pg_class where relnamespace = 'app'::regnamespace and relname in ('call_script', 'phone_thread', 'phone_call', 'phone_message', 'phone_note')) and not exists (select 1 from app.setting where key = 'phone.shared_number'));
 update app.service set updated_at = now() where slug = 'community-growth';
 select test.eq('a service change queues IndexNow', (select count(*) from app.indexnow_queue where sent_at is null), 3::bigint);

@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 import { freshSite } from '@/lib/site';
 import { hubKeys } from './hub';
 import { liveMap } from './live-map';
+import { ROLE_FROM_HUB } from './staff-session';
 
 // The hub contract (internal API v1). Every route reads one SQL function; lists page by an opaque cursor.
 const offsetOf = (c: RouteContext) => { const o = decodeCursor<{ o: number }>(c.cursor); return o && Number.isInteger(o.o) && o.o >= 0 ? o.o : 0; };
@@ -21,6 +22,7 @@ function listRoute(fn: RpcName, args: (c: RouteContext) => Record<string, unknow
 const ZERO = { currency: 'USD', gross_cents: 0, refunds_cents: 0, fees_cents: 0, net_cents: 0, payouts_cents: 0, outstanding_cents: 0, orders_count: 0, average_order_cents: 0, by_method: {} };
 const dayOk = (d: string | null): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
 const body = (c: RouteContext): Record<string, unknown> => (c.body && typeof c.body === 'object' && !Array.isArray(c.body) ? (c.body as Record<string, unknown>) : {});
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const refuse = (e: unknown): never => { if (e instanceof DbError) throw new ApiFailure(422, 'refused', e.message); throw e; };
 
 const routes: Record<string, Route> = {
@@ -80,11 +82,21 @@ const routes: Record<string, Route> = {
     if (!one) throw new ApiFailure(404, 'not_found', 'Not found.');
     return { data: one };
   } },
-  'POST /staff/sync': { async handle(c) { const synced = await rpc<number>('staff_sync', { p: body(c) }); freshSite(); return { data: { synced } }; } },   // a person who left goes off the team list
+  // the hub's word on a person: one flat person, active or ended, with the role as the hub names it (the same map as at sign-in)
+  'POST /staff/sync': { async handle(c) {
+    const b = body(c), people = (Array.isArray(b.staff) ? b.staff : [b]) as Array<Record<string, unknown> | null>;
+    if (!people.every((x) => x && UUID.test(String(x.staff_id)) && (x.status === 'active' || x.status === 'ended'))) throw new ApiFailure(400, 'bad_request', 'staff_id and status are required.');
+    const role = (r: unknown) => ROLE_FROM_HUB[String(r)] ?? (Object.values(ROLE_FROM_HUB).includes(String(r)) ? String(r) : null);
+    const synced = await rpc<number>('staff_sync', { p: { staff: people.map((x) => ({ staff_id: x!.staff_id, status: x!.status, email: x!.email, name: x!.name, role: role(x!.role), mv: Number.isInteger(x!.mv) ? x!.mv : null })) } });
+    freshSite();   // a person who left goes off the team list
+    return { data: { synced } };
+  } },
   'POST /staff/revoke': { async handle(c) {
-    const sid = body(c).sid;
-    if (typeof sid !== 'string' || !sid || sid.length > 128) throw new ApiFailure(400, 'bad_request', 'sid is required.');
-    await rpc('session_revoke', { p_sid: sid, p_reason: 'hub' });
+    const { sid, staff_id, before } = body(c);   // before: a new authenticator, only the sessions from before that moment
+    const one = typeof sid === 'string' && sid && sid.length <= 128 ? sid : null, person = typeof staff_id === 'string' && UUID.test(staff_id) ? staff_id : null;
+    if (!one && !person) throw new ApiFailure(400, 'bad_request', 'sid or staff_id is required.');
+    if (person) await rpc('staff_sessions_end', { p_staff: person, p_before: typeof before === 'string' && Number.isFinite(Date.parse(before)) ? before : null });
+    if (one) await rpc('session_revoke', { p_sid: one, p_reason: 'hub' });
     return { data: { revoked: true } };
   } },
   // The hub may still report a missed call or push the line's number (it does so for every business). TokenRocket does not

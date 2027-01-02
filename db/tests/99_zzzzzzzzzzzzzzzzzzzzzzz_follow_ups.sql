@@ -67,6 +67,33 @@ select test.eq('nor one that waits for a person', (select count(*) from app._age
 -- late ones are told, once, and the To do closes
 select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days'); select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('late follow-ups make one To do', (select count(*) from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null), 1::bigint);
+-- the round of the agents is silent: the site's own minute tick tells it (0169)
+begin;
+update app.todo set done_at = now() where source = 'agent_handback:sales:follow_ups_late' and done_at is null;
+update app.agent_setting set swept_at = :'noon'::timestamptz + interval '4 days' - interval '5 minutes';
+select app.reply_watch(:'noon'::timestamptz + interval '4 days');
+select count(*) as tick_early from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+update app.agent_setting set swept_at = :'noon'::timestamptz + interval '4 days' - interval '1 hour';
+select app.reply_watch(:'noon'::timestamptz + interval '4 days'); select app.reply_watch(:'noon'::timestamptz + interval '4 days');
+select count(*) as tick_late from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+-- a person closes it while they are late: quiet for a day, then it comes again
+update app.todo set done_at = :'noon'::timestamptz + interval '4 days' where source = 'agent_handback:sales:follow_ups_late' and done_at is null;
+select app.reply_watch(:'noon'::timestamptz + interval '4 days 1 hour');
+select count(*) as tick_closed from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+select app.reply_watch(:'noon'::timestamptz + interval '5 days 1 hour');
+select count(*) as tick_again from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+-- nobody is late any more: it closes by itself, and late ones within the day open a new one
+create temp table late_lead as select id, status from app.lead where email like '%@follow-up-check.example.test';
+update app.lead set status = 'lost' where id in (select lead_id::uuid from app._agent_follow_due(:'noon'::timestamptz + interval '5 days 1 hour'));
+select app._agent_follow_watch(:'noon'::timestamptz + interval '5 days 1 hour');
+select count(*) as tick_over from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+update app.lead l set status = k.status from late_lead k where k.id = l.id;
+select app._agent_follow_watch(:'noon'::timestamptz + interval '5 days 2 hours');
+select count(*) as tick_next from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null \gset
+rollback;
+select test.eq('closed by a person it stays closed for a day, then it comes again', :'tick_closed' || ' ' || :'tick_again', '0 1');
+select test.eq('closed by itself it does not hold up the next late ones', :'tick_over' || ' ' || :'tick_next', '0 1');
+select test.eq('the minute tick leaves it to the agents while they run, and makes one To do when they are silent', :'tick_early' || ' ' || :'tick_late', '0 1');
 update app.lead set status = 'lost' where email like '%@follow-up-check.example.test';
 select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('which closes when none is late', (select count(*) from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null and not exists (select 1 from app._agent_follow_due(:'noon'::timestamptz + interval '4 days'))), 0::bigint);

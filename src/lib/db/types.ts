@@ -93,11 +93,14 @@ export interface RpcFunctions {
   guide_me_do: ['p_kind', 'p_id', 'p'];
   guide_me_report: ['p_by'];
   guide_me_state: ['p_kind', 'p_id'];
+  heal_on_again: [];
   heal_playbook_toggle: ['p_by', 'p'];
   heal_resolve: ['p_by', 'p'];
   heal_save_fix: ['p_by', 'p'];
   heal_status: ['p_by', 'p'];
+  heal_tick_count: [];
   heal_tick_report: ['p', 'p_now'];
+  heal_tidy: ['p_now'];
   health: [];
   hub_catalog: [];
   hub_door: ['p_staff', 'p_call', 'p_name', 'p', 'p_request'];

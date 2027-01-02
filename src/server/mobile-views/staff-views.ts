@@ -26,6 +26,8 @@ import { isoDay } from '@almash/kit/time';
 import { replyReach, tasteLine } from '@almash/kit/chat';
 import { htmlBlocks } from './site-text.ts';
 import { pagePath, suggestHandle, type PersonalPageMine } from '@almash/kit/personal-page/model';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
+import { asideBlocks } from './inbox-view.ts';
 import { verifyName } from '@almash/kit/personal-page/domains';
 
 type R = Record<string, unknown>;
@@ -336,18 +338,21 @@ export function guide(guides: GuideRead[], portal?: string): ViewDoc {
 
 // ---- Leads ---------------------------------------------------------------------------------------------------------------------
 const leadTitle = (l: { project_name: string | null; source: string }) => l.project_name ?? (l.source === 'missed_call' ? 'Missed call' : l.source === 'unfinished_form' ? 'Unfinished form' : 'Lead');
-export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' | 'quiet' { return q.tab === 'mine' || q.tab === 'all' || q.tab === 'quiet' ? q.tab : q.status ? 'all' : 'pool'; }
+export function leadsTab(q: { tab?: string | null; status?: string | null }): 'pool' | 'mine' | 'all' | 'quiet' | 'aside' { return q.tab === 'mine' || q.tab === 'all' || q.tab === 'quiet' || q.tab === 'aside' ? q.tab : q.status ? 'all' : 'pool'; }
 export interface Quiet { days: number; rows: Array<{ id: string; name: string | null; project_name: string | null; email: string; last_contact_at: string; owner: string | null }> }
-const leadTabs = (role: string): Array<[string, string]> => [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads'], ...(role === 'admin' || role === 'sales' ? [['quiet', 'Gone quiet'] as [string, string]] : [])];
+const leadTabs = (role: string): Array<[string, string]> => [['pool', 'Open pool'], ['mine', 'My leads'], ['all', 'All leads'], ...(role === 'admin' || role === 'sales' ? [['quiet', 'Gone quiet'], ['aside', 'Set aside']] as Array<[string, string]> : [])];
 /** Leads we wrote to who never answered: tick and send one short email. The switches arrive as one comma list, as on the website. */
 export function leadsQuiet(r: Quiet, role = 'admin'): ViewDoc {
   return doc('Leads', '/staff/leads', [
     { t: 'chips', items: leadTabs(role).map(([id, label]) => ({ label, to: `/staff/leads?tab=${id}`, on: id === 'quiet' })) },
-    ...(r.rows.length ? [{ t: 'quiet', text: 'Answers by email are in the desk mailbox, not here. Look there first, then switch on who to write to.' } as Block] : []),
+    ...(r.rows.length ? [{ t: 'quiet', text: 'Look for their answer in the inbox and in the desk mailbox first, then switch on who to write to.' } as Block] : []),
     r.rows.length ? form('quiet', r.rows.map((l): Field => ({ id: `lead:${l.id}`, kind: 'switch', label: [l.project_name, l.name, l.email, `last email ${when(l.last_contact_at)}`, l.owner].filter(Boolean).join(', '), value: false })), a('leads_follow_up', 'Send: are you still planning it?', {}, 'primary', 'Send one email to each lead that is ticked?'))
       : { t: 'quiet', text: `No lead has been quiet for ${r.days} days or more.` }
   ]);
 }
+/** Emails that need no answer, each with the reason; one from a customer is passed on. */
+export const leadsAside = (rows: MailRow[], role: string): ViewDoc => doc('Leads', '/staff/leads', [
+  { t: 'chips', items: leadTabs(role).map(([id, label]) => ({ label, to: `/staff/leads?tab=${id}`, on: id === 'aside' })) }, ...asideBlocks(rows)]);
 export const quietIds = (b: Record<string, unknown>) => ({ ids: Object.keys(b).filter((k) => k.startsWith('lead:') && (b[k] === true || b[k] === 'true' || b[k] === 'on')).map((k) => k.slice(5)).join(',') });
 export function leads(r: { rows: LeadRow[]; pool: number }, tab: 'pool' | 'mine' | 'all', role = 'admin'): ViewDoc {
   const TABS = leadTabs(role);
@@ -377,6 +382,7 @@ export function lead(l: Lead, role = 'admin'): ViewDoc {
     section('Owner', [{ t: 'quiet', text: `${l.owner_id ? `${l.mine ? 'You' : l.owner_name}${l.claimed_at ? ` since ${stop(when(l.claimed_at))}` : '.'}` : 'In the open pool. Contact details show in full once the lead is yours.'} First reply due ${when(l.reply_due_at)}${l.first_reply_at ? `, sent ${stop(when(l.first_reply_at))}` : '.'}`.replaceAll('m..', 'm.') },
       l.owner_id ? (l.mine ? btn(a('lead_release', 'Release to the pool', { id })) : null) : !canClaim(role, l.status) ? null : btn(a('lead_claim', 'Claim this lead', { id }, 'primary')),
       l.mine ? btn(a('lead_hold', 'I am with this lead: hold 10 minutes', { id, minutes: 10 })) : null]),
+    l.source !== 'unfinished_form' && (!l.owner_id || l.mine || role === 'admin') ? go('Open in the inbox', `/staff/inbox?c=lead:${id}`) : null,
     section('Details', [kv(facts), l.message ? { t: 'p', text: l.message } : null]),
     l.email && (l.mine || role === 'admin') ? section(`Email ${l.email}`, [form('email', [txt('subject', 'Subject', { required: true }), txt('body', 'Message', { kind: 'long', required: true })], a('lead_email', 'Send email', { id }, 'primary'))]) : null,
     l.email && (l.mine || role === 'admin') && canAnswer(l) ? section('Answer the enquiry', [form('ask', [txt('body', 'Your question', { kind: 'long', required: true, hint: 'They answer it on their request page' })], a('enquiry_answer', 'Ask for more details', { id, do: 'ask' }, 'primary')),
@@ -403,7 +409,7 @@ export function leadOrigins(o: { rows: Array<{ source: string; path: string; lea
   ]);
 }
 
-// ---- Live now, Messages, Money -------------------------------------------------------------------------------------------------
+// ---- Live now, Money -------------------------------------------------------------------------------------------------
 export interface Live { visitors: Array<{ sid: string; country: string | null; device: string | null; path: string | null; pages: number; level: string | null; since: string; last_at: string }>
   leads_today: number | null; unanswered: number | null; proposals_out: number | null; projects_live: number; milestones_late: number; invoices_overdue: number | null; urgent_todos: number; unread_alerts: number }
 export function live(r: Live): ViewDoc {
@@ -417,11 +423,6 @@ export function live(r: Live): ViewDoc {
   return doc('Live now', '/staff/live', [...tiles(t),
     ...(r.leads_today !== null ? [section(`Visitors on the site (${r.visitors.length})`, [list(r.visitors.map((v) => ({ id: v.sid, title: v.path ?? '', detail: [countryName(v.country), v.device, pagesWord(v.pages), `here since ${when(v.since)}`, `last seen ${when(v.last_at)}`].filter(Boolean).join(', '), badge: { text: v.level ?? 'cold', tone: tone(v.level ?? '') } })), 'Nobody is on the site this minute.'),
       ...(r.visitors.length ? [] : [go('See visitor history', '/staff/visitors')])])] : [])], { live: 10 });
-}
-export interface MessageRow { project_id: string; number: string; project: string; client: string; last_author: string; excerpt: string; at: string; count: number; waiting: boolean; owner: string | null }
-export function messages(r: { rows: MessageRow[] }): ViewDoc {
-  return doc('Messages', '/staff/messages', [list(r.rows.map((m) => ({ id: m.project_id, title: `${m.project} (${m.number})`, detail: `${m.client}. ${m.last_author === 'client' ? 'Client: ' : 'Us: '}${m.excerpt}. ${m.count} ${Number(m.count) === 1 ? 'message' : 'messages'}${m.owner ? `, ${m.owner}` : ''}, ${when(m.at)}`,
-    badge: m.waiting ? { text: 'Needs a reply', tone: 'bad' as Tone } : { text: 'Answered' }, to: `/staff/projects/${m.project_id}` })), 'No client has written yet. Messages from the client portal land here.')], { live: 10 });
 }
 export interface Money { aging: Array<{ currency: string; bucket: string; count: number; cents: number }>; received: Array<{ currency: string; month_cents: number | null; year_cents: number | null }>
   refunds_waiting: number; refunds_approved: number; transfers_to_match: number; open_invoices: number; overdue_invoices: number; last_close: string | null }
@@ -526,7 +527,7 @@ function milestone(p: Project, ms: Project['milestones'][number]): ViewDoc {
     section('Take it out of the plan', [form(`remove-${ms.id}`, [txt('why', 'Why (the client reads it)', { required: true, kind: 'long' })], a('milestone_change', 'Remove it', { id: ms.id, do: 'remove' }, 'danger', 'Take this milestone out of the plan?'))]),
     { t: 'button', label: 'Back to the project', to: `/staff/projects/${p.id}` }]);
 }
-export function project(p: Project, role: string, one?: string | null): ViewDoc {
+export function project(p: Project, role: string, one?: string | null, inbox = false): ViewDoc {
   const change = ['admin', 'delivery'].includes(role) && one ? p.milestones.find((x) => x.id === one && x.status === 'open') : undefined;
   if (change && !['closed', 'cancelled'].includes(p.status)) return milestone(p, change);
   const id = p.id;
@@ -582,6 +583,7 @@ export function project(p: Project, role: string, one?: string | null): ViewDoc 
         ['asked', 'quoted', 'expired'].includes(s.status) && !closed && role !== 'finance' ? form(`quote-${s.id}`, [txt('amount', 'Price before tax (a minus lowers the price)', { value: s.amount_cents !== null ? String(s.amount_cents / 100) : '' }), txt('weeks', 'Extra weeks', { kind: 'number', value: s.weeks ? String(s.weeks) : '' }), txt('answer', 'Note to the client'), TELL],
           a('change_quote', s.status === 'asked' ? 'Send the price' : 'Price again', { id: s.id })) : null])) : [{ t: 'quiet', text: 'No changes asked.' } as Block]),
       !closed && role !== 'finance' ? form('change', [txt('body', 'Propose a change', { required: true }), txt('amount', 'Price before tax (a minus lowers the price)'), TELL], a('change_quote', 'Send to the client', { project_id: id })) : null]),
+    ...(inbox ? [go('Open in the inbox', `/staff/inbox?c=text:${id}`), go(`Everything with ${p.client.name}`, `/staff/inbox?person=${p.client_id}`)] : []),
     section('Messages with the client', [p.client.email_ok === false ? { t: 'note', tone: 'bad', text: 'Email to this client does not arrive. They see your message only when they open their account. Ask them for another address.' } : null, form('message', [txt('body', p.client.email_ok === false ? 'Write to the client (in their account only)' : 'Write to the client (emailed to them, signed with your first name)', { kind: 'long', required: true })], a('project_message', 'Send', { project_id: id }, 'primary')),
       ...p.messages.map((x): Block => card([{ t: 'quiet', text: `${x.author === 'client' ? p.client.name : x.staff_name}, ${when(x.at)}` }, { t: 'p', text: x.body }]))]),
     section('Documents', p.documents.length ? p.documents.map((d): Block => {

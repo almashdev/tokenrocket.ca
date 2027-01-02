@@ -2,6 +2,14 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-inbox", date: "2027-01-02", summary: "One inbox for the chat, emails, forms and project messages.",
+    items: [
+      "Sales, Delivery, Admin: Inbox takes the place of Messages, on the site and in the phone app. One conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation.",
+      "Sales: Take it in the inbox claims the lead. An address that looks like a client's is only suggested. Press Yes, link when you are sure.",
+      "Sales, Admin: Leads has Set aside: newsletters, receipts and other emails that need no answer, each with the reason. Press This is a customer when one is there by mistake.",
+      "Sales, Delivery, Admin: a project shows everything with its client. Admin: tap a name in Clients for the same list.",
+      "Admin: a to-do names the staff pages that opened slowly yesterday, and a failed job stays in Self-healing until it ran well."
+    ] },
   { release: "p2027-01-01-plain-words", date: "2027-01-01", summary: "Lead sources and sent emails read in plain words.",
     items: [
       "Sales, Admin: Lead origins and Reports name a source in words, for example the own page of a colleague. Lead origins says so when a page is not known.",

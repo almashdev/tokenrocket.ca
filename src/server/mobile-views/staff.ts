@@ -24,6 +24,8 @@ import { doorParams } from './staff-views';
 import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
+import { inboxActs, inboxView, mail_customer } from './inbox';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { findInDoc } from './find-in-doc';
 import { isRefusal, signDocs } from '../sign-docs';
 import type { DocRow, DocView } from '@almash/kit/sign-docs';
@@ -51,7 +53,7 @@ const gate = (get: (c: Ctx) => Promise<ViewDoc>) => async (c: Ctx): Promise<View
   return get(c);
 };
 // pages that grow into long lists: each has a search bar over the rows it holds
-const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/messages', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
+const LONG = new Set(['/staff/leads', '/staff/leads/origins', '/staff/enquiries', '/staff/tasks', '/staff/unanswered', '/staff/payments', '/staff/approvals', '/staff/activity', '/staff/visitors',
   '/staff/reviews', '/staff/referrals', '/staff/bug-reports', '/staff/data-checks', '/staff/guide', '/staff/to-sign']);
 const staff = (route: string, get: (c: Ctx) => Promise<ViewDoc>, acts?: Record<string, (c: Ctx) => Promise<ActResult>>, open = false) => {
   const page = LONG.has(route) ? async (c: Ctx) => findInDoc(await get(c), c.query.get('q')) : get;
@@ -143,10 +145,11 @@ const leadActs = { lead_claim: act('lead_claim', { to: (c) => `/staff/leads/${St
 staff('/staff/leads', async (c) => {
   const asked = V.leadsTab({ tab: c.query.get('tab'), status: c.query.get('status') }), quiet = ['admin', 'sales'].includes(me(c).role);
   if (asked === 'quiet' && quiet) return V.leadsQuiet(await read(c, 'leads_quiet', {}), me(c).role);
-  const tab = asked === 'quiet' ? 'pool' : asked;
+  if (asked === 'aside' && quiet) { const before = c.query.get('before') ?? ''; return V.leadsAside((await read<{ rows: MailRow[] }>(c, 'mail_aside', Number.isNaN(Date.parse(before)) ? {} : { before })).rows, me(c).role); }
+  const tab = asked === 'quiet' || asked === 'aside' ? 'pool' : asked;
   const status = c.query.get('status') ?? '';
   return V.leads(await read(c, 'leads', { pool: tab === 'pool', mine: tab === 'mine', ...(/^[a-z]+$/.test(status) ? { status } : {}), limit: 100 }), tab, me(c).role);
-}, { ...leadActs, leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
+}, { ...leadActs, mail_customer, leads_follow_up: act('leads_follow_up', { params: (c) => V.quietIds(c.body) }) });
 staff('/staff/leads/origins', async (c) => {
   const [o, d] = await Promise.all([read<Parameters<typeof V.leadOrigins>[0]>(c, 'lead_origins', {}), read<Parameters<typeof V.leadOrigins>[1]>(c, 'lead_dupes', {})]);
   return V.leadOrigins(o, d);
@@ -166,7 +169,8 @@ staff('/staff/leads/:id', async (c) => {
   }
 });
 staff('/staff/live', async (c) => V.live(await read(c, 'live')));
-staff('/staff/messages', async (c) => V.messages(await read(c, 'messages', { limit: 100 })));
+staff('/staff/inbox', inboxView, inboxActs);
+staff('/staff/messages', inboxView, inboxActs);   // the old page of messages: links in alerts of phones still open it
 staff('/staff/money', async (c) => V.moneyDesk(await read(c, 'money')));
 staff('/staff/notifications', async (c) => V.notifications(await read(c, 'notify_prefs', {})), { notify_prefs_set: act('notify_prefs_set', { params: (c) => V.notifyParams(c.body) }) });
 staff('/staff/payments', async (c) => V.payments(await read(c, 'payments', { limit: 200 })), { crypto_transfer_link: act('crypto_transfer_link'), crypto_transfer_ignore: act('crypto_transfer_ignore'), crypto_extra_settle: act('crypto_extra_settle'), file: staffFile });
@@ -175,7 +179,12 @@ staff('/staff/projects', async (c) => {
   const q = { status: V.PROJECT_TABS.some(([k]) => k === s) ? s : 'now', q: (c.query.get('q') ?? '').slice(0, 60), mine: c.query.get('mine') === '1' };
   return V.projects(await read(c, 'projects', { ...q, limit: 200 }), q);
 });
-staff('/staff/projects/:id', async (c) => V.project(await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404), me(c).role, c.query.get('milestone')), {
+staff('/staff/projects/:id', async (c) => {
+  const p = await read<V.Project>(c, 'project', { id: uuid(c) }) ?? refuse('not_found', 'That does not exist.', 404);
+  // who works with this client reads what they wrote everywhere: the database decides, as on the website's page
+  const inbox = me(c).role !== 'finance' && await read(c, 'inbox', { what: 'history', person: p.client_id, only: 'work' }).then(() => true, () => false);
+  return V.project(p, me(c).role, c.query.get('milestone'), inbox);
+}, {
   project_assign: act('project_assign'), project_status: act('project_status'), review_ask: act('review_ask'), milestone_deliver: act('milestone_deliver'), milestone_save: act('milestone_save'), milestone_change: act('milestone_change'),
   invoice_record_payment: act('invoice_record_payment'), invoice_void: act('invoice_void'), invoice_other: act('invoice_other'), refund_ask: act('refund_ask'), change_quote: act('change_quote'), notice_email: act('notice_email'), project_message: act('project_message'), file: staffFile,
   data_check_answer: act('data_check_answer'), data_check_remind: act('data_check_remind')

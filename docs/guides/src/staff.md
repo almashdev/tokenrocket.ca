@@ -25,7 +25,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Visitors** | Sales | The live map: who is on the site now, today and in the last 7 days, with leads and projects. Under it each visit, and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
-| **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
+| **Inbox** | Admin, Delivery, Sales | Chat, emails, forms and project messages, one conversation a person |
 | **Live now** | Everyone | What is happening this minute |
 | **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
 | **Projects** | Everyone | Every project: milestones, messages, invoices |
@@ -62,7 +62,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 7. If you cannot work it, press **Release to the pool**.
 8. Need to know more first? Write the question under Answer the enquiry and press **Ask for more details**. They answer on their request page. You get an alert and a to-do, and the answer is in the notes.
 9. We do not take it? Write why and press **Decline by email**. They read your words, and the lead closes.
-10. Open **Gone quiet** at the top of Leads to see who never answered our last email. An answer by email is in the desk mailbox, so look there first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
+10. Open **Gone quiet** at the top of Leads to see who never answered our last email. Look for their answer in the **Inbox** and in the desk mailbox first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later, and the site writes nothing to them. Reach out once: claim the lead and press **Send the link to finish**, or write in the Email box. A person who pressed Save and finish later is different: they get one reminder with their link after a day.
@@ -279,17 +279,40 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
 3. Open **Lead origins** to see where leads came from. A source reads in plain words: "Own page of" and a name is a lead from that person's own page, "Not known" is a lead without a source, and "No page known" means the page was not recorded. On the same page, merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
-## Tasks, unanswered and messages {#desks}
+## Tasks and who waits {#desks}
 > blurb: One list of what needs doing and who is waiting.
 
 1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
 2. Press **Done** on a task when it is finished, or **Tomorrow** to move it. "Also:" on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red. A chat or a client message with no answer after 10 minutes also opens a To do. Its alert comes back while the person waits: a live chat every hour, a project every 4 hours, 9 am to 8 pm. Answer, and it closes by itself.
-4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
+4. Open **Inbox** to answer. Every conversation is there, and who waits comes first.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
 6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The map checks every few seconds who is on the site, also in the phone app. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
+
+## The inbox {#inbox}
+> blurb: Every message of a person in one place, and how to answer.
+
+1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
+2. Tap a person. You see the website chat, emails to our desks, forms and the messages on their projects in one list, with the project beside it.
+3. Write under Your answer and press **Send**. It goes back the way they wrote. Where there is more than one way, pick one first. An answer to a client on a project is also on the project page.
+4. Press **Take it** when you deal with it, or **Give back**. Sales: to take a lead is to claim it, and its email address shows after that.
+5. Nothing to answer? Press **No answer needed**. It stops waiting here, in Unanswered and in your to-dos.
+6. "Is this ...?" means that the address looks like a client's. Press **Yes, link** only when you are sure. Anyone can type an address in a form. **Not them** puts it away, and a link can be undone.
+7. A project page shows everything with the client under Messages. An Admin opens the same list from **Clients**: tap the name.
+
+| Role | What you see |
+| --- | --- |
+| Admin | Everything |
+| Sales | The open pool, your own leads, and the clients of your projects |
+| Delivery | The clients of your projects: project messages and emails |
+| Finance | No inbox |
+
+### An email that was set aside
+1. Sales and Admin: open **Leads**, then **Set aside**. Each email shows why it is there, for example a newsletter or somebody who sells to us.
+2. When it is a customer, press **This is a customer**. It becomes a lead in the open pool and stands in the inbox. This works once.
+3. Sign-in codes and bank emails show no words there. An Admin reads them in the inbox.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.

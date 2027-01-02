@@ -13,7 +13,7 @@ export const MENU: MenuGroup[] = [
     { label: "Admin home", href: "/admin", roles: ADMIN, words: "decide overview dashboard" },
     { label: "Unanswered", href: "/staff/unanswered", roles: [], words: "waiting reply" },
     { label: "Tasks", href: "/staff/tasks", roles: [], words: "to do todo" },
-    { label: "Messages", href: "/staff/messages", roles: ["admin", "delivery", "sales"], words: "client conversation" },
+    { label: "Inbox", href: "/staff/inbox", roles: ["admin", "sales", "delivery"], words: "messages client conversation email chat form" },
     { label: "Live chat", href: "/staff/chat", roles: SALES, words: "visitor conversation" },
     { label: "Alerts", href: "/staff/alerts", roles: [], words: "quiet hours focus" },
     { label: "Live now", href: "/staff/live", roles: [], words: "this minute" },
@@ -84,8 +84,8 @@ export const pagesFor = (role: string): MenuItem[] => menuFor(role).flatMap((g) 
 /** The four daily pages in the phone's bottom bar, for each role. */
 const DAILY: Record<Role, string[]> = {
   admin: ["/staff", "/staff/leads", "/staff/projects", "/staff/money"],
-  sales: ["/staff", "/staff/leads", "/staff/unanswered", "/staff/messages"],
-  delivery: ["/staff", "/staff/projects", "/staff/messages", "/staff/tasks"],
+  sales: ["/staff", "/staff/leads", "/staff/unanswered", "/staff/inbox"],
+  delivery: ["/staff", "/staff/projects", "/staff/inbox", "/staff/tasks"],
   finance: ["/staff", "/staff/money", "/staff/payments", "/staff/approvals"]
 }
 export const dailyFor = (role: string): MenuItem[] => {

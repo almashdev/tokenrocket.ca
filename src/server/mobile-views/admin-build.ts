@@ -1,5 +1,6 @@
 // Admin pages as view documents (REQ-094), part 1: clients, money, content and team pages. Pure: every function takes
 // the data the website page reads (same door call) and returns a ViewDoc. No imports from the app, so node tests run it.
+import { INBOX_WORDS } from '../../features/inbox/audit.ts';
 import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Act, Block, Field, Item, PullAct, ViewDoc } from '@almash/kit/native-app/view';
 import { greetingDay, type GreetingList } from '@almash/kit/greetings/model';
@@ -72,6 +73,7 @@ export function clientsDoc(rows: Client[], q: string | null): ViewDoc {
     if (c.delete_asked_at && !c.closed_at) badges.push({ text: 'asked to close', tone: 'bad' });
     const inner: Block[] = [{ t: 'h3', text: `${c.name}${c.company ? `, ${c.company}` : ''}` }, { t: 'quiet', text: c.email }, { t: 'badges', items: badges },
       { t: 'kv', rows: [['Projects', String(c.projects)], ['Terms', c.terms_version ? `${c.terms_version}, ${c.terms_current ? 'current' : 'older version'}` : 'not accepted yet'], ...(c.terms_version ? [['Accepted', when(c.terms_accepted_at)] as [string, string]] : []), ['Last sign-in', when(c.last_sign_in_at) || 'never']] }];
+    inner.push({ t: 'button', label: 'History', kind: 'quiet', to: `/staff/inbox?person=${c.id}` });
     if (!c.closed_at) inner.push({ t: 'button', label: 'Close the account', kind: 'quiet', act: act('client_close', 'Close the account', { kind: 'danger', params: { id: c.id }, confirm: `Close the account of ${c.name}? It ends access at once. Invoices and signed statements stay as records.` }) });
     blocks.push({ t: 'card', blocks: inner });
   }
@@ -108,7 +110,7 @@ export function teamDoc(r: { rows: Array<{ id: string; name: string; role: strin
     list(rows.map((p) => ({ id: p.id, title: p.name, detail: `${p.role}${p.owner ? ' (owner)' : ''}`, trailing: when(p.last_sign_in_at) || 'never signed in', badge: { text: p.active ? 'active' : 'suspended', tone: p.active ? 'ok' : 'accent' } })), q ? 'Nobody matches that search.' : 'Nobody has signed in yet.')] };
 }
 export function auditDoc(r: { rows: Array<{ id: number; at: string; actor: string; action: string; subject: string | null }> }, q: string | null): ViewDoc {
-  const rows = r.rows.filter((a) => !auditQuiet(a.action, a.subject)).map((a) => ({ ...a, who: auditWho(a.actor), ...auditWords(a.action, a.subject) })).filter((a) => has(q, a.who, a.what, a.on));
+  const rows = r.rows.filter((a) => !auditQuiet(a.action, a.subject)).map((a) => ({ ...a, who: auditWho(a.actor), ...auditWords(a.action, a.subject, INBOX_WORDS) })).filter((a) => has(q, a.who, a.what, a.on));
   return { title: 'Audit log', search: true, live: 60, path: '/admin/audit', blocks: [list(rows.map((a) => ({ id: String(a.id), title: a.what, detail: [a.who, a.on].filter(Boolean).join(', '), trailing: when(a.at) })), q ? 'Nothing matches that search.' : 'Nothing recorded yet.')] };
 }
 

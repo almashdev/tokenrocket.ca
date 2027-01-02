@@ -1,5 +1,16 @@
 [
   {
+    "id": "r2-25",
+    "title": "Release 2.25: one inbox for the whole team",
+    "date": "2027-01-02",
+    "summary": "The team answers every client from one inbox, and no customer is lost in a list of newsletters.",
+    "points": [
+      "Chats, emails, forms and project messages of one person are one conversation, on the site and in the phone app.",
+      "An email that was set aside by mistake becomes a lead in one press.",
+      "The team is told when one of its own pages opens slowly."
+    ]
+  },
+  {
     "id": "r2-24",
     "title": "Release 2.24: lead sources and sent emails in plain words",
     "date": "2027-01-01",

@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { similarity, wordCount, promises } from '../../features/seo-pages/text.ts';
-import { FEATURES, PER_COIN, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, allCoins, parseCrypto, safeBlocks, coinPageAt, coinTwin, LETTERS, coinFacts, coinsByLetter, findCoins, groupCoins, letterFacts } from './crypto.ts';
+import { FEATURES, PER_COIN, coinsByReach, REASONS, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, allCoins, parseCrypto, safeBlocks, coinPageAt, coinTwin, LETTERS, coinFacts, coinsByLetter, findCoins, groupCoins, letterFacts } from './crypto.ts';
+import { ADDED, contractRows, withAdded } from './coins-added.ts';
 import { coinGridPlaces, placeBySlug, placeCtx } from './places.ts';
 
-const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...allCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
+const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', 'arbitrum', 'pepe', 'layerzero', ...allCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
 const PLACES = [null, 'canada', 'canada-ontario-toronto', 'canada-ontario'];
 test('reasons, features and the keyword "in" never share a slug, and every reason maps to a service', () => {
   const all = [...REASONS.map((r) => r.slug), ...FEATURES.map((f) => f.slug), 'in'];
@@ -77,4 +79,15 @@ test('every coin has a title of its own, and one coin has one in every place', (
   for (const m of [hub, tight]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); assert.ok(t.every((x) => x.length >= 20 && (place !== null || x.length <= 60))); assert.ok(t.length - new Set(t).size <= (place ? 0 : 5), String(t.length - new Set(t).size)); }
   const c = coinBySlug('uniswap')!, places = coinGridPlaces().map((p) => placeCtx(p));
   for (const m of [hub, tight]) for (const say of [cryptoTitle, cryptoDescription]) { const all = places.map((p) => say(c, m, p)); assert.ok(all.every((x) => x.length >= 20)); assert.equal(new Set(all).size, all.length, say.name); } // a long place name may run over 60
+});
+test('Arbitrum, Pepe and LayerZero have pages with their contract facts, and are not coins a client pays in', () => {
+  for (const a of ADDED) {
+    const c = coinBySlug(a.slug)!; assert.equal(`${c.name} ${c.symbol}`, `${a.name} ${a.symbol}`); assert.deepEqual(c.networks, Object.keys(a.contracts));
+    const rows = contractRows(a.slug); for (const k of Object.values(a.contracts)) { assert.match(k, /^0x[0-9a-fA-F]{40}$/); assert.ok(rows.some((r) => r[1] === k), a.slug); }
+    assert.ok(findCoins(a.symbol).some((x) => x.slug === a.slug) && coinsByLetter(a.slug[0]!).includes(c) && coinsByReach().includes(c));
+    assert.equal(withAdded([c]).filter((x) => x.slug === a.slug).length, 1, 'a row the kit already has is not added twice');
+  }
+  assert.deepEqual(contractRows('uniswap'), []);
+  const payable = readFileSync(new URL('../../../db/migrations/0027_crypto_payments.sql', import.meta.url), 'utf8');
+  for (const a of ADDED) for (const k of Object.values(a.contracts)) assert.ok(!payable.toLowerCase().includes(k.toLowerCase()));
 });

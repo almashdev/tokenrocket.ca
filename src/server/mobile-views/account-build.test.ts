@@ -46,6 +46,9 @@ test('project: milestones to approve, invoices with PDF and pay, changes, messag
   assert.ok(!acts(way).includes('pay') && text(way).includes('3 of 30 confirmations'), 'a payment on its way takes the button away');
   assert.ok(text(d).includes('Plan x 2') && text(d).includes('with HST') && !text(d).includes('Apple Wallet'));
   assert.ok(B.projectDoc(p, true).blocks.some((b) => b.t === 'button' && b.label === 'Add to Apple Wallet'));
+  const f = B.projectDoc({ ...p, files: [{ id: 'f1', name: 'TR-1-file-1.pdf', type: 'application/pdf', bytes: 2097152, created_at: '2026-12-04T15:00:00Z' }], files_note: { months: 24, gone: 1, gone_at: '2026-12-04T15:00:00Z' } }, false);
+  assert.ok(text(f).includes('TR-1-file-1.pdf (PDF, 2.0 MB)') && text(f).includes('1 file was deleted on December 4, 2026. Files are deleted 24 months after the project ends.') && acts(f).includes('add_file'));
+  assert.ok(!acts(B.projectDoc({ ...p, status: 'closed' }, false)).includes('add_file'), 'a closed project takes no file');
   assert.ok(!acts(B.projectDoc({ ...p, status: 'closed', changes: [] }, false)).includes('change'), 'a closed project takes no new change');
   clean(d);
 });
@@ -124,10 +127,11 @@ test('proposal: the three steps, sign form, the deposit, booked', () => {
     expires_at: '2026-12-20T00:00:00Z', lines: [{ name: 'Plan', detail: null, qty: 1, unit_cents: 1000, amount_cents: 1000 }], milestones: [{ title: 'Strategy', week: 1 }], client: { name: 'Ada Example' }, sow: { x: '1' }, project: null };
   const sow = { blocks: [{ t: 'title', text: 'Statement of work' }, { t: 'li', text: 'One' }], contentSha256: 'abc' };
   const d = B.proposalDoc(v, 'tok', sow, 'I agree to sign.');
-  const f = flat(d).find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>;
+  const signForm = (x: ViewDoc) => flat(x).find((b) => b.t === 'form' && b.id === 'sign');
+  const f = signForm(d) as Extract<Block, { t: 'form' }>;
   assert.equal(f.submit.act, 'sign');
   assert.equal(f.submit.params?.content_sha256, 'abc');
-  assert.equal((flat(B.proposalDoc({ ...v, version: 3 }, 'tok', sow, 'x')).find((b) => b.t === 'form') as Extract<Block, { t: 'form' }>).submit.params?.version, 3);
+  assert.equal((signForm(B.proposalDoc({ ...v, version: 3 }, 'tok', sow, 'x')) as Extract<Block, { t: 'form' }>).submit.params?.version, 3);
   assert.deepEqual(f.fields.map((x) => x.id), ['signed_name', 'terms', 'consent']);
   const pay = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'open', total_cents: 500, currency: 'usd' }, document_id: null } }, 'tok', sow, 'x');
   assert.ok(acts(pay).includes('pay') && !acts(pay).includes('sign'));
@@ -138,6 +142,14 @@ test('proposal: the three steps, sign form, the deposit, booked', () => {
   assert.ok(text(B.proposalDoc({ ...v, live: false, status: 'expired', newer: 'tok2' }, 'tok', sow, 'x')).includes('/proposal/tok2'));
   const part = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, deposit: { id: 'i1', number: 'TR-1-1', status: 'open', total_cents: 500, paid_cents: 200, currency: 'usd' }, document_id: null } }, 'tok', sow, 'x');
   assert.ok(text(part).includes('Pay USD 3.00 in crypto') && text(part).includes('USD 2.00 of USD 5.00 is paid.'));
+  assert.ok(acts(d).includes('code'), 'a code can be typed before accepting');
+  const coded = B.proposalDoc({ ...v, discount_cents: 100, discount_code: 'LAUNCH10' }, 'tok', sow, 'x');
+  assert.ok(text(coded).includes('["Discount, code LAUNCH10","-USD 1.00"]') && !acts(coded).includes('code'));
+  const other = B.proposalDoc({ ...v, status: 'accepted', project: { id: 'p1', status: 'signed', signed: true, signed_outside: { on: '2027-01-02' }, deposit: null, document_id: 'd1' } }, 'tok', sow, 'x');
+  assert.ok(text(other).includes('Signed another way on January 2, 2027.'));
+  const look = B.proposalPreviewDoc({ ...v, preview: 'draft' }, 'e1', sow, 'I agree to sign.');
+  assert.deepEqual(acts(look), [], 'nothing in the preview can be pressed');
+  assert.ok(text(look).includes('Button: Accept and sign') && text(look).includes('I agree to sign.') && text(look).includes('once you send the proposal'));
   assert.equal(B.proposalDoc(null, 'tok', null, 'x').title, 'This link has no proposal');
   clean(d);
 });

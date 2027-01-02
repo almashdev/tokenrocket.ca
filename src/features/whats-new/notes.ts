@@ -2,6 +2,31 @@ import type { ReleaseNote } from "@almash/kit/whatsnew"
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: "p2027-01-02-desks", date: "2027-01-02", summary: "New desks for Finance, Sales and Admin, and a second role for who needs one.",
+    items: [
+      "Finance, Admin: Invoices writes an invoice to anyone, without a project. Correct moves, splits or voids a payment that was put on the wrong invoice.",
+      "Everyone: Expenses takes what you paid for work, with its receipt. Finance, Admin: approve it there, keep costs that repeat each month, and see money made and cost by project in Reports.",
+      "Sales, Admin: a proposal shows what is still missing and how the client will see it. Discount codes, a pay link and a payment reminder are on your own projects.",
+      "Sales: once an Admin switches it on, a new lead is offered to one person at a time. Press Claim while it is yours.",
+      "Everyone: write to the client from the project page. Clients can send you files there, and Alerts has an evening and a weekly digest.",
+      "Admin: View as shows an account as the client sees it, and you can change nothing in it. Team gives a person a second role. Marketing email writes one email to everybody who agreed to get them."
+    ] },
+  { release: "p2027-01-02-today", date: "2027-01-02", summary: "Today starts with what waits for you, and the hottest lead is first.",
+    items: [
+      "Everyone: Today opens with one sentence and one tile for each of your lists. A red tile has something late. Press a tile to open its list.",
+      "Admin: Admin home opens with the decisions that wait for you.",
+      "Sales, Admin: Leads shows the hottest open lead first, and the line under its score says why.",
+      "Sales, Admin: each draft in Social comes with a caption, a format and the page to link. Check it, then approve it.",
+      "Everyone: an alert or a to-do opens the page on the exact line, with that line marked."
+    ] },
+  { release: "p2027-01-02-inbox", date: "2027-01-02", summary: "One inbox for the chat, emails, forms and project messages.",
+    items: [
+      "Sales, Delivery, Admin: Inbox takes the place of Messages, on the site and in the phone app. One conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation.",
+      "Sales: Take it in the inbox claims the lead. An address that looks like a client's is only suggested. Press Yes, link when you are sure.",
+      "Sales, Admin: Leads has Set aside: newsletters, receipts and other emails that need no answer, each with the reason. Press This is a customer when one is there by mistake.",
+      "Sales, Delivery, Admin: a project shows everything with its client. Admin: tap a name in Clients for the same list.",
+      "Admin: a to-do names the staff pages that opened slowly yesterday, and a failed job stays in Self-healing until it ran well."
+    ] },
   { release: "p2027-01-01-plain-words", date: "2027-01-01", summary: "Lead sources and sent emails read in plain words.",
     items: [
       "Sales, Admin: Lead origins and Reports name a source in words, for example the own page of a colleague. Lead origins says so when a page is not known.",

@@ -29,7 +29,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 
 ### REQ-002 One infrastructure like CarmaCars; OpenClaw removed (platform REQ-019, REQ-020)
-- Status: in progress
+- Status: waiting on the owner: the two Cloudflare nameservers of tokenrocket.ca at its registrar (docs/handoff/OWNER_STEPS.md, step 1). Everything in this repository is done
+- Proof: .github/workflows/ci.yml (deploy to the Almash server), infra/Dockerfile, infra/site.caddy, docs/hosting/README.md; no Vercel, Worker, Supabase cloud or OpenClaw left in the code; the port checklist is REQ-001
+- Test: src/lib/standing-rules.test.ts (fails when one of them comes back)
 - Asked: Nov 28 19:33, 19:39
 - Owner: "I won't be using vercel. I'm switching to the same infra as carmacars. Cloudflare and ovh and amazon ses and resend and quo and whatever else I'm forgetting. No supabase or vercel" / "Openclaw is no longer being used." / "Get everything live and get me to the final clicks for everything"
 - Rule: this app runs on the Almash OVH server through the platform's deploy-brand workflow (almashdev/almash docs/server/GO-LIVE.md). The Nov 28 port checklist above applies to this code (the rebuilt app), not the old site that was on main.
@@ -42,9 +44,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): no repo has a Vercel deploy hook; every domain's records point at the OVH server in Cloudflare.
 
 ### REQ-003 Every CarmaCars upgrade and fix is ported here by copying the code
-- Status: in progress
-- Proof: docs/almash-port (ledger); the Nov 28 port is the item above; rounds 5 and 6 (CarmaCars r50-hotfix2 to d0b957ff, Dec 4) in docs/almash-port/carmacars-port-log.md
-- Test: GAP
+- Status: in progress: of the CarmaCars features in the platform ledger (docs/almash-port/carry-over.json in almashdev/almash) every one has a line for TokenRocket; the lines that were still open on Jan 2 2027 are listed in docs/almash-port/carmacars-port-log.md
+- Proof: docs/almash-port/carmacars-port-log.md, docs/almash-port/parity-gaps.md; on Jan 2 2027 the 87 proofs the ledger names for TokenRocket were all found in this code
+- Test: the daily ledger check of the platform repository (check-carry-over.mjs there); each ported part has its own test here
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For the Almash builds, just copy the relevant code. Don't build from scratch."
 - Rule: Every CarmaCars upgrade and fix (releases and hotfixes) is ported to TokenRocket by copying the CarmaCars code and its tests, changing only names, branding, words and data. Only the parts that fit TokenRocket (see the brand port map, platform repo almashdev/almash REQ-002). No CarmaCars name, data or car wording reaches a user here. The porting work is done, not only written up.
@@ -68,9 +70,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each repo lists its multipliers and page sections, pages exist, and a notification registry exists.
 
 ### REQ-005 An app launched on the App Store and Google Play, ranking high
-- Status: not started
-- Proof: apps/ (store shell, if present); docs/apps
-- Test: GAP
+- Status: waiting on the owner: the Apple, Google Play, Expo and Firebase accounts (docs/apps/native-publish.md, parts A and B). The app is built (REQ-032)
+- Proof: apps/tokenrocket-native, docs/apps/native-publish.md
+- Test: the native job in .github/workflows/ci.yml
 - Asked: Nov 13, Nov 28 21:33, Dec 4
 - Owner: "Don't forget that we want to launch apps for everything." (Nov 28) / "make sure we rank high on the app store when we launch." / "Yeah, you're supposed to launch that ... And you're supposed to be launching it for each Almash business." (Dec 4)
 - Rule: TokenRocket ships a real iOS and Android app (copied from the CarmaCars store app, not written from scratch, not a bare web wrapper), published under Almash Corp as seller (owner Nov 29: "for Almash builds it's Almash"), with a full store listing (keywords, screenshots, review plan) built to rank high at launch. Push, deep links, camera and account deletion included.
@@ -98,27 +100,27 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each site is live and its full test suite passes.
 
 ### REQ-007 Own branding everywhere; the owner's name never public
-- Status: in progress
-- Proof: email theme in emails/ (if present); public repo hygiene in CLAUDE.md
-- Test: GAP
+- Status: done
+- Proof: emails/emails.test.ts and src/emails/theme.ts (76 emails and the 3 investor emails in one theme); scripts/smoke.ts (the SEO audit reads the public pages and sitemaps for the name, held as hashes in the kit); public/bimi.svg. The logo beside an email in the inbox needs a mark certificate: docs/handoff/OWNER_STEPS.md, step 16
+- Test: src/lib/standing-rules.test.ts (every file of the repository), emails/emails.test.ts (only this brand's colours, font and links, no other brand)
 - Asked: Nov 20, Nov 29 04:11
 - Owner: "It shouldn't be anywhere public at all. That's unacceptable." (owner name, Nov 29) / every email for a business is written in that business's own branding
 - Rule: Every page and every email (transactional, marketing, staff, partner, hiring) is in TokenRocket's own branding, logo shown cleanly on every device (BIMI, Apple Branded Mail). The owner's name appears on no public page, structured data, sitemap, PDF or public repo.
 - Done when: a check fails the build when the owner's name reaches a public page, and every email template renders in this brand's theme only.
 
 ### REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done: what has a use here is built. Tips and merch are not (NEXT.md), the call helper is not (no phone line, REQ-011), townhall and interviews live in the hub
+- Proof: inbox: src/app/staff/inbox, db/migrations/0157_one_inbox.sql; hottest lead first with the reason: db/migrations/0158_hot_leads_social_words.sql, src/app/staff/leads/page.tsx; PDF signing: src/app/staff/to-sign, db/migrations/0118_documents_to_sign.sql; prize game: src/features/game/JarGame.tsx
+- Test: tests/e2e/inbox.spec.ts, tests/e2e/to-sign.spec.ts, tests/e2e/game.spec.ts, tests/e2e/staff.spec.ts (every page as every role), db/tests/62_hot_leads_social_words.sql, db/tests/59_documents_to_sign.sql
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every Almash build." (Dec 1) / leads hottest first, "Same for every Almash build." (Nov 30) / PDF filler and signing, "Same tool in every Almash build." (Nov 30) / tips "on CarmaCars and across all Almash builds" (Nov 15)
 - Rule: TokenRocket gets, copied from CarmaCars: one central inbox per staff portal for every channel (DMs, comments, email, texts, live chat, calls, voicemail), filtered by role; leads sorted by a heat score with the reason shown; the PDF filler that finds fields and collects e-signatures with a certificate; tips; the call helper pop-up with scripts, notes and signals; lead-capture prize games; townhall and interviews inside the site.
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: waiting on the owner: the brand's accounts on LinkedIn, X and Telegram (Instagram, TikTok and Facebook if wanted), the ChatGPT business profile (after the domain is live) and the person who is growth operator (hub, Growth, People). Without an account there is no connection and no automatic post: a person posts what was approved. Pictures and videos are not made by the site
+- Proof: calendar with written captions for photos, carousels and videos: src/app/staff/social/page.tsx, db/migrations/0158_hot_leads_social_words.sql; greetings on every holiday: src/app/admin/greetings/page.tsx. Built once for every business in the hub (almashdev/almash, hub Growth page, hub migrations 0030, 0041 and 0051): growth operator, backlinks and listings with a weekly log, promo calendar, and the weekly questions to ChatGPT, whose list has no TokenRocket questions yet because the domain is not open
+- Test: db/tests/62_hot_leads_social_words.sql, db/tests/16_every_brand.sql, db/tests/19_hub_bridge.sql, db/tests/58_holiday_greetings.sql
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: TokenRocket gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -133,9 +135,9 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each business has a profile and a weekly check log.
 
 ### REQ-010 Investor portal and self-healing site
-- Status: in progress
-- Proof: investor portal: migration 0039 (round 3, Nov 25); self-healing: migration 0043_r5_self_heal.sql, /admin/self-healing, kit tickWithHeal in src/server/jobs/tick.ts (Dec 4); the investor documents are uploaded by an Admin after deploy
-- Test: db/tests/43_self_heal.sql (a failed tick job is queued to run again by the fix library), db/tests/99_investor_portal.sql
+- Status: waiting on the owner: the business plan, financial forecast, pitch deck and feature decks, added in Admin > Investors. The portal and the self-healing work
+- Proof: src/app/investor, src/app/admin/investors/page.tsx, db/migrations/0039_investor_portal.sql; db/migrations/0043_r5_self_heal.sql, src/app/admin/self-healing/page.tsx, src/server/jobs/tick.ts
+- Test: tests/e2e/staff.spec.ts (an investor finds each of the four documents), db/tests/99_investor_portal.sql, db/tests/99_self_heal_known_fix.sql (a known fix is applied and checked), db/tests/43_self_heal.sql
 - Asked: Nov 24, Nov 25
 - Owner: every business's investor portal holds its business plan, financial forecast, investor pitch deck, feature decks and a what's new feed (Nov 24) / the site heals itself from a database of fixes, not Claude on a schedule (Nov 25)
 - Rule: TokenRocket has an investor portal with its plan, forecast, deck, feature decks and updates feed, and the CarmaCars self-heal (fix database matched to site health, errors and Search Console) is ported.
@@ -155,18 +157,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): the shared number is set in each repo except TokenRocket; a known customer's call routes to the right business.
 
 ### REQ-012 Card processor: Stripe and Helcim are out
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: waiting on the owner: the public receiving addresses in Admin > Wallets, then one small real payment on each network. There is no card processor: clients pay in crypto (the owner's later decision, REQ-015)
+- Proof: db/migrations/0027_crypto_payments.sql, src/server/jobs/crypto.ts, src/app/admin/wallets/page.tsx, src/app/staff/approvals/page.tsx (refunds)
+- Test: db/tests/14_crypto.sql, tests/e2e/r2.spec.ts, tests/e2e/client-path.spec.ts, src/lib/standing-rules.test.ts (no card processor in the code)
 - Asked: Nov 24, Nov 29
 - Owner: all payments go through one processor, nothing on Stripe (Nov 24, after Stripe closed the CarmaCars account); Helcim declined (Nov 25)
 - Rule: TokenRocket takes client payments in crypto to its own wallets (stablecoins, ETH, BTC on the networks set in Admin > Wallets), never through a card processor or Stripe (owner Nov 15).
 - Done when: payments run through the chosen provider in production, with webhooks, refunds and tests.
 
 ### REQ-013 The master spec and this file hold everything; nothing lives only in chat
-- Status: in progress
-- Proof: docs/owner/master-spec.md, this file
-- Test: GAP
+- Status: done for what the two repositories hold; the chat itself was last read for it on Dec 4 2026
+- Proof: docs/owner/requirements.md, docs/owner/master-spec.md; requests for every business at once are in the requirements of almashdev/almash, listed in master-spec section 7
+- Test: src/lib/requirements.test.ts (every request has a number, a status and a Done when; the files named as proof exist; the master spec names each)
 - Asked: Nov 27, Dec 2
 - Owner: "Nothing lives only in chat." / "Every instruction from this chat written into each repo's docs/owner/requirements.md ... committed and pushed." (Dec 2)
 - Rule: Every new owner instruction for this business is added here (his words, date, Done when) before work starts, and docs/owner/master-spec.md is kept current.
@@ -177,8 +179,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): each business has a master spec in the shared Claude Code project.
 
 ### REQ-014 tokenrocket.ca back on Cloudflare with its nameservers changed
-- Status: not started
-- Proof: none yet
+- Status: waiting on the owner: the nameservers at the registrar (docs/handoff/OWNER_STEPS.md, step 1). The domain is in the Almash Cloudflare account since Dec 25 2026
+- Proof: docs/handoff/OWNER_STEPS.md
 - Test: GAP
 - Asked: Nov 27
 - Owner: "do the Roshan and Token Rocket and Academy video shit for me once you have access to my laptop."
@@ -199,72 +201,72 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Added Done when (Dec 4 audit): checkout shows wallet addresses and has no Stripe code.
 
 ### REQ-016 Guide, academy and investor deck per business
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/guides/src (staff, admin and client guide), docs/academy/sections, src/content/deck.ts, src/app/staff/guide/page.tsx, src/app/staff/academy/page.tsx, src/app/admin/deck/page.tsx
+- Test: npm run learn:check, a CI step: it fails when a bold button or page name of a guide is on no screen, or when a guide, lesson or the deck is behind the release
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "Make an academy and guide and investor deck for each of those businesses"
 - Rule: Every business has its own guide, academy and investor deck, kept accurate per release.
 - Done when: each repo has all three and a check that every guide button exists.
 
 ### REQ-017 Mobile text fits; What's new and Report a bug on every build
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done. Found on Jan 2 2027: with the largest text on a 360 phone the Report a bug window ran off the side; fixed
+- Proof: src/features/portal/shell.tsx, src/app/globals.css, src/features/whats-new/WhatsNew.tsx
+- Test: tests/e2e/whats-new.spec.ts (360 wide, normal and double text)
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
 - Owner: "on mobile, there’s a bunch of things that don’t show up properly, like the what’s new and report a bug thing. The text is just going off on the sides. Make sure to implement all of these for all the Elmash builds."
 - Rule: Each build has the What's new and Report a bug features, with no text off the screen on phones.
 - Done when: an e2e test at 360 px shows both with no overflow on each build.
 
 ### REQ-018 Accounting on the sites, no Xero
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: src/app/staff/accounting/page.tsx, db/migrations/0032_ledger.sql
+- Test: tests/e2e/books.spec.ts, db/tests/15_ledger.sql, src/lib/standing-rules.test.ts (no outside bookkeeping in the code)
 - Asked: Nov 16 (recorded Dec 4 from the chat audit)
 - Owner: "Fuck xero, do the accounting locally on the sites."
 - Rule: No Xero or QuickBooks link; each site keeps its own books.
 - Done when: no Xero code in any repo; each site has a books page.
 
 ### REQ-019 AI agents per VA role, supervised
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress: built under REQ-043, each agent off until an Admin switches it on
+- Proof: docs/agents/agents.json, src/features/agents/AgentsPage.tsx
+- Test: db/tests/51_role_agents.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "they should exist for every business. But for the Almash businesses, they can probably be shared, or they could be supervised by a Almash master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the Almash businesses, shared or under an Almash master agent, supervised by an Admin or a full-time VA.
 - Done when: the setup is chosen with the owner and a test escalation is handled.
 
 ### REQ-020 Shared Almash admin and staff portal
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done on this side: the Almash hub reads TokenRocket through its internal API, and staff sign in through it. The combined portal itself is platform REQ-038; it was not looked at signed in from here
+- Proof: src/app/internal/v1, src/server/internal.ts, src/app/sso, db/migrations/0038_hub_bridge.sql
+- Test: db/tests/06_internal.sql, db/tests/19_hub_bridge.sql, scripts/smoke.ts (the contract test of the hub)
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "there was a shared admin portal and staff portal for Almash to use across all of my businesses. And it actually worked. So each of the businesses will have its own admin and staff access, but Almash will have one for all of them combined all together."
 - Rule: Each business has its own Admin and staff access; Almash has one combined portal over all of them. PiggyBank stays separate; Zillions, CleanGuys, AdRunners, TokenRocket, Ajar and Boook sit together under Almash.
 - Done when: an Almash admin sees every grouped business from one portal; PiggyBank is separate.
 
 ### REQ-021 Read each brand's earlier build before rebuilding
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/handoff/EXISTING.md, docs/handoff/old-features.md (27 old features: 21 kept, 6 dropped with the reason)
+- Test: scripts/check-old-features.mjs, a CI step: it fails when the file that holds a kept feature is gone
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "for zillions and clean guys and buyback program and ad runners and book you looked at the previous things that were built before building and Token Rocket. Like you looked at the GitHub stuff, right?"
 - Rule: Before rebuilding a brand, read its earlier GitHub build and keep its features.
 - Done when: each repo has an inventory of old features, each marked kept or dropped.
 
 ### REQ-022 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
-- Status: in progress
-- Proof: docs/notifications/registry.md (every email, who gets it, channel, wired or not, gaps against the CarmaCars standard)
-- Test: GAP (a check that fails a build when a catalogued event has no registry entry comes with the build step)
+- Status: done
+- Proof: docs/notifications/registry.md (79 emails, every one wired, no candidate and no open gap), docs/notifications/map.json
+- Test: src/lib/notification-registry.test.ts (an event with no entry stops the build), two steps in .github/workflows/ci.yml
 - Asked: Dec 5 09:30 Toronto
 - Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
 - Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
 - Done when: the registry has no Candidate left, every Verified gap is built with a test, and a check fails a build that adds an event with no registry entry.
 
-### Better home hero, games and animations (platform REQ-069)
-- Status: in progress
-- Proof: src/features/site/sections/launch-track.tsx and hero-section.tsx (launch sequence), packages/kit/src/fx
-- Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
+### REQ-048 Better home hero, games and animations (platform REQ-069)
+- Status: done
+- Proof: src/features/site/sections/hero-section.tsx, src/features/site/sections/launch-track.tsx, src/features/site/site.css, src/app/globals.css (animations stop with reduced motion), src/features/game/GameStage.tsx (the kit's game stage, sound with a mute switch)
+- Test: tests/e2e/public.spec.ts (home page on phone and desktop), tests/e2e/game.spec.ts, src/game.test.ts; looked at on phone and desktop Jan 2 2027
 - Asked: Dec 5 14:27
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
@@ -300,18 +302,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: merged, deployed, and a cut coin address on live answers a permanent redirect.
 
 ### REQ-026 Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
-- Status: in progress
+- Status: waiting: Search Console connected by the owner (docs/handoff/OWNER_STEPS.md, steps 10 and 11), and the first note that is 180 days old, which is not before June 2027. Built and deployed
 - Proof: db/migrations/0070_content_freshness.sql (note_post date trigger, stale reason, content_dates in gsc_begin, notes in seo_paths); src/app/admin/seo/page.tsx (rewriteReasonText); src/server/jobs/gsc.ts (notes are written pages); kit 0.44.2
-- Test: db/tests/99_content_freshness.sql
+- Test: db/tests/99_content_freshness.sql, tests/e2e/staff.spec.ts (Admin > SEO shows the note with that reason)
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a note's updated_at moves only when its title, description or body changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
 - Done when: merged, deployed, and Admin > SEO lists a stale note with the reason "Still clicked, content not changed for 180 days".
 
 ### REQ-027 Cookie jar guessing game, off until an Admin sets a prize (platform REQ-111, CarmaCars REQ-1250)
-- Status: in progress
+- Status: waiting on the owner: a prize in Admin > Settings > Prize game, then the switch (docs/handoff/OWNER_STEPS.md, step 15). Built and deployed
 - Proof: db/migrations/0071_cookie_jar_game.sql; src/features/game/JarGame.tsx; src/app/api/game/route.ts
-- Test: db/tests/99_cookie_jar_game.sql
+- Test: db/tests/99_cookie_jar_game.sql, tests/e2e/game.spec.ts (an Admin writes a prize and switches it on, a visitor plays and gets a code)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well." Coordinator, Dec 21: prize empty and game off until an Admin chooses one; no discount invented.
 - Rule: the game cannot be switched on without a written prize; one play a day per visitor; the claim is a lead for Sales.
 - Done when: merged, deployed, and an Admin who writes a prize in Settings can switch the game on and a visitor gets a code.
@@ -473,3 +475,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0140_toronto_days.sql, src/server/mobile-views/staff-views.ts, src/app/staff/accounting/page.tsx, src/app/admin/seo/pages/page.tsx
 - Test: db/tests/61_toronto_days.sql, src/server/mobile-views/staff-views.test.ts
 - Done when: it is live on the server.
+
+### REQ-049 Finish everything that is left
+- Status: in progress
+- Asked: Jan 2 2027
+- Owner: "Finish all ur work, use as many agents in parallel as u can"
+- Rule: every open request in this file is done, or its status says exactly what it waits for.
+- Proof: docs/owner/requirements.md (REQ-002 to REQ-027 and REQ-048 checked against the code on Jan 2 2027)
+- Test: src/lib/requirements.test.ts
+- Done when: no request here is "not started", and every one that is not done names its open step.

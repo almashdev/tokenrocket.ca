@@ -10,7 +10,7 @@ const tone = (s: Bug["severity"]) => (s === "blocks_work" ? "hot" : s === "annoy
 /** The list both portals use: an Admin sees every report, anyone else their own. `base` is the page the detail opens on. */
 export function BugTable({ rows, base }: { rows: Bug[]; base: string }) {
   return rows.length ? <Table head={["Report", "How bad", "Status", "Page", "Who", "Sent"]} rows={rows.map((b) => [
-    <Link key="n" href={`${base}/${b.id}`} className="underline text-white">{b.number}<span className="block text-white/50 max-w-md truncate">{b.happened}</span></Link>,
+    <Link key="n" href={`${base}/${b.id}`} className="underline text-white">{b.number}<span className="block text-white/65 max-w-md truncate">{b.happened}</span></Link>,
     <Badge key="s" tone={tone(b.severity)}>{SEV_LABEL[b.severity]}</Badge>, <Badge key="t" tone={b.status === "fixed" ? "ok" : "muted"}>{STATUS_LABEL[b.status]}</Badge>,
     b.page_path, b.reporter?.name ?? "", when(b.created_at)])} /> : <Empty>No reports here.</Empty>
 }
@@ -29,9 +29,9 @@ export function BugDetail({ b, admin, back, shotBase }: { b: Bug; admin: boolean
     </Card>
     {admin && <Card title="Triage">
       <Do admin name="bug_report_update" back={`${back}/${b.id}`} params={{ id: b.id }} className="grid md:grid-cols-[1fr_1fr_2fr_auto] gap-3 items-end">
-        <label className="text-xs font-mono text-white/50">Status<select name="p.status" defaultValue={b.status} className={INPUT}>{(Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((k) => <option key={k} value={k} className="bg-gray-900">{STATUS_LABEL[k]}</option>)}</select></label>
-        <label className="text-xs font-mono text-white/50">Fixed in (release)<input name="p.fixed_in" defaultValue={b.fixed_in ?? ""} maxLength={40} className={INPUT} /></label>
-        <label className="text-xs font-mono text-white/50">Note<textarea name="p.note" rows={2} defaultValue={b.admin_notes ?? ""} maxLength={8000} className="min-h-10 px-3 py-2 rounded-md bg-white/5 border border-white/15 text-white text-sm font-mono w-full" /></label>
+        <label className="text-xs font-mono text-white/65">Status<select name="p.status" defaultValue={b.status} className={INPUT}>{(Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((k) => <option key={k} value={k} className="bg-gray-900">{STATUS_LABEL[k]}</option>)}</select></label>
+        <label className="text-xs font-mono text-white/65">Fixed in (release)<input name="p.fixed_in" defaultValue={b.fixed_in ?? ""} maxLength={40} className={INPUT} /></label>
+        <label className="text-xs font-mono text-white/65">Note<textarea name="p.note" rows={2} defaultValue={b.admin_notes ?? ""} maxLength={8000} className="min-h-10 px-3 py-2 rounded-md bg-white/5 border border-white/15 text-white text-sm font-mono w-full" /></label>
         <button data-bm="ghost" className={BTN_QUIET}>Save</button>
       </Do>
     </Card>}

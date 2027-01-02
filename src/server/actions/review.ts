@@ -5,9 +5,11 @@ import { redirect } from 'next/navigation';
 import { DbError, rpc } from '@/lib/db/repo';
 import { isLinkToken, linkTokenHash } from '@/lib/link-token';
 import { rateKey } from '../request';
+import { viewing } from '../view-as';
 
 /** A client's review from the emailed link: one rating, a few words, whether to show their name. The database checks the link and rate limits. */
 export async function submitReview(f: FormData): Promise<void> {
+  if (await viewing()) redirect('/account/viewing');
   const token = String(f.get('t') ?? '');
   const back = `/review/${encodeURIComponent(token)}`;
   if (!isLinkToken(token)) redirect('/review/none');

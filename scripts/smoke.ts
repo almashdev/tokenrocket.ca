@@ -8,7 +8,7 @@ import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { codeAt, newSecret } from '@almash/kit/src/auth/totp.ts';
 import { samplePdf } from '@almash/kit/sign-docs/sample';
-import { hashPassword } from '../src/server/local-admin.ts';
+import { hashPassword, sealTotp } from '../src/server/local-admin.ts';
 import { unsubscribeUrl } from '../src/server/unsubscribe-token.ts';
 
 const ADMIN_DB = process.env.DATABASE_URL!;
@@ -24,9 +24,9 @@ const cookieOf = (r: Response, name: string) => r.headers.getSetCookie().map((c)
 
 execFileSync('bash', ['scripts/db-migrate.sh'], { env: { ...process.env, RESET: '1' }, stdio: 'ignore' });
 sql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'tokenrocket_app') then create role tokenrocket_app login in role service_role; end if; end $$`);
-sql(`alter role tokenrocket_app password 'smoke-app-pw'`);
+sql(`alter role tokenrocket_app password 'e2e-app-pw'`);
 sql(`insert into app.redirect (from_path, to_path) values ('/old-services', '/services')`);
-const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = 'smoke-app-pw';
+const appDb = new URL(ADMIN_DB); appDb.username = 'tokenrocket_app'; appDb.password = 'e2e-app-pw';
 execFileSync('bash', ['scripts/prepare-standalone.sh']);
 
 const hub = await FakeHub.create();
@@ -140,7 +140,7 @@ try {
   const session = cookieOf(cb, '__Host-tokenrocket_staff');
   check('hub sign-in sets the staff session', cb.status === 302 && cb.headers.get('location') === '/staff' && !!session, `${cb.status} ${cb.headers.get('location')}`);
   check('a replayed callback is refused', (await get(cbUrl.pathname + cbUrl.search, { headers: { cookie: flowCookie ?? '' } })).headers.get('location')?.includes('problem=') === true);
-  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/tasks', '/staff/unanswered', '/staff/messages', '/staff/live', '/staff/reports', '/staff/money', '/staff/referrals', '/staff/reviews', '/admin/kpis', '/staff/bug-reports', '/admin/bug-reports', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/notes', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
+  for (const p of ['/staff', '/staff/leads', '/staff/leads?tab=all', '/staff/enquiries', '/staff/projects', '/staff/payments', '/staff/approvals', '/admin/prices', '/admin/wallets', '/admin/sow', '/admin/clients', '/staff/visitors', '/staff/tasks', '/staff/unanswered', '/staff/inbox', '/staff/leads?tab=aside', '/staff/live', '/staff/reports', '/staff/money', '/staff/referrals', '/staff/reviews', '/admin/kpis', '/staff/bug-reports', '/admin/bug-reports', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/admin/settings', '/admin/seo', '/admin/seo/pages', '/admin/notes', '/admin/redirects', '/admin/alerts', '/admin/stats', '/admin/emails', '/admin/team', '/admin/audit', '/admin/health']) {
     const r = await get(p, { headers: { cookie: session ?? '' } }); const body = await r.text();
     check(`staff page ${p} renders`, r.status === 200 && body.includes('<h1'), String(r.status));
   }
@@ -193,11 +193,17 @@ try {
 
   // break-glass
   const totp = newSecret();
-  sql(`select app.local_admin_set('${hashPassword('smoke-break-glass-pass')}', '${totp}', true)`);
+  // a secret stored in the clear before 0159: it signs in, and is encrypted by that sign-in
+  sql(`update app.local_admin set password_hash = '${hashPassword('smoke-break-glass-pass')}', totp_secret = '${totp}', enabled = true where id`);
   const form = (password: string, code: string) => get('/api/local-sign-in', { method: 'POST', body: new URLSearchParams({ password, code }), headers: { origin: BASE } });
   check('break-glass refuses a wrong password', ((await form('wrong', codeAt(totp))).headers.get('location') ?? '').includes('problem=wrong'));
   const bg = await form('smoke-break-glass-pass', codeAt(totp)); const bgCookie = cookieOf(bg, '__Host-tokenrocket_staff');
   check('break-glass sign-in works and is audited', bg.status === 303 && bg.headers.get('location') === '/staff' && !!bgCookie && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && sql(`select count(*) from app.audit_log where action = 'break_glass_refused'`) === '1');
+  check('the sign-in encrypted the stored authenticator secret', /^v1\./.test(sql('select totp_secret from app.local_admin')));
+  sql(`select app.local_admin_set(null, '${await sealTotp(totp, 'another-session-secret-0123456789abcdef')}', true)`);
+  check('a secret sealed with another key lets nobody in', ((await form('smoke-break-glass-pass', codeAt(totp, Date.now() + 30_000))).headers.get('location') ?? '').includes('problem=setup'));
+  sql(`update app.local_admin set last_step = null where id`); sql(`select app.local_admin_set(null, '${await sealTotp(totp, SECRET)}', true)`);
+  check('an encrypted secret signs in', (await form('smoke-break-glass-pass', codeAt(totp))).headers.get('location') === '/staff');
   check('the break-glass session opens the portal', (await get('/staff', { headers: { cookie: bgCookie ?? '' } })).status === 200);
 
   // R2: a proposal sent, its page, the client portal's door, the crypto payment page and the staff project pages

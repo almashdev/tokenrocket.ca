@@ -3,7 +3,7 @@ import { BUSINESS, investorFeedItems, readLibrary, requireInvestor } from '@/ser
 
 export const metadata = { title: 'Dashboard | TokenRocket investors' };
 export default async function InvestorHome() {
-  const { me, cookie } = await requireInvestor();
-  const library = await readLibrary(cookie);
+  const s = await requireInvestor(), { me } = s;
+  const library = await readLibrary(s);
   return <InvestorFrame business={BUSINESS} me={me} current="home"><InvestorDashboard business={BUSINESS} me={me} library={library} feed={investorFeedItems()} /></InvestorFrame>;
 }

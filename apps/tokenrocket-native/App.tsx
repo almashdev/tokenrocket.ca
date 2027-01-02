@@ -21,7 +21,7 @@ import * as QuickActions from 'expo-quick-actions';
 import { due, left } from './src/lock';
 import { linkState } from './src/path';
 import { useBar } from './src/bar';
-import { go, navRef } from './src/nav';
+import { go, navRef, onTab, openTab, setRoles as navRoles, takeTab } from './src/nav';
 import { onSessionChange as onAccountChange } from './src/account-paths';
 import { onSessionChange as onStaffChange } from './src/staff-signin';
 import { screenFor } from './src/routes';
@@ -46,7 +46,10 @@ function Here({ portal, tab, children }: { portal: string; tab: string; children
 const PORTALS: Portal[] = [...publicPortal, ...clientPortal, ...investorPortal, ...staffPortal, ...adminPortal].map((p) => ({ ...p, tabs: p.tabs.map((t) => ({ ...t, render: () => <Here key={t.id} portal={p.id} tab={t.id}>{t.render()}</Here> })) }));
 const PLAY = 'https://play.google.com/store/apps/details?id=ca.tokenrocket.app';
 // Links from emails and the web (universal links on tokenrocket.ca) open the matching screen, with the portals behind it.
-const linking: LinkingOptions<Stack> = { prefixes: ['https://tokenrocket.ca', 'https://www.tokenrocket.ca', 'tokenrocket://', Linking.createURL('/')], getStateFromPath: (p) => linkState(p) };
+const linking: LinkingOptions<Stack> = { prefixes: ['https://tokenrocket.ca', 'https://www.tokenrocket.ca', 'tokenrocket://', Linking.createURL('/')], getStateFromPath: (p) => {
+  const s = linkState(p), top = s.routes[1];
+  return top && 'params' in top && openTab(top.params.path) ? linkState('/') : s;
+} };
 
 /** Keeps content clear of the notch, the status bar, the home indicator and the sides (a phone on its side, an iPhone Duo's edge). */
 function Safe({ children, top = true, bottom = true }: { children: ReactNode; top?: boolean; bottom?: boolean }) {
@@ -55,7 +58,8 @@ function Safe({ children, top = true, bottom = true }: { children: ReactNode; to
 }
 
 function Shell({ roles }: { roles: string[] }) {
-  const [open] = useState(() => (at.portal ? { ...at, n: 1 } : undefined));
+  const [open, setOpen] = useState(() => takeTab() ?? (at.portal ? { ...at, n: 1 } : undefined));
+  useEffect(() => onTab(() => { const t = takeTab(); if (t) setOpen(t); }), []);
   const { c } = useTheme(), i = useSafeAreaInsets();
   // the shell keeps the page and the tabs inside every edge itself, so the bar's colour reaches the screen's edges
   return <View style={{ flex: 1, backgroundColor: c.bg }}><PortalShell key={roles.join()} portals={portalsFor(PORTALS, roles)} roles={['public', ...roles]} open={open} edges={i} /></View>;
@@ -77,6 +81,7 @@ function Columns({ side, roles, children }: { side: number; roles: string[]; chi
 }
 
 function Main({ roles }: { roles: string[] }) {
+  navRoles(roles); // before the navigator reads a link
   const { c } = useTheme();
   const { width } = useWindowDimensions(), i = useSafeAreaInsets();
   const [portal, setPortal] = useState(at.portal);

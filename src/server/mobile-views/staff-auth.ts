@@ -22,7 +22,8 @@ export async function mobileStaff(req: Request): Promise<Ctx['staff'] | null> {
   const t = m ? openToken(m[1], env.sessionSecret) : null;
   if (!t) return null;
   const { rpc } = await import('@/lib/db/repo');
-  if (!(await rpc<boolean>('session_ok', { p_sid: t.s, p_staff: t.i }))) return null;
+  const now = await rpc<{ extra: string | null } | null>('staff_session', { p_sid: t.s, p_staff: t.i });
+  if (!now) return null;
   const nowS = Math.floor(Date.now() / 1000);
   const seen = lastCheck.get(t.s);
   let role = seen?.role ?? t.r;
@@ -41,7 +42,7 @@ export async function mobileStaff(req: Request): Promise<Ctx['staff'] | null> {
       if (lastCheck.size > 5000) for (const [k, v] of lastCheck) if (nowS - v.at > 13 * 3600) lastCheck.delete(k);
     } else if (st === 'ended') return null;
   }
-  return { id: t.i, role, sid: t.s };
+  return { id: t.i, role: now.extra ?? role, sid: t.s };   // a second role the person switched to (0166)
 }
 
 /** Staff reads and writes for a mobile view: the same app.door the website uses, for the staff member behind the token.

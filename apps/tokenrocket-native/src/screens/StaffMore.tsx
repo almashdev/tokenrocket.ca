@@ -5,6 +5,7 @@ import { go } from '../nav';
 import { dropFiles } from '../uploads';
 import { menuFor } from '../portals/staff-nav';
 import { sessionChanged } from '../staff-signin';
+import { onSessionChange } from '../account-paths';
 import { StaffGate } from './StaffGate';
 
 // The staff menu: the pages this role sees, in the website portal's groups with a quick find, and Sign out. Signing out ends
@@ -19,7 +20,7 @@ export function StaffMore() {
     const r = await views.get<{ roles: string[] }>('/session');
     if (r.ok) setRole(r.data.roles.find((x) => ['admin', 'sales', 'delivery', 'finance'].includes(x)) ?? ''); else setMsg(r.error);
   }, []);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useEffect(() => { Promise.resolve().then(load); return onSessionChange(() => void load()); }, [load]);
   const signOut = async () => {
     setBusy(true);
     await dropFiles();

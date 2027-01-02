@@ -14,6 +14,8 @@ export interface Ctx {
   body: Record<string, unknown>;
   /** Set for client views. */
   client?: string;
+  /** Set while an Admin views the account of a client or an investor (view-as.ts). */
+  view?: { view: string; staff: string };
   /** Set for staff and admin views. */
   staff?: { id: string; role: string; sid: string };
   /** Set for investor views (the app's investor token, src/server/mobile-views/account-investor.ts). */

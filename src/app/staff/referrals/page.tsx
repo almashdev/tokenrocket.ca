@@ -22,16 +22,16 @@ export default async function Referrals({ searchParams }: { searchParams: Q }) {
     <Notice q={q} />
     <Card title={sells ? "Add a referral partner" : "Referral partners"}>
       {!sells ? <p className="text-sm font-mono text-white/70">Sales or an Admin adds a partner.</p> : <Do name="referral_partner_add" back="/staff/referrals" className="grid md:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
-        <label className="text-xs font-mono text-white/50">Name<input name="p.name" required minLength={2} maxLength={120} className={INPUT} /></label>
-        <label className="text-xs font-mono text-white/50">Email (to tell them about rewards)<input type="email" name="p.email" className={INPUT} /></label>
-        {admin ? <label className="text-xs font-mono text-white/50">Reward, percent of what the client pays<input name="p.reward_bp:percent" type="number" min={0} max={30} step={0.5} defaultValue={0} className={INPUT} /></label> : <span />}
+        <label className="text-xs font-mono text-white/65">Name<input name="p.name" required minLength={2} maxLength={120} className={INPUT} /></label>
+        <label className="text-xs font-mono text-white/65">Email (to tell them about rewards)<input type="email" name="p.email" className={INPUT} /></label>
+        {admin ? <label className="text-xs font-mono text-white/65">Reward, percent of what the client pays<input name="p.reward_bp:percent" type="number" min={0} max={30} step={0.5} defaultValue={0} className={INPUT} /></label> : <span />}
         <button data-bm="primary" className={BTN}>Add partner</button>
       </Do>}
       <p className="text-sm font-mono text-white/60">A client gets their own link automatically on Account &gt; Rewards at {r.default_client_bp ? pct(r.default_client_bp) : "no reward yet (set it in Settings, Referrals and reviews)"}. Share a partner link as tokenrocket.ca/r/CODE.</p>
     </Card>
     <Card title="Partners and clients who refer">
       {r.partners.length ? <Table head={["Name", "Link code", "Kind", "Reward", "Leads sent", "Won", ...(r.money ? ["Owed", "Paid"] : []), ""]} rows={r.partners.map((p) => [
-        <span key="n">{p.name}{p.email && <span className="block text-white/50">{p.email}</span>}{!p.active && <Badge tone="warm">off</Badge>}</span>, <CopyText key="c" value={`tokenrocket.ca/r/${p.code}`} label="link">{p.code}</CopyText>, p.kind === "client" ? "Client" : "Partner", p.reward_bp ? pct(p.reward_bp) : "none", p.sent, p.won,
+        <span key="n">{p.name}{p.email && <span className="block text-white/65">{p.email}</span>}{!p.active && <Badge tone="warm">off</Badge>}</span>, <CopyText key="c" value={`tokenrocket.ca/r/${p.code}`} label="link">{p.code}</CopyText>, p.kind === "client" ? "Client" : "Partner", p.reward_bp ? pct(p.reward_bp) : "none", p.sent, p.won,
         ...(r.money ? [money(p.owed_cents ?? 0, "usd").replace("USD ", ""), money(p.paid_cents ?? 0, "usd").replace("USD ", "")] : []),
         admin ? <Do key="a" admin name="referral_partner_set" back="/staff/referrals" params={{ id: p.id, active: p.active ? "false" : "true" }}><button data-bm="ghost" className={BTN_QUIET}>{p.active ? "Turn off" : "Turn on"}</button></Do> : ""])} /> : <Empty>No partner yet.</Empty>}
     </Card>
@@ -42,7 +42,7 @@ export default async function Referrals({ searchParams }: { searchParams: Q }) {
       </Card>
       <Card title="Rewards">
         {r.rewards.length ? <Table head={["Recorded", "Partner", "Project", "Reward", "Status", "Sent"]} ids={r.rewards.map((x) => x.id)} rows={r.rewards.map((x) => [when(x.created_at), x.partner, `${x.number} ${x.project}`, `${money(x.amount_cents, x.currency)} (${pct(x.reward_bp)} of ${money(x.base_cents, x.currency)})`, <Badge key="s" tone={x.status === "paid" ? "ok" : x.status === "owed" ? "warm" : "muted"}>{x.status}</Badge>,
-          x.status === "owed" ? <Do key="p" name="referral_reward_decide" back="/staff/referrals" params={{ id: x.id, to: "paid" }} className="flex flex-wrap gap-2"><input name="p.note" required minLength={3} maxLength={500} aria-label="How it was sent" placeholder="How and when it was sent" className={`${INPUT} w-56`} /><button data-bm="primary" className={BTN}>Mark sent</button></Do> : x.paid_at ? <span key="n">{when(x.paid_at)}<span className="block text-white/50">{x.pay_note}</span></span> : ""])} /> : <Empty>No reward recorded yet.</Empty>}
+          x.status === "owed" ? <Do key="p" name="referral_reward_decide" back="/staff/referrals" params={{ id: x.id, to: "paid" }} className="flex flex-wrap gap-2"><input name="p.note" required minLength={3} maxLength={500} aria-label="How it was sent" placeholder="How and when it was sent" className={`${INPUT} w-56`} /><button data-bm="primary" className={BTN}>Mark sent</button></Do> : x.paid_at ? <span key="n">{when(x.paid_at)}<span className="block text-white/65">{x.pay_note}</span></span> : ""])} /> : <Empty>No reward recorded yet.</Empty>}
       </Card></>}
   </>)
 }

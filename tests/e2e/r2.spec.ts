@@ -16,6 +16,7 @@ test('proposal to paid deposit on one page, then the client account', async ({ p
   expect(sent.ok()).toBeTruthy();
   const enq = sql(`select e.id from app.enquiry e join app.lead l on l.id = e.lead_id where l.email = '${email}'`);
 
+  await signIn(page, 'admin');
   await signIn(page, 'sales');
   await checkPage(page, `/staff/proposals/${enq}`);
   await page.getByLabel('What we will do (the client reads this first)').fill('Launch the Nebula community and run the first campaign.');
@@ -31,6 +32,8 @@ test('proposal to paid deposit on one page, then the client account', async ({ p
 
   await page.context().clearCookies();
   await checkPage(page, `/proposal/${token}`);
+  await page.getByRole('button', { name: 'Accept and sign' }).click();
+  await expect(page.getByTestId('accept-form').getByRole('alert')).toHaveText('Still needed: your full name, the tick to accept the proposal, the tick to sign electronically.');
   await page.getByLabel('Type your full name to sign').fill('Rhea Example');
   await page.getByLabel(/I accept this proposal/).check();
   await page.getByLabel(/I agree to sign this document electronically/).check();

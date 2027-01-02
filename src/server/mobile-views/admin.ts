@@ -27,10 +27,14 @@ import { fieldOf, parse } from '../../features/portal/settings-model.ts';
 import * as B from './admin-build';
 import * as H from './admin-build-health';
 import * as L from './admin-build-learn';
+import { emailAct } from './staff';
+import { startView } from './view-as';
 import { bugShots, staffFile } from './staff-files';
 import { agentOverview } from '../agents';
 import { agentActs } from './agents';
 import { agentsDoc } from './agents-view';
+import { joinAccounts } from '../client-join';
+import type { Join } from '../../features/clients/join.ts';
 import { gscConnect, gscFinishApp } from './gsc-app';
 import { saveCompanyDocument } from '@/server/company-documents';
 
@@ -91,19 +95,34 @@ plainView('/admin', async (c) => {
   const all = <T>(name: string, p: Record<string, unknown> = {}, call: 'admin_read' | 'staff_read' = 'admin_read') => settled(read<T>(c, name, p, call), name).then((r) => r.value);
   const counts = (name: string, p: Record<string, unknown> = {}) => all<{ counts: Record<string, number> }>(name, p, 'staff_read').then((r) => r?.counts);
   const [h, wallets, prices, set, seo, m, heal, reviews, bugs, social, clients, projects] = await Promise.all([read<B.Health>(c, 'health'), all<{ wallets: Array<{ active: boolean }> }>('wallets'), all<{ items: Array<{ active: boolean }> }>('prices'), all<{ rows: Array<{ key: string; value: unknown }> }>('settings'), all<H.Pages>('seo_pages'),
-    all<B.Received>('money', {}, 'staff_read'), settled(rpc<{ counts: Record<string, number> }>('heal_status', { p_by: me(c).id }), 'heal').then((r) => r.value), counts('reviews'), counts('bug_reports', { limit: 1 }), counts('social'),
+    all<B.Received>('money', {}, 'staff_read'), settled(rpc<{ counts: { open: number; escalated: number; healed_7d: number } }>('heal_status', { p_by: me(c).id }), 'heal').then((r) => r.value), counts('reviews'), counts('bug_reports', { limit: 1 }), counts('social'),
     all<{ rows: Array<{ delete_asked_at: string | null; closed_at: string | null }> }>('clients', { limit: 200 }), all<{ rows: Array<{ asks: number }> }>('projects', { status: 'now', limit: 200 }, 'staff_read')]);
   const decide = decisionsFor({ money: m, reviews, bugs, drafts: social?.draft, closing: clients?.rows.filter((x) => x.delete_asked_at && !x.closed_at).length, asks: projects?.rows.filter((p) => p.asks > 0).length, failed_emails: h.outbox_failed, escalated: heal?.counts.escalated });
   const setup = setupFor({ settings: Object.fromEntries((set?.rows ?? []).map((r) => [r.key, r.value])), wallets: wallets ? wallets.wallets.filter((w) => w.active).length : null, prices: prices ? prices.items.filter((i) => i.active).length : null, gsc: h.gsc?.status === 'connected', chains: seo ? seo.chains.filter((x) => x.delivers).length : null, seo_prices: seo ? seo.prices.length : null });
-  return { h, setup, home: { decide, money: m ?? null } };
+  return { h, setup, home: { decide, money: m ?? null, heal: heal?.counts ?? null } };
 }, (d) => B.hubDoc('overview', d.h, d.setup, d.home));
 plainView('/admin/hub/:group', async (c) => (c.params.group === 'health' ? read<B.Health>(c, 'health') : null), (h, c) => (B.PAGES[c.params.group ?? ''] ? B.hubDoc(c.params.group ?? '', h) : refuse('not_found', 'That does not exist.', 404)));
 
 // ---- clients, money, content, team
-plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c)), { client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
+plainView('/admin/clients', (c) => read<{ rows: B.Client[] }>(c, 'clients', { limit: 200 }), (r, c) => B.clientsDoc(r.rows, q(c), c.query.get('history')), { view_as: startView('client'), client_email: (c) => emailAct(c, 'client_email', str(c.body.id)), client_close: door('client_close', (b) => ({ id: str(b.id) }), 'The account is closed.') });
+plainView('/admin/clients/:id/join', (c) => read<Join>(c, 'client_join', { keep: c.params.id, drop: c.query.get('with') ?? '', email: c.query.get('email') ?? '' }), (r, c) => B.joinDoc(r, c.query.get('email')), {
+  find: async (c) => ({ to: `/admin/clients/${c.params.id}/join?${new URLSearchParams({ email: str(c.body.email).trim().slice(0, 254) })}` }),
+  join: async (c) => {
+    await joinAccounts((p) => mobileDoor(me(c), 'admin_do', 'client_join', p), { keep: c.params.id ?? '', drop: c.query.get('with') ?? '', seen: str(c.body.seen), sure: c.body.sure === true || c.body.sure === 'true' });
+    return { message: 'The accounts are joined. Both addresses got an email.', to: `/admin/clients?history=${c.params.id}` };
+  } });
 plainView('/admin/emails', (c) => read<{ rows: B.Outbox[]; suppressed: number }>(c, 'outbox', { limit: 100 }), (r, c) => B.emailsDoc(r, q(c)));
-plainView('/admin/greetings', (c) => read<Parameters<typeof B.greetingsDoc>[0]>(c, 'greetings'), (r, c) => B.greetingsDoc(r, q(c)), { greeting_save: door('greeting_save', (b) => greetingForm(form(b))) });
-plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)));
+const MAIL_DRAFT = ['id', 'kind', 'subject', 'body', 'button_label', 'button_path'];
+const mail = (name: string, keys: string[], to?: (id: string) => string) => async (c: Ctx): Promise<ActResult> => {
+  const r = await mobileDoor<{ id?: string; note?: string }>(me(c), 'admin_do', name, Object.fromEntries(keys.map((k) => [k, str(c.body[k])])));
+  return { message: r.note, ...(to && { to: to(r.id ?? '') }) };
+};
+type Mails = { greet?: Parameters<typeof B.greetingsDoc>[0]; mail?: Parameters<typeof B.marketingDoc>[0] };
+plainView('/admin/greetings', async (c): Promise<Mails> => (c.query.get('view') === 'greetings' ? { greet: await read(c, 'greetings') } : { mail: await read(c, 'campaigns', { month: c.query.get('month') ?? '' }) }),
+  (r, c) => (r.greet ? B.greetingsDoc(r.greet, q(c)) : B.marketingDoc(r.mail!, { view: c.query.get('view'), id: c.query.get('id'), q: q(c) })), {
+    greeting_save: door('greeting_save', (b) => greetingForm(form(b))), campaign_save: mail('campaign_save', MAIL_DRAFT, (id) => `/admin/greetings?id=${id}`), campaign_test: mail('campaign_test', ['id']),
+    campaign_schedule: mail('campaign_schedule', ['id', 'day', 'hour']), campaign_stop: mail('campaign_stop', ['id']), campaign_remove: mail('campaign_remove', ['id'], () => '/admin/greetings') });
+plainView('/admin/team', (c) => read<Parameters<typeof B.teamDoc>[0]>(c, 'staff'), (r, c) => B.teamDoc(r, q(c)), { staff_role_set: mail('staff_role_set', ['id', 'role']) });
 plainView('/admin/audit', (c) => read<Parameters<typeof B.auditDoc>[0]>(c, 'audit', { limit: 200 }), (r, c) => B.auditDoc(r, q(c)));
 plainView('/admin/notes', (c) => read<{ rows: B.NoteRow[] }>(c, 'notes'), (r, c) => B.notesAdminDoc(r, q(c), writerState(process.env)), { note_set: door('note_set', (b) => ({ slug: str(b.slug), live: str(b.live) })) });
 plainView('/admin/redirects', (c) => read<Parameters<typeof B.redirectsDoc>[0]>(c, 'redirects'), (r, c) => B.redirectsDoc(r, q(c)), {
@@ -155,7 +174,7 @@ plainView('/admin/lens', (c) => rpc<H.LensOverview>('lens_read', { p_by: me(c).i
 plainView('/admin/agents', (c) => agentOverview(me(c).id), (d) => agentsDoc(d, '/admin/agents'), agentActs);
 
 // ---- investors, academy, deck
-plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), {
+plainView('/admin/investors', (c) => adminRead(investorDeps(), me(c).id), (d) => L.investorsDoc(d), { view_as: startView('investor'),
   investor_save: investor(adminSaveInvestor), investor_send_link: investor(adminSendLink), investor_save_document: investor(adminSaveDocument), investor_archive: investor(adminArchive), file: staffFile });
 plainView('/admin/academy', (c) => learn.admin(me(c).id), (d) => L.academyDoc(d), {
   academy_save: async (c) => {

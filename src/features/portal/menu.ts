@@ -2,6 +2,12 @@
 // the quick find, the browser crawl and the phone app's own menu test read it, so a page is added here once. What a role
 // may really do is decided by app.door and requireStaff; this only decides what is offered. Pure, so node --test reads it.
 export type Role = "admin" | "sales" | "delivery" | "finance"
+const ROLES: Array<[Role, string]> = [["admin", "Admin"], ["sales", "Sales"], ["delivery", "Delivery"], ["finance", "Finance"]]
+export const roleName = (r: string): string => ROLES.find(([v]) => v === r)?.[1] ?? r
+/** A line of the Team page: `role` is the hub's, `extra` the second one (0166), `now` the one they work in. */
+export interface TeamRow { id: string; name: string; role: string; extra: string | null; now: string; me: boolean; owner: boolean; active: boolean; last_sign_in_at: string | null }
+/** The second roles this person can get; none for an Admin, for somebody without access and for oneself. app.staff_role_set holds the rule. */
+export const secondRoles = (p: TeamRow): Array<[Role, string]> => p.owner || p.me || !p.active || p.role === "admin" ? [] : ROLES.filter(([v]) => v !== "admin" && v !== p.role)
 /** `roles` empty: every role. `words`: what people type in the quick find. */
 export interface MenuItem { label: string; href: string; roles: Role[]; words?: string }
 export interface MenuGroup { id: string; label: string; items: MenuItem[] }
@@ -13,7 +19,7 @@ export const MENU: MenuGroup[] = [
     { label: "Admin home", href: "/admin", roles: ADMIN, words: "decide overview dashboard" },
     { label: "Unanswered", href: "/staff/unanswered", roles: [], words: "waiting reply" },
     { label: "Tasks", href: "/staff/tasks", roles: [], words: "to do todo" },
-    { label: "Messages", href: "/staff/messages", roles: ["admin", "delivery", "sales"], words: "client conversation" },
+    { label: "Inbox", href: "/staff/inbox", roles: ["admin", "sales", "delivery"], words: "messages client conversation email chat form" },
     { label: "Live chat", href: "/staff/chat", roles: SALES, words: "visitor conversation" },
     { label: "Alerts", href: "/staff/alerts", roles: [], words: "quiet hours focus" },
     { label: "Live now", href: "/staff/live", roles: [], words: "this minute" },
@@ -25,7 +31,7 @@ export const MENU: MenuGroup[] = [
     { label: "Visitors", href: "/staff/visitors", roles: SALES, words: "map traffic" },
     { label: "Referrals", href: "/staff/referrals", roles: ["admin", "sales", "finance"], words: "partner reward" },
     { label: "Reviews", href: "/staff/reviews", roles: ["admin", "sales", "delivery"], words: "rating" },
-    { label: "Clients", href: "/admin/clients", roles: ADMIN, words: "accounts customer" }] },
+    { label: "Clients", href: "/admin/clients", roles: ADMIN, words: "accounts customer join merge duplicate" }] },
   { id: "projects", label: "Projects", items: [
     { label: "Projects", href: "/staff/projects", roles: [], words: "milestones booked" },
     { label: "Results reports", href: "/staff/client-reports", roles: [], words: "weekly figures client report" },
@@ -33,21 +39,24 @@ export const MENU: MenuGroup[] = [
     { label: "Case studies", href: "/staff/case-studies", roles: ["admin", "sales", "delivery"], words: "story approve publish" },
     { label: "Data checks", href: "/staff/data-checks", roles: [], words: "missing details" },
     { label: "Prices", href: "/admin/prices", roles: ADMIN, words: "packages add-ons" },
+    { label: "Discount codes", href: "/staff/discount-codes", roles: SALES, words: "promo coupon prize price off" },
     { label: "Statement of work", href: "/admin/sow", roles: ADMIN, words: "contract sow terms" }] },
   { id: "money", label: "Money", items: [
     { label: "Money", href: "/staff/money", roles: MONEY, words: "owed received" },
+    { label: "Invoices", href: "/staff/invoices", roles: MONEY, words: "bill partner company write pay link credit" },
     { label: "Payments", href: "/staff/payments", roles: MONEY, words: "invoices crypto transfers" },
     { label: "Approvals", href: "/staff/approvals", roles: MONEY, words: "refunds" },
     { label: "Accounting", href: "/staff/accounting", roles: MONEY, words: "books ledger tax gst hst profit" },
+    { label: "Expenses", href: "/staff/expenses", roles: [], words: "receipt cost spent reimbursement pay back recurring" },
     { label: "Wallets", href: "/admin/wallets", roles: ADMIN, words: "coins addresses crypto" }] },
   { id: "growth", label: "Growth", items: [
-    { label: "Reports", href: "/staff/reports", roles: ["admin", "sales", "finance"], words: "funnel weeks" },
+    { label: "Reports", href: "/staff/reports", roles: ["admin", "sales", "finance"], words: "funnel weeks project profit cost money made" },
     { label: "KPIs", href: "/admin/kpis", roles: ADMIN, words: "targets team week" },
     { label: "Social", href: "/staff/social", roles: SALES, words: "calendar posts" },
     { label: "My page", href: "/staff/my-page", roles: SALES, words: "personal page profile photo about me publish" },
     { label: "SEO", href: "/admin/seo", roles: ADMIN, words: "google search console index" },
     { label: "Search pages", href: "/admin/seo/pages", roles: ADMIN, words: "chains seo programmatic" },
-    { label: "Marketing email", href: "/admin/greetings", roles: ADMIN, words: "holiday greetings christmas new year eid diwali" },
+    { label: "Marketing email", href: "/admin/greetings", roles: ADMIN, words: "newsletter campaign event offer send calendar holiday greetings christmas new year eid diwali" },
     { label: "Notes", href: "/admin/notes", roles: ADMIN, words: "blog posts publish take down" },
     { label: "Lens", href: "/admin/lens", roles: ADMIN, words: "recordings heat maps clicks" },
     { label: "Results stats", href: "/admin/stats", roles: ADMIN, words: "home page numbers" }] },
@@ -84,8 +93,8 @@ export const pagesFor = (role: string): MenuItem[] => menuFor(role).flatMap((g) 
 /** The four daily pages in the phone's bottom bar, for each role. */
 const DAILY: Record<Role, string[]> = {
   admin: ["/staff", "/staff/leads", "/staff/projects", "/staff/money"],
-  sales: ["/staff", "/staff/leads", "/staff/unanswered", "/staff/messages"],
-  delivery: ["/staff", "/staff/projects", "/staff/messages", "/staff/tasks"],
+  sales: ["/staff", "/staff/leads", "/staff/unanswered", "/staff/inbox"],
+  delivery: ["/staff", "/staff/projects", "/staff/inbox", "/staff/tasks"],
   finance: ["/staff", "/staff/money", "/staff/payments", "/staff/approvals"]
 }
 export const dailyFor = (role: string): MenuItem[] => {

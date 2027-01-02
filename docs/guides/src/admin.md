@@ -13,7 +13,7 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | Admin page | What it is for |
 | --- | --- |
 | **Admin home** | What needs a decision, and what is still to set up |
-| **Clients** | Every client account |
+| **Clients** | Every client account. Tap a name for all they wrote and did |
 | **Prices** | The price list proposals use |
 | **Statement of work** | The text a client signs |
 | **Wallets** | The addresses clients pay to |
@@ -21,13 +21,13 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 | **Settings** | Wording, limits and switches, without a deploy |
 | **SEO** | Search Console, top searches, index coverage, IndexNow |
 | **Search pages** | The chains we deliver on, our prices and the chain figures |
-| **Marketing email** | The greeting each client gets on a holiday: its words, its day and the switch |
+| **Marketing email** | Write and schedule an email to everybody who agreed to it, the month's calendar, and the holiday greetings |
 | **Notes** | The notes on the site: take one down or put it back |
 | **Redirects** | Old addresses sent to new ones |
 | **Alert rules** | Which events alert which staff |
 | **Results stats** | The home page numbers, each with its source |
 | **Emails** | The outbox |
-| **Team** | Who is on staff and their role |
+| **Team** | Who is on staff, their role, and a second role |
 | **Agents** | One agent for every staff role: its switch, what waits and what it did |
 | **Personal pages** | The public page of each person in Sales |
 | **Audit** | Every sensitive change, by person |
@@ -43,13 +43,13 @@ As an Admin you see every staff page and the Admin pages in the same menu, in gr
 ## Admin home {#admin-home}
 > blurb: What needs you, and what is still to set up.
 
-1. Open **Admin home**. The first list is what waits for a decision. Press a line to open it.
+1. Open **Admin home**. The tiles at the top are what waits for a decision. Press a tile to open its list.
 2. **Still to set up** lists what the business still needs, for example wallets, starting prices and the chains we deliver on, with the reason. Press a line to open its page. It goes away when it is done.
 3. On **Tasks** you can give a to-do to one person or to a whole role.
 4. On **Referrals** you set each partner's reward and turn a partner off or on.
 
 ## Change a setting {#settings}
-1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**.
+1. Open **Settings**. Pick a section, or type in the search box at the top. Change the values and press **Save** once for the section. In the phone app each value has its own **Save**. **Files from clients** holds a switch that is off: on, the files a client put on a project are deleted 24 months after the project ends, with a To do for the delivery lead 14 days before. Change the months there.
 2. The change is in the **Audit** log with the old and the new value.
 
 ## Search pages {#search-pages}
@@ -84,6 +84,8 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 1. Open **Site health**. The schema line must show the same number for the site and the database.
 2. Emails failed and Emails queued say whether the outbox is moving.
 3. Browser errors and Problem reports list what people met. Press **Done** when one is handled.
+4. A to-do says which staff pages opened slowly yesterday, with the three slowest. What counts as slow is in **Settings**, under health: the seconds, and how many openings a page needs.
+5. A job that failed stays in **Self-healing** until it has run well again, also a job that runs once a day or once a week.
 
 ## Self-healing {#self-healing}
 1. Open **Self-healing**. **Needs you** lists each problem no fix cleared, with what was tried.
@@ -109,13 +111,35 @@ Sales see a lead's contact in full only on a lead they hold. When they press **A
 
 > Good to know: an agent works through the same checks as a person of its role. It has no tool for payments, wallets, refunds, settings or access.
 
+## A second role {#second-role}
+> blurb: One person who works in two roles.
+
+1. Open **Team**. The main role comes from the Almash hub. Under Second role pick Sales, Delivery or Finance beside the person, then press **Save**.
+2. The person works in one role at a time. Under their name in the menu, and on Today in the phone app, they press the button Switch to, with the other role. The pages, the alerts and the digests follow the role they are in.
+3. Pick None to take the second role away. Work that is theirs stays theirs while one of the two roles is Sales. With no Sales role left, their open leads go back to the pool.
+
+> Good to know: nobody can change their own roles, and only the hub makes somebody an Admin. When the hub ends a person's access, both roles end at once.
+
+## Marketing email {#marketing-email}
+> blurb: Write one email, test it, and pick the day it goes out.
+
+1. Open **Marketing email** and press **Write an email**. Pick newsletter, event or offer, then write the subject and the message. A button is optional: write its words and a page of our own site.
+2. Press **Save and preview**. The email shows as people will see it. Press **Send a test to me** to get it in your own mailbox.
+3. Read how many people would get it. They all ticked the box for marketing email. Staff, people who unsubscribed, clients with an open invoice and clients who wait for a refund are left out.
+4. Pick the day and the hour (9 a.m. to 6 p.m. Toronto time), then press **Schedule**. The **Mailing address** in **Settings** has to be filled in first.
+5. Changed your mind? Open the email and press **Stop it and change it**. While it goes out, **Stop sending** keeps back everybody who does not have it yet.
+6. Afterwards the email shows how many were sent, how many failed and how many people unsubscribed. We do not track who opens it.
+7. **Calendar** shows a month with its holidays, greetings and emails. Press an email there to open it.
+
+> Good to know: an email that promises a price, a listing or a return cannot be saved, and the page names the words. Marketing email uses at most half of the day's email limit, so a long list takes more than one day.
+
 ## Holiday greetings {#greetings}
 > blurb: One email to each client on a holiday.
 
 On the day of each holiday, between 10:00 and 18:00 Toronto time, every client who agreed to marketing email gets one greeting. It has words only, no discount and no points. It is on.
 
 1. Fill in the **Mailing address** in **Settings**, Business details. Without it nothing goes out.
-2. Open **Marketing email** and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
+2. Open **Marketing email**, **Holiday greetings**, and press **Change the gift**. Tick Send a greeting on each holiday, then press **Save**. Untick it and nobody else is greeted from that minute.
 3. Press **Edit** beside a holiday to change its subject, its message or its day (7 days either way), or to leave that holiday out. **Audit** keeps the old and the new words.
 4. After the day, the line says how many people got it.
 
@@ -128,7 +152,8 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 2. A saved enquiry gets one reminder after a day. Change the hours in **Settings**, or write 0 to stop it.
 3. The price of a change closes after 14 days, with one reminder 3 days before.
 4. Two emails are marketing: a prize code that ends soon, and one question about the next project 60 days after delivery. They go only to people who agreed to marketing email, while greetings are on and the **Mailing address** in **Settings** is filled in.
-5. **Settings** also holds how often the alert comes back while nobody takes an enquiry, and after how many days a lead stands under Gone quiet.
+5. New leads can go to one person in Sales at a time: switch on **Offer a new lead to one person in Sales at a time** in **Settings**. It is off until you do. Say who is away at the end of the open pool in **Leads**.
+6. **Settings** also holds how often the alert comes back while nobody takes an enquiry, and after how many days a lead stands under Gone quiet.
 
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
@@ -156,7 +181,9 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 
 1. Open **Prices**. Add each package or add-on with its service, name, what is included, the USD and CAD price and the weeks, then press **Add**.
 2. To change one, edit it and press **Save**. Set Shown to Off to take it off new proposals; sent proposals keep their prices.
-3. Open **Statement of work** to read the wording clients sign. Edit it and press **Publish a new version**. Signed statements keep the text they were signed with.
+3. Open **Discount codes** to make a code: a percent, or an amount in USD, CAD or both, with a last day and limits if you want them. What a code takes off never changes: press **Stop** and make a new one. Proposals that have it keep it.
+4. A prize code of the game takes money off once you write its value in **Settings**, under Prize game.
+5. Open **Statement of work** to read the wording clients sign. Edit it and press **Publish a new version**. Signed statements keep the text they were signed with.
 
 > Important: nothing is priced until you type our real prices. Have counsel review the statement of work and the terms before the first client signs.
 
@@ -189,9 +216,10 @@ On the day of each holiday, between 10:00 and 18:00 Toronto time, every client w
 > blurb: Delivery leads, cancellations, approvals, accounts.
 
 1. A new project opens a to-do to assign its delivery lead. Open it, pick the person and press **Assign**.
-2. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
-3. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
-4. **Clients** lists every client account. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
+2. The client signed on paper or in another service? Open **The client signed it another way** on the proposal or the project, add the day, the reason and the signed PDF, and press **Mark it as signed**. It counts as signed everywhere and says so. A proposal that closed in the meantime can still be marked, when the day on the paper is before its last day. The **Audit** page keeps it.
+3. To cancel, write why and press **Cancel the project**. Open invoices are voided. Before work starts the statement of work refunds part of the deposit: ask for it beside the payment.
+4. Refunds above the Finance limit wait in **Approvals**. Check the address, then press **Approve** or **Decline**. A refund for a lower price says so, and what the client owes on the project now. You cannot approve a refund you asked for. Approved refunds are sent from the wallet by hand and marked sent with their hash.
+5. **Clients** lists every client account. Tap a name to email that client: it goes into their one conversation in the inbox, and you get a To do when they answer. **View as** opens the account as that client sees it, for 30 minutes, under a yellow bar with the name and **Stop**. You can look, not change: every button is off and the server refuses it too, nothing is marked as read, and the client is not signed out. Each view is in the audit log. **Investors** has the same button for the investor portal. Only an Admin can do this. One person with two accounts: tap the name, then **Join with another account**, and type the other email address. An account with a proposal or a statement of work that waits for its client is joined after that is signed or taken back. Read what moves, tick that both are the same person and press **Join the accounts**. Projects, invoices, documents and the conversation move to the account you keep, and the other one is signed out. The client gets an email at both addresses, and the second address signs in again only after they press the link in it. A join cannot be undone. When the name and company of two accounts match, the page suggests it; it never joins by itself. When a client asks to close theirs, press **Close the account**: access ends at once and the records stay.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

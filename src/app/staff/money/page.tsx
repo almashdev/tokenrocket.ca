@@ -15,12 +15,12 @@ export default async function MoneyDesk({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Money</h1>
     <Notice q={await searchParams} />
     <div className={TILE_GRID}>
-      <Tile label="Invoices open" value={r.open_invoices} href="/staff/payments" /><Tile label="Overdue" value={r.overdue_invoices} href="/staff/payments" />
-      <Tile label="Refunds to decide" value={r.refunds_waiting} href="/staff/approvals" /><Tile label="Refunds to send" value={r.refunds_approved} href="/staff/payments" />
+      <Tile label="Invoices open" value={r.open_invoices} href="/staff/payments" /><Tile label="Overdue" value={r.overdue_invoices} href="/staff/payments" late />
+      <Tile label="Refunds to decide" value={r.refunds_waiting} href="/staff/approvals" /><Tile label="Refunds to send" value={r.refunds_approved} href="/staff/approvals" />
       <Tile label="Transfers to match" value={r.transfers_to_match} href="/staff/payments" />
     </div>
-    <Card title="Received">{r.received.length ? <Table head={["Currency", "This month", "This year"]} rows={r.received.map((x) => [x.currency.toUpperCase(), money(x.month_cents ?? 0, x.currency), money(x.year_cents ?? 0, x.currency)])} /> : <Empty>No payment has come in yet.</Empty>}</Card>
-    <Card title="Owed, by age">{r.aging.length ? <Table head={["Currency", "Age", "Invoices", "Still owed"]} rows={r.aging.map((a) => [a.currency.toUpperCase(), a.bucket, a.count, money(a.cents, a.currency)])} /> : <Empty>Nothing is owed.</Empty>}</Card>
+    <Card title="Received">{r.received.length ? <Table figures head={["Currency", "This month", "This year"]} rows={r.received.map((x) => [x.currency.toUpperCase(), money(x.month_cents ?? 0, x.currency), money(x.year_cents ?? 0, x.currency)])} /> : <Empty>No payment has come in yet.</Empty>}</Card>
+    <Card title="Owed, by age">{r.aging.length ? <Table figures head={["Currency", "Age", "Invoices", "Still owed"]} rows={r.aging.map((a) => [a.currency.toUpperCase(), a.bucket, a.count, money(a.cents, a.currency)])} /> : <Empty>Nothing is owed.</Empty>}</Card>
     <p className="text-sm font-mono text-white/60">Books closed through {r.last_close ?? "no month yet"}. <Link href="/staff/accounting" className="underline">Open Accounting</Link> to close a month and match the ledger to the payments.</p>
   </>)
 }

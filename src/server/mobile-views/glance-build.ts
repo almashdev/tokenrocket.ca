@@ -25,15 +25,15 @@ const day = (d: string, now: number) => T.day(d.length === 10 ? `${d}T17:00:00Z`
 const bare = (href: string) => href.split('?')[0]!;
 
 export interface ClientFacts {
-  paying: Array<{ id: string; invoice: string; project_id: string; seen_at: string | null; expires_at: string }>;
-  invoices: Array<{ number: string; project_id: string; due_on: string; late: boolean }>;
+  paying: Array<{ id: string; invoice: string; project_id: string | null; seen_at: string | null; expires_at: string }>;
+  invoices: Array<{ number: string; project_id: string | null; due_on: string; late: boolean }>;
   answers: Array<{ number: string; project_id: string }>;
   to_sign: Array<{ number: string }>;
   proposals: Array<{ number: string; expires_at: string }>;
   next: { due_on: string; project_id: string; number: string } | null;
   projects: number;
 }
-const project = (id: string) => `/account/projects/${id}`;
+const project = (id: string | null) => (id ? `/account/projects/${id}` : '/account');   // an invoice without a project is on the home page
 
 function lead(value: string, label: string, icon: Board['lead']['icon'], tone: Board['lead']['tone'], path: string, until: string | null = null): Board['lead'] { return { value, label, icon, tone, until, path }; }
 const chip = (n: number): Pick<Board, 'chip'> => (n > 0 ? { chip: { text: say('lateCount', { n: Math.min(n, 999) }), tone: 'bad' } } : {});

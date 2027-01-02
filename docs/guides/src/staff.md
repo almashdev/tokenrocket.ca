@@ -11,7 +11,7 @@ sort: 1
 You sign in through the Almash hub with your own account. The top row has **Search**, Guide me and **Alerts**. Your name, your role and **Sign out** are at the foot of the menu. The menu shows the pages your role uses, in groups. On a computer it is at the left. On a phone your four daily pages are at the bottom, and **Menu** opens the rest. To jump to a page, a lead, a client, a project or an invoice, press Ctrl and K, or **Search**. In the phone app the top of every staff page has **Alerts** and three dots with Tasks, Guide and **Report a bug**.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
-2. **Today** starts with **Needs you now**: what waits for your role. Below it are the people waiting for an answer, your to-dos and your numbers. Press a number to open its list.
+2. **Today** starts with what waits for your role: one sentence, the buttons you use most and a tile for each list. A red tile has something late. Press a tile to open its list. Below it are the people waiting for an answer, your to-dos and your other numbers.
 3. Press **Done** on a to-do when it is finished, or **Tomorrow** to move it.
 4. Read this guide, then pass your sections in the **Academy**.
 
@@ -25,12 +25,14 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Visitors** | Sales | The live map: who is on the site now, today and in the last 7 days, with leads and projects. Under it each visit, and Lens (clicks, replays, heat maps, the Watch page) |
 | **Tasks** | Everyone | Every to-do you may see, and a form to add one |
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
-| **Messages** | Admin, Delivery, Sales | Each client conversation, newest first |
+| **Inbox** | Admin, Delivery, Sales | Chat, emails, forms and project messages, one conversation a person |
 | **Live now** | Everyone | What is happening this minute |
-| **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
+| **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from. Admin and Finance: money made and cost by project |
 | **Projects** | Everyone | Every project: milestones, messages, invoices |
 | **Data checks** | Everyone | Records with something missing |
 | **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
+| **Invoices** | Admin, Finance | Write an invoice to anyone without a project, remind them, or stop the reminders |
+| **Expenses** | Everyone | What you paid for work, with its receipt. Finance sees them all |
 | **Payments** | Admin, Finance | Invoices, crypto payments and transfers to match |
 | **Approvals** | Admin, Finance | Refunds waiting for a yes, and refunds to send |
 | **Accounting** | Admin, Finance | The books, GST/HST and the month close |
@@ -53,7 +55,7 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 ## Work a lead {#leads}
 > blurb: For Sales: claim, contact, note, status.
 
-1. Open **Leads**. New leads in the open pool show **Claim**.
+1. Open **Leads**. The hottest open lead is first, and the line under its score says why: budget, launch date, number of services, or a second visit. Leads in the open pool show **Claim**.
 2. Press **Claim** in the list, or open the lead and press **Claim this lead**. It is yours, and the full email and phone show.
 3. Reply first by email. TokenRocket sends no texts and does not use the shared phone line.
 4. Write what was said or agreed and press **Add note**.
@@ -62,8 +64,9 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 7. If you cannot work it, press **Release to the pool**.
 8. Need to know more first? Write the question under Answer the enquiry and press **Ask for more details**. They answer on their request page. You get an alert and a to-do, and the answer is in the notes.
 9. We do not take it? Write why and press **Decline by email**. They read your words, and the lead closes.
-10. Open **Gone quiet** at the top of Leads to see who never answered our last email. An answer by email is in the desk mailbox, so look there first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
-11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+10. Open **Gone quiet** at the top of Leads to see who never answered our last email. Look for their answer in the **Inbox** and in the desk mailbox first. Switch on who to write to, then press **Send: are you still planning it?** Each lead gets this email once.
+11. An Admin can switch on that a new lead is offered to one person at a time. Then the alert comes to you alone, and the lead says until when it is yours to take. Press **Claim**, or it goes to the next person and then to everyone. Going away? Set your last day away at the end of the open pool, and no lead is offered to you.
+12. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later, and the site writes nothing to them. Reach out once: claim the lead and press **Send the link to finish**, or write in the Email box. A person who pressed Save and finish later is different: they get one reminder with their link after a day.
 
@@ -137,8 +140,11 @@ Won or lost | The client said yes or no.
 3. Pick each line from the price list, or choose **Written line** and type a name and a price. Set the quantity.
 4. Add the milestones with the week each one lands, counted from the deposit.
 5. Tick **Canadian client** for a client in Canada: HST is added. Others pay no Canadian tax.
-6. Press **Save the draft**. Check the total, then press **Send the proposal**.
-7. The client gets one email with the link. They accept, sign and pay the deposit on one page.
+6. Press **Save the draft**. What is still missing is listed above the form: press a line to go to its field.
+7. Press **Preview what you saved**. It is the client's own page, with the buttons off. Nothing is sent or counted from it. Check the total there.
+8. The client has a discount code? Write it under Discount code and press **Put it on this proposal**. It stands on the proposal as a line of its own. The client can also type it before they accept. **Discount codes** in the menu shows which codes are open and where each was used.
+9. Press **Send the proposal**.
+10. The client gets one email with the link. They accept, sign and pay the deposit on one page.
 
 > Important: one proposal per enquiry. A colleague's enquiry is theirs: ask them or an Admin. A sent proposal is changed in the same place: see the next steps.
 
@@ -149,6 +155,8 @@ To change a proposal that is with the client:
 3. Press **Save the new version**. The client keeps the same link. It shows the new version at once, and the old total can no longer be accepted.
 4. A line you do not touch keeps the price the client was shown, also when the price list changed.
 5. Saved without an email? The page says so. Press **Email it now** when you are ready.
+
+> Good to know: a code works on one proposal at a time. It is given back when the proposal is withdrawn or closes, or when the project is cancelled. A refused code says why: it ended, it was used, or it is for the other currency.
 
 > Good to know: the day the work must start is the client's launch day less the weeks in the proposal. Fill in **Weeks in all**, so the day is right. The proposal page shows it. Close the to-do when you are writing with the client: that stops the alerts.
 
@@ -163,6 +171,13 @@ To change a proposal that is with the client:
 | The proposal closes without an email | You mark the lead lost or spam, or the enquiry lost or cancelled. The client can still press **Ask for a fresh proposal**, which is an urgent to-do for you |
 | The project is booked | The moment the client accepts |
 
+To collect on your own project:
+
+1. Open the project and find the open invoice under Invoices and payments.
+2. Press **Get the pay link** and copy it. It opens that one invoice. Send it to this client only.
+3. Press **Send a payment reminder**. The client gets one a day at most, between 9:00 and 19:00 Toronto time.
+4. They will not pay, or say the invoice is wrong? Open **They will not pay, or dispute it**, write what they said and press the button. No reminder goes out any more, and Finance has a to-do. Only Finance or an Admin allows reminders again.
+
 ## Run a project {#projects}
 > blurb: For Delivery: milestones, deliverables, messages.
 
@@ -173,7 +188,10 @@ To change a proposal that is with the client:
 5. A date moves? Press **Change or remove** beside the milestone, pick the new date and write why. The client gets a message with both dates and the reason. The same place takes a milestone out of the plan.
 6. Sent the wrong link? Press **Take it back** while it waits for the client, then deliver it again.
 7. When every milestone is done, press **Mark delivered**. The balance invoice goes to the client by itself.
-8. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
+8. Marked the wrong step or the wrong day? Press **Undo or change the day** beside the milestone, or **Undo this step or change its day** for the project. The page first says what the client was already sent. Pick the change and write why: it stays in the log. Nobody is emailed unless you switch on **Tell the client**. An Admin can also pass a blocked step there, such as a start before the deposit. A payment or a refund is never undone there.
+9. **Email the client** on the project sends a longer text in our look. The sales person and the delivery lead of the project can use it, and an Admin. It goes into the client's one conversation in the inbox. When the client answers, you get a To do.
+10. Write to the client under Messages and press **Send**. They get it by email, signed with your first name.
+11. **Files from the client** lists what the client put on the project. You get an alert that opens the file. Only the client, the sales person and the delivery lead of the project, and an Admin can open them. When an Admin has switched the clean-up on, a To do comes 14 days before the files of an ended project are deleted: save what we still need.
 
 | Status | What it means |
 | --- | --- |
@@ -249,18 +267,41 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 2. Clients pay in crypto on the invoice's payment page. The site watches our wallets and marks the invoice paid once the transfer has its confirmations. You do nothing for a normal payment.
 3. A transfer that matched no invoice shows under Transfers that matched no invoice, with a to-do. Find the client, pick the invoice, type what it is worth and press **Link**. If it is not ours, write why and press **Ignore**.
 4. A payment the site could not see (an old address, a coin switched off): open the project, type the credit, pick the coin, paste the transaction hash and press **Record by hand**. Your role has a limit per payment.
-5. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
-6. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project, and the message names the amount. Was it only for the work you voided? Propose a change of that amount to put it back.
-7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting. A refund on an invoice that is still open is owed again once it is sent.
-8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
-9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
-10. When every invoice is settled, press **Close the project**.
+5. Was a payment put on the wrong invoice? Press **Correct** beside it in **Payments**. **Move it** to the right invoice, **Split it** over two, or **Void it** when the money never came. Write why. The old row stays on record, and the invoices and the books follow at once. A payment seen on the network can move but not be voided. The client is not emailed: press **Email the client** beside the payment when you want to tell them. Until then no reminder goes out for that invoice.
+6. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
+7. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project, and the message names the amount. Was it only for the work you voided? Propose a change of that amount to put it back.
+8. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting. A refund on an invoice that is still open is owed again once it is sent.
+9. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
+10. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
+11. When every invoice is settled, press **Close the project**.
+
+### Invoice anyone {#invoice-anyone}
+
+1. Open **Invoices** and go to **Write an invoice**. Type the email, the name and what it is for, then each line with its amount before tax. A client we know already keeps the name on their account.
+2. Switch HST on for a client in Canada. The due date is filled in when you leave it empty.
+3. Press **Issue the invoice**. The person gets an email with their own pay link, and the same reminders as any invoice. Switch the email off to send the link yourself.
+4. To take something off, write the amount and why, then press **Credit it**. To take the whole invoice back before it is paid, write why and press **Void it**. A paid one is refunded as above.
+5. Not paid yet? Open the invoice and press **Send a payment reminder**. They will not pay, or say it is wrong? Open **They will not pay, or dispute it** and write what they said: no reminder goes out any more.
+
+### Expenses {#expenses}
+
+1. Did you pay for something yourself? Open **Expenses**, fill in **Add an expense** and attach the receipt: a PDF, a JPG or a PNG. You see only your own. Made a mistake? Press **Take it back** while it waits.
+2. Finance or an Admin opens it, checks the kind, the project and the HST, and presses **Approve**, or **Decline** with a reason. Nobody approves their own.
+3. Pay the person outside the site, then press **Mark paid back**. This only records it. An expense that is voided after it was paid back stays in the books as money the person owes us.
+4. Finance adds what the company paid from its bank or a wallet. It counts at once; the receipt can follow.
+5. A cost that comes back each month goes under **Costs that repeat each month**. On its day it is proposed and waits for a yes, with one to-do a month. Correct the amount when the bill is different.
+
+### Money made by project {#project-money}
+
+Open **Reports**, pick the months and press **Show**. Money made is what came in, less refunds and HST. Cost is the approved expenses, without HST. Press **Download (CSV)** for the same figures in a file.
 
 | Reminder | When |
 | --- | --- |
 | Overdue invoice or deposit email to the client | After the due date, then every 7 days, 3 at most (settings) |
 | A to-do for Finance | With the first reminder |
 | Your daily digest | Each morning at the digest hour |
+| Evening digest, when you switched it on | At 5 p.m., only when something of today is still open |
+| Weekly digest, when you switched it on | Monday morning, last week in numbers |
 
 ## The books for Finance {#books}
 > blurb: Accounting, the monthly statement and the USD rate.
@@ -275,21 +316,44 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 ## Notifications and the social calendar {#notify}
 > blurb: Choose what reaches you, and plan the month's posts.
 
-1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**.
-2. Open **Social** for the month's plan. Each channel has drafts. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
+1. Open **Notifications** in the staff menu. Tick the topics you want by email and in the app, choose **How often** (as it happens, one email a day, or one a week) and set quiet hours. The daily digest is always sent. Press **Save**. Want more? Open **Alerts** and switch on the evening digest or the weekly digest under Emails I asked for. Switch on **Calendar invitations** there and each new milestone or start of a project you lead comes as an invitation by email: it moves in your calendar when the day moves, and goes when the plan changes or somebody else takes over. Do you have two roles? Press the button Switch to, with the other role, under your name in the menu. You see the pages and get the alerts of the role you are in.
+2. Open **Social** for the month's plan. Each channel has drafts with a caption, a format (photo, carousel or video) and the page to link. Edit the words, press **Save (back to draft)**, then **Approve**. Post it yourself, then press **Mark as posted**. Nothing can be marked posted before it is approved.
 3. Open **Lead origins** to see where leads came from. A source reads in plain words: "Own page of" and a name is a lead from that person's own page, "Not known" is a lead without a source, and "No page known" means the page was not recorded. On the same page, merge two leads that share an email address with **Merge**. When a colleague holds one of them, ask them or an Admin.
 
-## Tasks, unanswered and messages {#desks}
+## Tasks and who waits {#desks}
 > blurb: One list of what needs doing and who is waiting.
 
 1. Open **Tasks**. Type what needs doing, pick a date and how soon, then press **Add**. An Admin can also give a task to one person or a whole role.
 2. Press **Done** on a task when it is finished, or **Tomorrow** to move it. "Also:" on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. Open **Unanswered**. A lead with no first reply and a client message with no answer are listed, the longest wait first. Late ones are marked in red. A chat or a client message with no answer after 10 minutes also opens a To do. Its alert comes back while the person waits: a live chat every hour, a project every 4 hours, 9 am to 8 pm. Answer, and it closes by itself.
-4. Open **Messages** to see each client conversation. A conversation marked Needs a reply is waiting for you. Open the project to answer.
+4. Open **Inbox** to answer. Every conversation is there, and who waits comes first.
 5. Open **Live now** to see the visitors on the site this minute and the counts that need a person.
 6. Sales and Admins open **Visitors** for the live map. Tap a dot, or a line in the list beside it, to see the place, the page and where the person came from. A lead opens from there. The map checks every few seconds who is on the site, also in the phone app. The full screen view suits a TV. A place is about 1 km exact and a visit leaves the map after 8 days.
 
 > Good to know: the reply targets are settings an Admin can change.
+
+## The inbox {#inbox}
+> blurb: Every message of a person in one place, and how to answer.
+
+1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
+2. Tap a person. You see the website chat, emails to our desks, forms and the messages on their projects in one list, with the project beside it. The alert of a client's message opens it here.
+3. Write under Your answer and press **Send**. It goes back the way they wrote. Where there is more than one way, pick one first. An answer to a client on a project is also on the project page.
+4. Press **Take it** when you deal with it, or **Give back**. Sales: to take a lead is to claim it, and its email address shows after that.
+5. Nothing to answer? Press **No answer needed**. It stops waiting here, in Unanswered and in your to-dos. A lead is then Contacted. Sales: take the lead first.
+6. "Is this ...?" means that the address looks like a client's. Press **Yes, link** only when you are sure. Anyone can type an address in a form. **Not them** puts it away, and a link can be undone.
+7. A project page shows everything with the client under Messages. An Admin opens the same list from **Clients**: tap the name.
+
+| Role | What you see |
+| --- | --- |
+| Admin | Everything |
+| Sales | The open pool, your own leads, and the clients of your projects |
+| Delivery | The clients of your projects: project messages and emails. Notes on a lead stay with Sales and Admin |
+| Finance | No inbox |
+
+### An email that was set aside
+1. Sales and Admin: open **Leads**, then **Set aside**. Each email shows why it is there, for example a newsletter or somebody who sells to us.
+2. When it is a customer, press **This is a customer**. It becomes a lead in the open pool and stands in the inbox. This works once.
+3. Sign-in codes and bank emails show no words there, and Sales does not see who sent them or the subject. An Admin reads them in the inbox.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.

@@ -83,6 +83,7 @@ test('unlock: percents that do not add up to 100 are refused with the difference
   assert.match(bad(['x'])[0]!, /percent of the supply/);
   assert.match(bad([])[0]!, /at least one group/);
   assert.ok(!('problems' in unlock('1,000 000', [g('100')])), 'commas and spaces in the supply are fine');
+  assert.match(bad(['100'], '12,50')[0]!, /total supply/, 'a decimal comma is never read as a bigger supply');
   assert.ok('problems' in unlock('1000', [{ ...g('100'), cliff: '121' }]) && 'problems' in unlock('1000', [{ ...g('100'), months: '-1' }]));
 });
 test('unlock: the CSV has a row a month and no cell a spreadsheet runs as a formula', () => {

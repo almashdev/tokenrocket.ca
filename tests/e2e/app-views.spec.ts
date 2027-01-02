@@ -44,7 +44,8 @@ async function upload(path: string, act: string, values: Record<string, string>,
 /** Fill in a form of a page the way the app does (its own starting values, then what the person types) and send it. */
 async function submit(path: string, act: string, typed: Record<string, unknown>, token?: string | null, extra: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   const all = inside((await open(path, token)).blocks);
-  const form = all.find((b) => b.t === 'form' && b.submit.act === act), button = all.find((b) => b.t === 'button' && b.act?.act === act);
+  const forms = all.filter((b) => b.t === 'form' && b.submit.act === act);
+  const form = forms.find((b) => b.t === 'form' && Object.keys(typed).every((k) => (b.fields as Field[]).some((f) => f.id === k))) ?? forms[0], button = all.find((b) => b.t === 'button' && b.act?.act === act);
   expect(form ?? button, `${path} offers ${act}`).toBeTruthy();
   const values: Record<string, unknown> = {};
   if (form?.t === 'form') {
@@ -164,7 +165,18 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   if (!sql(`select 1 from app.crypto_wallet where chain = 'base' and active limit 1`)) await submit('/admin/wallets', 'wallet_save', { chain: 'base', address: '0x52908400098527886E0F7030069857D2E4169EE7' }, admin);
   await submit('/admin/investors', 'investor_save', { name: 'Ivo Example', email: 'ivo@example.test' }, admin);
   await submit('/admin/investors', 'investor_save_document', { title: 'Deck', link_url: 'https://tokenrocket.ca/about' }, admin);
+  // 0166: a marketing email is written, tested and thrown away in the app
+  const mail = String((await submit('/admin/greetings?id=new', 'campaign_save', { subject: 'News from the app', body: 'Two new guides are on the site.' }, admin)).to);
+  for (const a of ['campaign_test', 'campaign_remove']) await submit(mail, a, {}, admin);
+  await submit('/admin/greetings?id=new', 'campaign_save', { subject: 'A draft to open', body: 'Two new guides are on the site.' }, admin);
   const sales = await staffToken(page, 'sales');
+  // 0166: an Admin gives a second role, and the same token opens the pages of the role the person is in
+  const sid = sql(`select id from app.staff where role = 'sales' and active order by last_sign_in_at desc nulls last limit 1`);
+  await submit('/admin/team', 'staff_role_set', { role: 'finance' }, admin, { id: sid });
+  expect((await api('GET', '/v/staff/money', sales)).body.ok).toBe(false);
+  await submit('/staff', 'role_switch', {}, sales); await open('/staff/money', sales);
+  await submit('/staff', 'role_switch', {}, sales); expect((await api('GET', '/v/staff/money', sales)).body.ok).toBe(false);
+  sql(`update app.staff set extra_role = null where id = '${sid}'`);
   // the live map asks for itself every few seconds: Sales get an answer, nobody else, and a signed-out phone is told to sign in
   expect(Object.keys((await api('GET', '/live-map?now=1', sales)).body.data!)).toEqual(expect.arrayContaining(['at', 'live_now', 'mark', 'now']));
   expect((await api('GET', '/live-map', sales)).body.data).toHaveProperty('pins');
@@ -270,13 +282,20 @@ test('every screen of the phone app, for every role', async ({ page }) => {
   await submit('/contact?page=sam-phone', 'send', { ...enquiry, email: `page-${email}` }, null, { install, question: ask.question, answer: solved });
   expect(sql(`select source || ' ' || (owner_id = (select subject from app.personal_page where handle = 'sam-phone')) from app.lead where email = 'page-${email}'`)).toBe('page:sam-phone true');
 
+  // the inbox (0154): a message on the project waits, and is answered in the app with the website's own action
+  sql(`insert into app.project_message (project_id, author, body) values ('${project}', 'client', 'Inbox from the app?')`);
+  const thread = await open(`/staff/inbox?c=text:${project}`, admin);
+  expect(JSON.stringify(thread.blocks)).toContain('Inbox from the app?');
+  await submit(`/staff/inbox?c=text:${project}`, 'answer', { by: 'text', body: 'Yes, in the app.' }, admin);
+  expect(sql(`select count(*) from app.project_message where project_id = '${project}' and author = 'staff' and body = 'Yes, in the app.'`)).toBe('1');
+
   // the walk: from what each portal opens with, through every link
   const site = (p: string) => !/^\/(staff|admin|account|investor)(\/|$|\?)/.test(p), area = (a: string) => (p: string) => new RegExp(`^/${a}(/|$|\\?)`).test(p);
   const roles: Array<[string, string | null, string[], (p: string) => boolean]> = [
     ['visitor', null, ['/', '/more', '/p/sam-phone', '/services', '/contact', '/crypto', '/crypto-list/a', '/in', '/notes', '/services/token-launch-strategy/base', '/cost/token-launch-strategy/base', '/compare/chains/base-vs-solana/token-launch-strategy', '/compare/in-house-vs-agency/token-launch-strategy/base', '/search?q=launch', '/investor/sign-in', '/account/delete', '/unsubscribe', '/review/not-a-link', '/tools', '/playbooks', '/compare', '/services/kol-influencer-distribution', '/case-studies', '/reviews', approve, proposal, pay, `/my-request/${sql(`select data->>'token' from app.email_job where code = 'enquiry_received' and to_address = '${email}' limit 1`)}`], site],
-    ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile'], area('account')],
+    ['client', client!, ['/account', `/account/projects/${project}`, '/account/updates', '/account/rewards', '/account/profile', '/account/join?t=x'], area('account')],
     ['investor', investor!, ['/investor', '/investor/documents', '/investor/updates'], area('investor')],
-    ['admin', admin, ['/staff', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
+    ['admin', admin, ['/staff', '/staff/messages', ...[...src('src/portals/admin.ts').matchAll(/'(\/admin[^']*)'\)/g)].map((m) => m[1]!)], (p) => area('staff')(p) || area('admin')(p)],
     ['sales', sales, ['/staff'], area('staff')],
     ['delivery', await staffToken(page, 'delivery'), ['/staff'], area('staff')],
     ['finance', await staffToken(page, 'finance'), ['/staff'], area('staff')]

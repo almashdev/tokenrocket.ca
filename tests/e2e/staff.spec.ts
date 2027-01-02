@@ -40,11 +40,16 @@ for (const role of ROLES) {
 test('crawl the investor portal', async ({ page }) => {
   await signIn(page, 'admin');
   seedPortal();
+  // REQ-010: an Admin adds each document, the investor finds it on the Documents page
+  const DOCS = [['business_plan', 'The example business plan'], ['financial_forecast', 'The example forecast'], ['pitch_deck', 'The example pitch deck'], ['feature_decks', 'The example feature deck']] as const;
+  for (const [kind, title] of DOCS) sql(`select app.investor('library_save', '${JSON.stringify({ staff: STAFF_ID.admin, kind, title, file_kind: 'link', link_url: 'https://example.test/file' })}')`);
   await page.context().clearCookies();
   await checkPage(page, '/investor/sign-in');
   await page.goto(investorLink());
   await expect(page).toHaveURL(/\/investor$/);
   for (const path of investorPages()) await test.step(path, async () => { await checkPage(page, path); await noOverflow(page); expect(page.url()).toMatch(new RegExp(`${path}$`)); });
+  await page.goto('/investor/documents');
+  for (const [, title] of DOCS) await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 });
 
 test('the menu: grouped, by role, marks the page, remembers what was opened', async ({ page }) => {
@@ -54,14 +59,15 @@ test('the menu: grouped, by role, marks the page, remembers what was opened', as
   await closeNews(page);
   if (phone) {
     const bar = page.getByTestId('phone-bar');
-    await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', 'Messages', 'Tasks']);
+    await expect(bar.getByRole('link')).toHaveText(['Today', 'Projects', /^Inbox(\d+\+?, \d+ waiting)?$/, 'Tasks']);
     await expect(bar.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
     await page.getByTestId('portal-menu').click();
     await panelFits(page, page.getByTestId('portal-sheet'));
   }
   const menu = phone ? page.getByTestId('portal-sheet') : page.locator('aside');
   await expect(menu.getByRole('link', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(menu.getByRole('button', { name: 'Money', exact: true })).toHaveCount(0);   // nothing in it for Delivery
+  await expect(menu.getByRole('button', { name: 'Site', exact: true })).toHaveCount(0);   // nothing in it for Delivery
+  await expect(menu.getByRole('link', { name: 'Payments', exact: true })).toHaveCount(0);
   await expect(menu.getByRole('link', { name: 'Leads', exact: true })).toHaveCount(0);
   const team = menu.getByRole('button', { name: 'Team and learning' });
   await expect(team).toHaveAttribute('aria-expanded', 'false');
@@ -224,6 +230,10 @@ test('Admin: connect Search Console (fixtures), sync on the tick, see coverage a
   await expect(page.getByText('These are test fixtures')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'web3 growth agency' })).toBeVisible();
   await expect(page.getByText('Close to page one').first()).toBeVisible();
+  // REQ-026: a note that still wins clicks and has not changed for half a year is on the list with that reason
+  sql(`delete from app.gsc_rewrite_queue where ref = 'e2e-stale'; insert into app.gsc_rewrite_queue (ref, path, reason, clicks, impressions, queued_day) values ('e2e-stale', '/notes/an-older-note', 'stale', 9, 900, current_date) on conflict do nothing`);
+  await page.reload();
+  await expect(page.getByRole('row').filter({ hasText: '/notes/an-older-note' })).toContainText('Still clicked, content not changed for 180 days');
 });
 
 test('the live map shows who is on the site, and its list says the same', async ({ page, request }) => {

@@ -17,8 +17,8 @@ export default async function LiveNow({ searchParams }: { searchParams: Q }) {
       {r.leads_today !== null && <Tile label="Leads in 24 hours" value={r.leads_today} href="/staff/leads?tab=all" />}
       {r.unanswered !== null && <Tile label="Unanswered leads" value={r.unanswered} href="/staff/unanswered" />}
       {r.proposals_out !== null && <Tile label="Proposals out" value={r.proposals_out} href="/staff/enquiries" />}
-      <Tile label="Projects live" value={r.projects_live} href="/staff/projects" /><Tile label="Late milestones" value={r.milestones_late} href="/staff/projects" />
-      {r.invoices_overdue !== null && <Tile label="Overdue invoices" value={r.invoices_overdue} href="/staff/money" />}
+      <Tile label="Projects live" value={r.projects_live} href="/staff/projects" /><Tile label="Late milestones" late value={r.milestones_late} href="/staff/projects" />
+      {r.invoices_overdue !== null && <Tile label="Overdue invoices" late value={r.invoices_overdue} href="/staff/money" />}
       <Tile label="Urgent tasks" value={r.urgent_todos} href="/staff/tasks" /><Tile label="Unread alerts" value={r.unread_alerts} href="/staff/alerts" />
     </div>
     {(r.leads_today !== null) && <Card title={`Visitors on the site (${r.visitors.length})`}>

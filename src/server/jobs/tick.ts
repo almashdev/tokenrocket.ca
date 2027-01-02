@@ -10,12 +10,13 @@ import { env } from '@/lib/env';
 import { renderJobs, sendDue } from '../email-pipeline';
 import { chainFeedJob } from './chain-feed';
 import { greetingsJob } from './greetings';
+import { campaignsJob } from './campaigns';
 import { gscJob } from './gsc';
 import { cryptoWatchJob } from './crypto';
 import { payPageJob } from './pay-page';
 import { pushJob } from './push';
 import { glanceJob } from '../glance';
-import { dropBugPictures } from '../files';
+import { dropBugPictures, dropProjectFiles } from '../files';
 import { runNotes } from '../notes';
 import { signDocs } from '../sign-docs';
 import { r2Jobs, signedCopies, staffDigests } from './r2';
@@ -47,12 +48,16 @@ export const JOBS: Job[] = [
   { name: 'email_render', every: 1, run: () => renderJobs(50) },
   // REQ-045 (0119): on a holiday, one greeting to each client who agreed to marketing email
   { name: 'greetings', every: 1, run: greetingsJob },
+  // 0166: the marketing email an Admin scheduled
+  { name: 'campaigns', every: 1, run: campaignsJob },
   { name: 'email_send', every: 1, run: () => sendDue() },
   // posts every payment and refund to the books once, and queues the monthly statement on the 1st (Toronto time)
   { name: 'ledger', every: 1, run: () => rpc('ledger_sweep', { p_limit: 500 }) },
   // digests of held notices, stale and failed mail, and next month's social plan (from the 20th)
   { name: 'digests', every: 15, run: async () => { await rpc('notify_digest_sweep'); await rpc('comms_sweep'); await rpc('social_plan_sweep'); } },
   { name: 'push', every: 1, run: pushJob },
+  // pages of staff that opened slowly yesterday (0157): one To do for Admin at most
+  { name: 'slow_pages', every: 60, run: () => rpc('slow_pages_tick') },
   // the Lock Screen card of a payment in progress (0091)
   { name: 'glance', every: 1, run: glanceJob },
   // live chats the visitor left close by themselves
@@ -65,6 +70,8 @@ export const JOBS: Job[] = [
   { name: 'live_map', every: 60, run: () => rpc('visit_live_purge') },
   // REQ-112: pictures of a bug report that was never sent go after 8 days
   { name: 'bug_pictures', every: 60, run: dropBugPictures },
+  // 0165: client files after the months in Settings (off at first), with a To do 14 days before; and the files of a deleted account
+  { name: 'project_files', every: 60, run: dropProjectFiles },
   { name: 'indexnow', every: 5, run: indexNow },
   // asks the database every ten minutes whether the day's sync is due; a failed sync raises its own alert there
   { name: 'search_console', every: 10, run: gscJob },
@@ -81,6 +88,8 @@ export const JOBS: Job[] = [
   { name: 'crypto_watch', every: 1, run: cryptoWatchJob },
   // the page where a client pays: nothing added, no protection gone (0121)
   { name: 'pay_page', every: 60, run: payPageJob },
+  // 0166: the days of a project in the calendar of the person who leads it
+  { name: 'staff_invites', every: 1, run: () => rpc('staff_invites_sync') },
   { name: 'staff_digests', every: 15, run: staffDigests },
   { name: 'page_domains', every: 5, run: pageDomains },
   { name: 'notes', every: 60, run: () => runNotes() },
@@ -102,8 +111,8 @@ export async function sendAdminDigests(): Promise<number> {
 /** `only` runs one job by name whatever the minute (the scheduler never passes it; a person with the secret may, to run a job now). */
 export async function runTick(now = new Date(), only?: string | null): Promise<TickResult[]> {
   // self-healing (0043): each result is reported, a job a fix asked for runs again once, then the engine runs
-  const heal = { report: (r: TickResult[]) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }), heal: () => rpc('job_heal') };
-  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now, undefined, 'tokenrocket');
+  const heal = { report: (r: TickResult[], plan: string[]) => rpc<string[]>('heal_tick_report', { p: [{ plan }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }), heal: () => rpc('job_heal') };
+  const results = only ? await tick(JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1, dailyAt: undefined })), now) : await tickWithHeal(JOBS, heal, now, undefined, 'tokenrocket', JOBS);
   // a failure raises one site alert per job (emailed to the desk); the next success clears it
   for (const r of results) await rpc('job_report', { p_name: r.name, p_ok: r.ok, p_error: r.error ?? null }).catch(() => {});
   return results;

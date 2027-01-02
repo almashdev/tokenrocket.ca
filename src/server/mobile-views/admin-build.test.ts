@@ -10,9 +10,13 @@ const acts = (d: ViewDoc): string[] => d.blocks.flatMap((b) => (b.t === 'card' ?
 const noDash = (d: ViewDoc) => assert.ok(!JSON.stringify(d).match(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)), 'no long dashes');
 
 test('clients: a card per client, close act with confirm, empty state', () => {
-  const d = B.clientsDoc([{ id: 'c1', name: 'Ada', email: 'ada@example.test', company: 'Acme', created_at: '2026-01-01T00:00:00Z', activated_at: '2026-01-02T00:00:00Z', last_sign_in_at: null, delete_asked_at: '2026-02-01T00:00:00Z', closed_at: null, terms_version: 'v2', terms_accepted_at: null, terms_current: true, projects: 2 }], null);
-  assert.deepEqual(acts(d), ['client_close']);
-  const btn = (d.blocks[0] as Extract<Block, { t: 'card' }>).blocks.find((b) => b.t === 'button') as Extract<Block, { t: 'button' }>;
+  const rows: B.Client[] = [{ id: 'c1', name: 'Ada', email: 'ada@example.test', company: 'Acme', created_at: '2026-01-01T00:00:00Z', activated_at: '2026-01-02T00:00:00Z', last_sign_in_at: null, delete_asked_at: '2026-02-01T00:00:00Z', closed_at: null, terms_version: 'v2', terms_accepted_at: null, terms_current: true, projects: 2 }];
+  const l = B.clientsDoc(rows, null);
+  assert.deepEqual(acts(l), ['view_as']); assert.ok(JSON.stringify(l).includes('/admin/clients?history=c1'), 'opens the client');
+  const d = B.clientsDoc(rows, null, 'c1');
+  assert.deepEqual(acts(d), ['view_as', 'client_close', 'client_email']);
+  const btn = (d.blocks[1] as Extract<Block, { t: 'card' }>).blocks.find((b) => b.t === 'button' && b.act?.act === 'client_close') as Extract<Block, { t: 'button' }>;
+  assert.ok(JSON.stringify(d).includes('/staff/inbox?person=c1'), 'the history of the client');
   assert.equal(btn.act?.params?.id, 'c1'); assert.ok(btn.act?.confirm);
   const e = B.clientsDoc([], null).blocks[0] as Extract<Block, { t: 'list' }>;
   assert.equal(e.empty, 'No client accounts yet.'); noDash(d);
@@ -39,6 +43,25 @@ test('marketing email: the switch and each holiday save through one door name; a
   const d = B.greetingsDoc({ settings: { enabled: false, discount_bps: 500, max_discount_cents: 5000, valid_days: 14, points: 100 }, rows: [row], blocked: 'address' }, null);
   assert.equal(d.blocks[0]!.t, 'note'); assert.deepEqual(acts(d), ['greeting_save', 'greeting_save']);
   assert.ok(!/points|% off/.test(JSON.stringify(d)), 'words only'); noDash(d);
+});
+test('marketing email: write, test, schedule and stop, and the month (0166)', () => {
+  const r = { id: 'c1', kind: 'event', subject: 'Our open call', body: 'Join us on Friday.\n\nAsk anything.', button_label: 'See the page', button_path: '/contact', status: 'draft', send_at: null, created_at: '2027-01-02T12:00:00Z', updated_at: '2027-01-02T12:00:00Z', started_at: null, finished_at: null, stop_reason: null, by: 'Ann', people: 0, waiting: 0, sent: 0, failed: 0, skipped: 0, unsubscribed: 0 } as const;
+  const at = '2027-03-12T15:00:00Z', d = { blocked: null, people: 250, a_day: 100, today: '2027-01-02', rows: [r, { ...r, id: 'c2', status: 'sending', send_at: at, started_at: at, people: 5, waiting: 1, sent: 3, failed: 1 }],
+    calendar: { month: '2027-03', greetings: [{ on: '2027-03-09', name: 'Eid al-Fitr', subject: 'Eid Mubarak', state: 'planned' }], emails: [{ id: 'c2', on: '2027-03-12', at, subject: 'Our open call', kind: 'event', status: 'sending' }] } } as unknown as Parameters<typeof B.marketingDoc>[0];
+  assert.match(JSON.stringify(B.marketingDoc(d, {})), /250 people agreed.*takes 3 days/);
+  const draft = B.marketingDoc(d, { id: 'c1' }), going = B.marketingDoc(d, { id: 'c2' });
+  assert.deepEqual(acts(draft).sort(), ['campaign_remove', 'campaign_save', 'campaign_schedule', 'campaign_test']);
+  assert.deepEqual(acts(going), ['campaign_stop']); assert.match(JSON.stringify(going), /"Unsubscribed"/);
+  assert.match(JSON.stringify(B.marketingDoc(d, { id: 'gone' })), /not here any more/);
+  const month = B.marketingDoc(d, { view: 'calendar' }), titles = month.blocks.flatMap((b) => (b.t === 'list' ? b.items.map((i) => i.title) : []));
+  assert.deepEqual(titles, ['Eid al-Fitr', 'Our open call', 'International Day for the Elimination of Racial Discrimination']); assert.match(JSON.stringify(month), /Irish Heritage Month/);
+  for (const v of [draft, going, month]) noDash(v);
+});
+test('team: a second role for who can have one, never for an Admin or oneself (0166)', () => {
+  const p = { id: 's1', name: 'Tia Two', role: 'sales', extra: 'finance', now: 'finance', me: false, owner: false, active: true, last_sign_in_at: null };
+  const d = B.teamDoc({ rows: [p, { ...p, id: 'a1', name: 'Ann', role: 'admin', extra: null, now: 'admin' }, { ...p, id: 'x1', name: 'Gone', active: false, extra: null, now: 'sales' }] }, null);
+  assert.deepEqual(acts(d), ['staff_role_set']); assert.match(JSON.stringify(d), /Sales and Finance, now in Finance/); noDash(d);
+  assert.ok(!/"Admin"\]|"value":"admin"/.test(JSON.stringify(forms(d))));
 });
 test('settings: sections first, one section open, search finds a setting by its plain name, like the website', () => {
   const rows = [{ key: 'ledger.usd_cad', value: '', grp: 'ledger', label: 'usd', is_public: false }, { key: 'ledger_on', value: true, grp: 'ledger', label: 'on', is_public: false }, { key: 'social.topics', value: ['a'], grp: 'social', label: 't', is_public: true }];
@@ -113,6 +136,9 @@ test('Admin home starts with what only an Admin decides, then the money, as on t
   const d = B.hubDoc('overview', null, [], home), l = d.blocks[0] as Extract<Block, { t: 'list' }>, m = d.blocks[1] as Extract<Block, { t: 'card' }>;
   assert.deepEqual([d.title, l.title, l.items[0]!.title, l.items[0]!.to], ['Admin home', 'Needs your decision', '1 transfer matches no invoice', '/staff/payments']);
   assert.deepEqual((m.blocks[1] as Extract<Block, { t: 'kv' }>).rows[2], ['USD, still owed', 'USD 5,817.29']);
+  const h = { client_errors: [{}], bug_reports: [], outbox_queued: 0, outbox_failed: 0, email_jobs_pending: 0, gsc: null, schema: 1 } as unknown as B.Health;
+  const figures = B.hubDoc('overview', h, [], { ...home, heal: { open: 1, escalated: 1, healed_7d: 4 } }).blocks.filter((b) => b.t === 'stats').flatMap((b) => (b as Extract<Block, { t: 'stats' }>).items.map((x) => `${x.value} ${x.label}`));
+  assert.ok(['1 Browser errors', '4 Fixed by itself, 7 days', '2 Still open'].every((x) => figures.includes(x)), 'the site health figures of the website');
   assert.equal((B.hubDoc('overview', null, [], { decide: [], money: null }).blocks[0] as { text: string }).text, 'Nothing waits for a decision.'); noDash(d);
 });
 test('reply channels: a card a channel with the kit words, late rows warn', () => {
@@ -122,4 +148,15 @@ test('reply channels: a card a channel with the kit words, late rows warn', () =
   assert.deepEqual((card.blocks[1] as Extract<Block, { t: 'badges' }>).items[0], { text: 'Waiting too long', tone: 'warn' });
   assert.deepEqual((card.blocks[2] as Extract<Block, { t: 'kv' }>).rows[0], ['Last message in', '30 min ago']);
   assert.equal((H.replyChannelsDoc([], new Date()).blocks[1] as Extract<Block, { t: 'list' }>).empty, 'No reply channels yet.'); noDash(d);
+});
+test('join two accounts: the search, what is refused, what moves, and one press', () => {
+  const side = { id: 'a', name: 'Ada Example', email: 'ada@example.test', company: null, country: null, created_at: '2026-12-01', activated_at: '2026-12-02', last_sign_in_at: null, projects: 1 };
+  const other = { ...side, id: 'b', email: 'ada.two@example.test' };
+  const find = B.joinDoc({ keep: side, twin: { id: 'b', name: 'Ada Example', email: other.email } }, null);
+  assert.deepEqual(acts(find), ['find']);
+  assert.ok(JSON.stringify(find).includes('/admin/clients/a/join?with=b'));
+  assert.ok(JSON.stringify(B.joinDoc({ keep: side, drop: other, twin: null, block: 'One of these accounts is closed.' }, null)).includes('is closed'));
+  const d = B.joinDoc({ keep: side, drop: other, twin: null, block: null, moves: { projects: 2, invoices: 1, files: 0 }, same_name: false, no_marketing: true, seen: 'h' }, null), t = JSON.stringify(d);
+  assert.deepEqual(acts(d), ['join']);
+  assert.ok(t.includes('Moves over: 2 projects, 1 invoice.') && t.includes('neither gets any') && t.includes('The two names differ') && t.includes('/admin/clients/b/join?with=a'));
 });

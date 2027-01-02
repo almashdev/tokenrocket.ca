@@ -24,8 +24,10 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
   const local = s.functions.includes(LOCAL_FN);
   const nowS = Math.floor(Date.now() / 1000);
   if (!local && nowS - s.checked_at > CHECK_EVERY_S + HUB_GRACE_S) return null;
-  if (!(await rpc<boolean>('session_ok', { p_sid: s.sid, p_staff: s.staff_id }))) return null;
-  return { id: s.staff_id, role: s.role, sid: s.sid, aal: 'aal2', local, session: s };
+  const now = await rpc<{ extra: string | null } | null>('staff_session', { p_sid: s.sid, p_staff: s.staff_id });
+  if (!now) return null;
+  // a second role the person switched to (0166) wins over the role of the sign-in
+  return { id: s.staff_id, role: now.extra ?? s.role, sid: s.sid, aal: 'aal2', local, session: s };
 });
 
 export async function requireStaff(admin = false): Promise<Staff> {

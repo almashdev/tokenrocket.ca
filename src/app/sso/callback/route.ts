@@ -25,7 +25,8 @@ export async function GET(req: Request): Promise<Response> {
   if (!v.ok) return back(v.reason === 'no_second_factor' ? 'two_step' : v.reason === 'unknown_role' ? 'role' : 'assertion');
   const c = v.claims;
   const role = ROLE_FROM_HUB[c.role]!;
-  await rpc('staff_sign_in', { p_id: c.sub, p_email: c.email, p_name: c.name, p_role: role, p_owner: c.owner, p_sid: c.sid, p_via: 'hub' });
+  // the hub may have ended this person while they were signing in: then nothing opens
+  if (await rpc<boolean>('staff_sign_in', { p_id: c.sub, p_email: c.email, p_name: c.name, p_role: role, p_owner: c.owner, p_sid: c.sid, p_via: 'hub', p_mv: c.mv }) !== true) return back('role');
   const session = newSession({ sid: c.sid, sub: c.sub, role, functions: c.functions, aal: c.aal, sfa: c.sfa, mv: c.mv });
   const h = new Headers({ location: flow.next, 'cache-control': 'no-store' });
   h.append('set-cookie', setCookieHeader(SLUG, await seal(session, secret)));

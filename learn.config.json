@@ -28,7 +28,7 @@
     "node_modules/@almash/kit/src/sign-docs",
     "node_modules/@almash/kit/src/greetings"
   ],
-  "ignoreLabels": [],
+  "ignoreLabels": ["Extra instructions"],
   "sql": {
     "staffTable": "app.staff",
     "staffActive": "s.active",

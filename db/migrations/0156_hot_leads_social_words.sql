@@ -21,11 +21,11 @@ create function app.lead_why(l app.lead) returns text language sql stable securi
 revoke all on function app.lead_why(app.lead) from public, anon, authenticated, service_role;
 
 select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$'intent_level', l.intent_level,$o$, $n$'intent_level', l.intent_level, 'why', app.lead_why(l),$n$);
--- hottest first; what is closed comes after everything that is open
+-- hottest first; what is closed comes after everything that is open. Of a long list the new ones are always in it, so each can be claimed
 select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, 'jsonb_agg(app.lead_row(l) order by l.created_at desc)',
   $n$jsonb_agg(app.lead_row(l) order by l.status in ('won', 'lost', 'spam'), l.intent_score desc, l.created_at desc, l.id)$n$);
 select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, 'order by l.created_at desc limit',
-  $n$order by l.status in ('won', 'lost', 'spam'), l.intent_score desc, l.created_at desc, l.id limit$n$);
+  $n$order by l.status in ('won', 'lost', 'spam'), l.status <> 'new', l.intent_score desc, l.created_at desc, l.id limit$n$);
 
 -- ------------------------------------------------------------------------------------------------ social
 -- The words of each topic in Settings (social.topics): the caption, its format and the page it opens. Short enough for every

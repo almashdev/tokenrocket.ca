@@ -74,7 +74,8 @@ select app.inbox_wait_fill();
 select test.eq('nobody waits for it now', pg_temp.th('sales', pg_temp.a('cleo')) ->> 'waits', 'false');
 insert into app.project_message (project_id, author, body, at) values (test.id('ib:pj'), 'client', 'Heron thanks, and the next one?', now() + interval '3 seconds');
 select app.inbox_wait_fill();
-select test.eq('the number in the menu is for who may answer', (pg_temp.d('delivery', 'staff_read', 'inbox_count') ->> 'waiting') || (pg_temp.d('other', 'staff_read', 'inbox_count') ->> 'waiting') || (pg_temp.d('finance', 'staff_read', 'inbox_count') ->> 'waiting'), '100');
+select test.eq('the number in the menu is for who may answer', (pg_temp.d('delivery', 'staff_read', 'inbox_count') ->> 'waiting') || (pg_temp.d('other', 'staff_read', 'inbox_count') ->> 'waiting'), '10');
+select test.throws('and refused to who has no inbox', $$select pg_temp.d('finance', 'staff_read', 'inbox_count')$$, 'Your role cannot do this%');
 update app.project_message set at = at - interval '10 seconds' where project_id = test.id('ib:pj');
 select test.ok('it is in Unanswered', pg_temp.d('delivery', 'staff_read', 'unanswered')::text like '%Heron thanks%');
 select pg_temp.act('delivery', 'done', pg_temp.a('cleo')) as r \gset

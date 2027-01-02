@@ -388,6 +388,7 @@ end $$;
 -- the rows come from arrays, whose size the planner does not know: without this it compares every row with every other
 -- p_link: how many have a suggestion, of a large inbox, where p_rows are only the threads this look may show and the suggestions are kept
 create function app._inbox_list(p_staff uuid, p_tab text, p_q text, p_from int, p_rows app.inbox_at[], p_link int default null) returns jsonb language plpgsql stable set search_path = app, pg_temp set jit = off set enable_nestloop = off as $$
+declare v_all boolean := app._inbox_role(p_staff) = 'admin';   -- who reads a masked address must not find it letter by letter; _inbox_find knows the addresses they may read
 begin
   return (
     with h as materialized (select x.*, x.assigned_to is not distinct from p_staff and x.assigned_to is not null as mine from app._inbox_threads(p_staff, p_rows) x),
@@ -395,7 +396,7 @@ begin
       union all select h.key, min(x.guess) from h join app.inbox_row x on x.key = h.key where p_link is not null and x.guess is not null and (x.guess like 'lead:%' or x.guess in (select q.person from app._inbox_people() q)) group by 1),
     f as materialized (select f.key from app._inbox_find(p_q) f where p_q is not null),
     s as (select h.*, g.person as guess from h left join g on g.key = h.key
-      where case when p_q is not null then h.key in (select f.key from f) or lower(concat_ws(' ', h.name, h.email, h.phone, h.words)) like '%' || replace(replace(p_q, '\', '\\'), '%', '\%') || '%'
+      where case when p_q is not null then h.key in (select f.key from f) or lower(concat_ws(' ', h.name, case when h.mine or v_all then h.email end, case when h.mine or v_all then h.phone end, h.words)) like '%' || replace(replace(p_q, '\', '\\'), '%', '\%') || '%'
         else case p_tab when 'waiting' then h.waits when 'mine' then h.mine when 'link' then g.person is not null when 'aside' then h.aside else not h.aside end end
       order by h.waits desc, h.last_at desc nulls last, h.key offset p_from limit 51)
     select jsonb_build_object('rows', (select coalesce(jsonb_agg(app._inbox_row(x) || jsonb_build_object('guess', coalesce(app._inbox_card(x.guess) ->> 'label', case when x.guess is not null then 'a lead' end)) order by x.waits desc, x.last_at desc nulls last, x.key), '[]') from (select * from s limit 50) x), 'more', (select count(*) > 50 from s),
@@ -576,7 +577,7 @@ create function app.inbox_waiting(p_staff uuid) returns integer language sql sta
 create function app.inbox_start() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare n integer;
 begin
-  insert into app.inbox_state as s (conv, done_at) select a.conv, max(a.in_at) from app._inbox_all() a where a.in_at < now() - interval '7 days' group by a.conv
+  insert into app.inbox_state as s (conv, done_at) select a.conv, max(a.in_at) from app._inbox_all() a where a.in_at < now() - interval '7 days' and a.conv not like 'text:%' group by a.conv -- TokenRocket: a client's message on a project waits until somebody answers it
     on conflict (conv) do update set done_at = greatest(s.done_at, excluded.done_at);
   get diagnostics n = row_count;
   perform app.inbox_wait_fill();
@@ -729,7 +730,7 @@ begin
   -- it answers, from the address we wrote to, an email only that address got: the sender is who we wrote to
   v_status := app.inbound_mail_take(p || jsonb_build_object('proven', coalesce((p ->> 'proven')::boolean, false) or coalesce(v_ours, false)));
   if v_status = 'repeat' then return v_status; end if;
-  update app.inbound_mail x set words = left(nullif(btrim(p ->> 'words'), ''), 20000), answers = v_answers, automated = v_machine, why = coalesce(x.why, left(nullif(p ->> 'why', ''), 40)),
+  update app.inbound_mail x set words = case when x.why = 'code' then null else left(nullif(btrim(p ->> 'words'), ''), 20000) end, answers = v_answers, automated = v_machine, why = coalesce(x.why, left(nullif(p ->> 'why', ''), 40)),
       -- a newsletter or a pitch from a stranger waits for nobody. A customer is never filed away by loose words
       status = case when x.status = 'waiting' and not x.known and v_answers is null and nullif(p ->> 'why', '') is not null then 'set aside' else x.status end
     where message_id = v_id returning * into m;
@@ -1188,7 +1189,7 @@ end $$;
 create function app.d_mail_customer(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$ begin perform app.need_role('admin', 'sales'); return app.inbound_mail_customer(p, app.me()); end $$;
 -- every page of the door, and the number in the menu
 select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:messages' then$o$, $n$    when 'staff_read:inbox' then return app.d_inbox(p);
-    when 'staff_read:inbox_count' then return jsonb_build_object('waiting', app.inbox_waiting(p_staff));
+    when 'staff_read:inbox_count' then perform app.need_role('admin', 'sales', 'delivery'); return jsonb_build_object('waiting', app.inbox_waiting(p_staff));
     when 'staff_do:inbox_do' then return app.d_inbox_do(p);
     when 'staff_read:mail_aside' then return app.d_mail_aside(p);
     when 'staff_do:mail_customer' then return app.d_mail_customer(p);

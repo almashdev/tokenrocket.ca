@@ -14,5 +14,6 @@ end $$;
 select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, 'from app.lead_note n where n.lead_id = l.id)', $n$from app.lead_note n where n.lead_id = l.id and app.my_role() in ('admin', 'sales'))$n$);
 select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, 'where visitor = l.visitor order by at desc limit 50)', $n$where visitor = l.visitor and app.my_role() in ('admin', 'sales') order by at desc limit 50)$n$);
 select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, '''outcome_reason'', l.outcome_reason', $n$'outcome_reason', case when app.my_role() in ('admin', 'sales') then l.outcome_reason end$n$);
+select pg_temp.patch_fn('app.door_route(uuid, text, boolean, text, text, jsonb)'::regprocedure, $o$when 'staff_do:lead_note' then return$o$, $n$when 'staff_do:lead_note' then perform app.need_role('admin', 'sales'); return$n$);
 
 update app.schema_marker set version = 159, applied_at = now();

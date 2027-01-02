@@ -28,7 +28,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!UUID.test(id)) notFound()
   const [l, me] = await Promise.all([read(id), currentStaff()])
   if (!l) notFound()
-  const back = `/staff/leads/${id}`
+  const back = `/staff/leads/${id}`, seller = me?.role === "admin" || me?.role === "sales"   // notes and visits are for Sales and Admin (0159)
   // the number shows in full only when the lead is yours, or you are an Admin (or it was shown to you); otherwise it is masked
   const number = /^\+[0-9]{8,15}$/.test(l.phone ?? "")
   const facts: Array<[string, ReactNode]> = [["Name", l.name], ["Email", l.email && !l.email.includes("*") ? <CopyText key="e" value={l.email} label="email" /> : l.email], ["Phone", l.phone], ["Telegram", l.telegram], ["Stage", l.stage], ["Budget", l.budget_band], ["Chain", l.chain], ["Launch date", l.launch_date], ["Timeline", l.timeline],
@@ -67,15 +67,15 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <label className="sr-only" htmlFor="status">Status</label><select id="status" name="p.status" className={INPUT} defaultValue={STATUSES.includes(l.status) ? l.status : "contacted"}>{STATUSES.map((s) => <option key={s} value={s} className="bg-gray-900">{s}</option>)}</select>
         <label className="sr-only" htmlFor="reason">Reason</label><input id="reason" name="p.reason" placeholder="Reason (needed for lost)" className={INPUT} maxLength={300} /><button data-bm="primary" className={BTN}>Save status</button>
       </Do>}</Card>
-    <Card title="Notes">
+    {seller && <Card title="Notes">
       <Do name="lead_note" back={back} params={{ id }} className="space-y-2"><label className="sr-only" htmlFor="note">Note</label><textarea id="note" name="p.body" rows={3} maxLength={2000} required className={INPUT} placeholder="What was said, what happens next" /><input name="p.next_step" placeholder="Next step (optional)" aria-label="Next step" className={INPUT} maxLength={200} /><button data-bm="primary" className={BTN}>Add note</button></Do>
       {l.notes.length ? <ul className="space-y-2">{l.notes.map((n) => <li key={n.id} className="text-sm font-mono text-white/80 border-t border-white/10 pt-2"><span className="text-white/65">{when(n.at)} {n.author}</span><span className="block whitespace-pre-wrap"><Linked>{n.body}</Linked></span></li>)}</ul> : <Empty>No notes yet.</Empty>}
-    </Card>
+    </Card>}
     {l.enquiries.filter((e) => e.plan).map((e) => <Card key={e.id} title="Plan from our tools">
       <p className="text-sm font-mono text-white">{e.plan!.title} <span className="text-white/60">({e.number})</span></p>
       <ul className="space-y-1 text-sm font-mono text-white/80 list-disc pl-5">{e.plan!.lines.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <p className="text-sm font-mono"><Link href={`/tools/${e.plan!.tool}?${e.plan!.query}`} className="underline text-white">Open it in the tool</Link></p></Card>)}
     <Card title="Enquiries">{l.enquiries.length ? <Table head={["Number", "Status", "Received", "Proposal"]} rows={l.enquiries.map((e) => [e.number, e.status, when(e.created_at), <Link key="p" href={`/staff/proposals/${e.id}`} className="underline text-white">{["proposal", "won"].includes(e.status) ? "Open the proposal" : "Write the proposal"}</Link>])} /> : <Empty>No enquiry form was sent for this lead.</Empty>}</Card>
-    <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only.</Empty>}</Card>
+    {seller && <Card title="Visitor history">{l.visits.length ? <Table head={["When", "What", "Page"]} rows={l.visits.map((v) => [when(v.at), v.kind.replace(/_/g, " "), v.path])} /> : <Empty>No page history. The visitor chose essential cookies only.</Empty>}</Card>}
   </>)
 }

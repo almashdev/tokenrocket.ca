@@ -1,4 +1,4 @@
--- 0156 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and the messages clients write on their projects, one
+-- 0157 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and the messages clients write on their projects, one
 -- conversation a person, who waits on top, tied to the client, the lead and the projects. Staff answer there; the answer comes back to it.
 -- Kit template inbox, then the parts that are ours (marked "TokenRocket"). There is no phone line and there are no texts here: the kit's second
 -- way to answer (text) is the message on the project, and it is called so on every screen.
@@ -687,6 +687,9 @@ end $$;
 
 -- ---- an email from the inbox goes by the door staff already use (app.lead_email_send): checks, once only, the hourly limit, the outbox
 alter function app.lead_email_to(uuid, text) rename to _lead_email_to;
+-- 0156 asked for Admin or Sales before all else. It is asked after the client was looked for: a Delivery lead answers their own client,
+-- also where that client wrote as a lead
+select pg_temp.patch_fn('app._lead_email_to(uuid,text)'::regprocedure, E'\n  perform app.need_role(''admin'', ''sales'');\n', E'\n');
 alter function app.lead_email_done(uuid, text, text, text) rename to _lead_email_done;
 create function app.lead_email_to(p_staff uuid, p_id text) returns text
 language plpgsql stable security definer set search_path = app, pg_temp as $$
@@ -1219,4 +1222,4 @@ delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 -- conversations older than a week do not wait on the first day
 select app.inbox_start();
 
-update app.schema_marker set version = 156, applied_at = now();
+update app.schema_marker set version = 157, applied_at = now();

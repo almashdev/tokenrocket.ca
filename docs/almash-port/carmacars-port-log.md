@@ -8,7 +8,7 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 Since Dec 31 2026 every CarmaCars requirement, email and timed job is sorted in one ledger for all businesses: `docs/almash-port/carry-over.json` in almashdev/almash (platform REQ-150), with the file that proves it for each business, or the reason it does not fit. Its daily check says when CarmaCars has something new. Ports are recorded there, and here only what is still open. The work of Dec 5 to Dec 26 is in the platform's `docs/almash-port/carmacars-port-dec22.md`.
 
-Read for TokenRocket on Jan 2 2027, against this code with migration 0166: 87 features had a proof before, 61 do not fit, each with its reason, and the 24 lines that were open are built. 0156 (one inbox) closed five: one inbox, a failed job stays visible, mail set aside is on a page, a slow page is told, one history for each person. 0163 to 0166 closed the other 19:
+Read for TokenRocket on Jan 2 2027, against this code with migration 0166: 87 features had a proof before, 61 do not fit, each with its reason, and the 24 lines that were open are built. 0157 (one inbox) closed five: one inbox, a failed job stays visible, mail set aside is on a page, a slow page is told, one history for each person. 0163 to 0166 closed the other 19:
 
 | Migration | Ledger lines |
 |---|---|

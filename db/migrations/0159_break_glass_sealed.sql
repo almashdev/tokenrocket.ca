@@ -1,4 +1,4 @@
--- 0158_break_glass_sealed: the break-glass authenticator secret is stored encrypted (security audit 2026-11, finding 9). See docs/changes.
+-- 0159_break_glass_sealed: the break-glass authenticator secret is stored encrypted (security audit 2026-11, finding 9). See docs/changes.
 -- New code: no inventory row covers it. The site encrypts and decrypts (the key never reaches the database); here only the form is checked.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -28,4 +28,4 @@ end $$;
 revoke all on function app.local_admin_seal(text, text) from public, anon, authenticated;
 grant execute on function app.local_admin_seal(text, text) to service_role;
 
-update app.schema_marker set version = 158, applied_at = now();
+update app.schema_marker set version = 159, applied_at = now();

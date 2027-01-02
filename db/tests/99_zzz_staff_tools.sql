@@ -1,4 +1,4 @@
--- 0161: the lead feed says the person's words and the heat, the hottest lead is first, only Admin and Sales write to leads.
+-- 0156: the lead feed says the person's words and the heat, the hottest lead is first, only Admin and Sales write to leads.
 select test.suite('staff tools');
 insert into app.staff (id, name, email, role, active) values ('00000000-0000-4000-8000-000000155001', 'Tess Admin', 'tess.155@example.test', 'admin', true), ('00000000-0000-4000-8000-000000155002', 'Sol Sales', 'sol.155@example.test', 'sales', true),
   ('00000000-0000-4000-8000-000000155003', 'Fay Finance', 'fay.155@example.test', 'finance', true), ('00000000-0000-4000-8000-000000155004', 'Del Delivery', 'del.155@example.test', 'delivery', true);

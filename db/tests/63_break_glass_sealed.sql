@@ -1,4 +1,4 @@
--- The break-glass authenticator secret is stored encrypted (0158).
+-- The break-glass authenticator secret is stored encrypted (0159).
 begin;
 \set sealed 'v1.AAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
 select test.throws('a secret in the clear is refused', $$select app.local_admin_set('h', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true)$$, '%must be encrypted%');

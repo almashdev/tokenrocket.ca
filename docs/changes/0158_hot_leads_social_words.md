@@ -1,4 +1,4 @@
-# 0157_hot_leads_social_words: the hottest lead first, and a social plan with words (REQ-008, REQ-009)
+# 0158_hot_leads_social_words: the hottest lead first, and a social plan with words (REQ-008, REQ-009)
 
 Leads. Before: the lead lists were newest first and showed a score with no reason. Now every lead list starts with the hottest open lead, says why in one line (budget, launch date, number of services, came back on another day) and puts closed leads last. The list tools still sort by newest. New function `app.lead_why`, called only by `app.lead_row`.
 

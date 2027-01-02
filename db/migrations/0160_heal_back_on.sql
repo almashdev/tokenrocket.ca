@@ -1,4 +1,4 @@
--- 0159 Repairs come back by themselves, failures of a day, a plan ends with its month (platform REQ-158, kit 0.124.0 heal-back-on).
+-- 0160 Repairs come back by themselves, failures of a day, a plan ends with its month (platform REQ-158, kit 0.124.0 heal-back-on).
 -- Put at the top of any migration that changes a function in place. Migrations are history (spec section 4): an applied
 -- migration is never edited, so a change to a function is a new migration that wraps or patches it. patch_fn stops the
 -- migration when the old text is not found, so a change another migration made to the same function is noticed instead
@@ -106,4 +106,4 @@ select pg_temp.patch_fn('app.job_heal(timestamptz)'::regprocedure, '  -- 1. the 
 revoke all on app.heal_tick_fail from service_role;
 revoke all on function app.heal_tick_count(), app.heal_on_again(), app.heal_tidy(timestamptz) from service_role;
 
-update app.schema_marker set version = 159, applied_at = now();
+update app.schema_marker set version = 160, applied_at = now();

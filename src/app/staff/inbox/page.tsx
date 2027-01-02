@@ -4,7 +4,7 @@ import { door, requireStaff } from "@/server/staff-session"
 
 export const metadata = { title: "Inbox" }
 
-// One inbox (0156, kit inbox): website chat, email, forms and the messages on projects, one conversation a person. Who waits comes first.
+// One inbox (0157, kit inbox): website chat, email, forms and the messages on projects, one conversation a person. Who waits comes first.
 export default async function InboxPage() {
   const [{ role }] = await Promise.all([requireStaff(), door("staff_read", "inbox_count")])   // a role without an inbox reads that this page is not theirs
   return (<>

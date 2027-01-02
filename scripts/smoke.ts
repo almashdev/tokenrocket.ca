@@ -193,7 +193,7 @@ try {
 
   // break-glass
   const totp = newSecret();
-  // a secret stored in the clear before 0158: it signs in, and is encrypted by that sign-in
+  // a secret stored in the clear before 0159: it signs in, and is encrypted by that sign-in
   sql(`update app.local_admin set password_hash = '${hashPassword('smoke-break-glass-pass')}', totp_secret = '${totp}', enabled = true where id`);
   const form = (password: string, code: string) => get('/api/local-sign-in', { method: 'POST', body: new URLSearchParams({ password, code }), headers: { origin: BASE } });
   check('break-glass refuses a wrong password', ((await form('wrong', codeAt(totp))).headers.get('location') ?? '').includes('problem=wrong'));

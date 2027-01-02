@@ -1,5 +1,5 @@
--- 0157_hot_leads_social_words (REQ-008, REQ-009): staff see the hottest open leads first with the reason, and the monthly
--- social plan has written captions in three formats. See docs/changes/0157_hot_leads_social_words.md.
+-- 0158_hot_leads_social_words (REQ-008, REQ-009): staff see the hottest open leads first with the reason, and the monthly
+-- social plan has written captions in three formats. See docs/changes/0158_hot_leads_social_words.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -22,9 +22,8 @@ revoke all on function app.lead_why(app.lead) from public, anon, authenticated, 
 
 select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$'intent_level', l.intent_level,$o$, $n$'intent_level', l.intent_level, 'why', app.lead_why(l),$n$);
 -- hottest first; what is closed comes after everything that is open. Of a long list the new ones are always in it, so each can be claimed
-select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, 'jsonb_agg(app.lead_row(l) order by l.created_at desc)',
-  $n$jsonb_agg(app.lead_row(l) order by l.status in ('won', 'lost', 'spam'), l.intent_score desc, l.created_at desc, l.id)$n$);
-select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, 'order by l.created_at desc limit',
+-- (0156 orders both; this keeps every new one inside the cut)
+select pg_temp.patch_fn('app.leads_list(jsonb)'::regprocedure, $o$order by l.status in ('won', 'lost', 'spam'), l.intent_score desc, l.created_at desc, l.id limit$o$,
   $n$order by l.status in ('won', 'lost', 'spam'), l.status <> 'new', l.intent_score desc, l.created_at desc, l.id limit$n$);
 
 -- ------------------------------------------------------------------------------------------------ social
@@ -57,4 +56,4 @@ begin
     'caption', 'Draft for ' || p_channel || ': ' || v_t || '. Staff write the final copy before approving; nothing posts until it is approved.');
 end $$;
 
-update app.schema_marker set version = 157, applied_at = now();
+update app.schema_marker set version = 158, applied_at = now();

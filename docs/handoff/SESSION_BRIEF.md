@@ -13,7 +13,7 @@ The owner wants every Almash business built now, in parallel. You are the builde
 Follow `docs/handoff/<slug>/FIRST_SESSION.md` steps 1, 2, 3 and 5, with these local changes:
 - Kit: vendor `packages/kit` into your repo (copy to `packages/kit`, note the platform commit in `packages/kit/VENDORED_FROM`). Don't use a registry.
 - Step 4 (SETUP): write the owner-steps list into `docs/handoff/OWNER_STEPS.md` in your repo only. Do not open browsers, create accounts or touch DNS/Cloudflare/GitHub.
-- Step 5: build R1 completely (every R1 row, emails in the business's own branding, SEO pages per SEO_PAGES.md launch set with the quality gate, careers syncing to almash.ca/careers, apps section prep if R1 lists it). If R1 finishes, continue straight into R2, then R3, one release at a time, each with release notes in `docs/releases/rN.md`.
+- Step 5: build R1 completely (every R1 row, emails in the business's own branding, SEO pages as SEO_PAGES.md and docs/seo/grid.md list them, careers syncing to almash.ca/careers, apps section prep if R1 lists it). If R1 finishes, continue straight into R2, then R3, one release at a time, each with release notes in `docs/releases/rN.md`.
 - Step 6 locally: no GitHub CI and no deploy (GitHub isn't connected yet, there is no server). Instead run the same checks locally: typecheck, lint, unit/DB tests against your own Postgres, `next build`. All must pass before each push.
 
 ## Shared machine rules (2 CPUs, 7 GB RAM, limited disk)

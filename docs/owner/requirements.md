@@ -56,7 +56,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
 - Status: done, live on the server Dec 25 2026
-- Proof: docs/handoff/SEO_PAGES.md (plan before Nov 30; to be redone against the template); docs/seo/grid.md (families, gates, counts and likeness measured Dec 24)
+- Proof: docs/handoff/SEO_PAGES.md (families and sections mapped to the template, Jan 2 2027); docs/seo/grid.md (families, gates, counts and likeness measured Dec 24)
 - Test: GAP
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
 - Owner: (recorded wording, Nov 30) give every Almash business its own SEO page multipliers and per-page information, as thorough as the CarmaCars spec, using it as the base template; figure out the relevant multipliers and info for each business

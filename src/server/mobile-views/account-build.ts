@@ -23,7 +23,7 @@ const card = (...blocks: Block[]): Block => ({ t: 'card', blocks });
 const LIVE: object = { live_only: true };
 const live = (b: Block): Block => ({ ...b, ...LIVE });
 /** Updates that name an amount or a transaction. */
-const WITH_MONEY = new Set(['proposal_updated', 'crypto_awaiting', 'crypto_underpaid', 'project_price_changed', 'referral_reward_owed', 'refund_issued']);
+const WITH_MONEY = new Set(['proposal_updated', 'crypto_awaiting', 'crypto_underpaid', 'invoice_credited', 'project_price_changed', 'referral_reward_owed', 'refund_issued']);
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' });
 const withNumber = (text: string, n: unknown) => (n && !text.includes(String(n)) ? `${text} (${String(n)})` : text);
 /** Still to pay: the kit's blocks. A row with a page opens it (sign first); the others press the pay act, which makes a fresh pay link. */
@@ -42,7 +42,7 @@ export interface Home {
   projects: Array<{ id: string; number: string; project_name: string; status: string; currency: string; next: { title: string; due_on: string | null; status: string } | null; open_cents: number; to_answer: number
     done: number; milestones: number; waiting: Waiting[]; report: { week_start: string; published_at: string; summary: string } | null; message: { author: string; from: string | null; body: string; at: string } | null }>;
   proposals: Array<{ number: string; project_name: string; expires_at: string; token: string; total_cents: number; currency: string }>;
-  invoices: Array<{ id: string; number: string; label: string; status: string; total_cents: number; paid_cents: number; currency: string; due_on: string; project_id: string; overdue: boolean }>;
+  invoices: Array<{ id: string; number: string; label: string; status: string; total_cents: number; paid_cents: number; currency: string; due_on: string; project_id: string | null; overdue: boolean }>;
   updates: Array<{ code: string; at: string; vars: Record<string, unknown> }>;
   owed?: Owed[];
 }
@@ -64,6 +64,9 @@ export function homeDoc(c: Me, h: Home, checks: Check[]): ViewDoc {
     ...(p.message ? [live({ t: 'quiet', text: `${p.message.author === 'client' ? 'You' : p.message.from ?? 'The team'}: ${p.message.body}` })] : []),
   ] });
   else blocks.push({ t: 'quiet', text: 'Your projects appear here once you accept a proposal.' });
+  const own = h.invoices.filter((i) => !i.project_id);   // invoices without a project: their PDF is here
+  if (own.length) blocks.push({ t: 'h2', text: 'Your invoices' }, ...own.map((i) => live(card({ t: 'h3', text: `${i.number} ${i.label}` }, { t: 'quiet', text: `${money(i.total_cents, i.currency)}, ${i.status === 'paid' ? 'paid' : `due ${longDate(i.due_on)}`}` },
+    { t: 'button', label: 'PDF', act: act('file', 'PDF', { params: { kind: 'invoice', id: i.id } }), kind: 'quiet' }))));
   if (h.invoices.length) blocks.push(live({ t: 'button', label: 'Statement of account (PDF)', act: act('file', 'Statement', { params: { kind: 'statement' } }), kind: 'quiet' }));
   blocks.push({ t: 'list', title: 'Latest updates', items: h.updates.slice(0, 5).map((u, i) => ({ id: String(i), title: updateText(u), detail: longDate(u.at), ...(WITH_MONEY.has(u.code) ? LIVE : {}) })), empty: 'Nothing yet.' },
     { t: 'button', label: 'See every update', to: '/account/updates', kind: 'quiet' }, { t: 'button', label: 'Client guide', to: '/guide', kind: 'quiet' }, FOOT);
@@ -234,19 +237,19 @@ export function myRequestDoc(r: Req | null, label: (key: string, id: string | nu
 }
 
 export type Quote = PayQuote;
-export interface PayView { number: string; label: string; kind: string; project: string; project_name: string; project_id: string; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number
+export interface PayView { number: string; label: string; kind: string; project: string | null; project_name: string | null; project_id: string | null; lines?: Array<{ label: string; cents: number }>; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number
   paid_cents: number; due_cents: number; status: string; link_expired: boolean; offered: Array<{ code: string; chain: string; symbol: string }>; quote: Quote | null; proposal_token: string | null; moved?: string | null; extras?: Extra[] }
 /** The crypto payment page: the invoice, then the exact amount, address and network to send, with copy buttons and a QR
  *  code, refreshed every 20 seconds while a payment is on its way. `qr` is the address code's rows ('1' dark). */
 export function payDoc(v: PayView, token: string, qr: string[] | null, test: boolean): ViewDoc {
-  const q = v.quote ? { ...v.quote, status: quoteStatus(v.quote) } : null, back = v.proposal_token ? `/proposal/${v.proposal_token}` : `/account/projects/${v.project_id}`;
-  const rows: Array<[string, string]> = [['Invoice', v.number], ['For', v.label], ['Project', `${v.project} ${v.project_name}`], ['Amount', money(v.subtotal_cents, v.currency)],
+  const q = v.quote ? { ...v.quote, status: quoteStatus(v.quote) } : null, back = v.proposal_token ? `/proposal/${v.proposal_token}` : v.project_id ? `/account/projects/${v.project_id}` : '/account';
+  const rows: Array<[string, string]> = [['Invoice', v.number], ['For', v.label], ...(v.project ? [['Project', `${v.project} ${v.project_name}`] as [string, string]] : (v.lines ?? []).map((l): [string, string] => [l.label, money(l.cents, v.currency)])), ['Amount', money(v.subtotal_cents, v.currency)],
     ...(v.tax_cents > 0 ? [['HST', money(v.tax_cents, v.currency)] as [string, string]] : []), ['Total', money(v.total_cents, v.currency)],
     ...(v.paid_cents > 0 && v.status !== 'paid' ? [['Already paid', money(v.paid_cents, v.currency)] as [string, string], ['Still due', money(v.due_cents, v.currency)] as [string, string]] : [])];
   const b: Block[] = [{ t: 'kv', rows }];
   const live = !!q && ['open', 'seen'].includes(q.status) && v.status === 'open';
   const fresh = !q || ['expired', 'underpaid', 'lapsed'].includes(q.status);
-  const again = renew(v), go: Block = { t: 'button', label: v.proposal_token ? 'Back to my proposal' : 'Back to my project', to: back };
+  const again = renew(v), go: Block = { t: 'button', label: v.proposal_token ? 'Back to my proposal' : v.project_id ? 'Back to my project' : 'Open my account', to: back };
   const doc = (title: string): ViewDoc => ({ title, path: `/pay/${token}`, blocks: b, ...(q && v.status === 'open' && WAITING.includes(q.status) ? { live: 20 } : {}) });
   if (v.status === 'paid') {
     b.push(card(note(v.total_cents > 0 ? `Paid: ${money(v.total_cents, v.currency)}. Thank you. Your receipt is in your email.` : 'The price went down, so nothing is due on this invoice.', 'ok'),

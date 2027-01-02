@@ -27,10 +27,12 @@ You sign in through the Almash hub with your own account. The top row has **Sear
 | **Unanswered** | Everyone | Leads and client messages still waiting for a reply |
 | **Inbox** | Admin, Delivery, Sales | Chat, emails, forms and project messages, one conversation a person |
 | **Live now** | Everyone | What is happening this minute |
-| **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from |
+| **Reports** | Admin, Sales, Finance | The funnel by week and where leads came from. Admin and Finance: money made and cost by project |
 | **Projects** | Everyone | Every project: milestones, messages, invoices |
 | **Data checks** | Everyone | Records with something missing |
 | **Money** | Admin, Finance | What is owed, what came in, what waits for a decision |
+| **Invoices** | Admin, Finance | Write an invoice to anyone, without a project |
+| **Expenses** | Everyone | What you paid for work, with its receipt. Finance sees them all |
 | **Payments** | Admin, Finance | Invoices, crypto payments and transfers to match |
 | **Approvals** | Admin, Finance | Refunds waiting for a yes, and refunds to send |
 | **Accounting** | Admin, Finance | The books, GST/HST and the month close |
@@ -249,12 +251,32 @@ Sales, Delivery and Finance each have their own desk; an Admin sees every docume
 2. Clients pay in crypto on the invoice's payment page. The site watches our wallets and marks the invoice paid once the transfer has its confirmations. You do nothing for a normal payment.
 3. A transfer that matched no invoice shows under Transfers that matched no invoice, with a to-do. Find the client, pick the invoice, type what it is worth and press **Link**. If it is not ours, write why and press **Ignore**.
 4. A payment the site could not see (an old address, a coin switched off): open the project, type the credit, pick the coin, paste the transaction hash and press **Record by hand**. Your role has a limit per payment.
-5. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
-6. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project, and the message names the amount. Was it only for the work you voided? Propose a change of that amount to put it back.
-7. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting. A refund on an invoice that is still open is owed again once it is sent.
-8. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
-9. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
-10. When every invoice is settled, press **Close the project**.
+5. Was a payment put on the wrong invoice? Press **Correct** beside it in **Payments**. **Move it** to the right invoice, **Split it** over two, or **Void it** when the money never came. Write why. The old row stays on record, and the invoices and the books follow at once. A payment seen on the network can move but not be voided. The client is not emailed: press **Email the client** beside the payment when you want to tell them. Until then no reminder goes out for that invoice.
+6. To charge something extra, write what it is for and the amount, then press **Issue invoice**. Switch the email off if the client should not get one yet.
+7. To void an unpaid invoice, write why and press **Void**. A lower price that came off it stays agreed: it comes off the rest of the project, and the message names the amount. Was it only for the work you voided? Propose a change of that amount to put it back.
+8. To refund, type the amount, the client's address on that network and why beside the payment, and press **Ask for refund**. Within the Finance limit it is approved at once; above it, it waits in **Approvals** for an Admin who did not ask. The to-do Send back: the price went down names the amount; ask the client for their address first, then pick **The lower price** beside the refund. Goodwill and any other refund is **Something else**: it leaves the lower price waiting. A refund on an invoice that is still open is owed again once it is sent.
+9. The site never sends money. Send an approved refund from our wallet, then paste its transaction hash in **Approvals** and press **Mark sent**. The client gets the hash by email.
+10. Over-paid, under-paid or paid after the held time: the site credits what is due and opens a to-do. Settle the difference with the client. Money sent beyond the invoice shows in **Payments** under Extra money to settle: press **Credit it** to put it on another open invoice, or send it back from our wallet, paste the address and the hash and press **Mark sent back**. The client gets the hash by email.
+11. When every invoice is settled, press **Close the project**.
+
+### Invoice anyone {#invoice-anyone}
+
+1. Open **Invoices** and go to **Write an invoice**. Type the email, the name and what it is for, then each line with its amount before tax. A client we know already keeps the name on their account.
+2. Switch HST on for a client in Canada. The due date is filled in when you leave it empty.
+3. Press **Issue the invoice**. The person gets an email with their own pay link, and the same reminders as any invoice. Switch the email off to send the link yourself.
+4. To take something off, write the amount and why, then press **Credit it**. To take the whole invoice back before it is paid, write why and press **Void it**. A paid one is refunded as above.
+
+### Expenses {#expenses}
+
+1. Did you pay for something yourself? Open **Expenses**, fill in **Add an expense** and attach the receipt: a PDF, a JPG or a PNG. You see only your own. Made a mistake? Press **Take it back** while it waits.
+2. Finance or an Admin opens it, checks the kind, the project and the HST, and presses **Approve**, or **Decline** with a reason. Nobody approves their own.
+3. Pay the person outside the site, then press **Mark paid back**. This only records it.
+4. Finance adds what the company paid from its bank or a wallet. It counts at once; the receipt can follow.
+5. A cost that comes back each month goes under **Costs that repeat each month**. On its day it is proposed and waits for a yes, with one to-do a month. Correct the amount when the bill is different.
+
+### Money made by project {#project-money}
+
+Open **Reports**, pick the months and press **Show**. Money made is what came in, less refunds and HST. Cost is the approved expenses, without HST. Press **Download (CSV)** for the same figures in a file.
 
 | Reminder | When |
 | --- | --- |

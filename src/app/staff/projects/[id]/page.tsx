@@ -1,7 +1,8 @@
+import { canFix, kindWords, type Mark } from "@/features/portal/payment-fix"
 import { Linked } from "@almash/kit/links"
 import { cache } from "react"
 import Link from "next/link"
-import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, when } from "@/features/portal/ui"
+import { Badge, BTN, BTN_QUIET, Card, Do, Empty, Facts, INPUT, Notice, Table, TellSwitch, when } from "@/features/portal/ui"
 import { CopyText } from "@/features/portal/copy"
 import type { Q } from "@/features/portal/types"
 import { money } from "@/lib/money"
@@ -18,7 +19,7 @@ interface Pj {
   proposal: { summary: string | null; deposit_pct: number; lines: Array<{ name: string; qty: number; amount_cents: number }> }
   milestones: Array<{ id: string; title: string; due_on: string | null; status: string; needs_approval: boolean; note: string | null; client_note: string | null }>
   invoices: Array<{ id: string; number: string; kind: string; label: string; status: string; total_cents: number; paid_cents: number; due_on: string; chase_count: number }>
-  payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null }>
+  payments: Array<{ id: string; reference: string; kind: string; amount_cents: number; refunded_cents: number; currency: string; asset_code: string; chain: string; coin_amount: string | null; tx_hash: string; created_at: string; note: string | null; recorded_by: string | null; mark?: Mark | null }>
   quotes: Array<{ id: string; invoice: string; symbol: string; chain: string; amount: string; received: string; status: string; late: boolean; created_at: string; expires_at: string }>
   assets: Array<{ code: string; symbol: string; chain: string }>
   refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; created_at: string; asset_code: string; to_address: string; tx_hash: string | null }>
@@ -35,7 +36,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: p ? `${p.number} ${p.project_name}` : "Project" }
 }
 /** On unless switched off: then the client gets no email about this change (the project shows it, and it can be emailed later). */
-const TellSwitch = () => <label className="text-sm font-mono text-white/70 flex items-center gap-2 min-h-11"><input type="hidden" name="p.tell" value="false" /><input type="checkbox" role="switch" className="switch" name="p.tell" value="true" defaultChecked />Tell the client by email</label>
 const MONEY_ROLES = ["admin", "finance"]
 
 // One project for staff: status and history, milestones, invoices and payments, refunds, changes, messages, documents
@@ -122,14 +122,14 @@ export default async function StaffProject({ params, searchParams }: { params: P
         <label className="text-sm font-mono text-white/70 flex-1 min-w-48">Another invoice: what for<input name="p.label" className={INPUT} /></label><label className="text-sm font-mono text-white/70">Amount before tax<input name="p.amount" inputMode="decimal" className={INPUT} /></label><TellSwitch /><button data-bm="ghost" className={BTN_QUIET}>Issue invoice</button></Do>}
       {p.payments.length > 0 && <Table head={["When", "Invoice", "Kind", "Credited", "Coin", "Transaction", "Refunded", money_ ? "Refund (to the client's address)" : ""]} rows={p.payments.map((y) => {
         const u = txUrl(y.chain, y.tx_hash)
-        return [when(y.created_at), y.reference, y.kind === "manual" ? `by hand, ${y.recorded_by ?? ""}` : y.kind === "refund" ? `refund sent, ${y.recorded_by ?? ""}` : y.recorded_by ? `linked by ${y.recorded_by}` : "crypto",
-          m(y.amount_cents), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, u ? <a key="t" href={u} target="_blank" rel="noopener noreferrer" className="underline">{y.tx_hash.slice(0, 12)}...</a> : y.tx_hash.slice(0, 12), y.refunded_cents ? m(y.refunded_cents) : "",
-          money_ && y.kind !== "refund" && y.refunded_cents < y.amount_cents ? <Do key="r" name="refund_ask" back={back} params={{ payment_id: y.id, asset_code: y.asset_code }} className="flex flex-wrap gap-2 min-w-72">
+        return [when(y.created_at), y.reference, kindWords(y),
+          y.kind === "void" ? <s key="v" className="text-white/60 whitespace-nowrap">{m(y.amount_cents)}</s> : m(y.amount_cents), `${y.coin_amount ?? y.asset_code} (${chainName(y.chain)})`, u ? <a key="t" href={u} target="_blank" rel="noopener noreferrer" className="underline">{y.tx_hash.slice(0, 12)}...</a> : y.tx_hash.slice(0, 12), y.refunded_cents ? m(y.refunded_cents) : "",
+          !money_ ? null : y.kind === "void" ? <Link key="v" href={`/staff/payments?on=${y.id}`} className="underline">Why it was voided</Link> : y.kind !== "refund" && y.refunded_cents < y.amount_cents ? <div key="r" className="space-y-2"><Do name="refund_ask" back={back} params={{ payment_id: y.id, asset_code: y.asset_code }} className="flex flex-wrap gap-2 min-w-72">
             <input name="p.amount" aria-label="Refund amount" placeholder={`Amount (${p.currency.toUpperCase()})`} inputMode="decimal" className={`${INPUT} w-28`} />
             <input name="p.to_address" aria-label={`The client's ${chainName(y.chain)} address`} placeholder={`Client's ${chainName(y.chain)} address`} className={`${INPUT} w-48`} />
             {p.credit_refs[y.reference] ? <select name="p.credit" required defaultValue="" aria-label="What the refund is for" className={`${INPUT} w-64`}><option value="" className="bg-gray-900">What is it for?</option>
               <option value="true" className="bg-gray-900">The lower price, up to {m(p.credit_refs[y.reference]!)}</option><option value="false" className="bg-gray-900">Something else</option></select> : null}
-            <input name="p.reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-32`} /><button data-bm="ghost" className={BTN_QUIET}>Ask for refund</button></Do> : null]
+            <input name="p.reason" aria-label="Why the refund" placeholder="Why" className={`${INPUT} w-32`} /><button data-bm="ghost" className={BTN_QUIET}>Ask for refund</button></Do>{canFix(y) && <Link href={`/staff/payments?on=${y.id}`} className="text-sm underline">On the wrong invoice? Correct it</Link>}</div> : null]
       })} />}
       {p.quotes.length > 0 && <Table head={["Quoted", "Invoice", "Asked", "Received", "Status", "Held until"]} rows={p.quotes.map((x) => [when(x.created_at), x.invoice, `${x.amount} ${x.symbol} on ${chainName(x.chain)}`, `${x.received} ${x.symbol}`,
         <Badge key="s" tone={x.status === "paid" ? "ok" : ["underpaid", "overpaid", "seen"].includes(x.status) ? "hot" : "muted"}>{x.status}{x.late ? ", late" : ""}</Badge>, when(x.expires_at)])} />}

@@ -102,6 +102,8 @@
   "/staff/leads": "StaffView",
   "/staff/leads/[id]": "StaffView",
   "/staff/leads/origins": "StaffView",
+  "/staff/invoices": "StaffView",
+  "/staff/expenses": "StaffView",
   "/staff/live": "StaffView",
   "/staff/inbox": "StaffView",
   "/staff/money": "StaffView",

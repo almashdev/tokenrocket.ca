@@ -5,7 +5,7 @@ import { money } from '../../lib/money.ts'
 // "Still to pay" (REQ-112): the rows of app.client_owed as the kit's list draws them, and the money of one project. Shared by the
 // account pages and the app's view documents. The database decides what is open and how much; here are only the words.
 export interface Seen { amount: string; chain: string; confirmations: number; needed: number }
-export interface Owed { invoice_id: string; project_id: string; number: string; label: string; project_name: string; currency: string; cents: number; paid_cents: number; due_on: string | null; overdue: boolean
+export interface Owed { invoice_id: string; project_id: string | null; number: string; label: string; project_name: string; currency: string; cents: number; paid_cents: number; due_on: string | null; overdue: boolean
   seen: Seen | null; offered: boolean; asked: boolean }
 export interface Money { total_cents: number; later_cents: number; paid_cents: number; refunded_cents: number; back_cents: number; extras: string[] }
 

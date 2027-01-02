@@ -47,6 +47,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
           {p.report && <p className="text-white/85">Latest results, week of {longDate(p.report.week_start)}: <Link href={`/account/projects/${p.id}/reports`} className="relative z-10 inline-flex items-center min-h-11 font-semibold underline text-red-300">open the report</Link></p>}
           {p.message && <p className="text-white/75 line-clamp-2">{p.message.author === "client" ? "You" : p.message.from ?? "The team"}: {p.message.body}</p>}
         </li>))}</ul> : <p className="font-sans text-sm text-white/70">Your projects appear here once you accept a proposal.</p>}
+      {h.invoices.some((i) => !i.project_id) && <ul className="today-rows font-sans text-sm" aria-label="Your invoices">{h.invoices.filter((i) => !i.project_id).map((i) => <li key={i.id} className="today-row"><div className="today-row__main text-white/90">{i.number} {i.label}<span className="block text-xs text-white/65">{money(i.total_cents, i.currency)}, {i.status === "paid" ? "paid" : `due ${longDate(i.due_on)}`}</span></div><div className="today-row__acts"><a href={`/account/invoices/${i.id}`} data-bm="ghost" className={BTN_QUIET}>PDF</a></div></li>)}</ul>}
       {h.invoices.length > 0 && <p><a href="/account/statement" data-bm="ghost" className={BTN_QUIET}>Download my statement of account (PDF)</a></p>}
     </section>
     <section className={BOX} aria-labelledby="latest"><h2 id="latest" className={H2}>Latest updates</h2>

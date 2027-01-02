@@ -33,6 +33,8 @@
   "sow_signed": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
   "invoice_ready": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
   "payment_receipt": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},
+  "payment_corrected": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/projects/:id"},
+  "invoice_credited": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/account/updates"},
   "crypto_awaiting": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},
   "crypto_seen": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},
   "crypto_underpaid": {"roles": ["client"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/account/projects/:id"},

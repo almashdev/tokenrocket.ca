@@ -15,6 +15,8 @@ export const UPDATE: Record<string, (v: Record<string, unknown>) => string> = {
   sow_signed: () => "The statement of work is signed. Your certified copy is under Documents.",
   invoice_ready: (v) => `New invoice ${String(v.invoice ?? "")}: ${String(v.label ?? "")}.`,
   payment_receipt: (v) => `Payment received for ${String(v.invoice ?? "")}. Thank you.`,
+  invoice_credited: (v) => `We took ${money(v.amount_cents, v.currency)} off invoice ${String(v.invoice ?? "")}: ${String(v.reason ?? "")}`,
+  payment_corrected: (v) => v.to_invoice ? `We moved a payment from ${String(v.invoice ?? "")} to ${String(v.to_invoice)}.` : `We took a payment off ${String(v.invoice ?? "")} that was recorded by mistake.`,
   crypto_awaiting: (v) => `Send ${String(v.amount ?? "")} ${String(v.coin ?? "")} on ${chainName(v.chain)} to pay ${String(v.invoice ?? "")}.`,
   crypto_seen: (v) => `We see your ${String(v.coin ?? "")} transfer for ${String(v.invoice ?? "")}. It is confirming on the network.`,
   crypto_underpaid: (v) => `We received ${String(v.received ?? "")} ${String(v.coin ?? "")} for ${String(v.invoice ?? "")}, less than the amount asked. The rest is still due.`,

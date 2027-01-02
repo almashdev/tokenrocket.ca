@@ -15,7 +15,7 @@ import { money } from "@/lib/money"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Pay an invoice | TokenRocket", robots: { index: false, follow: false } }
-interface View { number: string; label: string; kind: string; project: string; project_name: string; project_id: string; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number
+interface View { number: string; label: string; kind: string; project: string | null; project_name: string | null; project_id: string | null; lines: Array<{ label: string; cents: number }>; currency: string; subtotal_cents: number; tax_cents: number; total_cents: number
   paid_cents: number; due_cents: number; status: string; link_expired: boolean; offered: Array<{ code: string; chain: string; symbol: string }>; quote: PayQuote | null; proposal_token: string | null; moved: string | null; extras: Extra[] }
 
 const box = "rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-4"
@@ -31,15 +31,15 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
   const inApp = isAppShell(h.get("user-agent"))
   const v = await rpc<View | null>("crypto_pay_view", { p_token_sha256: await linkTokenHash(token) })
   if (!v) notFound()
-  const q = v.quote ? { ...v.quote, status: quoteStatus(v.quote) } : null, back = v.proposal_token ? `/proposal/${v.proposal_token}` : `/account/projects/${v.project_id}`
-  const rows: Array<[string, string]> = [["Invoice", v.number], ["For", v.label], ["Project", `${v.project} ${v.project_name}`], ["Amount", money(v.subtotal_cents, v.currency)],
+  const q = v.quote ? { ...v.quote, status: quoteStatus(v.quote) } : null, back = v.proposal_token ? `/proposal/${v.proposal_token}` : v.project_id ? `/account/projects/${v.project_id}` : "/account"
+  const rows: Array<[string, string]> = [["Invoice", v.number], ["For", v.label], ...(v.project ? [["Project", `${v.project} ${v.project_name}`] as [string, string]] : v.lines.map((l): [string, string] => [l.label, money(l.cents, v.currency)])), ["Amount", money(v.subtotal_cents, v.currency)],
     ...(v.tax_cents > 0 ? [["HST", money(v.tax_cents, v.currency)] as [string, string]] : []), ["Total", money(v.total_cents, v.currency)],
     ...(v.paid_cents > 0 && v.status !== "paid" ? [["Already paid", money(v.paid_cents, v.currency)] as [string, string], ["Still due", money(v.due_cents, v.currency)] as [string, string]] : [])]
   const coins = v.offered.map((c) => ({ code: c.code, label: `${c.symbol} on ${chainName(c.chain)}` }))
   const live = q && ["open", "seen"].includes(q.status) && v.status === "open"
   const fresh = !q || ["expired", "underpaid", "lapsed"].includes(q.status)
   const uri = q ? quoteLink(q) : null, again = renew(v)
-  const go = <Link href={back} className={RED}>{v.proposal_token ? "Back to my proposal" : "Back to my project"}</Link>
+  const go = <Link href={back} className={RED}>{v.proposal_token ? "Back to my proposal" : v.project_id ? "Back to my project" : "Open my account"}</Link>
   return (
     <InnerPage title={v.status === "paid" ? "Invoice paid" : `Pay invoice ${v.number}`} kicker="Payment" crumbs={[["Home", "/"], ["Account", "/account"], ["Payment"]]}>
       <dl className="rounded-xl border border-white/10 bg-white/[0.03] p-5 divide-y divide-white/10 font-mono text-sm">{rows.map(([k, val]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="text-white/60 whitespace-nowrap">{k}</dt><dd className="text-white text-right">{val}</dd></div>)}</dl>

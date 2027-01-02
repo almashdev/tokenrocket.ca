@@ -71,7 +71,7 @@ test('alerts', () => {
   assert.ok(text(d).includes('The site is healthy.'));
 });
 test('approvals: admin decides, finance records the hash', () => {
-  const row = { id: 'r', project_id: ID, number: 'TR-1', client_name: 'Ex Co', amount_cents: 1000, currency: 'usd', reason: 'r', status: 'waiting', asked_by: 'Ana', mine: false, decided_by: null, created_at: AT, coin: 'USDC', chain: 'base', to_address: '0xabc', tx_hash: null, sent_by: null, sent_at: null };
+  const row = { id: 'r', project_id: ID, url: '/staff/projects/' + ID, number: 'TR-1', client_name: 'Ex Co', amount_cents: 1000, currency: 'usd', reason: 'r', status: 'waiting', asked_by: 'Ana', mine: false, decided_by: null, created_at: AT, coin: 'USDC', chain: 'base', to_address: '0xabc', tx_hash: null, sent_by: null, sent_at: null };
   assert.deepEqual(acts(V.approvals({ rows: [row] }, 'admin')), ['refund_decide', 'refund_decide']);
   assert.deepEqual(acts(V.approvals({ rows: [row] }, 'finance')), []);
   assert.deepEqual(acts(V.approvals({ rows: [{ ...row, status: 'approved' }] }, 'finance')), ['refund_sent']);
@@ -130,7 +130,7 @@ test('notifications: switches become the comma lists the website sends', () => {
   assert.deepEqual(V.notifyParams({ 'email:leads': true, 'push:leads': false, 'email:other': true, frequency: 'daily', quiet_from: '', quiet_to: '7' }), { email_topics: 'leads,other', push_topics: '', frequency: 'daily', quiet_from: null, quiet_to: 7 });
 });
 test('payments', () => {
-  const d = V.payments({ rows: [], open: [], extras: [{ id: 'q', invoice: 'TR-1-1', project_id: ID, client_name: 'Ada', chain: 'base', amount: '5 USDC', cents: 500, currency: 'usd', can_return: true, invoices: [{ id: ID, number: 'TR-1-2' }] }], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
+  const d = V.payments({ rows: [], open: [], extras: [{ id: 'q', invoice: 'TR-1-1', url: '/staff/projects/' + ID, client_name: 'Ada', chain: 'base', amount: '5 USDC', cents: 500, currency: 'usd', can_return: true, invoices: [{ id: ID, number: 'TR-1-2' }] }], unmatched: [{ id: 't', chain: 'base', asset_code: 'usdc', amount: '10', tx_hash: '0xhash', to_address: '0x1', from_address: null, status: 'confirmed', at: AT }], watching: [], wallets: [], totals: null });
   shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'crypto_transfer_link', 'crypto_transfer_ignore', 'crypto_extra_settle', 'crypto_extra_settle']);
   assert.ok(text(d).includes('Download payments (CSV)'));
 });
@@ -227,4 +227,37 @@ test('tasks, unanswered, visitors', () => {
   assert.deepEqual([map.dots[0]!.code, map.dots[0]!.x, map.dots[0]!.y, map.dots[0]!.live], ['CA', 148, 68, 1]);
   assert.ok(text(v).includes('Listed above but not drawn: ZZ.') && map.caption?.includes('2 visits came without a country.'));
   assert.ok(text(V.visitors({ rows: [] }, { rows: [], unknown: 0 })).includes('No visits with a known country in the last 24 hours.'));
+});
+test('one payment: the three ways to correct it, and what was corrected', () => {
+  const open = [{ id: ID, number: 'TR-1-2', label: 'Extra', url: '/staff/projects/' + ID, client_name: 'Ada', total_cents: 500, paid_cents: 0, currency: 'usd', due_on: '2026-12-10', overdue: false, chase_count: 0, takes: true }];
+  const y = { id: 'y', created_at: AT, reference: 'TR-1-1', kind: 'manual', amount_cents: 500, refunded_cents: 0, currency: 'usd', asset_code: 'usdc-base', chain: 'base', coin_amount: null, tx_hash: '0xhash', project_id: ID, url: '/staff/projects/' + ID, client_name: 'Ada', note: null, recorded_by: 'Fin' };
+  const p = { rows: [y], open, extras: [], unmatched: [], watching: [], wallets: [], totals: null } as unknown as V.Pay;
+  const d = V.payments(p, 'y'); shape(d, '/staff/payments'); assert.deepEqual(acts(d), ['file', 'payment_fix', 'payment_fix', 'payment_fix']);
+  assert.deepEqual(acts(V.payments(p)), ['file'], 'the list alone has no form');
+  assert.deepEqual(acts(V.payments({ ...p, open: [{ ...open[0]!, currency: 'cad' }] }, 'y')), ['file', 'payment_fix'], 'another currency is no target');
+  assert.deepEqual(acts(V.payments({ ...p, rows: [{ ...y, kind: 'crypto' }] }, 'y')), ['file', 'payment_fix'], 'seen on the network: move only');
+  const v = V.payments({ ...p, rows: [{ ...y, kind: 'void', mark: { was: 'manual', by: 'Fin', at: AT, why: 'Wrong invoice', became: [{ invoice: 'TR-1-2', amount_cents: 500 }], tell: 'n' } }] }, 'y');
+  assert.deepEqual(acts(v), ['file', 'notice_email']); assert.ok(text(v).includes('Wrong invoice'));
+});
+test('invoices without a project: write one, and one with its credit, void, refund and email', () => {
+  const row = { id: ID, number: 'INV-1001', label: 'Two talks', currency: 'cad', total_cents: 11300, paid_cents: 0, status: 'open', due_on: '2026-12-10', issued_at: AT, chase_count: 1, overdue: true };
+  const d = V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [{ ...row, client_name: 'Ina', company: null }], one: null }, 'https://site.example.test'); shape(d, '/staff/invoices'); assert.deepEqual(acts(d), ['invoice_direct']);
+  const one = { ...row, subtotal_cents: 10000, tax_cents: 1300, tax_bp: 1300, void_reason: null, pay_token: 'k'.repeat(64), takes: true, by: 'Fin', refund_limit_cents: 0, client: { name: 'Ina', email: 'ina@example.test', company: null, country: 'CA' }, lines: [{ label: 'Talk one', cents: 10000 }], payments: [], assets: [{ code: 'usdc-base', symbol: 'USDC', chain: 'base' }], notices: [{ id: 'n', code: 'invoice_ready', at: AT, quiet: true, can_email: true }] };
+  const o = V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [], one }, 'https://site.example.test'); shape(o, '/staff/invoices');
+  assert.deepEqual(acts(o), ['file', 'invoice_record_payment', 'invoice_credit', 'invoice_void', 'notice_email', 'invoice_direct']); assert.ok(text(o).includes('Talk one'));
+  const paid = { ...one, status: 'paid', takes: false, paid_cents: 11300, notices: [], payments: [{ id: 'y', created_at: AT, reference: 'INV-1001', kind: 'manual', amount_cents: 11300, refunded_cents: 0, currency: 'cad', recorded_by: 'Fin', asset_code: 'usdc-base', chain: 'base', coin_amount: null, tx_hash: '0xhash' }] };
+  assert.deepEqual(acts(V.invoices({ tax_bp_ca: 1300, due_days: 14, rows: [], one: paid }, 'https://site.example.test')), ['file', 'refund_ask', 'invoice_direct']);
+});
+test('expenses: a person sees their own and adds one; Finance says yes, pays back and keeps the repeated ones', () => {
+  const e = { id: ID, spent_on: '2026-12-10', supplier: 'Node host', what: 'Servers', account: '6100', kind: 'Hosting', currency: 'cad', amount_cents: 11300, tax_cents: 1300, project: null, project_id: null, payer: 'Dee', mine: true, paid_from: null, status: 'waiting', added_by: 'Dee', decided_by: null, why: null, paid_back_on: null, paid_back_note: null, repeated: false, receipt: 'pdf', can_decide: false, can_pay_back: false, can_void: true };
+  const base = { all: false, rows: [e], owed: [], waiting: 1, month: {}, kinds: [{ code: '6100', name: 'Hosting' }], projects: [], people: [], repeats: [] };
+  const own = V.expenses(base, ID); shape(own, '/staff/expenses'); assert.deepEqual(acts(own), ['file', 'expense_void', 'expense_add']);
+  const all = V.expenses({ ...base, all: true, rows: [{ ...e, mine: false, can_decide: true }], repeats: [{ id: 'r', supplier: 'Mail', what: 'Plan', kind: 'Hosting', currency: 'usd', amount_cents: 2000, day: 3, paid_from: 'bank', project: null }] }, ID); shape(all, '/staff/expenses');
+  assert.deepEqual(acts(all), ['file', 'expense_decide', 'expense_decide', 'expense_add', 'expense_recurring_stop', 'expense_recurring_add']);
+  assert.deepEqual(acts(V.expenses({ ...base, all: true, rows: [{ ...e, mine: false, status: 'ok', receipt: null, can_pay_back: true }] }, ID)), ['expense_receipt_add', 'expense_paid_back', 'expense_void', 'expense_add', 'expense_recurring_add']);
+});
+test('reports: money made and cost are there for Finance only, with the CSV of the same months', () => {
+  const s = { currency: 'cad', received_cents: 11300, refunded_cents: 0, tax_cents: 1300, made_cents: 10000, cost_cents: 2500, left_cents: 7500 }, p = { ...s, project_id: ID, number: 'TR-1', name: 'Launch' };
+  const r = { weeks: [], sources: [], money: [] }, d = V.reports(r, { from: '2026-11', to: '2026-12', rows: [{ ...p, month: '2026-12' }], projects: [p], months: [{ ...s, month: '2026-12' }], totals: [s] });
+  shape(d, '/staff/reports'); assert.deepEqual(acts(d), ['project_money', 'file']); assert.ok(text(d).includes('December 2026')); assert.deepEqual(acts(V.reports(r, null)), []);
 });

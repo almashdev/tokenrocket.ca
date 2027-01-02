@@ -77,6 +77,8 @@ export const Row = ({ title, href, children, acts }: { title: string; href?: str
 export const Failed = ({ children }: { children: ReactNode }) => <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-mono text-amber-100">{children}</p>
 export const Badge = ({ tone, children }: { tone?: "hot" | "warm" | "ok" | "muted"; children: ReactNode }) => (
   <span className={`inline-block max-w-full sm:whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-mono border ${tone === "hot" ? "bg-red-600/20 border-red-600/40 text-red-300" : tone === "warm" ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : tone === "ok" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-white/60"}`}>{children}</span>)
+/** "Tell the client by email": off sends false (src/server/actions/staff.ts). */
+export const TellSwitch = () => <label className="text-sm font-mono text-white/70 flex items-center gap-2 min-h-11"><input type="hidden" name="p.tell" value="false" /><input type="checkbox" role="switch" className="switch" name="p.tell" value="true" defaultChecked />Tell the client by email</label>
 export const when = (iso: string | null | undefined): string => shortWhen(iso)
 
 /** A form that calls one door action and returns to `back`. */

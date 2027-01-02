@@ -22,7 +22,7 @@ export default async function Approvals({ searchParams }: { searchParams: Q }) {
     <h1 className="text-2xl font-sans font-extrabold text-white">Approvals and refunds</h1>
     <Notice q={q} />
     <p className="text-sm font-mono text-white/60">Check the address with the client before sending. A crypto transfer cannot be called back.</p>
-    <Card>{r.rows.length ? <Table head={["Asked", "Project", "Client", "Refund", "Send to", "Reason", "Asked by", "Status", ""]} rows={r.rows.map((a) => [when(a.created_at),
+    <Card>{r.rows.length ? <Table head={["Asked", "Project", "Client", "Refund", "Send to", "Reason", "Asked by", "Status", ""]} ids={r.rows.map((a) => a.id)} rows={r.rows.map((a) => [when(a.created_at),
       <Link key="p" href={`/staff/projects/${a.project_id}`} className="underline">{a.number}</Link>, a.client_name, `${money(a.amount_cents, a.currency)} in ${a.coin}`,
       <span key="t" className="break-all"><CopyText value={a.to_address} label="address" /> ({chainName(a.chain)})</span>, <span key="r">{a.reason}{refundLine(a) ? <span className="block text-amber-300">{refundLine(a)}</span> : null}</span>, a.asked_by,
       <Badge key="s" tone={a.status === "waiting" || a.status === "approved" ? "hot" : a.status === "done" ? "ok" : "muted"}>{a.status === "approved" ? "approved, to send" : a.status === "done" ? "sent" : a.status}{a.decided_by ? `, ${a.decided_by}` : ""}</Badge>,

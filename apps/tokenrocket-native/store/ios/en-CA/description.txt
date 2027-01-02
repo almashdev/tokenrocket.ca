@@ -1,4 +1,4 @@
-TokenRocket is a Web3 marketing agency. We plan launches, grow communities and run campaigns for crypto and blockchain project teams. With this app you follow the work we do for you, and new teams can see our services and ask for a proposal.
+TokenRocket is the app of a Web3 marketing agency. We plan launches, grow communities and run campaigns for crypto and blockchain project teams. With this app you follow the work we do for you, and new teams can see our services and ask for a proposal.
 
 FOR OUR CLIENTS
 
@@ -11,14 +11,20 @@ See what is done and what comes next. Approve a milestone or tell us what to cha
 Invoices and documents
 Open every invoice, receipt and signed document as a PDF, and save or share it. Each invoice shows how to pay for the work.
 
+Weekly results
+Read what was done each week, with the figures, and what comes next.
+
 Messages and changes
 Write to the team that runs your project, or ask for a change to the scope and accept our quote.
 
 Alerts you choose
-Get an alert when a proposal is ready, a milestone needs you or an invoice is due. Turn each kind on or off, set quiet hours, or get one summary a day or a week.
+Get an alert when a proposal is ready, a milestone needs you or an invoice is due. Turn each kind on or off. For email, set quiet hours or get one summary a day or a week.
+
+Widget
+A Home Screen widget shows what waits for you and your next milestone.
 
 Private by design
-Sign in with a link we email you: there is no password. Lock the app with Face ID or your fingerprint. Delete your account from the app at any time.
+Sign in with a link we email you: there is no password. Lock the app with Face ID or your fingerprint. You can delete your account from the app once your projects are closed and your invoices are paid.
 
 FOR NEW PROJECTS
 

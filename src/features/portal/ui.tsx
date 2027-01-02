@@ -36,8 +36,9 @@ const cell = (c: string | number): string => String(c).replace(DAY_TIME, "$1\u00
  *  From 8 rows on it can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not. */
 /** A stored date ("2027-01-02") is never shown as it is stored. */
 const dated = (c: ReactNode, words: (d: string) => string): ReactNode => (typeof c === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c) ? words(c) : c)
-export function Table({ head, rows, list }: { head: string[]; rows: ReactNode[][]; list?: ListOptions }) {
-  const drawn = rows.map((r, i) => <tr key={i} role="row" className="border-t border-white/10">{r.map((x) => dated(x, shortDate)).map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)
+/** ids: what each row is known by, so an alert can open the page on its row (?on=<id>). */
+export function Table({ head, rows, list, ids }: { head: string[]; rows: ReactNode[][]; list?: ListOptions; ids?: string[] }) {
+  const drawn = rows.map((r, i) => <tr key={ids?.[i] ?? i} role="row" className="border-t border-white/10">{r.map((x) => dated(x, shortDate)).map((c, j) => <td key={j} role="cell" data-label={(head[j] ?? "").trim()} className={`px-3 first:pl-0 py-2 align-top text-white/80 ${oneLine(c) ? "sm:whitespace-nowrap" : ""}`}>{typeof c === "string" || typeof c === "number" ? (c === "" ? null : <span>{cell(c)}</span>) : c}</td>)}</tr>)
   return (
     <ListTools data={listData(drawn, head, list)}><div className={`pt-box ${head.length >= 7 ? "pt-many" : head.length >= 6 ? "pt-some" : ""} sm:overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500`} tabIndex={0} role="group" aria-label={`Table: ${head.filter((h) => h.trim()).join(", ")}`}><table role="table" className="pt min-w-full text-sm font-mono">
       <thead role="rowgroup"><tr role="row">{head.map((h, i) => <th key={i} role="columnheader" scope="col" className="text-left font-semibold text-white/60 px-3 first:pl-0 py-2 whitespace-nowrap">{h}</th>)}</tr></thead>

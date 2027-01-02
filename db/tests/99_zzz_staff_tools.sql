@@ -66,6 +66,12 @@ select test.ok('"hello?" does not hide the question, and an old day stays out', 
 insert into app.chat_message (conversation_id, sender, body) values ('00000000-0000-4000-8000-0000001551c1', 'visitor', 'Anyone?'), ('00000000-0000-4000-8000-0000001551c1', 'visitor', 'Please answer');
 select app.reply_watch();
 select test.ok('three messages, no more', (select detail like '%They wrote: hello? / Anyone? / Please answer' from waits));
+insert into app.chat_message (conversation_id, sender, body) values ('00000000-0000-4000-8000-0000001551c1', 'visitor', repeat('a', 400)), ('00000000-0000-4000-8000-0000001551c1', 'visitor', repeat('b', 400)), ('00000000-0000-4000-8000-0000001551c1', 'visitor', 'Newest: can you start on Monday?');
+select app.reply_watch();
+select test.ok('two long messages before it do not hide the newest', (select detail like '%They wrote: aaa%a... / bbb%b... / Newest: can you start on Monday?' from waits));
+insert into app.chat_message (conversation_id, sender, body) values ('00000000-0000-4000-8000-0000001551c1', 'visitor', repeat('c', 400)), ('00000000-0000-4000-8000-0000001551c1', 'visitor', repeat('d', 400));
+select app.reply_watch();
+select test.ok('a long newest one is there too, each cut by itself', (select detail ~ 'They wrote: Newest: can you start on Monday\? / c{127}\.\.\. / d{127}\.\.\.$' from waits));
 select test.ok('the new function is for the database only', not has_function_privilege('anon', 'app.asked_words(text,text[],text,date)', 'execute') and not has_function_privilege('authenticated', 'app.asked_words(text,text[],text,date)', 'execute'));
 drop view feed; drop view waits;
 delete from app.staff where id::text like '%00155003' or id::text like '%00155004';
